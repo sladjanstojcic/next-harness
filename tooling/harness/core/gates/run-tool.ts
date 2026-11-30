@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { setPriority } from "node:os";
 import { join } from "node:path";
 import { parseEnv } from "node:util";
 import type { Finding } from "../audit/finding.ts";
@@ -55,6 +56,18 @@ function childEnvironment(root: string): NodeJS.ProcessEnv {
   return env;
 }
 
+/** The niceness a check runs at, so lint, types and tests leave the editor and the dev server responsive. */
+export const CHECK_PRIORITY = 10;
+
+function lowerPriority(pid: number | undefined): void {
+  if (pid === undefined) return;
+  try {
+    setPriority(pid, CHECK_PRIORITY);
+  } catch {
+    // The child already exited or the platform refuses; the check still runs at normal priority.
+  }
+}
+
 // Port of 0.2.2 run/exec: argv only, an allowlisted environment and a process-group deadline.
 function execute(root: string, step: ToolStep): Promise<Execution> {
   return new Promise((resolve) => {
@@ -73,6 +86,7 @@ function execute(root: string, step: ToolStep): Promise<Execution> {
       detached: true,
       stdio: ["ignore", "pipe", "pipe"],
     });
+    lowerPriority(child.pid);
     const timer = setTimeout(() => {
       timedOut = true;
       if (child.pid !== undefined) {

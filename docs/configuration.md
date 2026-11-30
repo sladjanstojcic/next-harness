@@ -155,6 +155,9 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
 - The tool runner passes on the shell and CI values named in `.env.example`, every `NEXT_PUBLIC_*`
   variable, and its base allowlist in `tooling/harness/core/gates/run-tool.ts`. Extend `.env.example`
   for product variables.
+- Every check runs at niceness 10, so lint, types and tests leave the editor and a dev server
+  responsive. ESLint runs with `NODE_OPTIONS=--max-old-space-size=3072`: a run that needs more than
+  3 GB of heap fails with "heap out of memory" instead of filling the machine's swap.
 
 ## Shapes without a page of their own
 
