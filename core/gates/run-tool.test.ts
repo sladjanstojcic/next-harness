@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeRepo } from "../../testing/temp-repo.ts";
 import { vitest } from "../../tools/vitest.ts";
-import { runTool } from "./run-tool.ts";
+import { CHECK_PRIORITY, runTool } from "./run-tool.ts";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -10,6 +10,17 @@ describe("tool runner", () => {
     const repo = makeRepo();
     const findings = await runTool(repo.root, { name: "probe", command: [process.execPath, "-e", "process.exit(3)"], findings: () => [] });
     expect(findings).toEqual([{ rule: "probe-failed", file: "", message: "" }]);
+  });
+
+  it("runs a check at the lowered priority, so the editor and the dev server stay responsive", async () => {
+    const repo = makeRepo();
+    const findings = await runTool(repo.root, {
+      name: "priority",
+      command: [process.execPath, "-e", "process.stdout.write(String(require('node:os').getPriority()))"],
+      findings: (stdout) => [{ rule: "priority", file: "", message: stdout }],
+    });
+    // At least, not equal: a runner already started nicer than CHECK_PRIORITY cannot raise its child back without root.
+    expect(Number(findings[0]?.message)).toBeGreaterThanOrEqual(CHECK_PRIORITY);
   });
 
   it("returns no findings for exit zero", async () => {

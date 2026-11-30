@@ -7,6 +7,9 @@ import { bin, CHECK_TIMEOUT_MS, relativePath, type ToolSet } from "./tool-set.ts
 import { aliasesOf, fullTypecheck, incrementalTypecheck, reportTypecheck } from "./typescript.ts";
 import { vitest } from "./vitest.ts";
 
+/** ESLint's heap cap: typed lint peaked near 1.8 GB on the largest project, and a runaway stops here instead of filling swap. */
+export const LINT_ENV = { NODE_OPTIONS: "--max-old-space-size=3072" };
+
 const lintOutput = z.array(
   z.object({
     filePath: z.string(),
@@ -78,13 +81,22 @@ export const eslintPrettier: ToolSet = {
     files: (dir, files, fast) => ({
       name: "eslint",
       command: [...(fast ? ["/usr/bin/env", "HARNESS_FAST_LINT=1"] : []), bin(dir, "eslint"), "--format", "json", "--no-warn-ignored", "--", ...files],
+      env: LINT_ENV,
       findings: (stdout) => eslintFindings(dir, stdout),
       explain,
     }),
-    all: (dir) => ({ name: "eslint", command: [bin(dir, "eslint"), ".", "--max-warnings", "0"], timeoutMs: CHECK_TIMEOUT_MS, findings: () => [], explain }),
+    all: (dir) => ({
+      name: "eslint",
+      command: [bin(dir, "eslint"), ".", "--max-warnings", "0"],
+      env: LINT_ENV,
+      timeoutMs: CHECK_TIMEOUT_MS,
+      findings: () => [],
+      explain,
+    }),
     report: (dir) => ({
       name: "eslint",
       command: [bin(dir, "eslint"), ".", "--format", "json"],
+      env: LINT_ENV,
       timeoutMs: CHECK_TIMEOUT_MS,
       findings: (stdout) => eslintFindings(dir, stdout),
       explain,
