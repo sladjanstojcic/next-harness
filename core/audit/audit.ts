@@ -48,8 +48,8 @@ export function audit(root: string): Finding[] {
   ];
 }
 
-/** Rules a correct agent breaks between two calls: a domain rule is written one call before its test. */
-const DONE_ONLY_RULES = new Set(["domain-test"]);
+/** Rules a correct agent breaks between two calls: a domain rule is written one call before its test, a layout before its loading.tsx. */
+const DONE_ONLY_RULES = new Set(["domain-test", "layout-loading"]);
 
 /** The changed files only: the rules that read nothing else. Fast and the post-command audit run this; duplicate exports wait for Done. */
 export function auditChanged(root: string, files: string[]): Finding[] {

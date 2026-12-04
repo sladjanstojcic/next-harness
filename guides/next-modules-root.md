@@ -46,11 +46,15 @@ public/                 static files
 - Before writing Next.js code, read the relevant version-matched guide in `node_modules/next/dist/docs/`; APIs and
   conventions may differ from remembered versions. Read the installed guides on server and client components and on
   updating data before changing the module boundaries.
+- Before writing a page, a layout, a `loading.tsx`, a `<Suspense>` boundary or a data fetch, load the skill
+  `vercel-react-best-practices` and read its rule files for that topic, such as `rules/async-suspense-boundaries.md`.
+  Before UI work, load the skill `shadcn`. If a skill is not installed, say so in the handoff.
 
 ## Where code goes
 
 - Need a route → put it in `app/`, composing module public APIs. A `page.tsx` past 60 lines moves its UI into
   `modules/<module>/components/`. Other non-route code stays out of `app/`.
+- Need a loading state → put a skeleton `loading.tsx` beside each `layout.tsx` that wraps `{children}` in `<Suspense>`.
 - Need feature UI → put it in `modules/<module>/components/`. `"use client"` belongs there, in shared `components/`,
   `ui/` or `hooks/`, or in an app `error.tsx` or `global-error.tsx`.
 - Need a pure business rule → put it in the module's `domain/`, with `<name>.test.ts` beside it.

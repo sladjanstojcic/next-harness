@@ -73,6 +73,9 @@ src/
 - Need a window → keep `nodeIntegration`, `contextIsolation`, `sandbox`, `webSecurity`, `webviewTag` and
   `enableRemoteModule` at their safe defaults. `electron-security` reports each loosened one, a `<webview>` element
   and `@electron/remote`.
+- Before writing a React component, a `<Suspense>` boundary or a data fetch, load the skill
+  `vercel-react-best-practices` and read its rule files for that topic, such as `rules/async-suspense-boundaries.md`.
+  Before UI work, load the skill `shadcn`. If a skill is not installed, say so in the handoff.
 - Need UI → build it with Tailwind classes and the shadcn components in `src/renderer/src/shared/ui/`.
 - Need a form control, table or dialog → use the shadcn component in `src/renderer/src/shared/ui/`, or add it with
   `pnpm dlx shadcn add <name>`, and customise it in `src/renderer/src/shared/components/`.

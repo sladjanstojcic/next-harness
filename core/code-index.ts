@@ -34,7 +34,6 @@ function interfaceGuidance(workspaceDir: string, ui: string): string[] {
     ...(hasFormLibrary(workspaceDir)
       ? ["- A client form uses `react-hook-form` with the shadcn field components and a Zod schema from the module's `schemas.ts`."]
       : []),
-    "- If the skills `shadcn` and `vercel-react-best-practices` are available in this session, load them before UI work.",
   ];
 }
 

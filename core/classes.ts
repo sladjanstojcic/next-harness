@@ -38,6 +38,7 @@ export const HARNESS_RULES: ReadonlySet<string> = new Set([
   "index-exports",
   "thin-page",
   "domain-test",
+  "layout-loading",
   "env-access",
   "error-text",
   "test-determinism",

@@ -95,6 +95,24 @@ describe("auditContent", () => {
     expect(rules("src/modules/a/domain/total.test.ts", "")).toEqual([]);
   });
 
+  it("requires loading.tsx beside a layout that wraps its children in Suspense", () => {
+    const layout = "src/app/(panel)/layout.tsx";
+    const wrapped = "export default function L({ children }) { return <Suspense fallback={<p>Loading</p>}><Panel>{children}</Panel></Suspense>; }";
+    expect(rules(layout, wrapped)).toEqual(["layout-loading"]);
+    expect(rules(layout, wrapped.replaceAll("<Suspense", "<React.Suspense").replace("</Suspense", "</React.Suspense"))).toEqual(["layout-loading"]);
+    expect(rules(layout, wrapped, { "src/app/(panel)/loading.tsx": "" })).toEqual([]);
+    expect(rules(layout, "export default function L({ children }) { return <main><Suspense fallback={null}><Clock /></Suspense>{children}</main>; }")).toEqual(
+      [],
+    );
+    expect(rules("src/modules/a/components/panel.tsx", wrapped)).toEqual([]);
+  });
+
+  it("leaves layout-loading to Done, since loading.tsx comes one call after its layout", () => {
+    const repo = makeRepo({ "src/app/layout.tsx": "export default ({ children }) => <Suspense>{children}</Suspense>;" });
+    expect(auditChanged(repo.root, ["src/app/layout.tsx"])).toEqual([]);
+    expect(audit(repo.root).map(({ rule }) => rule)).toContain("layout-loading");
+  });
+
   it("requires a domain test inside an area subfolder", () => {
     const file = "src/modules/a/domain/pricing/total.ts";
     expect(rules(file, "export const total = 1;")).toEqual(["domain-test"]);
