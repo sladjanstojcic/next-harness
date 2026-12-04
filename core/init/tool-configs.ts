@@ -5,7 +5,7 @@ import { TOOL_CONFIG_NAMES } from "../../shapes/tool-config-names.ts";
 import { jscpdOutput } from "../../tools/analysis.ts";
 import { eslintPresetLines, exportedName, exportsCall, presetCall, presetImport } from "../../tools/eslint-preset.ts";
 import { isObject, readJson, starterSteps, writer, type Step } from "./files.ts";
-import { BUNDLE_IGNORED, developsHarness, formatIgnored, gitignoreStep, IGNORED, ignoreEntriesStep, rootIgnored } from "./ignore-files.ts";
+import { BUNDLE_IGNORED, developsHarness, formatIgnored, gitignoreStep, IGNORED, ignoreEntriesStep, rootIgnored, templateConfigSteps } from "./ignore-files.ts";
 import { typecheckProjects } from "../../tools/typescript.ts";
 import { tsconfigSteps } from "./tsconfig-step.ts";
 import { cruiserPreset, knipPreset, vitestLines, vitestText } from "./shape-presets/shape-presets.ts";
@@ -204,11 +204,13 @@ export function toolConfigSteps(root: string, workspace: WorkspaceEntry, force: 
   const app = isApp(workspace);
   const withoutStarter = ["electron-vite", "vite-spa", "node-service"].includes(workspace.shape);
   const ignored = [...(BUNDLE_IGNORED[workspace.shape] ?? IGNORED), ...(workspace.path === "" ? rootIgnored(root) : [])];
+  const ownHarness = developsHarness(root);
   return [
     ...toolsOf(root, workspace).map((tool) => toolConfigStep(root, workspace, tool)),
+    ...(workspace.path === "" ? templateConfigSteps(root) : []),
     ...ownTestsStep(root, workspace),
     dependencyCruiserStep(root, workspace, force),
-    ...tsconfigSteps(root, workspace, force, developsHarness(root) ? [] : presetConfigs(root, workspace)),
+    ...tsconfigSteps(root, workspace, force, ownHarness ? [] : presetConfigs(root, workspace), ownHarness),
     ...(app ? [gitignoreStep(root, workspace.path, ignored)] : []),
     ...(workspace.path === "" || !app ? [] : [ignoreEntriesStep(root, label(workspace, ".prettierignore"), formatIgnored(root, workspace))]),
     ...(starter && workspace.shape === "next-modules" ? starterSteps(root, "next-modules", label(workspace, `${sourceRootOf(workspace)}shared/lib`)) : []),

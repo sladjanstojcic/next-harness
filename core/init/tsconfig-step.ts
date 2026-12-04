@@ -24,10 +24,11 @@ function inForce(file: string): { paths: Record<string, unknown>; baseUrl?: stri
  * A next-modules workspace also needs `@/*` on its source root: the content rules read that alias and the starter files
  * import through it. create-turbo's app tsconfig has no `paths`, so the step adds it where the chain maps none.
  */
-export function tsconfigStep(root: string, workspace: WorkspaceEntry, force: boolean, presetConfigs: readonly string[]): Step {
+export function tsconfigStep(root: string, workspace: WorkspaceEntry, force: boolean, presetConfigs: readonly string[], ownHarness = false): Step {
   const target = workspace.path === "" ? "tsconfig.json" : `${workspace.path}/tsconfig.json`;
   const file = path.join(root, target);
-  const left = [...(workspace.path === "" ? [HARNESS_DIR] : []), ...presetConfigs];
+  // The harness's own repository type-checks the harness as its code.
+  const left = [...(workspace.path === "" && !ownHarness ? [HARNESS_DIR] : []), ...presetConfigs];
   const sources = workspace.shape === "next-modules" ? path.join(path.dirname(file), sourceRootOf(workspace)) : undefined;
   /** The alias as the tsconfig holds it: on the source root, relative to the folder `paths` resolve against. */
   const aliasFrom = (folder: string): string[] => {
@@ -88,8 +89,9 @@ export function tsconfigStep(root: string, workspace: WorkspaceEntry, force: boo
     changes.push(`exclude ${added.join(", ")}`);
   }
   if (changes.length === 0) {
-    if (hand === "") return { target, status: "unchanged", detail: "allows .ts imports and leaves the harness out" };
-    return { target, status: "kept", detail: `allows .ts imports and leaves the harness out${hand}`, todo: true };
+    const kept = ownHarness ? "allows .ts imports" : "allows .ts imports and leaves the harness out";
+    if (hand === "") return { target, status: "unchanged", detail: kept };
+    return { target, status: "kept", detail: `${kept}${hand}`, todo: true };
   }
   const apply = writer(file, `${JSON.stringify(next, null, indentOf(file))}\n`);
   return { target, status: "updated", detail: `${changes.join(", ")}${hand}`, ...(hand === "" ? {} : { todo: true }), apply };
@@ -112,11 +114,11 @@ const readsShared = (include: readonly unknown[]): boolean =>
  * Every project of an Electron app also takes `src/shared/`, the contract its three programs share.
  * Any other workspace gets the one step above.
  */
-export function tsconfigSteps(root: string, workspace: WorkspaceEntry, force: boolean, presetConfigs: readonly string[]): Step[] {
+export function tsconfigSteps(root: string, workspace: WorkspaceEntry, force: boolean, presetConfigs: readonly string[], ownHarness = false): Step[] {
   const dir = path.join(root, workspace.path);
   const projects = typecheckProjects(dir, workspace);
-  if (projects.length === 0) return [tsconfigStep(root, workspace, force, presetConfigs)];
-  const left = [...(workspace.path === "" ? [HARNESS_DIR, CONFIG_FILE] : []), ...presetConfigs];
+  if (projects.length === 0) return [tsconfigStep(root, workspace, force, presetConfigs, ownHarness)];
+  const left = [...(workspace.path === "" && !ownHarness ? [HARNESS_DIR, CONFIG_FILE] : []), ...presetConfigs];
   return projects.flatMap((project): Step[] => {
     const file = path.join(dir, project);
     const readsTop = tsconfigFiles(file).some((source) => path.relative(dir, path.dirname(source)) === "");

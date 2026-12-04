@@ -110,11 +110,55 @@ export function ignoreEntriesStep(root: string, target: string, entries: readonl
   );
 }
 
-/** The repository that develops the harness formats and lints it as its own code; its root ESLint config says so. */
+const LINTS_HARNESS = /,\s*harness:\s*["']lint["']/;
+const ANALYSES_HARNESS = /\{\s*harness:\s*["']analyse["']\s*\}/;
+/** An entry the template's Knip config gives the harness's own files. */
+const HARNESS_ENTRY = /^[ \t]*["']tooling\/harness\/[^"'\n]*["'],?\r?\n/gm;
+/** The template's Vitest config, which adds the harness's own tests to the preset's. */
+const HARNESS_TESTS = /mergeConfig\((harnessVitest\([^)]*\)),\s*\{\s*test:\s*\{\s*include:\s*\["tooling\/\*\*\/\*\.test\.ts"\]\s*\}\s*\}\)/;
+const MERGE_IMPORT = /^import \{ mergeConfig \} from "vitest\/config";\r?\n/m;
+
+const rootConfig = (root: string, names: readonly string[]): string | undefined => names.find((name) => fs.existsSync(path.join(root, name)));
+
+/** The root ESLint config, when it lints the harness as the project's own code. */
+function harnessLinter(root: string): string | undefined {
+  const name = rootConfig(root, TOOL_CONFIG_NAMES.eslint);
+  return name !== undefined && LINTS_HARNESS.test(fs.readFileSync(path.join(root, name), "utf8")) ? name : undefined;
+}
+
+/** Whether the history records `git subtree add` of the harness, which a project from the template has and the harness's own repository does not. */
+function takesHarnessSubtree(root: string): boolean {
+  const log = spawnSync("git", ["log", "-1", "--format=%H", "--grep=^git-subtree-dir: tooling/harness$", "HEAD"], { cwd: root, encoding: "utf8" });
+  return log.status === 0 && log.stdout.trim() !== "";
+}
+
+/** The repository that develops the harness formats and lints it as its own code: its root ESLint config says so, and it took no subtree of it. */
 export function developsHarness(root: string): boolean {
-  return TOOL_CONFIG_NAMES.eslint.some((name) => {
+  return harnessLinter(root) !== undefined && !takesHarnessSubtree(root);
+}
+
+/**
+ * A project from the template keeps the template's ESLint, Knip and Vitest configs, which check and test the harness as
+ * the project's own code. Once the harness is its subtree, init gives them the presets' defaults, which leave it out.
+ */
+export function templateConfigSteps(root: string): Step[] {
+  const eslint = harnessLinter(root);
+  if (eslint === undefined || !takesHarnessSubtree(root)) return [];
+  const withoutTests = (text: string): string => {
+    const next = text.replace(HARNESS_TESTS, "$1");
+    return next.includes("mergeConfig(") ? next : next.replace(MERGE_IMPORT, "");
+  };
+  const edits: [string | undefined, (text: string) => string][] = [
+    [eslint, (text) => text.replace(LINTS_HARNESS, "")],
+    [rootConfig(root, TOOL_CONFIG_NAMES.knip), (text) => text.replace(ANALYSES_HARNESS, "").replace(HARNESS_ENTRY, "")],
+    [rootConfig(root, TOOL_CONFIG_NAMES.vitest), withoutTests],
+  ];
+  return edits.flatMap(([name, edit]): Step[] => {
+    if (name === undefined) return [];
     const file = path.join(root, name);
-    return fs.existsSync(file) && /\bharness:\s*["']lint["']/.test(fs.readFileSync(file, "utf8"));
+    const text = fs.readFileSync(file, "utf8");
+    const next = edit(text);
+    return next === text ? [] : [{ target: name, status: "updated", detail: "leaves the vendored harness to the harness", apply: writer(file, next) }];
   });
 }
 
