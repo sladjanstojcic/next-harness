@@ -160,6 +160,17 @@ function isPublicRead(profile: ContentProfile, env: ts.Node): boolean {
   return profile.publicEnvAllowed === true && property(env.parent)?.name.startsWith("NEXT_PUBLIC_") === true;
 }
 
+const LAYOUT_LOADING =
+  "This layout wraps its children in <Suspense>, so a page that loads data on navigation replaces the whole layout with that fallback. Add loading.tsx beside this layout, with a skeleton of the page, so the layout stays on screen.";
+
+const holdsChildren = (node: ts.Node): boolean => (ts.isIdentifier(node) && node.text === "children") || ts.forEachChild(node, holdsChildren) === true;
+
+/** The first <Suspense> whose subtree renders the layout's children. */
+function suspenseAroundChildren(node: ts.Node): ts.Node | undefined {
+  if (ts.isJsxElement(node) && /(?:^|\.)Suspense$/.test(node.openingElement.tagName.getText()) && holdsChildren(node)) return node;
+  return ts.forEachChild(node, suspenseAroundChildren);
+}
+
 /** Content findings for one file against the given target's profile; auditContent resolves the target from the workspace. */
 export function auditSource(root: string, target: ContentTarget, text: string): Finding[] {
   const source = ts.createSourceFile(target.file, text, ts.ScriptTarget.Latest, true);
@@ -179,6 +190,10 @@ export function auditSource(root: string, target: ContentTarget, text: string): 
   if (profile?.domainFile?.test(path) && !TEST_FILE.test(path)) {
     const test = file.replace(/\.ts$/, ".test.ts");
     if (!existsSync(join(root, test))) add("domain-test", message(profile, "domainTest", { test }));
+  }
+  const suspense = profile?.routeLayout?.test(path) === true ? suspenseAroundChildren(source) : undefined;
+  if (suspense && !["loading.tsx", "loading.jsx", "loading.js"].some((name) => existsSync(join(root, posix.dirname(file), name)))) {
+    add("layout-loading", LAYOUT_LOADING, suspense);
   }
   const checkEnvironment = profile?.envScope?.test(path) === true && path !== profile.envFile && profile.envAllowed?.test(path) !== true;
   const checkErrors = !TEST_FILE.test(path) && profile?.errorScope?.test(path) === true;

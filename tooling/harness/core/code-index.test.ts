@@ -91,7 +91,6 @@ describe("code index", () => {
       "A mockup decides what is on a screen and what it says; shadcn decides how it looks.",
       "Do not hand-style a look-alike of a component shadcn has, and keep a component's own variants and spacing.",
       "say so in the handoff before building it by hand",
-      "If the skills `shadcn` and `vercel-react-best-practices` are available in this session, load them before UI work.",
     ]) {
       expect(text).toContain(part);
     }

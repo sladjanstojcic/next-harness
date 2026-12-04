@@ -64,6 +64,9 @@ src/
   reported. Every `VITE_*` value is public in the built bundle: a service key never gets that prefix.
 - Need logging → console output belongs in `src/shared/lib/log.ts`. Show the user a message written for them, and keep
   raw error details in that file.
+- Before writing a React component, a `<Suspense>` boundary or a data fetch, load the skill
+  `vercel-react-best-practices` and read its rule files for that topic, such as `rules/async-suspense-boundaries.md`.
+  Before UI work, load the skill `shadcn`. If a skill is not installed, say so in the handoff.
 - Need UI → build it with Tailwind classes and the shadcn components in `src/shared/ui/`.
 - Need a form control, table or dialog → use the shadcn component in `src/shared/ui/`, and customise it in
   `src/shared/components/`.

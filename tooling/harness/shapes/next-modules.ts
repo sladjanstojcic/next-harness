@@ -141,6 +141,7 @@ function content(root: SourceRoot): ContentProfile {
     envScope,
     backend: backendProfile(envScope, under("backend/"), `${root}backend/`, ""),
     domainFile: under("modules/[^/]+/domain/(?:[^/]+/)?[^/]+\\.ts$"),
+    routeLayout: under("app/(?:.*/)?layout\\.tsx$"),
     errorScope: new RegExp(`^${root}app/|(?:^|/)components/`),
     messages: {
       serverOnly: 'Import "server-only" in module server.ts and server/ files; client-safe code belongs in components/ or index.ts.',

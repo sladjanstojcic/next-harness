@@ -125,6 +125,8 @@ export interface ContentProfile {
   /** Reads of process.env.NEXT_PUBLIC_* stay allowed everywhere: Next inlines them at build time. */
   publicEnvAllowed?: boolean;
   domainFile?: RegExp;
+  /** A route layout.tsx: a <Suspense> around its children needs a loading.tsx beside it. */
+  routeLayout?: RegExp;
   errorScope?: RegExp;
   /** Test files that run against a live server, so test-determinism leaves their clock and network alone. */
   integrationTests?: RegExp;

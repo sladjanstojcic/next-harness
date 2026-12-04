@@ -125,6 +125,21 @@ harness says   src/modules/billing/components/save-bar.tsx:14 no-restricted-synt
                the handoff before building it by hand.
 ```
 
+A `layout.tsx` that wraps its `{children}` in `<Suspense>` needs a `loading.tsx` beside it. Without
+one, a page that loads data during a navigation falls back to the layout's boundary, and the fallback
+replaces the whole layout, sidebar included. The user sees a blank screen between pages. A
+`loading.tsx` puts its own boundary inside the layout, around the page, so the layout stays on screen.
+The check runs when the agent says it is done, since the agent writes the layout one call before its
+`loading.tsx`.
+
+```text
+agent writes   <Suspense fallback={...}><Panel>{children}</Panel></Suspense> in a layout
+harness says   src/app/(panel)/layout.tsx:9 layout-loading — This layout wraps its children in
+               <Suspense>, so a page that loads data on navigation replaces the whole layout with
+               that fallback. Add loading.tsx beside this layout, with a skeleton of the page, so
+               the layout stays on screen.
+```
+
 Every app is built with TypeScript, Tailwind and shadcn. The full audit, which Done, the pre-push
 hook and CI run, reports a Next, Vite or Electron app without shadcn's `components.json` at its top.
 Without that file the rule above is off, so an app that skipped the setup would pass every check.
