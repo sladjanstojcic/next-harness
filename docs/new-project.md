@@ -21,6 +21,7 @@ rm -rf tooling/harness
 git commit -qam "Remove the template's copy of the harness"
 git subtree add --prefix=tooling/harness https://github.com/sladjanstojcic/next-harness.git harness --squash
 pnpm install --frozen-lockfile
+node tooling/harness/cli.ts init
 ```
 
 The three lines between the clone and the install put the same harness files back through
@@ -31,6 +32,11 @@ record the update stops with:
 ```text
 fatal: can't squash-merge: 'tooling/harness' was never added.
 ```
+
+The template checks the harness as its own code, and your project does not. Init sees the record
+`git subtree add` left and switches the template's settings to a project's: `eslint.config.ts`,
+`knip.config.ts` and `vitest.config.ts` leave the vendored harness and its tests out, and
+`tsconfig.json` excludes `tooling/harness` and the thin configs. Commit what it changed.
 
 Install before you let an agent in. Until `node_modules` exists, the hooks refuse every agent tool
 call except the install itself, and say so.

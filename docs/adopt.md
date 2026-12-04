@@ -71,9 +71,10 @@ A project that started from the template without the three subtree lines of
 pull stops with `fatal: can't squash-merge: 'tooling/harness' was never added.` Run those three lines
 once in place of the pull, on a clean working tree, then `pnpm install` and init. The add brings the
 current harness, so it is this update too, and later updates use the pull. It replaces the folder: a
-change you made inside it stays only in the history. The first init of a project from the template
-also adds `tooling/harness` to the `exclude` of `tsconfig.json`, since the template type-checks the
-harness as its own code and your project does not.
+change you made inside it stays only in the history. The template checks the harness as its own code,
+and your project does not. The first init after the add sees the record it left and switches the
+settings: `eslint.config.ts`, `knip.config.ts` and `vitest.config.ts` leave the vendored harness and
+its tests out, and `tsconfig.json` excludes `tooling/harness` and the thin configs.
 
 A version with the `ui-stack` rule also needs each app's shadcn setup, which brings `components.json`,
 before your next push. The pre-push hook and CI fail with `ui-stack` on an app without it, and init prints no setup

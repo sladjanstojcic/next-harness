@@ -101,6 +101,7 @@ rm -rf tooling/harness
 git commit -qam "Remove the template's copy of the harness"
 git subtree add --prefix=tooling/harness https://github.com/sladjanstojcic/next-harness.git harness --squash
 pnpm install --frozen-lockfile
+node tooling/harness/cli.ts init     # switches the template's settings to a project's
 pnpm run prepare                     # enables the pre-push hook
 pnpm rename --name my-product --port 3100 --title "My Product"
 pnpm exec playwright install chromium
