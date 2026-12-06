@@ -24,6 +24,8 @@ export interface ToolStep {
   keepIgnored?: boolean;
   /** One line for a failure the tool's own output explains at length, such as a missing config; undefined keeps that output. */
   explain?(output: string): string | undefined;
+  /** A failure is told from stdout alone when the tool printed any: Playwright's report is there, and its stderr is the web server's log. */
+  reportsOnStdout?: boolean;
 }
 
 interface Execution {
@@ -116,7 +118,7 @@ function execute(root: string, step: ToolStep): Promise<Execution> {
 
 export async function runTool(root: string, step: ToolStep): Promise<Finding[]> {
   const result = await execute(root, step);
-  let output = result.stdout + result.stderr;
+  let output = step.reportsOnStdout === true && result.stdout.trim() !== "" ? result.stdout : result.stdout + result.stderr;
   if (result.timedOut) output = `Tool timed out after ${step.timeoutMs ?? 120_000} ms.\n${output}`;
   const failure = (): Finding[] => [
     { rule: `${step.name}-failed`, file: "", message: step.explain?.(output) ?? output.split(/\r?\n/).slice(0, 40).join("\n") },
