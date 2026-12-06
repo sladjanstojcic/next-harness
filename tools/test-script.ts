@@ -5,7 +5,16 @@ import { TEST_TIMEOUT_MS } from "./tool-set.ts";
 const TAIL_LINES = 40;
 
 /** The end of a test run's output, where test runners print the failures. */
-export const lastLines = (output: string): string => `Its last lines:\n${output.trimEnd().split(/\r?\n/).slice(-TAIL_LINES).join("\n")}`;
+const lastLines = (output: string): string => `Its last lines:\n${output.trimEnd().split(/\r?\n/).slice(-TAIL_LINES).join("\n")}`;
+
+/** A failed test run by its end. The runner's timeout notice on the first line stays, since the end of a cut-off run names no failure. */
+export const explainRun =
+  (runner: string) =>
+  (output: string): string => {
+    if (!output.startsWith("Tool timed out")) return `${runner} failed. ${lastLines(output)}`;
+    const end = output.indexOf("\n");
+    return `${output.slice(0, end)} ${lastLines(output.slice(end + 1))}`;
+  };
 
 /**
  * A workspace's own test script, run whole through the project's package manager in the workspace folder; the shell only

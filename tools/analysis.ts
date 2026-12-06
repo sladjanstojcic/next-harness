@@ -7,6 +7,7 @@ import { shapeOf } from "../shapes/index.ts";
 import type { ToolStep } from "../core/gates/run-tool.ts";
 import { knipFindings, type UsedElsewhere } from "./analysis/knip-findings.ts";
 import { presetImport } from "./eslint-preset.ts";
+import { explainRun } from "./test-script.ts";
 import { bin, CHECK_TIMEOUT_MS, relativePath } from "./tool-set.ts";
 import { checksByProject, cruiserAliases } from "./typescript.ts";
 
@@ -198,4 +199,5 @@ export const electronBuild = (dir: string): ToolStep => check(dir, "build", "ele
 /** A Vite single-page app's production build into dist/. */
 export const viteBuild = (dir: string): ToolStep => check(dir, "build", "vite", ["build"], 600_000);
 
-export const playwright = (dir: string): ToolStep => check(dir, "playwright", "playwright", ["test"], 300_000);
+/** The browser tests. A failing run is reported by its end, where Playwright names the failed tests. */
+export const playwright = (dir: string): ToolStep => ({ ...check(dir, "playwright", "playwright", ["test"], 300_000), explain: explainRun("Playwright") });
