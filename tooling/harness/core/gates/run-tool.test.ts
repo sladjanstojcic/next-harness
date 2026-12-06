@@ -80,6 +80,17 @@ describe("tool runner", () => {
     expect(slow?.message).toBe("Tool timed out after 300 ms. Its last lines:\nrunning");
   });
 
+  it("reports a failing Playwright run from its report on stdout, not from the web server's log on stderr", async () => {
+    const repo = makeRepo();
+    const print =
+      "process.stdout.write('  1 failed\\n    e2e/x.test.ts:3:1 › signs out\\n'); process.stderr.write('[WebServer] Error: HTTP 401\\n'); process.exit(1)";
+    const [finding] = await runTool(repo.root, { ...playwright(repo.root), command: [process.execPath, "-e", print] });
+    expect(finding?.message).toBe("Playwright failed. Its last lines:\n  1 failed\n    e2e/x.test.ts:3:1 › signs out");
+    const crash = "process.stderr.write('Error: Cannot find module\\n'); process.exit(1)";
+    const [silent] = await runTool(repo.root, { ...playwright(repo.root), command: [process.execPath, "-e", crash] });
+    expect(silent?.message).toBe("Playwright failed. Its last lines:\nError: Cannot find module");
+  });
+
   it("drops a finding on a git-ignored file, keeps a tracked one an ignore pattern matches, and passes when only ignored ones failed", async () => {
     const repo = makeRepo({ ".gitignore": "out/\n", "kept/.gitignore": "*.gen.js\n", "out/tracked.js": "" });
     repo.git("add", "-f", "out/tracked.js");
