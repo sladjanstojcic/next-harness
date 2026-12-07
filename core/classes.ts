@@ -49,6 +49,8 @@ export const HARNESS_RULES: ReadonlySet<string> = new Set([
   "backend-package",
   "node-import",
   "thin-route",
+  "entry-side",
+  "runtime-package",
   "electron-security",
   "electron-bridge",
   "ipc-channel",

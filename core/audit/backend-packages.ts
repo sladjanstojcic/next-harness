@@ -1,6 +1,7 @@
 import { TEST_FILE } from "../../shapes/next-modules.ts";
+import { isTypeOnlyImport } from "../../shapes/node/source-rules.ts";
 import { ts } from "../../tools/typescript.ts";
-import { importTarget, isTypeOnlyImport, type ContentTarget } from "./content-rules.ts";
+import { importTarget, type ContentTarget } from "./content-rules.ts";
 import type { Finding } from "./finding.ts";
 
 /** Packages that open a connection to a backend; a scope ends in "/". The config's backendPackages adds to them. */
@@ -31,7 +32,7 @@ export function isBackendPackage(specifier: string, packages: readonly string[])
 
 /** A type holds no connection, so `import type` and `export type ... from` pass wherever they sit. */
 function isTypeOnly(node: ts.Node): boolean {
-  return isTypeOnlyImport(node) || (ts.isExportDeclaration(node) && node.isTypeOnly);
+  return isTypeOnlyImport(ts, node) || (ts.isExportDeclaration(node) && node.isTypeOnly);
 }
 
 /** Imports of a backend package outside the shape's backend folder; tests may build their own client. */
