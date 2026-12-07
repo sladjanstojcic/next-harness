@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import { auditSource } from "../../core/audit/content-rules.ts";
+import { ts } from "../../tools/typescript.ts";
+import { clientServerContent } from "./content.ts";
+import { CLIENT_SERVER_LAYOUT, clientServerSourceRules } from "./source-rules.ts";
+
+const findings = (path: string, text: string) => clientServerSourceRules(path, ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true), ts);
+const rules = (path: string, text: string): string[] => findings(path, text).map(({ rule }) => rule);
+const audit = (path: string, text: string): string[] =>
+  auditSource("/nowhere", { file: path, path, profile: clientServerContent }, text).map(({ rule }) => rule);
+
+describe("entry-side", () => {
+  it("reports a bin/ file that imports both sides, on the second side", () => {
+    const text = 'import { a } from "../src/client/a.ts";\nimport { b } from "../src/server/b.ts";\n';
+    expect(findings("bin/tool.ts", text).map(({ rule, line }) => [rule, line])).toEqual([["entry-side", 2]]);
+  });
+
+  it.each([
+    'import { a } from "../src/client/a.ts";\nimport { n } from "../src/shared/n.ts";\n',
+    'import { b } from "../src/server/b.ts";\nimport { n } from "../src/shared/n.ts";\n',
+  ])("passes one side with shared code: %s", (text) => {
+    expect(rules("bin/tool.ts", text)).toEqual([]);
+  });
+});
+
+describe("runtime-package", () => {
+  it("reports a package import in src/ and bin/", () => {
+    expect(rules("src/client/a.ts", 'import { z } from "zod";')).toEqual(["runtime-package"]);
+    expect(rules("bin/tool.ts", 'import "zod";')).toEqual(["runtime-package"]);
+    expect(rules("src/server/a.ts", 'export { z } from "zod";')).toEqual(["runtime-package"]);
+    expect(rules("src/server/a.ts", 'const z = await import("zod");')).toEqual(["runtime-package"]);
+  });
+
+  it.each(["fs", "path", "fs/promises", "child_process"])("advises node: for the built-in %s", (name) => {
+    const found = findings("src/client/a.ts", `import fs from "${name}";`);
+    expect(found.map(({ rule }) => rule)).toEqual(["runtime-package"]);
+    expect(found[0]?.message).toContain(`node:${name}`);
+  });
+
+  it.each([
+    'import type { Z } from "zod";',
+    'import { type Z, type Y } from "zod";',
+    'export type { Z } from "zod";',
+    'import fs from "node:fs";',
+    'import { b } from "./b.ts";',
+  ])("passes %s", (text) => {
+    expect(rules("src/client/a.ts", text)).toEqual([]);
+  });
+
+  it("reports a value binding beside a type binding", () => {
+    expect(rules("src/client/a.ts", 'import { type Z, z } from "zod";')).toEqual(["runtime-package"]);
+  });
+
+  it("lets tests import packages", () => {
+    expect(rules("test/a.test.ts", 'import { z } from "zod";\nimport fs from "fs";\n')).toEqual([]);
+  });
+});
+
+describe("the other source rules", () => {
+  it.each(["bin/tool.ts", "src/client/a.ts", "src/shared/a.ts", "test/a.test.ts", "test/support/fake.ts"])("reports node-import in %s", (path) => {
+    expect(rules(path, 'import { a } from "./a.js";')).toEqual(["node-import"]);
+    expect(rules(path, 'import { a } from "./a";')).toEqual(["node-import"]);
+    expect(rules(path, 'import rows from "./rows.json" with { type: "json" };')).toEqual([]);
+  });
+
+  it("reports server-only, and the core rules report Next directives", () => {
+    expect(rules("src/server/a.ts", 'import "server-only";')).toEqual(["server-only"]);
+    expect(audit("src/client/a.ts", '"use client";\nexport const a = 1;\n')).toEqual(["use-client-placement"]);
+    expect(audit("src/server/a.ts", '"use server";\nexport const a = 1;\n')).toEqual(["use-server-placement"]);
+  });
+
+  it("judges only bin/, src/ and test/", () => {
+    expect(rules("eslint.config.ts", 'import { a } from "./a";\nimport x from "eslint";\n')).toEqual([]);
+  });
+
+  it("ends every message with the layout", () => {
+    const text = 'import { a } from "../src/client/a";\nimport { b } from "../src/server/b.ts";\nimport fs from "fs";\nimport "server-only";\n';
+    const found = findings("bin/tool.ts", text);
+    expect(found.map(({ rule }) => rule).sort()).toEqual(["entry-side", "node-import", "runtime-package", "server-only"]);
+    for (const { message } of found) expect(message.endsWith(CLIENT_SERVER_LAYOUT)).toBe(true);
+  });
+});
+
+describe("the core content rules with the client-server profile", () => {
+  it("reads process.env in bin/ and src/server/ only", () => {
+    expect(audit("src/client/a.ts", "export const x = process.env.X;\n")).toEqual(["env-access"]);
+    expect(audit("src/shared/a.ts", "export const x = process.env.X;\n")).toEqual(["env-access"]);
+    expect(audit("bin/tool.ts", "export const x = process.env.X;\n")).toEqual([]);
+    expect(audit("src/server/a.ts", "export const x = process.env.X;\n")).toEqual([]);
+  });
+
+  it("leaves the clock of an integration test alone, not of a unit test", () => {
+    expect(audit("test/a.test.ts", "export const now = Date.now();\n")).toEqual(["test-determinism"]);
+    expect(audit("test/a.int.test.ts", "export const now = Date.now();\n")).toEqual([]);
+  });
+});

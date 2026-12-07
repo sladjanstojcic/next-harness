@@ -1,15 +1,23 @@
 import type { ContentProfile } from "../shape.ts";
-import { CLIENT_SERVER_LAYOUT as LAYOUT } from "./source-rules.ts";
+import { INTEGRATION_TEST } from "../tool-config-names.ts";
+import { clientServerSourceRules, CLIENT_SERVER_LAYOUT as LAYOUT } from "./source-rules.ts";
 
 const NOT_NEXT = `is a Next.js directive, and neither program has a client bundle or Server Actions ${LAYOUT}`;
 
-/** The two programs have no Server Actions and no client bundle; the shape's own rules come later. */
+/**
+ * The two programs have no Server Actions and no client bundle. The entries in bin/ read the environment and pass it
+ * down, so the command's side and the shared code never read process.env.
+ */
 export const clientServerContent: ContentProfile = {
   noActions: true,
   actionBuilders: [],
   // Matches nothing, so every "use client" is reported.
   clientFile: /(?!)/,
   aliases: {},
+  envScope: /^src\/(?:client|shared)\//,
+  integrationTests: INTEGRATION_TEST,
+  sourceRoot: "src/",
+  sourceRules: clientServerSourceRules,
   messages: {
     serverOnly: `Remove "server-only": it is a Next.js package, and neither program has a client bundle ${LAYOUT}`,
     useServer: `Remove "use server": it ${NOT_NEXT}`,
