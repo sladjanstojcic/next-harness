@@ -2,13 +2,14 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { harnessRuleBlocks } from "./eslint-rules.ts";
 
-const LAYOUTS = ["app", "app-root", "package", "electron", "spa", "pocketbase", "e2e"] as const;
+const LAYOUTS = ["app", "app-root", "package", "electron", "spa", "pocketbase", "e2e", "service", "client-server"] as const;
 const ALIASES = { renderer: ["@/", "@renderer/"], contract: ["@shared/", "@contract/"], paths: {} };
 
 /**
  * The sha256 of each layout's JSON-encoded rule blocks: the first five from the code at 5602b2b, before the pocketbase
  * layout; pocketbase and e2e from 5db9446, before the service layout. Each was re-hashed when the type-test
- * (`*.test-d.ts`) block was added, the only change to any of them.
+ * (`*.test-d.ts`) block was added, the only change to any of them. service from d7a79f3, before the client-server
+ * layout, and client-server as that layout was added.
  */
 const BEFORE: Record<string, string> = {
   app: "3436a0694f8cc9a4f12a9eee81909eebbfcd6c1968562e96df5a994ec4195028",
@@ -26,11 +27,15 @@ const BEFORE: Record<string, string> = {
   e2e: "e3e5dc7c74fc47ec116f52feecb149b54abb7d6e95bdcdf822f9c24de7e919f2",
   "e2e with shadcn": "e3e5dc7c74fc47ec116f52feecb149b54abb7d6e95bdcdf822f9c24de7e919f2",
   "electron with aliases": "ff8c578a859dbd8991ea9f7133d9d0392351edca825e16e290eb010cbdea2f0d",
+  service: "a53c53726f75aa3daf5cff3c64a43f16e42550293bfc0bb6aaf7b1d6f9a8f8e7",
+  "service with shadcn": "a53c53726f75aa3daf5cff3c64a43f16e42550293bfc0bb6aaf7b1d6f9a8f8e7",
+  "client-server": "62102f6b57a931abd8f34089aff9cc4693d1f0c0c98b1cb19031041bc6163f98",
+  "client-server with shadcn": "62102f6b57a931abd8f34089aff9cc4693d1f0c0c98b1cb19031041bc6163f98",
 };
 
 const sha = (value: unknown): string => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
-describe("the rule blocks of the layouts that existed before the service layout", () => {
+describe("the rule blocks of each layout", () => {
   const now: Record<string, string> = {
     ...Object.fromEntries(
       LAYOUTS.flatMap((layout) => [

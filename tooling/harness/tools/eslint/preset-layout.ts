@@ -1,5 +1,6 @@
 import type { WorkspaceEntry } from "../../config.ts";
 import type { PresetLayout } from "../../presets/eslint-rules.ts";
+import { CLIENT_SERVER_PROBES } from "../../shapes/client-server/client-server.ts";
 import { E2E_PROBES } from "../../shapes/e2e.ts";
 import { ELECTRON_PROBES } from "../../shapes/electron/electron-vite.ts";
 import { sourceProbes } from "../../shapes/next-probes.ts";
@@ -18,6 +19,7 @@ const LAYOUTS: Partial<Record<WorkspaceEntry["shape"], PresetLayout>> = {
   pocketbase: "pocketbase",
   e2e: "e2e",
   "node-service": "service",
+  "node-client-server": "client-server",
 };
 
 /** The preset layout of a workspace; a next-modules workspace without src/ is "app-root". */
@@ -34,4 +36,5 @@ export const PRESET_PROBES: Record<PresetLayout, readonly string[]> = {
   pocketbase: POCKETBASE_PROBES,
   e2e: E2E_PROBES,
   service: NODE_PROBES,
+  "client-server": CLIENT_SERVER_PROBES,
 };
