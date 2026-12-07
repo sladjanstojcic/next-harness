@@ -169,6 +169,8 @@ Full rules: <https://sladjanstojcic.github.io/next-harness/>
   - `electron-vite`: an Electron app built with electron-vite ([docs/electron.md](docs/electron.md)).
   - `vite-spa`: a single-page React app built with Vite ([docs/vite.md](docs/vite.md)).
   - `node-service`: a long-running Node HTTP service that runs its TypeScript source ([docs/node-service.md](docs/node-service.md)).
+  - `node-client-server`: one package with a command for the user's computer and a service for a server, both run from
+    their TypeScript source ([docs/node-client-server.md](docs/node-client-server.md)).
   - `makerkit-app` and `makerkit-feature`: a Makerkit app and its feature packages ([docs/makerkit.md](docs/makerkit.md)).
   - `supabase` and `e2e`: the database folder and a folder of Playwright tests
     ([docs/configuration.md](docs/configuration.md#shapes-without-a-page-of-their-own)).

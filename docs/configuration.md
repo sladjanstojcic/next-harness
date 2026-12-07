@@ -30,7 +30,7 @@ export default defineHarness({
 - A file belongs to the workspace with the longest matching path, and its shape sees the path inside
   that workspace. A file in no workspace gets only the root layout rules.
 - In a configured workspace `next` defaults to false. `tools` follows the shape: `eslint-prettier` for
-  next-modules, package, electron-vite, vite-spa, node-service and pocketbase, `oxc` for the Makerkit shapes,
+  next-modules, package, electron-vite, vite-spa, node-service, node-client-server and pocketbase, `oxc` for the Makerkit shapes,
   `none` for supabase. An e2e workspace follows the repository: `oxc` when another workspace uses oxc, as the
   Makerkit shapes do, and `eslint-prettier` otherwise. The pocketbase shape refuses `none`, which would drop its
   lint and type check.
@@ -113,7 +113,7 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
   stop, a start, a local `supabase migration up` and `supabase test db` still pass. The Supabase guide
   in AGENTS.md says the same after `init`. Without the field an agent may reset the local database.
 - **`analysis`** lists which of `depcruise`, `knip` and `jscpd` run in Done and CI, in each
-  next-modules, package, electron-vite, vite-spa and node-service workspace's folder. All three run unless the field
+  next-modules, package, electron-vite, vite-spa, node-service and node-client-server workspace's folder. All three run unless the field
   lists some; none runs in the Makerkit, supabase, e2e and pocketbase shapes.
 - **`backendPackages`** adds package names to the list the `backend-package` rule knows; see
   [the reference](reference.md#shapes-and-backend-packages).
@@ -207,8 +207,9 @@ through the real API.
 
 Knip starts from these entries, and the session-start code index lists these files' exports.
 
-| Shape           | Knip entries                                                                                                                   | Code index                                                                     |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| `electron-vite` | `electron.vite.config.ts`, `src/main/index.ts`, `src/preload/index.ts`, `src/renderer/index.html`, `src/renderer/src/main.tsx` | `src/shared/`, each renderer module's `index.ts`, the renderer's `shared/lib/` |
-| `vite-spa`      | `index.html`, `src/main.tsx`, `vite.config.ts`                                                                                 | `src/backend/`, each module's `index.ts`, `shared/lib/`                        |
-| `node-service`  | `src/main.ts`, `src/worker.ts`                                                                                                 | `src/backend/`, each module's `index.ts`, `shared/lib/`                        |
+| Shape                | Knip entries                                                                                                                   | Code index                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `electron-vite`      | `electron.vite.config.ts`, `src/main/index.ts`, `src/preload/index.ts`, `src/renderer/index.html`, `src/renderer/src/main.tsx` | `src/shared/`, each renderer module's `index.ts`, the renderer's `shared/lib/` |
+| `vite-spa`           | `index.html`, `src/main.tsx`, `vite.config.ts`                                                                                 | `src/backend/`, each module's `index.ts`, `shared/lib/`                        |
+| `node-service`       | `src/main.ts`, `src/worker.ts`                                                                                                 | `src/backend/`, each module's `index.ts`, `shared/lib/`                        |
+| `node-client-server` | `bin/*.ts`, `test/*.test.ts`, `test/support/*.ts`                                                                              | `src/shared/`, `bin/`                                                          |
