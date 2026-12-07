@@ -192,4 +192,26 @@ describe("tool runner", () => {
     expect(findings[0]).toMatchObject({ rule: "deadline-failed", file: "" });
     expect(findings[0]?.message).toContain("timed out");
   }, 5_000);
+
+  it("interrupts a timed-out tool first, so it stops a server it started in a process group of its own", async () => {
+    const repo = makeRepo();
+    const server = "const s = require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {detached: true, stdio: 'ignore'});";
+    const stop =
+      "process.on('SIGINT', () => { process.kill(-s.pid, 'SIGKILL'); process.exit(130); }); process.stdout.write(s.pid + '\\n'); setInterval(() => {}, 1000);";
+    const [finding] = await runTool(repo.root, { name: "e2e", command: [process.execPath, "-e", server + stop], timeoutMs: 300, findings: () => [] });
+    const pid = Number(finding?.message.split("\n")[1]);
+    const alive = (): boolean => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    for (let tries = 0; alive() && tries < 20; tries += 1) await new Promise((resolve) => setTimeout(resolve, 50));
+    const survived = alive();
+    if (survived) process.kill(pid, "SIGKILL");
+    expect(pid).toBeGreaterThan(0);
+    expect(survived).toBe(false);
+  }, 5_000);
 });

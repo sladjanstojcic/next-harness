@@ -70,6 +70,9 @@ function lowerPriority(pid: number | undefined): void {
   }
 }
 
+/** How long a timed-out tool has to stop after SIGINT before its process group is killed. */
+const INTERRUPT_GRACE_MS = 15_000;
+
 // Port of 0.2.2 run/exec: argv only, an allowlisted environment and a process-group deadline.
 function execute(root: string, step: ToolStep): Promise<Execution> {
   return new Promise((resolve) => {
@@ -89,20 +92,26 @@ function execute(root: string, step: ToolStep): Promise<Execution> {
       stdio: ["ignore", "pipe", "pipe"],
     });
     lowerPriority(child.pid);
+    const signal = (name: NodeJS.Signals): void => {
+      if (child.pid === undefined) return;
+      try {
+        process.kill(-child.pid, name);
+      } catch {
+        child.kill(name);
+      }
+    };
+    let grace: NodeJS.Timeout | undefined;
+    // SIGINT first, as Ctrl-C would: Playwright then stops its web server, which runs in a process group of its own.
     const timer = setTimeout(() => {
       timedOut = true;
-      if (child.pid !== undefined) {
-        try {
-          process.kill(-child.pid, "SIGKILL");
-        } catch {
-          child.kill("SIGKILL");
-        }
-      }
+      signal("SIGINT");
+      grace = setTimeout(() => signal("SIGKILL"), INTERRUPT_GRACE_MS);
     }, step.timeoutMs ?? 120_000);
     const finish = (result: Execution): void => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      clearTimeout(grace);
       resolve(result);
     };
     child.stdout.setEncoding("utf8").on("data", (chunk: string) => {

@@ -149,7 +149,8 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
   `next-modules` workspace with `next: true`, each in its own folder. A Makerkit app keeps its own build.
 - A failing `test` script is `test-failed` with the end of its output. A failing Vitest run is
   `vitest-failed`, also with the end of its output, where the failed tests are named. A run cut off by
-  the time limit starts with "Tool timed out".
+  the time limit starts with "Tool timed out". At the limit the tool gets SIGINT, as from Ctrl-C, and
+  15 seconds later SIGKILL, so Playwright stops the web server it started before it ends.
 - depcruise and jscpd read `src/`. In a next-modules workspace without `src/` they read `app/`,
   `modules/`, `shared/`, `backend/`, `proxy.ts` and `instrumentation*.ts`. With a config file, a
   workspace that has neither `src/` nor `app/` yet skips them (`skipped (no src/)`).
