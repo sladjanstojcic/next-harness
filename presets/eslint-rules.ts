@@ -8,7 +8,7 @@ import type { ElectronAliases } from "./electron-aliases.ts";
 export type { ElectronAliases };
 import { electronBoundaryBlocks } from "./eslint-boundaries/electron.ts";
 import { viteBoundaryBlocks } from "./eslint-boundaries/vite.ts";
-import { ADAPTER_GLOBS, ADAPTERS, CONSOLE, hasLog, UI, withUi, type PresetLayout } from "./eslint-layouts.ts";
+import { ADAPTER_GLOBS, ADAPTERS, CONSOLE, hasLog, UI, withAdapters, withUi, type PresetLayout } from "./eslint-layouts.ts";
 import { nodeBoundaryBlocks } from "./eslint-boundaries/node.ts";
 import { clientServerBoundaryBlocks } from "./eslint-boundaries/client-server.ts";
 
@@ -16,6 +16,11 @@ export type { PresetLayout };
 
 /** Test code has no adapter folder: a page object is code, so no file is exempt from the cast rules. */
 const NO_ADAPTER = "test code has no adapter folder for such a cast (e2e layout)";
+/** Where an unavoidable cast belongs, or what to do instead in a layout without an adapter folder. */
+const castAdviceIn = (layout: PresetLayout, adapter: (folder: string) => string): string => {
+  if (withAdapters(layout)) return adapter(ADAPTERS[layout]);
+  return layout === "e2e" ? `${NO_ADAPTER}.` : "narrow the value with a type guard or a parser (client-server layout)";
+};
 /** no-console has one fixed message, so in an Electron app the same ban is a rule that says where logging belongs. */
 const ELECTRON_CONSOLE = {
   object: "console",
@@ -29,10 +34,7 @@ const namedExports = {
 
 const neverCastIn = (layout: PresetLayout) => ({
   selector: "TSAsExpression > TSNeverKeyword.typeAnnotation",
-  message:
-    layout === "e2e"
-      ? `Fix the type instead of casting to never; ${NO_ADAPTER}.`
-      : `Fix the type instead of casting to never; an unavoidable adapter cast belongs in ${ADAPTERS[layout]}.`,
+  message: `Fix the type instead of casting to never; ${castAdviceIn(layout, (folder) => `an unavoidable adapter cast belongs in ${folder}.`)}`,
 });
 const computedImport = {
   selector: "ImportExpression[source.type!='Literal']",
@@ -44,10 +46,7 @@ const requireCall = {
 };
 const doubleCastIn = (layout: PresetLayout) => ({
   selector: "TSAsExpression > TSAsExpression",
-  message:
-    layout === "e2e"
-      ? `Validate unknown data before using it; ${NO_ADAPTER}.`
-      : `Validate unknown data before using it; unavoidable adapter casts belong in ${ADAPTERS[layout]}.`,
+  message: `Validate unknown data before using it; ${castAdviceIn(layout, (folder) => `unavoidable adapter casts belong in ${folder}.`)}`,
 });
 /** Whether a workspace is set up for shadcn: `components.json` at its top. The preset, its check and the code index all ask here. */
 export const usesShadcn = (workspaceDir: string): boolean => fs.existsSync(path.join(workspaceDir, "components.json"));
@@ -208,7 +207,7 @@ export function harnessRuleBlocks(layout: PresetLayout = "app", aliases?: Electr
     },
     {
       files: ["**/*.{ts,tsx}"],
-      ...(layout === "e2e" ? {} : { ignores: [ADAPTER_GLOBS[layout]] }),
+      ...(withAdapters(layout) ? { ignores: [ADAPTER_GLOBS[layout]] } : {}),
       rules: {
         "@typescript-eslint/consistent-type-assertions": ["error", { assertionStyle: "as", objectLiteralTypeAssertions: "never" }],
         "@typescript-eslint/no-unsafe-type-assertion": "error",

@@ -57,7 +57,8 @@ test/
   console (`no-console`).
 - Need a package → `bin/` and `src/` import none at run time. A package whose types the code needs goes in
   `devDependencies`; init asks to move one listed in `dependencies`, `optionalDependencies` or `peerDependencies`.
-- Need to read unknown data → validate it; an unavoidable adapter cast belongs in `src/client/` or `src/server/`.
+- Need to read unknown data → narrow it with a type guard or a parser. No folder allows a cast: in `bin/` and `src/`,
+  `{...} as T`, `x as unknown as T` and an unchecked cast are reported.
 - Need a test → write `test/<name>.test.ts`. `test-determinism` reports `new Date()`, `Date.now()`, `Math.random()`
   and `fetch()` there; a file with a seed or a frozen clock (`seed(`, `mock.timers`, `useFakeTimers`, `setSystemTime`)
   passes. The rule skips `test/<name>.int.test.ts`, the name for a test that starts a program or opens a socket.
