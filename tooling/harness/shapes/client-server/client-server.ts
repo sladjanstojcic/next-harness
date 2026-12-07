@@ -38,7 +38,11 @@ export const CLIENT_SERVER_PROBES: readonly string[] = [
 function checkTest(inside: readonly string[]): PathVerdict {
   const [first = ""] = inside;
   if (inside.length === 1) return TEST_FILE.test(first) ? ok : deny("test-place", TEST_TOP);
-  if (inside.length === 2 && first === "support") return ok;
+  if (inside.length === 2 && first === "support") {
+    return TEST_FILE.test(inside[1] ?? "")
+      ? deny("test-place", `Put the test at the top of test/ as <name>.test.ts; test/support/ holds the code tests share ${LAYOUT}`)
+      : ok;
+  }
   return deny("nesting", `Keep test/ flat: <name>.test.ts files at its top, and the code they share flat in test/support/ ${LAYOUT}`);
 }
 

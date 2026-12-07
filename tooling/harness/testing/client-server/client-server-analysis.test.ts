@@ -44,8 +44,8 @@ const BREAKING: Record<string, string> = {
   "test/support/fake.ts": 'import { ran } from "../run.test.ts";\n\nexport const fake = ran;\n',
   "src/client/left.ts": 'import type { Right } from "./right.ts";\n\nexport type Left = { right?: Right };\n',
   "src/client/right.ts": 'import type { Left } from "./left.ts";\n\nexport type Right = { left?: Left };\n',
-  // A path that leaves src/ and comes back, which the ESLint import rules do not follow.
-  "src/shared/around.ts": 'import { serve } from "../../src/server/serve.ts";\n\nexport const around = serve;\n',
+  // A path that goes up and back down: the ESLint import rules read the path as written and miss it, depcruise resolves it.
+  "src/client/around.ts": 'import { serve } from "../client/../server/serve.ts";\n\nexport const around = serve;\n',
 };
 
 const cruise = async (root: string) =>
@@ -67,10 +67,10 @@ describe("dependency-cruiser for a node-client-server workspace", () => {
     expect(found.filter((entry) => entry.startsWith("no-circular src/client/")).length).toBeGreaterThan(0);
     expect([...new Set(found.filter((entry) => !entry.startsWith("no-circular")))].sort()).toEqual(
       [
+        "client-not-server src/client/around.ts",
         "client-not-server src/client/calls-server.ts",
         "server-not-client src/server/calls-client.ts",
         "shared-alone src/shared/disk.ts",
-        "shared-alone src/shared/around.ts",
         // A shared file one side alone reaches, once for each side, and the cycle's files no side reaches.
         "shared-both-sides-client src/shared/disk.ts",
         "shared-both-sides-client src/shared/only-server.ts",
@@ -79,8 +79,6 @@ describe("dependency-cruiser for a node-client-server workspace", () => {
         "shared-both-sides-client src/shared/second.ts",
         "shared-both-sides-server src/shared/first.ts",
         "shared-both-sides-server src/shared/second.ts",
-        "shared-both-sides-client src/shared/around.ts",
-        "shared-both-sides-server src/shared/around.ts",
         "src-not-entry src/client/uses-entry.ts",
         "src-not-entry src/client/uses-test.ts",
         "not-to-test src/client/uses-test.ts",
