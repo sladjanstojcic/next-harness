@@ -19,6 +19,12 @@ describe("entry-side", () => {
     expect(rules("bin/a.ts", 'import { b } from "./b.ts";')).toEqual(["entry-side"]);
   });
 
+  it("reports a bin/ file that imports test code, and not the side it imports", () => {
+    const text = 'import { cli } from "../src/client/cli.ts";\nimport { bridge } from "../test/support/bridge.ts";\n';
+    expect(findings("bin/tool.ts", text).map(({ rule, line }) => [rule, line])).toEqual([["entry-side", 2]]);
+    expect(rules("bin/tool.ts", 'import { cli } from "../src/client/cli.ts";\n')).toEqual([]);
+  });
+
   it.each([
     'import { x } from "../src/client/x.ts";\nimport { y } from "../src/shared/y.ts";\n',
     'import { a } from "../src/client/a.ts";\nimport { n } from "../src/shared/n.ts";\n',

@@ -42,6 +42,9 @@ const BREAKING: Record<string, string> = {
   "test/run.test.ts": 'import { run } from "../src/client/run.ts";\n\nexport const ran = run({ id: "1" });\n',
   "src/client/uses-test.ts": 'import { ran } from "../../test/run.test.ts";\n\nexport const usesTest = ran;\n',
   "test/support/fake.ts": 'import { ran } from "../run.test.ts";\n\nexport const fake = ran;\n',
+  "bin/uses-test.ts": 'import { fake } from "../test/support/fake.ts";\n\nexport const usesTest = fake;\n',
+  // An entry that imports another entry is the source rule entry-side's, not depcruise's.
+  "bin/uses-entry.ts": 'import { tool } from "./tool.ts";\n\nexport const usesEntry = tool;\n',
   "src/client/left.ts": 'import type { Right } from "./right.ts";\n\nexport type Left = { right?: Right };\n',
   "src/client/right.ts": 'import type { Left } from "./left.ts";\n\nexport type Right = { left?: Left };\n',
   // A path that goes up and back down: the ESLint import rules read the path as written and miss it, depcruise resolves it.
@@ -79,6 +82,7 @@ describe("dependency-cruiser for a node-client-server workspace", () => {
         "shared-both-sides-client src/shared/second.ts",
         "shared-both-sides-server src/shared/first.ts",
         "shared-both-sides-server src/shared/second.ts",
+        "src-not-entry bin/uses-test.ts",
         "src-not-entry src/client/uses-entry.ts",
         "src-not-entry src/client/uses-test.ts",
         "not-to-test src/client/uses-test.ts",

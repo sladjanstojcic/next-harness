@@ -87,6 +87,7 @@ src/client/cli.ts
 | `src/server/` imports `src/client/`        | `no-restricted-imports` | `server-not-client`        |
 | `src/shared/` imports `node:fs`            | `no-restricted-imports` | `shared-alone`             |
 | `src/` imports `test/support/`             | `no-restricted-imports` | `src-not-entry`            |
+| `bin/` imports `test/support/`             | passes                  | `src-not-entry`            |
 | a `src/shared/` file only the client uses  | passes                  | `shared-both-sides-server` |
 | a `src/shared/` file only the server uses  | passes                  | `shared-both-sides-client` |
 | `test/support/` imports a test file        | passes                  | `not-to-test`              |
@@ -105,7 +106,7 @@ src/client/cli.ts:1 node-import — Name the file with its .ts extension (./args
 ```
 
 The second `entry-side` line was reported both for `import "./todod.ts"` and for
-`await import("./todod.ts")`. `runtime-package` was reported for `import { z } from "zod"` and for
+`await import("./todod.ts")`. An entry that imports `test/` is reported as `entry-side` too: `test/` is not delivered. `runtime-package` was reported for `import { z } from "zod"` and for
 `import { type ZodType } from "zod"`, with zod in `devDependencies`. `import type { ZodType } from "zod"`
 passed. A `#server/*` entry in `package.json` `imports`, used from `src/client/`, was reported as
 `runtime-package`, and dependency-cruiser reported it as `client-not-server`.
