@@ -53,6 +53,28 @@ describe("gate lock", () => {
     expect(fs.existsSync(file)).toBe(false);
   });
 
+  it("waits out a live holder's own hold, past its wait and stale limits, as the Done gate waits for a CI run", async () => {
+    const { root } = makeRepo();
+    const file = path.join(stateDir(root), "gate.lock");
+    fs.writeFileSync(file, JSON.stringify({ pid: process.pid, at: 0, holdMs: 1_000 }));
+    let clock = 0;
+    const seen: number[] = [];
+    const now = (): number => {
+      clock += 60;
+      return clock;
+    };
+    const result = await withGateLock(
+      root,
+      () => {
+        seen.push(clock);
+        return Promise.resolve("after the hold");
+      },
+      { now, waitMs: 100, staleMs: 200, pollMs: 1 },
+    );
+    expect(result).toBe("after the hold");
+    expect(seen[0]).toBeGreaterThan(1_000);
+  });
+
   it("releases the lock when the gate throws", async () => {
     const { root } = makeRepo();
     await expect(withGateLock(root, () => Promise.reject(new Error("gate failed")))).rejects.toThrow("gate failed");

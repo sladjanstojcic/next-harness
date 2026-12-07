@@ -11,6 +11,7 @@ import { type Applied, appliedUnknown, holdsAppliedMigrations, remoteApplied } f
 import { resolveHarness, type Harness } from "../path-check.ts";
 import { E2E_TESTS } from "../../presets/e2e.ts";
 import { holdsIgnored } from "../state/git-ignore.ts";
+import { withGateLock } from "../state/run-lock.ts";
 import { stateDir } from "../state/state-file.ts";
 import { build, electronBuild, playwright, viteBuild } from "../../tools/analysis.ts";
 import { toolWorkspaces, workspaceTools } from "../../tools/index.ts";
@@ -23,8 +24,16 @@ import { runTool, type SkippedStep, type ToolStep } from "./run-tool.ts";
 
 const APPLIED_HEADING = "Pre-existing in applied migrations (not blocking):";
 
+/** Longer than a full CI run, builds and browser tests included: a waiting gate never takes the lock over from one. */
+const CI_HOLD_MS = 3_600_000;
+
 export async function ciGate(root: string): Promise<GateResult> {
   const directory = path.resolve(root);
+  // Two pushes from one checkout share .next, the type files and the browser test port: they take turns, as the Done gate does.
+  return withGateLock(directory, () => lockedCiGate(directory), { holdMs: CI_HOLD_MS });
+}
+
+async function lockedCiGate(directory: string): Promise<GateResult> {
   const harness = resolveHarness(directory);
   // A legacy list makes CI judge tool findings file by file; without one every step is judged by its exit code, as before.
   if (harness.config.legacy === undefined) return runCiGate(directory, harness, false, "");
