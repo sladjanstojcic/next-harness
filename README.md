@@ -154,6 +154,8 @@ shrink. `node tooling/harness/cli.ts legacy prune` takes the files with no findi
 ## Let the agent in
 
 - **Claude Code:** accept the workspace trust dialog. `.claude/settings.json` wires the hooks.
+  Approve the `next-devtools` server from `.mcp.json`: with `pnpm dev` running, it gives the agent the
+  app's build and runtime errors, its routes and its logs.
 - **Codex:** trust the project's `.codex/` configuration and review the hooks in `/hooks`. In a linked
   git worktree Codex skips project hooks, so run `pnpm codex:hooks` once to install them at user level.
 
