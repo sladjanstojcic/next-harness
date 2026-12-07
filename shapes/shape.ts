@@ -3,8 +3,8 @@ import { dirname, join } from "node:path";
 import type ts from "typescript";
 import { MAX_FILE_LINES, MAX_FOLDER_FILES, MAX_PAGE_LINES } from "./limits.ts";
 
-export type PathRule =
-  "unknown-root" | "src-shape" | "app-file" | "module-shape" | "shared-shape" | "nesting" | "generic-folder" | "file-name" | "js-file" | "hidden-file";
+type PlaceRule = "unknown-root" | "src-shape" | "app-file" | "module-shape" | "shared-shape" | "nesting" | "generic-folder" | "test-place";
+export type PathRule = PlaceRule | "file-name" | "js-file" | "hidden-file";
 export type PathVerdict = { ok: true } | { ok: false; rule: PathRule; reason: string };
 
 export interface Shape {

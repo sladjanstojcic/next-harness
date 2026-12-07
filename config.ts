@@ -78,6 +78,11 @@ const workspacePath = z
   .min(1)
   .refine((value) => !path.posix.isAbsolute(value) && !/^\.\.(?:\/|$)/.test(path.posix.normalize(value)), "must stay inside the repository")
   .refine((value) => !normalise(value).replace(/\/\*$/, "").includes("*"), 'may use "*" only as a final "/*"');
+/** The refinement that refuses `next: true` on a shape that is not a Next app. */
+const notNext = (shape: ShapeName): [(workspace: { shape: ShapeName; next?: boolean }) => boolean, { path: string[]; message: string }] => [
+  (workspace) => workspace.shape !== shape || workspace.next !== true,
+  { path: ["next"], message: `must not be true for the ${shape} shape, which is not a Next app` },
+];
 const schema = z.strictObject({
   workspaces: z
     .array(
@@ -93,29 +98,19 @@ const schema = z.strictObject({
           path: ["tools"],
           message: 'must be "none" for the supabase shape',
         })
-        .refine((workspace) => workspace.shape !== "e2e" || workspace.next !== true, {
-          path: ["next"],
-          message: "must not be true for the e2e shape, which is not a Next app",
-        })
+        .refine(...notNext("e2e"))
         .refine((workspace) => workspace.shape !== "pocketbase" || workspace.tools !== "none", {
           path: ["tools"],
           message: 'must not be "none" for the pocketbase shape, which needs its lint and type check',
         })
-        .refine((workspace) => workspace.shape !== "pocketbase" || workspace.next !== true, {
-          path: ["next"],
-          message: "must not be true for the pocketbase shape, which is not a Next app",
-        })
-        .refine((workspace) => workspace.shape !== "electron-vite" || workspace.next !== true, {
-          path: ["next"],
-          message: "must not be true for the electron-vite shape, which is not a Next app",
-        })
-        .refine((workspace) => workspace.shape !== "vite-spa" || workspace.next !== true, {
-          path: ["next"],
-          message: "must not be true for the vite-spa shape, which is not a Next app",
-        })
-        .refine((workspace) => workspace.shape !== "node-service" || workspace.next !== true, {
-          path: ["next"],
-          message: "must not be true for the node-service shape, which is not a Next app",
+        .refine(...notNext("pocketbase"))
+        .refine(...notNext("electron-vite"))
+        .refine(...notNext("vite-spa"))
+        .refine(...notNext("node-service"))
+        .refine(...notNext("node-client-server"))
+        .refine((workspace) => workspace.shape !== "node-client-server" || workspace.test !== undefined, {
+          path: ["test"],
+          message: "must name the package script that runs node --test: the node-client-server shape's tests are not Vitest tests",
         })
         .refine((workspace) => workspace.test === undefined || (workspace.tools ?? DEFAULT_TOOLS[workspace.shape]) !== "none", {
           path: ["test"],

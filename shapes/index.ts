@@ -1,4 +1,5 @@
 import { CONFIG_FILE, type ShapeName, type SourceRoot } from "../config.ts";
+import { nodeClientServer } from "./client-server/client-server.ts";
 import { e2e } from "./e2e.ts";
 import { electronVite } from "./electron/electron-vite.ts";
 import { makerkitApp } from "./makerkit/makerkit-app.ts";
@@ -22,6 +23,7 @@ const SHAPES: Partial<Record<ShapeName, Shape>> = {
   "vite-spa": viteSpa,
   pocketbase,
   "node-service": nodeService,
+  "node-client-server": nodeClientServer,
 };
 
 /** A next-modules workspace whose source root is its own top gets that shape's root layout. */

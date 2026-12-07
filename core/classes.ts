@@ -19,6 +19,7 @@ const PATH_RULES: Record<PathRule, true> = {
   "shared-shape": true,
   nesting: true,
   "generic-folder": true,
+  "test-place": true,
   "file-name": true,
   "js-file": true,
   "hidden-file": true,
