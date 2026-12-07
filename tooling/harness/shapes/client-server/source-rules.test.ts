@@ -42,14 +42,12 @@ describe("runtime-package", () => {
     expect(found[0]?.message).toContain(`node:${name}`);
   });
 
-  it.each([
-    'import type { Z } from "zod";',
-    'export type { Z } from "zod";',
-    'import fs from "node:fs";',
-    'import { b } from "./b.ts";',
-  ])("passes %s", (text) => {
-    expect(rules("src/client/a.ts", text)).toEqual([]);
-  });
+  it.each(['import type { Z } from "zod";', 'export type { Z } from "zod";', 'import fs from "node:fs";', 'import { b } from "./b.ts";'])(
+    "passes %s",
+    (text) => {
+      expect(rules("src/client/a.ts", text)).toEqual([]);
+    },
+  );
 
   it.each(['import { type Z, z } from "zod";', 'import { type Z, type Y } from "zod";', 'export { type Z } from "zod";'])(
     "reports %s, which Node still loads after it strips the types",
