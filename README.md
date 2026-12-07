@@ -200,9 +200,9 @@ folder once. The config is locked, so that edit is yours.
 - [What init writes](docs/init.md), including how it works with your own ESLint config.
 - [Reference](docs/reference.md): file classes, the lock, the block log, parallel agents, the files
   inside `tooling/harness/`, pinned versions and branches.
-- [Known limitations](docs/limitations.md). The short version: it was tried on a handful of real
-  projects, all with Claude Code; the Codex hooks are covered by unit tests only. Shell guards match a
-  command's text, so a command built through a variable passes them.
+- [Known limitations](docs/limitations.md) and [what was run](docs/what-was-run.md). The short version:
+  it was tried on a handful of real projects, all with Claude Code; the Codex hooks are covered by unit
+  tests only. Shell guards match a command's text, so a command built through a variable passes them.
 - [Further reading and references](docs/reading.md).
 - [Review rubric](docs/review-rubric.md).
 

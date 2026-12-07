@@ -239,4 +239,4 @@ and the process exited with 0.
 - Not run: an agent session, a `.int.test.ts` file, this shape as one workspace of a monorepo, and a
   delivery of `bin/` and `src/` to another machine.
 
-More in [Known limitations](limitations.md).
+More in [Known limitations](limitations.md) and [What was run](what-was-run.md).

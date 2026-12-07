@@ -95,5 +95,6 @@ tools it prints and format the folder once with the printed command.
 
 ## Before you commit to it
 
-Read [Known limitations](limitations.md). The short version: it was tried on a handful of real
-projects, all with Claude Code. The Codex hooks are covered by unit tests only.
+Read [Known limitations](limitations.md) and [What was run](what-was-run.md). The short version: it
+was tried on a handful of real projects, all with Claude Code. The Codex hooks are covered by unit tests
+only.

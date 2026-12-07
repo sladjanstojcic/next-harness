@@ -247,4 +247,4 @@ scope ending in `/`. A type-only import, a test file and code outside `src/` pas
 - Where two workspaces cover the same folder, a config there is locked when either workspace's shape
   locks it, not only the shape of the workspace the folder belongs to.
 
-More in [Known limitations](limitations.md).
+More in [Known limitations](limitations.md) and [What was run](what-was-run.md).

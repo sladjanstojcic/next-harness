@@ -44,5 +44,6 @@ Then it writes the file where it belongs. You did not have to notice.
 - [Reference](reference.md): file classes, the lock, the block log, what is pinned.
 - [What init writes](init.md), including how it works with your own ESLint config.
 - [Known limitations](limitations.md).
+- [What was run](what-was-run.md).
 
 The source is on [GitHub](https://github.com/sladjanstojcic/next-harness), under the MIT license.

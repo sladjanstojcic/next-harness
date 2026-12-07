@@ -182,7 +182,7 @@ Full rules: <https://sladjanstojcic.github.io/next-harness/>
   template's version and the minimum the presets work with. Presets import no tool package: they load each one from
   the workspace that calls them.
 - Validate a change to a shape or to init on a real project of that kind, from a fresh scaffold (create-next-app,
-  create-turbo, create-vite, the electron-vite scaffold). [docs/limitations.md](docs/limitations.md) records what was
+  create-turbo, create-vite, the electron-vite scaffold). [docs/what-was-run.md](docs/what-was-run.md) records what was
   run and what was not.
 
 ## Documentation

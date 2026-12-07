@@ -16,7 +16,7 @@ The steps below were run on macOS on Apple silicon, on a fresh create-next-app 1
 `src/` whose twelve steps of [An existing Next.js project](next-app.md) had passed, with the
 PocketBase 0.40.5 binary for darwin arm64. The full check then passed sixteen steps and skipped the
 PocketBase test step. An earlier run, on Linux, checked the folder with oxlint and oxfmt.
-[Known limitations](limitations.md) lists what was not run.
+[What was run](what-was-run.md) lists what was not run.
 
 ## The layout
 
