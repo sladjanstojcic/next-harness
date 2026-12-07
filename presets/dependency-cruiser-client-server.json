@@ -1,0 +1,64 @@
+{
+  "forbidden": [
+    {
+      "name": "no-circular",
+      "comment": "Break the cycle: keep the dependency in one direction, and move what both files need into a third file of the same folder (client-server layout).",
+      "severity": "error",
+      "from": {},
+      "to": { "circular": true }
+    },
+    {
+      "name": "client-not-server",
+      "comment": "The command's code in src/client/ runs on the user's computer, which gets no file of the service; code both sides use belongs in src/shared/ (client-server layout).",
+      "severity": "error",
+      "from": { "path": "^src/client/" },
+      "to": { "path": "^src/server/" }
+    },
+    {
+      "name": "server-not-client",
+      "comment": "The service in src/server/ does not import the command's code in src/client/; code both sides use belongs in src/shared/ (client-server layout).",
+      "severity": "error",
+      "from": { "path": "^src/server/" },
+      "to": { "path": "^src/client/" }
+    },
+    {
+      "name": "shared-alone",
+      "comment": "Code in src/shared/ is plain TypeScript both sides use: it imports only src/shared/ and node:crypto; code that needs a side, a package or another Node built-in belongs in that side's folder (client-server layout).",
+      "severity": "error",
+      "from": { "path": "^src/shared/" },
+      "to": { "pathNot": ["^src/shared/", "^crypto$"] }
+    },
+    {
+      "name": "shared-both-sides-client",
+      "comment": "Every file of src/shared/ is reached from src/client/ and from src/server/; this one is not reached from src/client/, so it belongs in src/server/ or is removed (client-server layout).",
+      "severity": "error",
+      "from": { "path": "^src/client/" },
+      "to": { "path": "^src/shared/", "reachable": false }
+    },
+    {
+      "name": "shared-both-sides-server",
+      "comment": "Every file of src/shared/ is reached from src/client/ and from src/server/; this one is not reached from src/server/, so it belongs in src/client/ or is removed (client-server layout).",
+      "severity": "error",
+      "from": { "path": "^src/server/" },
+      "to": { "path": "^src/shared/", "reachable": false }
+    },
+    {
+      "name": "src-not-entry",
+      "comment": "Code in src/ is delivered without bin/ and test/: an entry in bin/ imports src/, never the other way, and code tests share belongs in test/support/ (client-server layout).",
+      "severity": "error",
+      "from": { "path": "^src/" },
+      "to": { "path": "^(?:bin|test)/" }
+    },
+    {
+      "name": "not-to-test",
+      "comment": "No code imports a test file: code tests share belongs in test/support/ (client-server layout).",
+      "severity": "error",
+      "from": { "pathNot": "\\.test\\.ts$" },
+      "to": { "path": "\\.test\\.ts$" }
+    }
+  ],
+  "options": {
+    "tsPreCompilationDeps": true,
+    "doNotFollow": { "path": "node_modules" }
+  }
+}
