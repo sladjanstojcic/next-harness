@@ -1,0 +1,20 @@
+import fs from "node:fs";
+import path from "node:path";
+import { z } from "zod";
+import type { RepoFixture } from "../temp-repo.ts";
+import { consumerRepo } from "../template-repo.ts";
+
+/**
+ * A notes tool in the node-client-server shape: the command `notes` for the user's computer, the server command
+ * `notes-server` and the service `notesd`, which share the note and its wire format in src/shared/; two tests and one stand-in.
+ */
+const NOTES_TOOL = z.record(z.string(), z.string()).parse(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../fixtures/notes-tool.json"), "utf8")));
+
+/**
+ * The notes tool at the repository root, after adoption. `linked: false` leaves the template's node_modules out, for a test
+ * that runs the package's own script: pnpm installs before a run and would prune the linked folder to this package's
+ * (empty) dependency list.
+ */
+export function clientServerProject(linked = true): RepoFixture {
+  return consumerRepo(NOTES_TOOL, linked ? "" : false, { agents: true });
+}
