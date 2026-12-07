@@ -62,8 +62,13 @@ passed and what was not run. The limits of the rules themselves are in [Known li
   check. `legacy init` then listed 892 files. Afterwards every step passed except the test script: the list
   holds files, and a failing test script has no file, so the list cannot cover it. One test failed before
   the adoption, and the project's own architecture test rejects the tool packages that init asks to
-  install. Not run there: CI on a remote, the Done gate and the hooks in an agent session, and
-  `legacy prune`. What the tools reported before the list:
+  install. That clone had no remote. The project's own repository has one, and there the list tolerated
+  only the files unchanged since the merge base with the default branch. The branch had rewritten every
+  source file, so 125 files blocked until the default branch was taken to hold that rewrite. The adoption
+  itself changed two listed files, and both had to be brought up to the rules. With the default branch
+  simulated at the branch's head before the adoption, all nine steps passed. Not run there: CI on a remote,
+  the Done gate and the hooks in an agent session, and `legacy prune`. What the tools reported before the
+  list:
   - The audit: `folder-size` 32, `test-determinism` 26 and `js-file` 1.
   - ESLint, on its first run: 780 findings in 67 files. 460 of them were bare top-level `test()` calls of
     `node:test`, reported by `no-floating-promises`; the preset now leaves those calls alone. Measured again
