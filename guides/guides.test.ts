@@ -13,6 +13,7 @@ const SHAPES: readonly ShapeName[] = [
   "supabase",
   "e2e",
   "pocketbase",
+  "node-client-server",
 ];
 const PLACEHOLDERS: Readonly<Record<string, string>> = {
   module: "billing",

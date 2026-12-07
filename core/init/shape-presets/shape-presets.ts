@@ -8,6 +8,7 @@ const KNIP_PRESETS: Partial<Record<WorkspaceEntry["shape"], string>> = {
   "electron-vite": "harnessKnipElectron",
   "vite-spa": "harnessKnipVite",
   "node-service": "harnessKnipNode",
+  "node-client-server": "harnessKnipClientServer",
 };
 export const knipPreset = (workspace: WorkspaceEntry): string => KNIP_PRESETS[workspace.shape] ?? "harnessKnip";
 
@@ -17,6 +18,7 @@ const CRUISER_PRESETS: Partial<Record<WorkspaceEntry["shape"], string>> = {
   "electron-vite": "dependency-cruiser-electron.json",
   "vite-spa": "dependency-cruiser-vite.json",
   "node-service": "dependency-cruiser-node.json",
+  "node-client-server": "dependency-cruiser-client-server.json",
 };
 export const cruiserPreset = (workspace: WorkspaceEntry): string => CRUISER_PRESETS[workspace.shape] ?? "dependency-cruiser.json";
 
