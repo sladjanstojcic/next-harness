@@ -9,6 +9,7 @@ export const SHAPE_NAMES = [
   "vite-spa",
   "pocketbase",
   "node-service",
+  "node-client-server",
 ] as const;
 export const TOOL_SET_NAMES = ["eslint-prettier", "oxc", "none"] as const;
 export const ANALYSIS_NAMES = ["depcruise", "knip", "jscpd"] as const;
@@ -28,6 +29,7 @@ export const DEFAULT_TOOLS: Record<ShapeName, ToolSetName> = {
   "vite-spa": "eslint-prettier",
   pocketbase: "eslint-prettier",
   "node-service": "eslint-prettier",
+  "node-client-server": "eslint-prettier",
 };
 
 type ToolsInput = { readonly shape: ShapeName; readonly tools?: ToolSetName };

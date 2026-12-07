@@ -49,8 +49,11 @@ describe("loadConfig", () => {
     expect(expandWorkspaces(repo.root, loadConfig(repo.root))).toEqual([{ path: "a", shape, tools, next: false }]);
   });
 
-  it("gives a pocketbase workspace the eslint-prettier tool set", () => {
-    const repo = makeRepo({ "harness.config.ts": 'export default { workspaces: [{ path: "pocketbase", shape: "pocketbase" }] };\n' });
+  it.each([
+    { path: "pocketbase", shape: "pocketbase" },
+    { path: "a", shape: "node-client-server", test: "test" },
+  ])("gives a $shape workspace the eslint-prettier tool set", (workspace) => {
+    const repo = makeRepo({ "harness.config.ts": `export default { workspaces: [${JSON.stringify(workspace)}] };\n` });
     expect(expandWorkspaces(repo.root, loadConfig(repo.root))[0]?.tools).toBe("eslint-prettier");
   });
 
@@ -136,6 +139,11 @@ describe("loadConfig", () => {
       '{ workspaces: [{ path: ".", shape: "node-service", next: true }] }',
       /^harness\.config\.ts: workspaces\.0\.next must not be true for the node-service shape/,
     ],
+    [
+      '{ workspaces: [{ path: ".", shape: "node-client-server", test: "test", next: true }] }',
+      /^harness\.config\.ts: workspaces\.0\.next must not be true for the node-client-server shape/,
+    ],
+    ['{ workspaces: [{ path: ".", shape: "node-client-server" }] }', /^harness\.config\.ts: workspaces\.0\.test .*node --test/],
   ])("rejects %s naming the field", (config, message) => {
     const repo = makeRepo({ "harness.config.ts": `export default ${config};\n` });
     expect(() => loadConfig(repo.root)).toThrow(message);
