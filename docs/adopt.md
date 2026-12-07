@@ -23,7 +23,8 @@ There are two ways in. A new project starts from this template. An existing proj
 | PocketBase backend beside a Next.js app | [A PocketBase backend](pocketbase.md)               |
 
 Each guide also starts from nothing: it names the command that creates such a project, and then the
-numbered steps, as they were run on a fresh one. A Makerkit walkthrough is not written yet.
+numbered steps, as they were run on a fresh one. The guide for a Node command and service names none: it
+starts from a package that already has the layout it describes. A Makerkit walkthrough is not written yet.
 [Shared packages](packages.md) covers adding a package to a monorepo afterwards.
 
 Start from a git repository with a commit and a clean working tree.

@@ -147,8 +147,8 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
 - Without `src/`, the `depcruise` and `jscpd` package scripts init writes name the source paths that
   exist at that moment, and `shared` with `--starter`, because both tools fail on a missing path. Add
   `modules` to them once it exists; the gates work out the paths themselves on every run. The same holds
-  for `bin` and `test` in a `node-client-server` script. A new app under `apps/*` is judged with `src/`
-  until git lists a file under its `app/` folder.
+  for `bin` and `test` in a `node-client-server` depcruise script. A new app under `apps/*` is judged
+  with `src/` until git lists a file under its `app/` folder.
 - The layout follows the files git lists under `app/` and `src/app/`. The Write tool cannot switch it,
   but a shell command that moves or creates files there can (`git mv src/app app`). The full audit then
   reports every file left in the other layout.

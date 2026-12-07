@@ -126,9 +126,9 @@ A test in `test/` is deterministic. `Date.now()` in `test/protocol.test.ts` is r
 test/protocol.test.ts:7 test-determinism — Date.now() needs a fixed clock or seed; a test that starts a program or opens a socket is test/<name>.int.test.ts (client-server layout)
 ```
 
-**tsconfig.** `tsconfig-node` holds `tsconfig.json`, with what it extends, to `"module": "nodenext"`,
-`"noEmit"`, `"allowImportingTsExtensions"`, `"erasableSyntaxOnly"`, `"verbatimModuleSyntax"` and no
-`paths`. Without `erasableSyntaxOnly`:
+**tsconfig.** `tsconfig-node` holds `tsconfig.json`, with what it extends, to `"module": "nodenext"` or
+`"node20"`, `"noEmit"`, `"allowImportingTsExtensions"`, `"erasableSyntaxOnly"`, `"verbatimModuleSyntax"`
+and no `paths`. Without `erasableSyntaxOnly`:
 
 ```text
 tsconfig.json:1 tsconfig-node — compilerOptions.erasableSyntaxOnly is not as Node runs TypeScript in the options in force for this tsconfig.json: set "erasableSyntaxOnly": true, since tsc then reports enums and the other syntax Node cannot strip (client-server layout)
@@ -208,7 +208,7 @@ Commit, so the tree is clean.
 
 Init prints more steps for a package that is not set up this way. It asks to move a package listed in
 `dependencies`, `optionalDependencies` or `peerDependencies` to `devDependencies`, and to set each
-missing compiler option. It does not edit `package.json` or `tsconfig.json` itself. The run's package
+missing compiler option. It does not make these changes itself. The run's package
 needed neither, so these steps were not run.
 
 ## The command and the service

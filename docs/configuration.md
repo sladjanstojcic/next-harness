@@ -30,10 +30,10 @@ export default defineHarness({
 - A file belongs to the workspace with the longest matching path, and its shape sees the path inside
   that workspace. A file in no workspace gets only the root layout rules.
 - In a configured workspace `next` defaults to false. `tools` follows the shape: `eslint-prettier` for
-  next-modules, package, electron-vite, vite-spa, node-service, node-client-server and pocketbase, `oxc` for the Makerkit shapes,
-  `none` for supabase. An e2e workspace follows the repository: `oxc` when another workspace uses oxc, as the
-  Makerkit shapes do, and `eslint-prettier` otherwise. The pocketbase shape refuses `none`, which would drop its
-  lint and type check.
+  next-modules, package, electron-vite, vite-spa, node-service, node-client-server and pocketbase, `oxc`
+  for the Makerkit shapes, `none` for supabase. An e2e workspace follows the repository: `oxc` when
+  another workspace uses oxc, as the Makerkit shapes do, and `eslint-prettier` otherwise. The pocketbase
+  shape refuses `none`, which would drop its lint and type check.
 - A file that starts a new folder under a `/*` workspace is checked against that workspace's shape
   before the folder exists.
 - Upstream files count neither towards a folder's size nor as a duplicate file name. Duplicate exports
@@ -113,8 +113,9 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
   stop, a start, a local `supabase migration up` and `supabase test db` still pass. The Supabase guide
   in AGENTS.md says the same after `init`. Without the field an agent may reset the local database.
 - **`analysis`** lists which of `depcruise`, `knip` and `jscpd` run in Done and CI, in each
-  next-modules, package, electron-vite, vite-spa, node-service and node-client-server workspace's folder. All three run unless the field
-  lists some; none runs in the Makerkit, supabase, e2e and pocketbase shapes.
+  next-modules, package, electron-vite, vite-spa, node-service and node-client-server workspace's
+  folder. All three run unless the field lists some; none runs in the Makerkit, supabase, e2e and
+  pocketbase shapes.
 - **`backendPackages`** adds package names to the list the `backend-package` rule knows; see
   [the reference](reference.md#shapes-and-backend-packages).
 - **`tools`** picks the tool set: `eslint-prettier` (ESLint, Prettier, tsc and Vitest, as without a
