@@ -125,8 +125,10 @@ const sharedLib = (workspace: WorkspaceEntry): string =>
 /** What depcruise and jscpd read: src/, or the areas and the files beside app/ that exist at the top of a workspace without src/. */
 const sources = (dir: string, workspace: WorkspaceEntry): string[] => (sourceRootOf(workspace) === "" ? sourcePaths(dir, "") : ["src"]);
 
+/** depcruise judges only what it reads; the client-server rules also cover bin/ and test/ that exist, which jscpd leaves out. */
 const cruised = (dir: string, workspace: WorkspaceEntry): string[] => [
   ...sources(dir, workspace),
+  ...(workspace.shape === "node-client-server" ? ["bin", "test"].filter((folder) => fs.existsSync(path.join(dir, folder))) : []),
   "--config",
   ".dependency-cruiser.json",
   ...cruiserAliases(dir, workspace),

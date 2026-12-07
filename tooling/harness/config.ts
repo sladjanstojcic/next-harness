@@ -239,7 +239,7 @@ export function workspaceOf<T extends WorkspaceEntry>(entries: readonly T[], fil
 export const isConfigOnly = (gitRoot: string, workspace: WorkspaceEntry): boolean =>
   workspace.shape === "package" && !fs.existsSync(path.join(gitRoot, workspace.path, "src"));
 
-/** depcruise, knip and jscpd run in every app shape and in package; the Makerkit, supabase and e2e shapes do not install them. */
+/** depcruise, knip and jscpd run in the next-modules, electron-vite, vite-spa and both Node shapes, and in package; the others do not install them. */
 const ANALYSED: readonly ShapeName[] = ["next-modules", "package", "electron-vite", "vite-spa", "node-service", "node-client-server"];
 export function analysisOf(config: HarnessConfig, entry: WorkspaceEntry): AnalysisName[] {
   return ANALYSED.includes(entry.shape) ? (config.analysis ?? [...ANALYSIS_NAMES]) : [];
