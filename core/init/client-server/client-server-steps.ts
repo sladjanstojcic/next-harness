@@ -20,7 +20,7 @@ function workspaceTodo(root: string, workspace: WorkspaceEntry): string[] {
     ),
   ];
   const { missing, hasPaths } = nodeTsconfigTodo(dir, workspace);
-  const options = [...missing, ...(hasPaths ? ['no "paths", since this shape imports by relative path'] : [])];
+  const options = [...missing, ...(hasPaths ? ['no "paths"; imports are relative, with the .ts extension'] : [])];
   return [
     ...(packages.length === 0
       ? []

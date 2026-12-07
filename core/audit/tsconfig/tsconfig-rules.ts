@@ -47,7 +47,7 @@ export function auditTsconfigs(root: string): Finding[] {
       // An electron-vite or vite-spa workspace is type-checked project by project, so each project it refers to is the one judged.
       // A node-service or node-client-server workspace's source runs under Node as written, so its tsconfig.json also has Node's options.
       if (workspace.shape === "node-service" || workspace.shape === "node-client-server")
-        return [...judge(file, config), ...nodeTsconfigFindings(file, config.options)];
+        return [...judge(file, config), ...nodeTsconfigFindings(file, config.options, workspace.shape)];
       if (!checksByProject(workspace.shape) || !config.checksNothing || config.references.length === 0) return judge(file, config);
       return config.references.flatMap((reference) => {
         const referenced = tsconfigInForce(reference);

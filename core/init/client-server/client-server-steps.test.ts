@@ -35,7 +35,7 @@ const DONE = {
 const PACKAGES_LINE =
   "Move zod to devDependencies (init does not edit tools/kit/package.json): bin/ and src/ are delivered without node_modules, so they take a package's types with import type and nothing else";
 const OPTIONS_LINE =
-  'Set the compiler options Node runs TypeScript with (init does not edit them in tools/kit/tsconfig.json): "module": "nodenext" (or "node20"), "noEmit": true, "erasableSyntaxOnly": true, "verbatimModuleSyntax": true, no "paths", since this shape imports by relative path';
+  'Set the compiler options Node runs TypeScript with (init does not edit them in tools/kit/tsconfig.json): "module": "nodenext" (or "node20"), "noEmit": true, "erasableSyntaxOnly": true, "verbatimModuleSyntax": true, no "paths"; imports are relative, with the .ts extension';
 
 const ending = (report: string, line: string): string[] => report.split("\n").filter((each) => each.endsWith(line));
 
@@ -72,6 +72,7 @@ describe("init in a node-client-server folder", () => {
     expect(toolScripts({ ...workspace, shape: "node-client-server", test: "test" }, kit).depcruise).toBe(
       "depcruise src bin test --config .dependency-cruiser.json",
     );
+    expect(toolScripts({ ...workspace, shape: "node-client-server", test: "test" }, kit)).not.toHaveProperty("test");
     expect(toolScripts({ ...workspace, shape: "node-service" }, kit).depcruise).toBe("depcruise src --config .dependency-cruiser.json");
     fs.rmSync(path.join(kit, "test"), { recursive: true });
     expect(toolScripts({ ...workspace, shape: "node-client-server", test: "test" }, kit).depcruise).toBe("depcruise src bin --config .dependency-cruiser.json");
