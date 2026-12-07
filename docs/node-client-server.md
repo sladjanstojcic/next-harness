@@ -230,8 +230,9 @@ and the process exited with 0.
 
 ## Limits
 
-- ESLint does not report a path that goes up and back down (`../client/../server/store/todo-list.ts`) or
-  a literal `import()` of the other side. dependency-cruiser reports both as `client-not-server`.
+- ESLint does not report a path that goes up and back down (`../client/../server/store/todo-list.ts`), a
+  path that starts with `./../` (`./../server/store/todo-list.ts`) or a literal `import()` of the other
+  side. dependency-cruiser reports all three as `client-not-server`.
 - The `depcruise` script init writes names `bin` and `test` only when they exist when init runs. The
   gates work out the list on every run.
 - Nothing judges `package.json` `imports` itself.

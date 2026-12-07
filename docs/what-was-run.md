@@ -53,8 +53,8 @@ passed and what was not run. The limits of the rules themselves are in [Known li
   Twenty-nine rule breaks, one at a time, were each reported by the hook, the audit, ESLint or
   dependency-cruiser, and `import type` of a package passed. Not run: init's `package.json` and `tsconfig.json`
   steps, a `.int.test.ts` file, the shape in a monorepo, a delivery to another machine and an agent session.
-  ESLint misses an import that goes up and back down (`../client/../server/b.ts`) and a literal `import()`;
-  dependency-cruiser reports both. Nothing judges `package.json` `imports` itself.
+  ESLint misses an import that goes up and back down (`../client/../server/b.ts`), a path that starts with
+  `./../` (`./../server/b.ts`) and a literal `import()`; dependency-cruiser reports all three. Nothing judges `package.json` `imports` itself.
 - The `node-client-server` shape was also run on a real project, measured on 2026-12-07: one package with
   three entries in `bin/`, 66 files in `src/client/`, `src/server/` and `src/shared/`, and 46 tests and 6
   stand-ins in `test/`. It has no run-time dependency and runs its tests on Node's own runner. It needed
