@@ -3,13 +3,15 @@ import path from "node:path";
 import { z } from "zod";
 import { stateDir } from "./state-file.ts";
 
-const lockState = z.object({ pid: z.number().int(), at: z.number() });
+const lockState = z.object({ pid: z.number().int(), at: z.number(), holdMs: z.number().optional() });
 export interface LockOptions {
   /** How long to wait for a live holder before taking the lock over. */
   waitMs?: number;
   /** A holder older than this is treated as abandoned even if its process is alive. */
   staleMs?: number;
   pollMs?: number;
+  /** How long this holder may keep the lock: a waiter honours it over its own waitMs and staleMs, so a long CI run is not taken over. */
+  holdMs?: number;
   now?: () => number;
 }
 
@@ -37,18 +39,22 @@ function readLock(file: string): z.infer<typeof lockState> | null {
  * agents work in one checkout. A dead, corrupt or abandoned lock is removed; a live one is awaited.
  */
 export async function withGateLock<T>(root: string, run: () => Promise<T>, options: LockOptions = {}): Promise<T> {
-  const { waitMs = 300_000, staleMs = 600_000, pollMs = 100, now = Date.now } = options;
+  const { waitMs = 300_000, staleMs = 600_000, pollMs = 100, holdMs, now = Date.now } = options;
   const file = path.join(stateDir(root), "gate.lock");
   const started = now();
   for (;;) {
     try {
-      fs.writeFileSync(file, JSON.stringify({ pid: process.pid, at: now() }), { flag: "wx" });
+      fs.writeFileSync(file, JSON.stringify({ pid: process.pid, at: now(), holdMs }), { flag: "wx" });
       break;
     } catch (error) {
       if (!(error instanceof Error && "code" in error && error.code === "EEXIST")) throw error;
     }
     const holder = readLock(file);
-    if (holder === null || !alive(holder.pid) || now() - holder.at > staleMs || now() - started > waitMs) {
+    const takeOver =
+      holder === null ||
+      !alive(holder.pid) ||
+      (holder.holdMs === undefined ? now() - holder.at > staleMs || now() - started > waitMs : now() - holder.at > holder.holdMs);
+    if (takeOver) {
       fs.rmSync(file, { force: true });
       continue;
     }

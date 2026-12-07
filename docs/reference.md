@@ -104,9 +104,10 @@ marking one false is denied to them.
 ## Parallel agents
 
 Several agents in one checkout (worktrees, a reviewer beside an implementer) keep separate task and
-shell snapshots per session. The Done gate takes a lock, so only one agent runs type generation and
-incremental `tsc` at a time. A dead, corrupt or abandoned lock is removed; a live one is awaited for
-up to five minutes.
+shell snapshots per session. The Done gate and the CI gate take one lock, so only one agent runs type
+generation, incremental `tsc`, the build and the browser tests at a time. A dead, corrupt or abandoned
+lock is removed. A live Done gate's lock is awaited for up to five minutes; a live CI gate's lock is
+awaited for up to an hour, so a Done gate never takes it over from a push that is still running.
 
 A session started in one worktree may write into another worktree of the same repository. An Edit or
 Write call there is judged by the worktree that holds the file: its paths, its lock and its config. In

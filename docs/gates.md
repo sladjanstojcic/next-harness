@@ -39,7 +39,9 @@ preset check, the audit, imports, unused code, duplicates and related tests.
 
 `pnpm check` runs the CI gate: format check, full typed lint, preset check, Next type generation,
 types, audit, depcruise, knip, jscpd, all unit tests, the production build and the browser smoke test.
-Every step runs, and all failures are reported.
+Every step runs, and all failures are reported. The CI gate takes the same lock as the Done gate, so
+two pushes from one checkout run one after the other instead of sharing `.next` and the browser test
+port.
 
 With `e2eDatabase` in the config, CI starts a Supabase stack for each Next app with browser tests,
 before its build. The stack is a copy of the supabase folder with its migrations and seed, its own
