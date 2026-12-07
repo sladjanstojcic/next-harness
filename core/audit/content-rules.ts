@@ -124,6 +124,8 @@ function auditDirectives({ file, path, profile }: ContentTarget, source: ts.Sour
   return findings;
 }
 
+/** The test-determinism advice of a shape whose profile gives none: tests sit beside the code they cover. */
+const COLOCATED_SETUP = "needs a seed, frozen clock or mock in this colocated test file; keep test setup beside the code it covers.";
 const seedMarkers = ["useFakeTimers", "setSystemTime", "mock.timers", "mockImplementation", "seed(", "fc.assert", "fc.property"];
 
 function property(node: ts.Node): { object: ts.Expression; name: string } | undefined {
@@ -209,8 +211,7 @@ export function auditSource(root: string, target: ContentTarget, text: string): 
       add("error-text", message(profile, "errorText"), node);
     }
     const leak = checkDeterminism ? nondeterminism(node) : undefined;
-    if (leak)
-      add("test-determinism", `${leak} needs a seed, frozen clock or mock in this colocated test file; keep test setup beside the code it covers.`, node);
+    if (leak) add("test-determinism", `${leak} ${profile?.messages.testDeterminism ?? COLOCATED_SETUP}`, node);
     ts.forEachChild(node, visit);
   };
   visit(source);

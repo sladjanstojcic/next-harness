@@ -78,11 +78,12 @@ function appKnip(dir: string, entries: readonly string[], vendored: readonly str
   // A glob is listed once the folder it names exists.
   const exists = (pattern: string) => fs.existsSync(path.join(dir, pattern.replace(/\/[^/]*\*[^/]*$/, "")));
   const { configs, lists } = fromManifest(dir);
-  // harness.config.ts sits at this workspace's top, where such a project has no other workspace, and no file imports it.
+  // harness.config.ts sits at this workspace's top, where such a project has no other workspace, and no file imports it;
+  // a project limited to folders leaves it out already, and knip calls the entry stale.
   const workspace = {
     entry: [...entries.filter(exists), ...typeTests(dir)],
     ...(project.length === 0 ? {} : { project: project.filter((glob) => fs.existsSync(path.join(dir, glob.split("/")[0] ?? ""))) }),
-    ignore: [...[...vendored, "harness.config.ts"].filter(exists), ...configs],
+    ignore: [...[...vendored, ...(project.length === 0 ? ["harness.config.ts"] : [])].filter(exists), ...configs],
     ...lists,
   };
   if (harnessIsWorkspace(dir)) return { ignoreWorkspaces: [HARNESS_PACKAGE], workspaces: { ".": workspace } };

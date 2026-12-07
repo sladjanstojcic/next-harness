@@ -9,7 +9,8 @@ const ALIASES = { renderer: ["@/", "@renderer/"], contract: ["@shared/", "@contr
  * The sha256 of each layout's JSON-encoded rule blocks: the first five from the code at 5602b2b, before the pocketbase
  * layout; pocketbase and e2e from 5db9446, before the service layout. Each was re-hashed when the type-test
  * (`*.test-d.ts`) block was added, the only change to any of them. service from d7a79f3, before the client-server
- * layout, and client-server as that layout was added, re-hashed once when no-console was limited to src/client/ and src/shared/
+ * layout, and client-server as that layout was added, re-hashed when no-console was limited to src/client/ and src/shared/,
+ * and again when its test exemptions moved to test/** and node:test's calls became known safe
  */
 const BEFORE: Record<string, string> = {
   app: "3436a0694f8cc9a4f12a9eee81909eebbfcd6c1968562e96df5a994ec4195028",
@@ -29,8 +30,8 @@ const BEFORE: Record<string, string> = {
   "electron with aliases": "ff8c578a859dbd8991ea9f7133d9d0392351edca825e16e290eb010cbdea2f0d",
   service: "a53c53726f75aa3daf5cff3c64a43f16e42550293bfc0bb6aaf7b1d6f9a8f8e7",
   "service with shadcn": "a53c53726f75aa3daf5cff3c64a43f16e42550293bfc0bb6aaf7b1d6f9a8f8e7",
-  "client-server": "1eb106291e0e477bb4e565432f33515efd210378377f26781f6c72a65e6ad875",
-  "client-server with shadcn": "1eb106291e0e477bb4e565432f33515efd210378377f26781f6c72a65e6ad875",
+  "client-server": "cd94a475d97247148f99a8e67a35b6ad994e36a24680d8b0a6d602716e261c60",
+  "client-server with shadcn": "cd94a475d97247148f99a8e67a35b6ad994e36a24680d8b0a6d602716e261c60",
 };
 
 const sha = (value: unknown): string => createHash("sha256").update(JSON.stringify(value)).digest("hex");

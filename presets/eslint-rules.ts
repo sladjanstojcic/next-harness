@@ -98,6 +98,17 @@ const PACKAGE_DOMAIN: RuleBlock = {
   },
 };
 
+/**
+ * node:test's runner awaits what test() and describe() return, so a test file calls them bare at its top. The option
+ * matches a bare call by name and a member call such as test.skip() by the name of its type.
+ */
+const NODE_TEST_CALLS = { from: "package", package: "node:test", name: ["test", "it", "describe", "suite", "skip", "todo", "only"] };
+/** A client-server workspace keeps its tests and the stand-ins they share in test/, and nowhere else. */
+const testFilesIn = (layout: PresetLayout): string[] =>
+  layout === "client-server" ? ["test/**/*.ts"] : ["**/*.test.{ts,tsx}", ...(layout === "e2e" ? ["**/*.spec.ts", "**/*.setup.ts"] : [])];
+const nodeTestCallsIn = (layout: PresetLayout): RuleBlock["rules"] =>
+  layout === "client-server" ? { "@typescript-eslint/no-floating-promises": ["error", { allowForKnownSafeCalls: [NODE_TEST_CALLS] }] } : {};
+
 const BAN_TS_COMMENT = { "ts-check": true, "ts-ignore": true, "ts-expect-error": true, "ts-nocheck": true };
 
 /** A type test (Vitest's `<name>.test-d.ts`) asserts a compile error with @ts-expect-error; the other directives stay banned there. */
@@ -206,11 +217,12 @@ export function harnessRuleBlocks(layout: PresetLayout = "app", aliases?: Electr
     },
     {
       // Tests load fixtures they just wrote and cast fixture data; the other workaround rules still apply.
-      files: ["**/*.test.{ts,tsx}", ...(layout === "e2e" ? ["**/*.spec.ts", "**/*.setup.ts"] : [])],
+      files: testFilesIn(layout),
       rules: {
         "@typescript-eslint/no-non-null-assertion": "off",
         "@typescript-eslint/no-unsafe-type-assertion": "off",
         "no-restricted-syntax": ["error", namedExports, neverCast, ...requireBanIn(layout), doubleCast, ...controls],
+        ...nodeTestCallsIn(layout),
       },
     },
     TYPE_TESTS,

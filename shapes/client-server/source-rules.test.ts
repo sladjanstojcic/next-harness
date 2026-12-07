@@ -104,4 +104,11 @@ describe("the core content rules with the client-server profile", () => {
     expect(audit("test/a.test.ts", "export const now = Date.now();\n")).toEqual(["test-determinism"]);
     expect(audit("test/a.int.test.ts", "export const now = Date.now();\n")).toEqual([]);
   });
+
+  it("advises a fixed clock or seed, or an integration test's name", () => {
+    const [found] = auditSource("/nowhere", { file: "test/a.test.ts", path: "test/a.test.ts", profile: clientServerContent }, "Math.random();\n");
+    expect(found?.message).toBe(
+      `Math.random() needs a fixed clock or seed; a test that starts a program or opens a socket is test/<name>.int.test.ts ${CLIENT_SERVER_LAYOUT}`,
+    );
+  });
 });
