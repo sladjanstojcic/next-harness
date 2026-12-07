@@ -2,7 +2,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { workspaceOf } from "../../config.ts";
 import { TEST_FILE } from "../../shapes/next-modules.ts";
-import { isTypeOnlyImport } from "../../shapes/node/source-rules.ts";
 import { pocketbaseBoundary } from "../../shapes/pocketbase/boundary.ts";
 import type { ContentMessage, ContentProfile } from "../../shapes/shape.ts";
 import { ts } from "../../tools/typescript.ts";
@@ -49,6 +48,21 @@ export function resolveTarget(profile: ContentProfile, file: string, target: str
   return target;
 }
 
+/** An import erased at compile time: `import type`, or named imports that are all `type`. */
+export function isTypeOnlyImport(node: ts.Node): boolean {
+  if (!ts.isImportDeclaration(node) || node.importClause === undefined) return false;
+  const clause = node.importClause;
+  if (clause.isTypeOnly) return true;
+  const bindings = clause.namedBindings;
+  return (
+    clause.name === undefined &&
+    bindings !== undefined &&
+    ts.isNamedImports(bindings) &&
+    bindings.elements.length > 0 &&
+    bindings.elements.every((element) => element.isTypeOnly)
+  );
+}
+
 function calleeRoot(node: ts.Expression): string | undefined {
   if (ts.isIdentifier(node)) return node.text;
   if (ts.isPropertyAccessExpression(node) || ts.isCallExpression(node)) return calleeRoot(node.expression);
@@ -92,7 +106,7 @@ function auditDirectives({ file, path, profile }: ContentTarget, source: ts.Sour
   const { sourceRoot } = profile;
   for (const { node, target, relative } of imports) {
     const isServer = /(?:^|\/)server(?:\.(?:js|ts)x?$|\/|$)/.test(target);
-    if (clientDirectives.length > 0 && isServer && !isTypeOnlyImport(ts, node) && profile.actionImport?.test(target) !== true)
+    if (clientDirectives.length > 0 && isServer && !isTypeOnlyImport(node) && profile.actionImport?.test(target) !== true)
       add("client-imports-server", "clientImportsServer", node);
     if (profile.publicIndex?.test(path) && (isServer || profile.actionImport?.test(target))) add("index-exports", "indexExports", node);
     // With a source root only the files under it are judged, and their relative imports stay under it too.

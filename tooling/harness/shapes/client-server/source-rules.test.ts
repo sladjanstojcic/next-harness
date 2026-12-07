@@ -15,7 +15,12 @@ describe("entry-side", () => {
     expect(findings("bin/tool.ts", text).map(({ rule, line }) => [rule, line])).toEqual([["entry-side", 2]]);
   });
 
+  it("reports a bin/ file that imports another file of bin/", () => {
+    expect(rules("bin/a.ts", 'import { b } from "./b.ts";')).toEqual(["entry-side"]);
+  });
+
   it.each([
+    'import { x } from "../src/client/x.ts";\nimport { y } from "../src/shared/y.ts";\n',
     'import { a } from "../src/client/a.ts";\nimport { n } from "../src/shared/n.ts";\n',
     'import { b } from "../src/server/b.ts";\nimport { n } from "../src/shared/n.ts";\n',
   ])("passes one side with shared code: %s", (text) => {
@@ -39,7 +44,6 @@ describe("runtime-package", () => {
 
   it.each([
     'import type { Z } from "zod";',
-    'import { type Z, type Y } from "zod";',
     'export type { Z } from "zod";',
     'import fs from "node:fs";',
     'import { b } from "./b.ts";',
@@ -47,9 +51,12 @@ describe("runtime-package", () => {
     expect(rules("src/client/a.ts", text)).toEqual([]);
   });
 
-  it("reports a value binding beside a type binding", () => {
-    expect(rules("src/client/a.ts", 'import { type Z, z } from "zod";')).toEqual(["runtime-package"]);
-  });
+  it.each(['import { type Z, z } from "zod";', 'import { type Z, type Y } from "zod";', 'export { type Z } from "zod";'])(
+    "reports %s, which Node still loads after it strips the types",
+    (text) => {
+      expect(rules("src/client/a.ts", text)).toEqual(["runtime-package"]);
+    },
+  );
 
   it("lets tests import packages", () => {
     expect(rules("test/a.test.ts", 'import { z } from "zod";\nimport fs from "fs";\n')).toEqual([]);
@@ -57,10 +64,16 @@ describe("runtime-package", () => {
 });
 
 describe("the other source rules", () => {
-  it.each(["bin/tool.ts", "src/client/a.ts", "src/shared/a.ts", "test/a.test.ts", "test/support/fake.ts"])("reports node-import in %s", (path) => {
-    expect(rules(path, 'import { a } from "./a.js";')).toEqual(["node-import"]);
-    expect(rules(path, 'import { a } from "./a";')).toEqual(["node-import"]);
-    expect(rules(path, 'import rows from "./rows.json" with { type: "json" };')).toEqual([]);
+  it.each([
+    ["bin/tool.ts", "../src/shared/a"],
+    ["src/client/a.ts", "./a"],
+    ["src/shared/a.ts", "./a"],
+    ["test/a.test.ts", "./a"],
+    ["test/support/fake.ts", "./a"],
+  ])("reports node-import in %s", (path, file) => {
+    expect(rules(path, `import { a } from "${file}.js";`)).toEqual(["node-import"]);
+    expect(rules(path, `import { a } from "${file}";`)).toEqual(["node-import"]);
+    expect(rules(path, `import rows from "${file}.json" with { type: "json" };`)).toEqual([]);
   });
 
   it("reports server-only, and the core rules report Next directives", () => {
