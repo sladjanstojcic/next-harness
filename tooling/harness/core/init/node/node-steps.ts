@@ -14,7 +14,7 @@ const IMPORTS = { "#/*": "./src/*" };
  */
 export function nodeTsconfigTodo(dir: string, workspace: WorkspaceEntry): { missing: string[]; hasPaths: boolean } {
   const options = compilerOptionsInForce(path.join(dir, "tsconfig.json")) ?? {};
-  const findings = nodeTsconfigFindings("tsconfig.json", options);
+  const findings = nodeTsconfigFindings("tsconfig.json", options, workspace.shape);
   const isPaths = (message: string): boolean => message.startsWith("compilerOptions.paths ");
   const initSets = workspace.tools === "eslint-prettier" ? "allowImportingTsExtensions" : undefined;
   const missing = findings

@@ -6,7 +6,7 @@ the command's side, `bin/` with `src/client/` and `src/shared/`, never holds or 
 layout is closed: these are the only folders code may sit in. Denials end with "(client-server layout)".
 
 ```text
-package.json          no dependencies; its test script runs the tests
+package.json          its test script runs the tests
 tsconfig.json         nodenext, noEmit, no paths; locked
 bin/
   <name>.ts           one entry per program; it starts one side
@@ -37,12 +37,12 @@ test/
 - `src/shared/` imports only `src/shared/` and `node:crypto` (`shared-alone`). Every file there is reached from
   `src/client/` and from `src/server/` (`shared-both-sides-client`, `shared-both-sides-server`); a file one side alone
   uses moves into that side's folder.
-- `src/` imports nothing from `bin/` or `test/`, and no file imports a test file. No cycles, type-only ones included.
-- In `bin/` and `src/`, an import is a relative `.ts` file or a `node:` built-in (`runtime-package`). A package's types
+- `src/` imports nothing from `bin/` or `test/`, and no file but a test imports a test file. No cycles, type-only ones included.
+- In `bin/` and `src/`, an import is a relative `.ts` or `.json` file or a `node:` built-in (`runtime-package`). A package's types
   come in only with `import type` or `export type ... from`; `import { type X }` loads the package and is reported.
   Write a built-in as `node:fs`, not `fs`.
-- A relative import names its file with `.ts` (`node-import`): Node resolves the path as written. There is no import
-  alias: no tsconfig paths and no package.json `imports`.
+- A relative import names its file with `.ts` or `.json` (`node-import`): Node resolves the path as written. Tsconfig
+  `paths` are reported (`tsconfig-node`), and in `bin/` and `src/` a `#/` or `@/` import is reported as a package.
 - "use client", "use server" and "server-only" are reported: they belong to Next.js.
 
 ## Where code goes

@@ -1,3 +1,5 @@
+import { CLIENT_SERVER_LAYOUT } from "../../../shapes/client-server/source-rules.ts";
+import { NODE_LAYOUT } from "../../../shapes/node/source-rules.ts";
 import { ts } from "../../../tools/typescript.ts";
 import type { Finding } from "../finding.ts";
 
@@ -31,11 +33,18 @@ const REQUIRED: readonly { option: keyof ts.CompilerOptions; holds: (options: ts
   { option: "paths", holds: (o) => o.paths === undefined, set: "no paths; use package.json imports (#/*)", why: "Node does not apply tsconfig paths" },
 ];
 
-/** The `tsconfig-node` rule: a node-service workspace's tsconfig.json, with what it extends, has the options Node's TypeScript support needs. */
-export function nodeTsconfigFindings(file: string, options: ts.CompilerOptions): Finding[] {
+/** A node-client-server workspace reports a #/ import in bin/ and src/ as a package, so its imports stay relative. */
+const RELATIVE_PATHS = "no paths; imports are relative, with the .ts extension";
+
+/**
+ * The `tsconfig-node` rule: a node-service or node-client-server workspace's tsconfig.json, with what it extends, has
+ * the options Node's TypeScript support needs.
+ */
+export function nodeTsconfigFindings(file: string, options: ts.CompilerOptions, shape: string): Finding[] {
+  const clientServer = shape === "node-client-server";
   return REQUIRED.filter(({ holds }) => !holds(options)).map(({ option, set, why }) => ({
     rule: "tsconfig-node",
     file,
-    message: `compilerOptions.${option} is not as Node runs TypeScript in the options in force for this tsconfig.json: set ${set}, since ${why} (Node layout)`,
+    message: `compilerOptions.${option} is not as Node runs TypeScript in the options in force for this tsconfig.json: set ${clientServer && option === "paths" ? RELATIVE_PATHS : set}, since ${why} ${clientServer ? CLIENT_SERVER_LAYOUT : NODE_LAYOUT}`,
   }));
 }
