@@ -2,7 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { TOOL_CONFIG_NAMES } from "../../shapes/tool-config-names.ts";
 
-/** What every knip preset reads from a workspace: its package.json, the folders above it and its source files. */
+// What every knip preset reads from a workspace: its package.json, the folders above it and its source files.
+
 const IGNORE_DEPENDENCIES = [
   "server-only", // Imported by server.ts and server/ files; Vitest aliases it, so it may have no static importer yet.
   "cn", // Used only by the vendored shared/lib/utils.ts helper.

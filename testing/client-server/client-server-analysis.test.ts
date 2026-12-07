@@ -41,6 +41,11 @@ const BREAKING: Record<string, string> = {
   "src/client/uses-entry.ts": 'import { tool } from "../../bin/tool.ts";\n\nexport const usesEntry = tool;\n',
   "test/run.test.ts": 'import { run } from "../src/client/run.ts";\n\nexport const ran = run({ id: "1" });\n',
   "src/client/uses-test.ts": 'import { ran } from "../../test/run.test.ts";\n\nexport const usesTest = ran;\n',
+  "test/support/fake.ts": 'import { ran } from "../run.test.ts";\n\nexport const fake = ran;\n',
+  "src/client/left.ts": 'import type { Right } from "./right.ts";\n\nexport type Left = { right?: Right };\n',
+  "src/client/right.ts": 'import type { Left } from "./left.ts";\n\nexport type Right = { left?: Left };\n',
+  // A path that leaves src/ and comes back, which the ESLint import rules do not follow.
+  "src/shared/around.ts": 'import { serve } from "../../src/server/serve.ts";\n\nexport const around = serve;\n',
 };
 
 const cruise = async (root: string) =>
@@ -59,11 +64,13 @@ describe("dependency-cruiser for a node-client-server workspace", () => {
     const repo = consumerRepo({ ...PASSING, ...BREAKING });
     const found = await named(repo.root);
     expect(found.filter((entry) => entry.startsWith("no-circular src/shared/")).length).toBeGreaterThan(0);
+    expect(found.filter((entry) => entry.startsWith("no-circular src/client/")).length).toBeGreaterThan(0);
     expect([...new Set(found.filter((entry) => !entry.startsWith("no-circular")))].sort()).toEqual(
       [
         "client-not-server src/client/calls-server.ts",
         "server-not-client src/server/calls-client.ts",
         "shared-alone src/shared/disk.ts",
+        "shared-alone src/shared/around.ts",
         // A shared file one side alone reaches, once for each side, and the cycle's files no side reaches.
         "shared-both-sides-client src/shared/disk.ts",
         "shared-both-sides-client src/shared/only-server.ts",
@@ -72,9 +79,12 @@ describe("dependency-cruiser for a node-client-server workspace", () => {
         "shared-both-sides-client src/shared/second.ts",
         "shared-both-sides-server src/shared/first.ts",
         "shared-both-sides-server src/shared/second.ts",
+        "shared-both-sides-client src/shared/around.ts",
+        "shared-both-sides-server src/shared/around.ts",
         "src-not-entry src/client/uses-entry.ts",
         "src-not-entry src/client/uses-test.ts",
         "not-to-test src/client/uses-test.ts",
+        "not-to-test test/support/fake.ts",
       ].sort(),
     );
     for (const { message, rule } of await cruise(repo.root)) expect(message, rule).toMatch(/\(client-server layout\)\.?$/);
