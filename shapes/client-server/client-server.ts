@@ -1,5 +1,5 @@
 import { NODE_CONFIGS } from "../node/node-service.ts";
-import { deny, GENERIC_FOLDERS, onlyGitkeepHidden, PLAIN_SHAPE, TEST_FILE, type PathVerdict, type Shape } from "../shape.ts";
+import { codeIndexBuilder, deny, GENERIC_FOLDERS, onlyGitkeepHidden, PLAIN_SHAPE, TEST_FILE, type PathVerdict, type Shape } from "../shape.ts";
 import { ALL_TOOL_CONFIG_NAMES, JS_TOOL_CONFIG_NAMES } from "../tool-config-names.ts";
 import { clientServerContent } from "./content.ts";
 import { CLIENT_SERVER_LAYOUT as LAYOUT } from "./source-rules.ts";
@@ -78,6 +78,13 @@ function checkPath(path: string): PathVerdict {
   return deny("file-name", `Neither program renders UI: use .ts files; ${WHERE}`);
 }
 
+/** The files of src/shared/ with their exports, then the entries in bin/. */
+function clientServerIndex(workspaceDir: string): string[] {
+  const { lines, section, sources } = codeIndexBuilder(workspaceDir);
+  for (const folder of ["src/shared", "bin"]) section(folder, folder, sources(folder));
+  return lines;
+}
+
 /** One package with two Node programs that run their TypeScript source: a command for the user's computer and a service for a server. */
 export const nodeClientServer: Shape = {
   ...PLAIN_SHAPE,
@@ -96,5 +103,5 @@ export const nodeClientServer: Shape = {
   checkPath,
   folderGuidance: () => `Use one area subfolder in src/client/ or src/server/; keep bin/, src/shared/ and test/support/ flat ${LAYOUT}`,
   content: clientServerContent,
-  codeIndex: () => [],
+  codeIndex: clientServerIndex,
 };
