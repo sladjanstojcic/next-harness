@@ -41,6 +41,10 @@ const NODE_TESTS =
   'import { describe, it, suite, test } from "node:test";\n\ntest("x", () => {});\ntest.skip("y", () => {});\ndescribe("z", () => {\n  it("w", () => {});\n});\nsuite("v", () => {});\n';
 const WORK = "export const work = async (): Promise<void> => {};\n\n";
 const BANG = "export const first = [1].at(0)!;\n";
+const OBJECT_CAST = "type Ad = { id: string };\n\nexport const ad = {} as Ad;\n";
+const DOUBLE_CAST = "type Ad = { id: string };\n\nexport const ad = 1 as unknown as Ad;\n";
+const OBJECT_CAST_RULES = ["@typescript-eslint/consistent-type-assertions", "@typescript-eslint/no-unsafe-type-assertion"];
+const DOUBLE_CAST_RULES = ["@typescript-eslint/no-unsafe-type-assertion", "no-restricted-syntax"];
 
 /** One file per row, and the rules expected there. */
 const ROWS: [file: string, code: string, expected: string[]][] = [
@@ -78,6 +82,13 @@ const ROWS: [file: string, code: string, expected: string[]][] = [
   ["src/server/floats.ts", `${WORK}work();\n`, FLOATING],
   ["test/support/fake.ts", BANG, []],
   ["src/server/bang.ts", BANG, ["@typescript-eslint/no-non-null-assertion"]],
+  // No folder holds adapter casts: the two sides are nearly all the code. Tests keep their exemption from no-unsafe-type-assertion.
+  ["src/server/object-cast.ts", OBJECT_CAST, OBJECT_CAST_RULES],
+  ["src/server/double-cast.ts", DOUBLE_CAST, DOUBLE_CAST_RULES],
+  ["src/client/object-cast.ts", OBJECT_CAST, OBJECT_CAST_RULES],
+  ["src/client/double-cast.ts", DOUBLE_CAST, DOUBLE_CAST_RULES],
+  ["test/object-cast.test.ts", OBJECT_CAST, ["@typescript-eslint/consistent-type-assertions"]],
+  ["test/double-cast.test.ts", DOUBLE_CAST, ["no-restricted-syntax"]],
 ];
 
 interface Result {
@@ -88,14 +99,17 @@ interface Result {
 const project = (config = THIN) => consumerRepo({ ...TARGETS, ...Object.fromEntries(ROWS.map(([file, code]) => [file, code])), "eslint.config.ts": config });
 
 describe("the ESLint boundaries of a node-client-server workspace", () => {
-  it("keep the two sides apart, src/shared/ to itself and node:crypto, src/ off bin/ and test/, and console out of the command's code", () => {
+  it("keep the two sides apart, src/shared/ to itself and node:crypto, src/ off bin/ and test/, console out of the command's code, and casts out of all code", () => {
     const { root } = project();
     const results = JSON.parse(run(root, "eslint", ["-f", "json", ...ROWS.map(([file]) => file)]).output) as Result[];
     const found = (file: string) => results.find(({ filePath }) => filePath.endsWith(file))?.messages ?? [{ ruleId: "not linted", message: "" }];
     expect(ROWS.map(([file]) => [file, [...new Set(found(file).map(({ ruleId }) => ruleId))]])).toEqual(ROWS.map(([file, , expected]) => [file, expected]));
     for (const [file] of ROWS)
       for (const { ruleId, message } of found(file))
-        if (ruleId === "no-restricted-imports") expect(message.endsWith("(client-server layout)"), message).toBe(true);
+        if (ruleId === "no-restricted-imports" || ruleId === "no-restricted-syntax") {
+          expect(message.endsWith("(client-server layout)"), message).toBe(true);
+          expect(message, message).not.toContain("adapter");
+        }
   }, 120_000);
 });
 

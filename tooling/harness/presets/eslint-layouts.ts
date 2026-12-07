@@ -15,9 +15,12 @@ export const hasLog = (layout: PresetLayout): layout is Exclude<PresetLayout, Wi
 type WithoutUi = WithoutLog | "service" | "client-server";
 export const withUi = (layout: PresetLayout): layout is Exclude<PresetLayout, WithoutUi> =>
   hasLog(layout) && layout !== "service" && layout !== "client-server";
+/** The layouts with no folder for adapter casts: a Playwright suite is test code, and a command's and a service's two sides are nearly all the code. */
+type WithoutAdapters = "e2e" | "client-server";
+export const withAdapters = (layout: PresetLayout): layout is Exclude<PresetLayout, WithoutAdapters> => layout !== "e2e" && layout !== "client-server";
 
 /** The folder that may hold adapter casts, as the messages name it and as the rule blocks match it. */
-export const ADAPTERS: Record<Exclude<PresetLayout, "e2e">, string> = {
+export const ADAPTERS: Record<Exclude<PresetLayout, WithoutAdapters>, string> = {
   app: "src/modules/<module>/server/",
   "app-root": "modules/<module>/server/",
   package: "src/server/",
@@ -25,9 +28,8 @@ export const ADAPTERS: Record<Exclude<PresetLayout, "e2e">, string> = {
   spa: "src/modules/<module>/data/ or src/backend/",
   pocketbase: "a declaration in types/ (PocketBase layout)",
   service: "src/modules/<module>/data/ or src/backend/",
-  "client-server": "src/client/ or src/server/",
 };
-export const ADAPTER_GLOBS: Record<Exclude<PresetLayout, "e2e">, string> = {
+export const ADAPTER_GLOBS: Record<Exclude<PresetLayout, WithoutAdapters>, string> = {
   app: "src/modules/*/server/**",
   "app-root": "modules/*/server/**",
   package: "src/server/**",
@@ -35,7 +37,6 @@ export const ADAPTER_GLOBS: Record<Exclude<PresetLayout, "e2e">, string> = {
   spa: "src/{modules/*/data,backend}/**",
   pocketbase: "types/**",
   service: "src/{modules/*/data,backend}/**",
-  "client-server": "src/{client,server}/**",
 };
 /** Where console output is the point: automation, and an app's own log helper. A client-server workspace is the other way round: see CLIENT_SERVER_CONSOLE. */
 export const CONSOLE: Record<Exclude<PresetLayout, WithoutLog | "client-server">, string[]> = {

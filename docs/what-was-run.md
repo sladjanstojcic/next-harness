@@ -69,7 +69,8 @@ passed and what was not run. The limits of the rules themselves are in [Known li
     `node:test`, reported by `no-floating-promises`; the preset now leaves those calls alone. Measured again
     after that change: 308 findings in 50 files, led by the double-cast ban with 92, the five `no-unsafe-*`
     rules with 146, `max-lines` with 26 and `consistent-type-assertions` with 20. `no-floating-promises`
-    reported 3, all real.
+    reported 3, all real. These counts were measured while `src/client/` and `src/server/` still allowed
+    adapter casts.
   - Prettier: 892 files, 764 of them Markdown notes.
   - dependency-cruiser: 17 cycles, all through one file whose types eight other files import.
   - knip: 7 unused exports and types.

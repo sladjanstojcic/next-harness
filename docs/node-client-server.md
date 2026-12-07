@@ -140,6 +140,11 @@ promise the runner awaits, so a test file calls `test()`, `it()`, `describe()` a
 top. The preset's `@typescript-eslint/no-floating-promises` reports any other unawaited promise, in a test
 too.
 
+**Casts.** No folder allows a cast. In `bin/` and `src/`, `consistent-type-assertions` reports `{} as T`,
+the double-cast ban reports `x as unknown as T`, and `no-unsafe-type-assertion` reports both; the message
+says to narrow the value with a type guard or a parser. In `test/` an unchecked cast passes, and the first
+two rules still report those two forms.
+
 ## Adopt it, step by step
 
 Run with Node 24.22.2 and pnpm 12.4.2 on one package at the root of its git repository: the to-do tool
