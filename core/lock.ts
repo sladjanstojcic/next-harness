@@ -28,11 +28,12 @@ const LOCKED_PATHS: readonly string[] = [
 ];
 /** Every tool config name an eslint-prettier workspace may hold, init's and the project's own, and the tsconfig and Prettier ignore file init edits; locked there as at the root. */
 const WORKSPACE_TOOL_CONFIGS: readonly string[] = [...ALL_TOOL_CONFIG_NAMES, ".dependency-cruiser.json", ".jscpd.json", ".prettierignore", "tsconfig.json"];
-/** The build configs and every tsconfig*.json of the shapes type-checked project by project, and of a Node service, which their type check reads. */
+/** The build configs and every tsconfig*.json of the shapes type-checked project by project, and of a Node service or a client and server, which their type check reads. */
 const PROJECT_CONFIGS: Partial<Record<WorkspaceConfig["shape"], RegExp>> = {
   "electron-vite": ELECTRON_CONFIGS,
   "vite-spa": VITE_CONFIGS,
   "node-service": NODE_CONFIGS,
+  "node-client-server": NODE_CONFIGS,
 };
 export const UNLOCK_COMMAND = /\bharness:unlock\b|cli\.ts\s+unlock\b|harness\/unlock\.json/;
 /** `init --force` replaces locked wiring; while the harness is locked it is the user's command. */

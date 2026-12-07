@@ -10,11 +10,12 @@ import { TOOL_CONFIG_NAMES } from "../../shapes/tool-config-names.ts";
 import { writer, type Step } from "./files.ts";
 
 export const IGNORED = [".next/", "test-results/"];
-/** The build output of the shapes a bundler builds, electron-vite's and Vite's, and the build info `tsc` writes beside each composite project it checks; a Node service has only the build info. */
+/** The build output of the shapes a bundler builds, electron-vite's and Vite's, and the build info `tsc` writes beside each composite project it checks; a Node service and a client and server have only the build info. */
 export const BUNDLE_IGNORED: Partial<Record<ShapeName, readonly string[]>> = {
   "electron-vite": ["out/", "*.tsbuildinfo"],
   "vite-spa": ["dist/", "*.tsbuildinfo"],
   "node-service": ["*.tsbuildinfo"],
+  "node-client-server": ["*.tsbuildinfo"],
 };
 /** pnpm links the harness's own dependencies here once it is a workspace package; create-next-app ignores only `/node_modules`. */
 const HARNESS_MODULES = "tooling/harness/node_modules/";
@@ -27,6 +28,7 @@ export const rootIgnored = (root: string): string[] => [HARNESS_MODULES, ...(fs.
 export function prettierIgnored(workspace: WorkspaceEntry): string[] {
   if (workspace.shape === "pocketbase") return ["types/pocketbase*.d.ts", "dist", "pb_data"];
   if (workspace.shape === "e2e") return [...PLAYWRIGHT_OUTPUT];
+  if (workspace.shape === "node-client-server") return ["pnpm-lock.yaml"];
   if (workspace.shape === "electron-vite") return ["pnpm-lock.yaml", "src/renderer/src/shared/ui", "out", "dist"];
   const generated = GENERATED_TYPE_GLOBS.map((glob) => `${sourceRootOf(workspace)}backend/${glob}`);
   if (workspace.shape === "vite-spa") return ["pnpm-lock.yaml", "src/shared/ui", "dist", ...generated];
