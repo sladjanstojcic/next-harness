@@ -114,7 +114,13 @@ export interface RuleBlock {
   rules: Record<string, Setting>;
 }
 
-const consoleExemptionIn = (layout: PresetLayout): RuleBlock[] => (hasLog(layout) ? [{ files: CONSOLE[layout], rules: { "no-console": "off" } }] : []);
+/** A client-server workspace keeps the rule in src/client/ and src/shared/ only: the rest is the command's or the project's own. */
+const CLIENT_SERVER_CONSOLE: RuleBlock = { files: ["**/*.{ts,tsx}"], ignores: ["src/client/**", "src/shared/**"], rules: { "no-console": "off" } };
+
+const consoleExemptionIn = (layout: PresetLayout): RuleBlock[] => {
+  if (layout === "client-server") return [CLIENT_SERVER_CONSOLE];
+  return hasLog(layout) ? [{ files: CONSOLE[layout], rules: { "no-console": "off" } }] : [];
+};
 
 const ELECTRON_CONSOLE_BLOCK: RuleBlock = {
   files: ["**/*.{ts,tsx}"],

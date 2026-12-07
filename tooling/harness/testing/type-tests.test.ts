@@ -10,7 +10,7 @@ import { backendModulesIndex } from "../shapes/shape.ts";
 import { makeRepo } from "./temp-repo.ts";
 import { templateRepo } from "./template-repo.ts";
 
-const LAYOUTS: readonly PresetLayout[] = ["app", "app-root", "package", "electron", "spa", "pocketbase", "e2e", "service"];
+const LAYOUTS: readonly PresetLayout[] = ["app", "app-root", "package", "electron", "spa", "pocketbase", "e2e", "service", "client-server"];
 const BAN = "@typescript-eslint/ban-ts-comment";
 const SOURCE = (directive: string): string => `// ${directive} the value is a string\nexport const value: number = "text";\n`;
 

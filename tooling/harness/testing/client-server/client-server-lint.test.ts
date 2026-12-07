@@ -19,7 +19,7 @@ const TSCONFIG = JSON.stringify({
     verbatimModuleSyntax: true,
     types: ["node"],
   },
-  include: ["bin", "src", "test"],
+  include: ["bin", "scripts", "src", "test"],
 });
 const TARGET = "export const value = 1;\n";
 /** The files the rows import, so every import resolves and only the boundaries speak. */
@@ -54,6 +54,9 @@ const ROWS: [file: string, code: string, expected: string[]][] = [
   ["src/shared/to-client.ts", importing("../client/b.ts"), RESTRICTED],
   ["src/shared/to-server.ts", importing("../server/b.ts"), RESTRICTED],
   ["src/shared/to-bin.ts", importing("../../bin/tool.ts"), RESTRICTED],
+  ["src/shared/to-client-top.ts", importing("../../src/client/b.ts"), RESTRICTED],
+  ["src/server/area/to-client-top.ts", importing("../../../src/client/b.ts"), RESTRICTED],
+  ["src/client/re-export.ts", 'export { value } from "../server/b.ts";\n', RESTRICTED],
   ["src/shared/to-shared.ts", importing("./b.ts"), []],
   ["src/shared/files.ts", builtin("node:fs"), RESTRICTED],
   ["src/shared/hash.ts", builtin("node:crypto"), []],
@@ -63,6 +66,8 @@ const ROWS: [file: string, code: string, expected: string[]][] = [
   ["src/server/log.ts", "console.log(1);\n", []],
   ["bin/log.ts", "console.log(1);\n", []],
   ["test/log.test.ts", "console.log(1);\n", []],
+  ["scripts/install.ts", "console.log(1);\n", []],
+  ["vitest.config.ts", "console.log(1);\n", []],
 ];
 
 interface Result {
