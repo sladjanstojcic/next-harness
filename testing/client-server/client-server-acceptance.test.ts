@@ -31,13 +31,20 @@ function session(repo: RepoFixture) {
   };
 }
 
-/** Every tool step the gates start, by name, with each stubbed to find nothing; `runScript` runs the package's test script for real. */
+/**
+ * Every tool step the gates start, by name, with each stubbed to find nothing; `runScript` runs the package's test script
+ * for real, and never where node_modules links to another folder: pnpm installs before a run and would prune that folder.
+ */
 function recordSteps(runScript = false): string[] {
   const steps: string[] = [];
   const real = runner.runTool;
   vi.spyOn(runner, "runTool").mockImplementation(async (root, step) => {
     steps.push(step.name);
-    return runScript && step.name === "test" ? real(root, step) : [];
+    if (!runScript || step.name !== "test") return [];
+    const modules = path.join(root, "node_modules");
+    if (fs.lstatSync(modules, { throwIfNoEntry: false })?.isSymbolicLink())
+      throw new Error(`${modules} is a link; run the script in clientServerProject(false)`);
+    return real(root, step);
   });
   return steps;
 }
@@ -80,10 +87,14 @@ describe("a notes tool in the node-client-server shape", () => {
     expect(context).toContain("- `notesd.ts`:");
   });
 
+  it("refuses to run a test step where node_modules is a link", async () => {
+    recordSteps(true);
+    const harmless = { name: "test", command: ["node", "-e", ""], timeoutMs: 10_000, findings: () => [] };
+    await expect(runner.runTool(clientServerProject().root, harmless)).rejects.toThrow("node_modules");
+  });
+
   it("runs tsc, lint, the analysis and the test script at Stop, and blocks a failing script", async () => {
     const repo = clientServerProject(false);
-    // The script runs through pnpm, which must find no node_modules here that links to this checkout's.
-    expect(fs.existsSync(path.join(repo.root, "node_modules"))).toBe(false);
     const steps = recordSteps(true);
     const hooks = session(repo);
     await hooks.prompt();

@@ -42,6 +42,7 @@ const denied: [string, PathRule][] = [
   ["bin/a.mjs", "js-file"],
   ["test/a.ts", "test-place"],
   ["test/support/x/y.ts", "nesting"],
+  ["test/support/a.test.ts", "test-place"],
   ["test/unit/a.test.ts", "nesting"],
   ["public/x.svg", "unknown-root"],
 ];
@@ -64,6 +65,11 @@ describe("the node-client-server shape's paths", () => {
   it("sends a file at the top of test/ that is not a test to test/support/", () => {
     const verdict = verdictOf("test/a.ts");
     expect(verdict.ok ? "" : verdict.reason).toMatch(/only <name>\.test\.ts files at the top of test\/.*test\/support\//);
+  });
+
+  it("sends a test in test/support/ to the top of test/", () => {
+    const verdict = verdictOf("test/support/a.test.ts");
+    expect(verdict.ok ? "" : verdict.reason).toMatch(/^Put the test at the top of test\/ as <name>\.test\.ts/);
   });
 
   it("is the shape the config names, with probes the shape allows", () => {
