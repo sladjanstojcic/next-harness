@@ -10,6 +10,7 @@ export const GUIDE_LIMITS: Readonly<Record<string, number>> = {
   "electron-vite": 90,
   "vite-spa": 90,
   "node-service": 90,
+  "node-client-server": 90,
   "makerkit-app": 90,
   package: 40,
   "makerkit-feature": 40,

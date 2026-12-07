@@ -9,6 +9,22 @@ import { isObject, readJson } from "../files.ts";
 const IMPORTS = { "#/*": "./src/*" };
 
 /**
+ * The settings Node needs that the workspace's tsconfig.json does not have in force, but the one init's own tsconfig
+ * step sets in an eslint-prettier workspace; and whether it sets "paths", which Node does not apply.
+ */
+export function nodeTsconfigTodo(dir: string, workspace: WorkspaceEntry): { missing: string[]; hasPaths: boolean } {
+  const options = compilerOptionsInForce(path.join(dir, "tsconfig.json")) ?? {};
+  const findings = nodeTsconfigFindings("tsconfig.json", options);
+  const isPaths = (message: string): boolean => message.startsWith("compilerOptions.paths ");
+  const initSets = workspace.tools === "eslint-prettier" ? "allowImportingTsExtensions" : undefined;
+  const missing = findings
+    .filter(({ message }) => !isPaths(message))
+    .map(({ message }) => /set (.*?), since/.exec(message)?.[1] ?? "")
+    .filter((setting) => setting !== "" && (initSets === undefined || !setting.includes(initSets)));
+  return { missing, hasPaths: findings.some(({ message }) => isPaths(message)) };
+}
+
+/**
  * The hand steps of a node-service workspace: its package.json makes src/ ES modules with the `#/` map, and its
  * tsconfig.json has the options Node runs TypeScript with. Init's own tsconfig step sets allowImportingTsExtensions,
  * in the eslint-prettier workspaces it writes configs for.
@@ -19,14 +35,7 @@ function workspaceTodo(root: string, workspace: WorkspaceEntry, workspaces: read
   const manifest = readJson(path.join(dir, "package.json"), label("package.json")) ?? {};
   const imports = isObject(manifest.imports) ? manifest.imports : {};
   const esModules = manifest.type === "module" && imports["#/*"] === IMPORTS["#/*"];
-  const options = compilerOptionsInForce(path.join(dir, "tsconfig.json")) ?? {};
-  const findings = nodeTsconfigFindings("tsconfig.json", options);
-  const hasPaths = (message: string): boolean => message.startsWith("compilerOptions.paths ");
-  const initSets = workspace.tools === "eslint-prettier" ? "allowImportingTsExtensions" : undefined;
-  const missing = findings
-    .filter(({ message }) => !hasPaths(message))
-    .map(({ message }) => /set (.*?), since/.exec(message)?.[1] ?? "")
-    .filter((setting) => setting !== "" && (initSets === undefined || !setting.includes(initSets)));
+  const { missing, hasPaths } = nodeTsconfigTodo(dir, workspace);
   const packages = serverPackages(root, workspaces, dir).map(({ name }) => name);
   const plain = packages.length === 0 ? [] : withoutServerCondition(dir).map(({ file, line }) => label(file) + (line === undefined ? "" : `:${String(line)}`));
   return [
@@ -43,7 +52,7 @@ function workspaceTodo(root: string, workspace: WorkspaceEntry, workspaces: read
     ...(missing.length === 0
       ? []
       : [`Set the compiler options Node runs TypeScript with (init does not edit them in ${label("tsconfig.json")}): ${missing.join(", ")}`]),
-    ...(findings.some(({ message }) => hasPaths(message))
+    ...(hasPaths
       ? [
           `Remove "paths" from compilerOptions (init does not edit ${label("tsconfig.json")}) and import through package.json "imports" (#/*): Node does not apply tsconfig paths`,
         ]
