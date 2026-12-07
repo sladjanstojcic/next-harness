@@ -25,7 +25,7 @@ function packageAdvice(specifier: string): string {
 
 /**
  * The rules only this shape has, in bin/, src/ and test/: relative imports name their .ts file, "server-only" is
- * reported, an entry in bin/ imports one side only, and the delivered folders import no package at run time.
+ * reported, an entry in bin/ imports one side only and no test code, and the delivered folders import no package at run time.
  */
 export function clientServerSourceRules(path: string, source: ts.SourceFile, ts: Compiler): SourceFinding[] {
   const findings: SourceFinding[] = [];
@@ -46,6 +46,13 @@ export function clientServerSourceRules(path: string, source: ts.SourceFile, ts:
       const target = path.startsWith("bin/") ? posix.join(posix.dirname(path), text) : "";
       if (target.startsWith("bin/")) {
         add("entry-side", specifier, "An entry in bin/ imports no other entry: move the start-up code they share into src/client/ or src/server/");
+      }
+      if (target.startsWith("test/")) {
+        add(
+          "entry-side",
+          specifier,
+          "An entry in bin/ imports no test code: test/ is not delivered, so move the code the entry needs into src/client/ or src/server/",
+        );
       }
       const reached = SIDE.exec(target)?.[1];
       side ??= reached;

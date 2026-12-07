@@ -44,10 +44,10 @@
     },
     {
       "name": "src-not-entry",
-      "comment": "Code in src/ is delivered without bin/ and test/: an entry in bin/ imports src/, never the other way, and code tests share belongs in test/support/ (client-server layout).",
+      "comment": "Code in src/ is delivered without bin/ and test/, and bin/ without test/: an entry in bin/ imports src/, never the other way, no entry imports test code, and code tests share belongs in test/support/ (client-server layout).",
       "severity": "error",
-      "from": { "path": "^src/" },
-      "to": { "path": "^(?:bin|test)/" }
+      "from": { "path": "^(bin|src)/" },
+      "to": { "path": "^(?:bin|test)/", "pathNot": "^$1/" }
     },
     {
       "name": "not-to-test",
