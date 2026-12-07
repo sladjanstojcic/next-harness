@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WorkspaceEntry } from "../config.ts";
 import { toolScripts } from "../core/init/tool-configs.ts";
+import { makeRepo } from "../testing/temp-repo.ts";
 import { jscpd, JSCPD_CACHE } from "./analysis.ts";
 
 const workspace = (shape: WorkspaceEntry["shape"]): WorkspaceEntry => ({
@@ -20,5 +21,24 @@ describe("where jscpd writes its report", () => {
   it("in a Next app, the preset's .next/jscpd/", () => {
     expect(jscpd.check("/repo/apps/web", workspace("next-modules")).command).not.toContain("--output");
     expect(toolScripts(workspace("next-modules")).jscpd).not.toContain("--output");
+  });
+});
+
+describe("the advice of a jscpd finding", () => {
+  const advice = (shape: WorkspaceEntry["shape"]): string | undefined => {
+    const clone = (name: string) => ({ name, start: 1, end: 9 });
+    const report = { duplicates: [{ firstFile: clone("/repo/src/server/a.ts"), secondFile: clone("/repo/src/server/b.ts") }] };
+    const { root } = makeRepo({ "report/jscpd-report.json": JSON.stringify(report) });
+    return jscpd.report("/repo", `${root}/report`, workspace(shape)).findings("", 0)[0]?.message;
+  };
+
+  it("in a node-client-server workspace, the side or src/shared/", () => {
+    expect(advice("node-client-server")).toBe(
+      "Duplicates src/server/b.ts:1; share the implementation within the side, or in src/shared/ when both sides use it (client-server layout)",
+    );
+  });
+
+  it("elsewhere, the module or the shared lib folder", () => {
+    expect(advice("node-service")).toBe("Duplicates src/server/b.ts:1; share the implementation within the module or in src/shared/lib/.");
   });
 });

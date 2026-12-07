@@ -143,7 +143,7 @@ export interface ContentProfile {
    * shape loads without it: the hooks resolve shapes on every tool call.
    */
   sourceRules?(path: string, source: ts.SourceFile, compiler: typeof ts): SourceFinding[];
-  messages: Record<ContentMessage, string>;
+  messages: Record<ContentMessage, string> & { testDeterminism?: string };
 }
 
 /** The file a relative `export * from` names: ./x, ./x.ts, ./x.tsx or ./x/index.ts(x). */

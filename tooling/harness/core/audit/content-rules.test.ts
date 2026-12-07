@@ -149,6 +149,13 @@ describe("auditContent", () => {
     expect(rules("tooling/harness/sample.test.ts", `vi.useFakeTimers(); ${expression}`)).toEqual([]);
   });
 
+  it("advises setup beside the code in a colocated test", () => {
+    const file = "src/modules/a/domain/a.test.ts";
+    expect(auditContent(makeRepo({ [file]: "Date.now();" }).root, [file])[0]?.message).toBe(
+      "Date.now() needs a seed, frozen clock or mock in this colocated test file; keep test setup beside the code it covers.",
+    );
+  });
+
   it.each(["useFakeTimers", "setSystemTime", "mock.timers", "mockImplementation", "seed(", "fc.assert", "fc.property"])(
     "honors the ported seed marker %s",
     (marker) => {

@@ -28,5 +28,6 @@ export const clientServerContent: ContentProfile = {
     domainTest: `Put the test in test/ as {test} ${LAYOUT}`,
     envAccess: `Read process.env in the entry in bin/ and pass the values down as arguments ${LAYOUT}`,
     errorText: `Answer with a message written for the reader ${LAYOUT}`,
+    testDeterminism: `needs a fixed clock or seed; a test that starts a program or opens a socket is test/<name>.int.test.ts ${LAYOUT}`,
   },
 };

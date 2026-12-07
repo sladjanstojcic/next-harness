@@ -36,6 +36,11 @@ const TARGETS = {
 const importing = (specifier: string): string => `import { value } from "${specifier}";\n\nexport const used = value;\n`;
 const builtin = (name: string): string => `import * as module from "${name}";\n\nexport const used = module;\n`;
 const RESTRICTED = ["no-restricted-imports"];
+const FLOATING = ["@typescript-eslint/no-floating-promises"];
+const NODE_TESTS =
+  'import { describe, it, suite, test } from "node:test";\n\ntest("x", () => {});\ntest.skip("y", () => {});\ndescribe("z", () => {\n  it("w", () => {});\n});\nsuite("v", () => {});\n';
+const WORK = "export const work = async (): Promise<void> => {};\n\n";
+const BANG = "export const first = [1].at(0)!;\n";
 
 /** One file per row, and the rules expected there. */
 const ROWS: [file: string, code: string, expected: string[]][] = [
@@ -68,6 +73,11 @@ const ROWS: [file: string, code: string, expected: string[]][] = [
   ["test/log.test.ts", "console.log(1);\n", []],
   ["scripts/install.ts", "console.log(1);\n", []],
   ["vitest.config.ts", "console.log(1);\n", []],
+  ["test/calls.test.ts", NODE_TESTS, []],
+  ["test/floats.test.ts", `import { test } from "node:test";\n\n${WORK}test("x", () => {\n  work();\n});\n`, FLOATING],
+  ["src/server/floats.ts", `${WORK}work();\n`, FLOATING],
+  ["test/support/fake.ts", BANG, []],
+  ["src/server/bang.ts", BANG, ["@typescript-eslint/no-non-null-assertion"]],
 ];
 
 interface Result {

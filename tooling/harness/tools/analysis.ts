@@ -4,6 +4,7 @@ import { z } from "zod";
 import { sourcePaths, sourceRootOf, type ShapeName, type WorkspaceEntry } from "../config.ts";
 import type { Finding } from "../core/audit/finding.ts";
 import { shapeOf } from "../shapes/index.ts";
+import { CLIENT_SERVER_LAYOUT } from "../shapes/client-server/source-rules.ts";
 import type { ToolStep } from "../core/gates/run-tool.ts";
 import { knipFindings, type UsedElsewhere } from "./analysis/knip-findings.ts";
 import { presetImport } from "./eslint-preset.ts";
@@ -95,20 +96,20 @@ function dependencyResult(root: string, workspace: WorkspaceEntry, stdout: strin
   return { findings, affected };
 }
 
-function duplicateFindings(root: string, shared: string, reportFile: string): Finding[] {
+function duplicateFindings(root: string, advice: string, reportFile: string): Finding[] {
   const value: unknown = JSON.parse(fs.readFileSync(reportFile, "utf8"));
   return duplicateOutput.parse(value).duplicates.flatMap(({ firstFile, secondFile }) => [
     {
       rule: "jscpd",
       file: relativePath(root, firstFile.name),
       line: firstFile.start,
-      message: `Duplicates ${relativePath(root, secondFile.name)}:${secondFile.start}; share the implementation within the module or in ${shared}.`,
+      message: `Duplicates ${relativePath(root, secondFile.name)}:${secondFile.start}; ${advice}`,
     },
     {
       rule: "jscpd",
       file: relativePath(root, secondFile.name),
       line: secondFile.start,
-      message: `Duplicates ${relativePath(root, firstFile.name)}:${firstFile.start}; share the implementation within the module or in ${shared}.`,
+      message: `Duplicates ${relativePath(root, firstFile.name)}:${firstFile.start}; ${advice}`,
     },
   ]);
 }
@@ -120,8 +121,11 @@ const check = (dir: string, name: string, tool: string, args: string[], timeoutM
   findings: () => [],
 });
 
-const sharedLib = (workspace: WorkspaceEntry): string =>
-  `${shapeOf(workspace.shape, sourceRootOf(workspace)).moduleRoot ?? sourceRootOf(workspace)}shared/lib/`;
+/** In a node-client-server workspace src/shared/ is flat and holds only what both sides use. */
+const duplicateAdvice = (workspace: WorkspaceEntry): string =>
+  workspace.shape === "node-client-server"
+    ? `share the implementation within the side, or in src/shared/ when both sides use it ${CLIENT_SERVER_LAYOUT}`
+    : `share the implementation within the module or in ${shapeOf(workspace.shape, sourceRootOf(workspace)).moduleRoot ?? sourceRootOf(workspace)}shared/lib/.`;
 /** What depcruise and jscpd read: src/, or the areas and the files beside app/ that exist at the top of a workspace without src/. */
 const sources = (dir: string, workspace: WorkspaceEntry): string[] => (sourceRootOf(workspace) === "" ? sourcePaths(dir, "") : ["src"]);
 
@@ -188,7 +192,7 @@ export const jscpd = {
       output,
       "--absolute",
     ],
-    findings: () => duplicateFindings(dir, sharedLib(workspace), path.join(output, "jscpd-report.json")),
+    findings: () => duplicateFindings(dir, duplicateAdvice(workspace), path.join(output, "jscpd-report.json")),
   }),
   check: (dir: string, workspace: WorkspaceEntry): ToolStep => {
     const folders = [...sources(dir, workspace), "tooling"].filter((file) => fs.existsSync(path.join(dir, file)));
