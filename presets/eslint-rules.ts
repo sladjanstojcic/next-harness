@@ -10,6 +10,7 @@ import { electronBoundaryBlocks } from "./eslint-boundaries/electron.ts";
 import { viteBoundaryBlocks } from "./eslint-boundaries/vite.ts";
 import { ADAPTER_GLOBS, ADAPTERS, CONSOLE, hasLog, UI, withUi, type PresetLayout } from "./eslint-layouts.ts";
 import { nodeBoundaryBlocks } from "./eslint-boundaries/node.ts";
+import { clientServerBoundaryBlocks } from "./eslint-boundaries/client-server.ts";
 
 export type { PresetLayout };
 
@@ -150,10 +151,10 @@ export const HOOK_RULES: RuleBlock["rules"] = {
 /**
  * Where React code can sit: in an Electron app the renderer alone, elsewhere every TypeScript file but browser tests
  * and automation, where a Playwright fixture's `use` and a script's `use…` function are no hooks. A PocketBase backend
- * and a Node service run no React, and in a Playwright suite a fixture's `use` is no hook.
+ * and the Node layouts run no React, and in a Playwright suite a fixture's `use` is no hook.
  */
 const hooksIn = (layout: PresetLayout): RuleBlock[] => {
-  if (layout === "pocketbase" || layout === "e2e" || layout === "service") return [];
+  if (layout === "pocketbase" || layout === "e2e" || layout === "service" || layout === "client-server") return [];
   if (layout === "electron") return [{ files: ["src/renderer/**/*.{ts,tsx}"], rules: HOOK_RULES }];
   return [{ files: ["**/*.{ts,tsx}"], ignores: ["e2e/**", "scripts/**", "tooling/**"], rules: HOOK_RULES }];
 };
@@ -213,5 +214,6 @@ export function harnessRuleBlocks(layout: PresetLayout = "app", aliases?: Electr
     ...(layout === "electron" ? [ELECTRON_CONSOLE_BLOCK, ELECTRON_CONSOLE_OUTSIDE_MAIN, ...electronBoundaryBlocks(aliases)] : []),
     ...(layout === "spa" ? viteBoundaryBlocks() : []),
     ...(layout === "service" ? nodeBoundaryBlocks() : []),
+    ...(layout === "client-server" ? clientServerBoundaryBlocks() : []),
   ];
 }
