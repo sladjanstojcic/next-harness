@@ -61,8 +61,8 @@ parent: Reference
   `--ignore-scripts`.
 - The `node-client-server` shape was run on one package at a repository root: a to-do command and a service
   in `bin/` that talk over a Unix socket, under Node 24.22.2. Init's four printed steps, then all nine gate steps
-  passed once each `test()` from `node:test` was written `void test(...)`, since the preset's `no-floating-promises`
-  reports a bare call. Twenty-nine rule breaks, one at a time, were each reported by the hook, the audit, ESLint or
+  passed; that run wrote each `test()` of `node:test` as `void test(...)`, which the preset no longer asks for.
+  Twenty-nine rule breaks, one at a time, were each reported by the hook, the audit, ESLint or
   dependency-cruiser, and `import type` of a package passed. Not run: init's `package.json` and `tsconfig.json`
   steps, a `.int.test.ts` file, the shape in a monorepo, a delivery to another machine and an agent session.
   ESLint misses an import that goes up and back down (`../client/../server/b.ts`) and a literal `import()`;

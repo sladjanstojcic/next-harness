@@ -120,11 +120,10 @@ src/client/format.ts:1 use-client-placement — Remove "use client": it is a Nex
 src/server/store/todo-list.ts  251:1  error  File has too many lines (251). Maximum allowed is 250  max-lines
 ```
 
-A test in `test/` is deterministic. `Date.now()` in `test/protocol.test.ts` was reported, with a message
-written for the other shapes, whose tests sit beside the code:
+A test in `test/` is deterministic. `Date.now()` in `test/protocol.test.ts` is reported:
 
 ```text
-test/protocol.test.ts:7 test-determinism — Date.now() needs a seed, frozen clock or mock in this colocated test file; keep test setup beside the code it covers.
+test/protocol.test.ts:7 test-determinism — Date.now() needs a fixed clock or seed; a test that starts a program or opens a socket is test/<name>.int.test.ts (client-server layout)
 ```
 
 **tsconfig.** `tsconfig-node` holds `tsconfig.json`, with what it extends, to `"module": "nodenext"`,
@@ -136,8 +135,9 @@ tsconfig.json:1 tsconfig-node — compilerOptions.erasableSyntaxOnly is not as N
 ```
 
 **Tests.** The gates run the script that `test` names, never Vitest. `test()` from `node:test` returns a
-promise, and the preset's `@typescript-eslint/no-floating-promises` reports a bare call. Write
-`void test("…", () => { … })`.
+promise the runner awaits, so a test file calls `test()`, `it()`, `describe()` and `suite()` bare at its
+top. The preset's `@typescript-eslint/no-floating-promises` reports any other unawaited promise, in a test
+too.
 
 ## Adopt it, step by step
 
@@ -206,13 +206,6 @@ Commit, so the tree is clean.
 8. `pnpm run check`. Nine steps, each ending in `passed`: prettier, eslint, eslint-preset, tsc, audit,
    depcruise, knip, jscpd and test. There is no build step.
 
-The run's first check failed eslint, because the tests called `test()` without `void`:
-
-```text
-eslint: failed
-   6:1  error  Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator  @typescript-eslint/no-floating-promises
-```
-
 Init prints more steps for a package that is not set up this way. It asks to move a package listed in
 `dependencies`, `optionalDependencies` or `peerDependencies` to `devDependencies`, and to set each
 missing compiler option. It does not edit `package.json` or `tsconfig.json` itself. The run's package
@@ -241,6 +234,8 @@ and the process exited with 0.
 - The `depcruise` script init writes names `bin` and `test` only when they exist when init runs. The
   gates work out the list on every run.
 - Nothing judges `package.json` `imports` itself.
+- An unawaited subtest, `t.test()` inside a test, is not reported: the preset marks the `node:test` calls
+  as safe by name, and the subtest carries the same name.
 - Not run: an agent session, a `.int.test.ts` file, this shape as one workspace of a monorepo, and a
   delivery of `bin/` and `src/` to another machine.
 
