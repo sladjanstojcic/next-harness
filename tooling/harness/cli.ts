@@ -110,7 +110,7 @@ try {
   } else if (command === "check" && (mode === "fast" || mode === "done" || mode === "ci")) {
     const result =
       mode === "ci"
-        ? await (await import("./core/gates/ci-gate.ts")).ciGate(root)
+        ? await (await import("./core/gates/ci-gate.ts")).ciGate(root, (line) => process.stderr.write(`${line}\n`))
         : mode === "fast"
           ? await (await import("./core/gates/fast-gate.ts")).fastGate(root, paths)
           : await (await import("./core/gates/done-gate.ts")).doneGate(root, paths);

@@ -7,7 +7,7 @@ import { CONFIG_RUNNER } from "../../tools/eslint-preset.ts";
 import { makerkitRepo } from "../../testing/makerkit-repo.ts";
 import { PB, pocketbaseRepo } from "../../testing/pocketbase/pocketbase-repo.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
-import { ciGate } from "./ci-gate.ts";
+import { ciGate, elapsed } from "./ci-gate.ts";
 import * as runner from "./run-tool.ts";
 
 afterEach(() => vi.restoreAllMocks());
@@ -59,6 +59,26 @@ describe("CI gate", () => {
     expect(result.passed).toBe(true);
     expect(result.findings).toEqual([]);
     expect(result.report.match(/: passed/g)).toHaveLength(12);
+  });
+
+  it("tells progress each step as it ends, with its time, and each minute a long step runs", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    try {
+      vi.spyOn(runner, "runTool").mockImplementation(async (_root, step) => {
+        if (step.name === "playwright") vi.advanceTimersByTime(125_000);
+        return [];
+      });
+      const lines: string[] = [];
+      await ciGate(makeRepo(SMOKE, { agents: true }).root, (line) => lines.push(line));
+      expect(lines.filter((line) => line.endsWith("passed (0 s)"))).toHaveLength(11);
+      expect(lines.slice(-3)).toEqual(["playwright: running, 1 min", "playwright: running, 2 min", "playwright: passed (2 min)"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("states a step's time in seconds under a minute and in whole minutes from then", () => {
+    expect([elapsed(14_400), elapsed(59_000), elapsed(60_000), elapsed(419_000)]).toEqual(["14 s", "59 s", "1 min", "6 min"]);
   });
 
   it("keeps a root workspace holding git-ignored .next/ on the exit-code format check and lint, reporting the tool's own text", async () => {

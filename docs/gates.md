@@ -39,7 +39,9 @@ preset check, the audit, imports, unused code, duplicates and related tests.
 
 `pnpm check` runs the CI gate: format check, full typed lint, preset check, Next type generation,
 types, audit, depcruise, knip, jscpd, all unit tests, the production build and the browser smoke test.
-Every step runs, and all failures are reported. The CI gate takes the same lock as the Done gate, so
+Every step runs, and all failures are reported. While it runs, the gate writes a line to stderr as
+each step ends, such as `eslint: passed (14 s)`, and each minute a long step runs, such as
+`playwright: running, 6 min`. The full report follows on stdout at the end. The CI gate takes the same lock as the Done gate, so
 two pushes from one checkout run one after the other instead of sharing `.next` and the browser test
 port.
 

@@ -27,25 +27,35 @@ const APPLIED_HEADING = "Pre-existing in applied migrations (not blocking):";
 /** Longer than a full CI run, builds and browser tests included: a waiting gate never takes the lock over from one. */
 const CI_HOLD_MS = 3_600_000;
 
-export async function ciGate(root: string): Promise<GateResult> {
-  const directory = path.resolve(root);
-  // Two pushes from one checkout share .next, the type files and the browser test port: they take turns, as the Done gate does.
-  return withGateLock(directory, () => lockedCiGate(directory), { holdMs: CI_HOLD_MS });
+/** How often a running step says it is still running. */
+const HEARTBEAT_MS = 60_000;
+
+/** Receives one line as each step ends or is skipped, and each minute a step runs, while the report waits for the end. */
+export type Progress = (line: string) => void;
+
+export function elapsed(ms: number): string {
+  return ms < 60_000 ? `${String(Math.round(ms / 1000))} s` : `${String(Math.floor(ms / 60_000))} min`;
 }
 
-async function lockedCiGate(directory: string): Promise<GateResult> {
+export async function ciGate(root: string, progress: Progress = () => {}): Promise<GateResult> {
+  const directory = path.resolve(root);
+  // Two pushes from one checkout share .next, the type files and the browser test port: they take turns, as the Done gate does.
+  return withGateLock(directory, () => lockedCiGate(directory, progress), { holdMs: CI_HOLD_MS });
+}
+
+async function lockedCiGate(directory: string, progress: Progress): Promise<GateResult> {
   const harness = resolveHarness(directory);
   // A legacy list makes CI judge tool findings file by file; without one every step is judged by its exit code, as before.
-  if (harness.config.legacy === undefined) return runCiGate(directory, harness, false, "");
+  if (harness.config.legacy === undefined) return runCiGate(directory, harness, false, "", progress);
   const output = fs.mkdtempSync(path.join(stateDir(directory), "jscpd-"));
   try {
-    return await runCiGate(directory, harness, true, output);
+    return await runCiGate(directory, harness, true, output, progress);
   } finally {
     fs.rmSync(output, { recursive: true, force: true });
   }
 }
 
-async function runCiGate(directory: string, harness: Harness, ratchet: boolean, output: string): Promise<GateResult> {
+async function runCiGate(directory: string, harness: Harness, ratchet: boolean, output: string, progress: Progress): Promise<GateResult> {
   const findings: Finding[] = [];
   const reports: string[] = [];
   const legacy = readLegacy(directory, harness.config);
@@ -71,10 +81,14 @@ async function runCiGate(directory: string, harness: Harness, ratchet: boolean, 
   };
   const record = async (name: string, check: () => Finding[] | Promise<Finding[]>, workspacePath?: string): Promise<void> => {
     let result: Finding[];
+    const started = Date.now();
+    const heartbeat = setInterval(() => progress(`${name}: running, ${elapsed(Date.now() - started)}`), HEARTBEAT_MS);
     try {
       result = await check();
     } catch (error) {
       result = [{ rule: `${name}-failed`, file: "", message: error instanceof Error ? error.message : String(error) }];
+    } finally {
+      clearInterval(heartbeat);
     }
     // The ratchet: a tool finding on a legacy file nobody touched is old debt, reported once at the end.
     const tolerated = result.filter((finding) => untouched.has(finding.file) && !ALWAYS_BLOCKS(finding));
@@ -89,20 +103,25 @@ async function runCiGate(directory: string, harness: Harness, ratchet: boolean, 
     }
     findings.push(...result);
     reports.push(`${name}: ${result.length === 0 ? "passed" : "failed"}`);
+    progress(`${name}: ${result.length === 0 ? "passed" : "failed"} (${elapsed(Date.now() - started)})`);
     if (result.length > 0) reports.push(formatFindings(result), ...advice(result, workspacePath));
+  };
+  const skip = (line: string): void => {
+    reports.push(line);
+    progress(line);
   };
   if (base.findings.length > 0) await record("legacy-base", () => base.findings);
   const groups = toolWorkspaces(directory, harness.workspaces);
   const run = async (workspacePath: string, steps: (ToolStep | SkippedStep)[], optional = false): Promise<void> => {
     for (const step of steps) {
       if ("skipped" in step) {
-        reports.push(skippedLine(step.name, workspacePath, step.skipped));
+        skip(skippedLine(step.name, workspacePath, step.skipped));
         continue;
       }
       const placed = placeStep(directory, workspacePath, step);
       const name = workspacePath === "" ? step.name : `${step.name} (${workspacePath})`;
       if (!("finding" in placed)) await record(name, () => runTool(directory, placed), workspacePath);
-      else if (optional) reports.push(`${name}: skipped`);
+      else if (optional) skip(`${name}: skipped`);
       else await record(name, () => [placed.finding], workspacePath);
     }
   };
@@ -161,7 +180,7 @@ async function runCiGate(directory: string, harness: Harness, ratchet: boolean, 
     try {
       await run(workspace.path, [{ ...build(dir), ...env }]);
       if (tested) await run(workspace.path, [{ ...playwright(dir), ...env }]);
-      else reports.push(`${workspace.path === "" ? "playwright" : `playwright (${workspace.path})`}: skipped`);
+      else skip(`${workspace.path === "" ? "playwright" : `playwright (${workspace.path})`}: skipped`);
     } finally {
       await database?.stop();
     }
