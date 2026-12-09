@@ -122,10 +122,11 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
   `remoteCommands: ["mm exec", "mm run"]`. The guard that denies a removal outside the checkout does
   not judge such a command: not its arguments, not a quoted script and not its heredoc body. A prefix
   matches whole words at the start of a command, so `mm exec` takes `mm exec vm -- rm -rf ~/x` but not
-  `mm execute`. A command after it on the same line or the next is local and judged, and the
-  force-push, Prisma and Supabase guards still read the remote command's text. List only commands to
-  disposable machines: a command to a server that matters, such as `ssh`, stays out of the list and
-  keeps the guard.
+  `mm execute`. A remote command that holds `$(`, a backtick, `<(` or `>(` is judged, because bash
+  runs those on this machine first. A command after it on the same line or the next is local and
+  judged, and the force-push, Prisma and Supabase guards still read the remote command's text. List
+  only commands to disposable machines: a command to a server that matters, such as `ssh`, stays out
+  of the list and keeps the guard.
 - **`tools`** picks the tool set: `eslint-prettier` (ESLint, Prettier, tsc and Vitest, as without a
   config), `oxc` (`oxlint -f json`, `oxfmt --list-different`, the project's `tsc`, Vitest) or `none`.
   The whole-workspace oxfmt and oxlint steps leave out the vendored files a shape names by pattern,

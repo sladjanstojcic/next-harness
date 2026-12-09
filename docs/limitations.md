@@ -108,7 +108,9 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   own `tests/` folder fails the audit (`unknown-root`, `folder-size`); the list covers the old ones only.
 - Shell guards match the command's text. A command built through a variable
   (`SB=supabase; $SB db push`) passes them. Text that merely quotes a guarded command, such as an
-  `echo` or a script holding it, is denied; mark such a block false.
+  `echo` or a script holding it, is denied; mark such a block false. The skip for `remoteCommands`
+  trusts the same text parser to find where a remote command ends, and remote output piped into a
+  local shell (`mm exec vm -- cat s.sh | bash`) is not judged.
 - The harness keeps its task and shell state in `.git/harness`. A command that names that folder,
   even to read it, is denied (`harness-state`), and file tools cannot write under `.git/`. That guard
   ignores prose: a quoted string with whitespace, unless it follows an interpreter's `-c`, `-e` or

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { loadConfig } from "../../config.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
 import { parseEvent } from "./event.ts";
 import { checkGuards } from "./guards.ts";
@@ -112,7 +113,37 @@ describe("commands that run on another machine", () => {
     expect(guardOf(configured(["mm exec"]), "bash <<'EOF'", "cd ~/scratch && rm -rf ~/scratch/logs", "EOF")).toBe("rm-outside-repo");
   });
 
+  it.each([[["bash <<'EOF'; mm exec vm -- true", "rm -rf ~/x", "EOF"]], [["bash <<'EOF' | mm exec vm -- cat", "rm -rf ~/x", "EOF"]]])(
+    "judges a local heredoc body on a line that ends with a remote command: %j",
+    (lines) => {
+      expect(guardOf(configured(["mm exec"]), ...lines)).toBe("rm-outside-repo");
+    },
+  );
+
+  it.each([
+    [["mm exec vm -- ls # <<EOF", "rm -rf ~/x"]],
+    [["mm exec vm -- echo $((1<<2))", "rm -rf ~/x"]],
+    [['mm exec vm -- bash <<E"OF"', "ls", "EOF", "rm -rf ~/x"]],
+    [["mm exec vm -- bash <<E\\OF", "ls", "EOF", "rm -rf ~/x"]],
+  ])("judges the lines after a remote command when no heredoc body closes there: %j", (lines) => {
+    expect(guardOf(configured(["mm exec"]), ...lines)).toBe("rm-outside-repo");
+  });
+
+  it.each([
+    [["mm exec vm -- echo $( rm -rf ~/x )"]],
+    [["mm exec vm -- echo ` rm -rf ~/x `"]],
+    [["mm exec vm -- diff <( rm -rf ~/x ) b"]],
+    [["mm exec vm -- tee >( rm -rf ~/x )"]],
+    [["mm exec vm -- bash <<EOF", "$( rm -rf ~/x )", "EOF"]],
+  ])("judges a remote command that holds a local expansion: %j", (lines) => {
+    expect(guardOf(configured(["mm exec"]), ...lines)).toBe("rm-outside-repo");
+  });
+
   it("still applies the other shell guards to a remote command", () => {
     expect(guardOf(configured(["mm exec"]), "mm exec vm -- git push --force origin main")).toBe("git-force-push");
+  });
+
+  it("refuses a blank remote command", () => {
+    expect(() => loadConfig(configured([" "]))).toThrow(/^harness\.config\.ts: remoteCommands\.0 /);
   });
 });
