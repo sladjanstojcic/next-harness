@@ -39,6 +39,8 @@ describe("commands of several lines", () => {
     [['rm -f "', '" ../x'], "rm-outside-repo"],
     [["xargs rm -rf <<'EOF'", "../x", "EOF"], "rm-outside-repo"],
     [["xargs git push <<EOF", "--force", "origin main", "EOF"], "git-force-push"],
+    [["xargs rm -rf <<\\EOF", "../x", "EOF"], "rm-outside-repo"],
+    [["xargs git push <<\\EOF", "--force", "origin main", "EOF"], "git-force-push"],
   ])("keeps a quoted newline or a heredoc body with the command it belongs to: %j", (lines, guard) => {
     const { root } = makeRepo();
     expect(guardOf(root, ...lines)).toBe(guard);
