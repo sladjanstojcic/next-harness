@@ -9,7 +9,7 @@ interface Comment {
 }
 
 /** Every comment between tokens, once; text inside JSX is not a comment even when it starts with `//`. */
-function commentsOf(source: ts.SourceFile): Comment[] {
+export function commentsOf(source: ts.SourceFile): Comment[] {
   const found = new Map<number, Comment>();
   const jsxText: [number, number][] = [];
   const collect = (ranges: ts.CommentRange[] | undefined): void => {

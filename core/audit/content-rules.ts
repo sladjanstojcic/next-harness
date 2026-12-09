@@ -10,6 +10,7 @@ import { BACKEND_PACKAGES, backendPackageFindings } from "./backend-packages.ts"
 import type { Finding } from "./finding.ts";
 import { inlineDisableFindings } from "./inline-disable.ts";
 import { expressionFindings, message } from "./source/expression-rules.ts";
+import { sourceSmells } from "./source/source-smells.ts";
 
 export interface ContentTarget {
   file: string;
@@ -187,7 +188,7 @@ export function auditSource(root: string, target: ContentTarget, text: string): 
   const findings = auditDirectives(target, source);
   if (profile?.inlineDisable !== undefined) findings.push(...inlineDisableFindings(file, source, profile.inlineDisable));
   for (const found of profile?.sourceRules?.(path, source, ts) ?? []) findings.push({ file, ...found });
-  findings.push(...backendPackageFindings(target, source, target.backendPackages ?? []));
+  findings.push(...backendPackageFindings(target, source, target.backendPackages ?? []), ...sourceSmells(file, source));
   for (const found of pocketbaseBoundary(file, source, target.pocketbaseWorkspaces ?? [], ts)) findings.push({ file, ...found });
   return [...findings, ...fileFindings(root, target, source), ...expressionFindings(file, path, profile, source)];
 }
