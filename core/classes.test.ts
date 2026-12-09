@@ -108,6 +108,7 @@ describe("guards with path classes", () => {
   it("reports no harness rule for a shell edit to a legacy file", async () => {
     const repo = configuredRepo({ [LEGACY]: list(["src/utils/x.ts"]), "src/utils/x.ts": "export {};\n" });
     const command = "echo >> src/utils/x.ts";
+    vi.spyOn(runner, "runTool").mockResolvedValue([]);
     await handleEvent(bashEvent(repo.root, "PreToolUse", command), repo.root);
     repo.write("src/utils/x.ts", "export const x = 1;\n");
     expect(await handleEvent(bashEvent(repo.root, "PostToolUse", command), repo.root)).toEqual({ kind: "allow" });
