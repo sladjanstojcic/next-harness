@@ -35,7 +35,8 @@ function aliasEdit(file: string, sources: string, options: Record<string, unknow
     };
   }
   // `paths` replaces the one a tsconfig extends, so mappings that come from there cannot be kept by writing here.
-  if (!isObject(options.paths) && Object.keys(paths).length > 0) return { hand: `; it extends other paths, so add this one to them by hand:${byHandText(aliasFrom(folder, sources))}` };
+  if (!isObject(options.paths) && Object.keys(paths).length > 0)
+    return { hand: `; it extends other paths, so add this one to them by hand:${byHandText(aliasFrom(folder, sources))}` };
   return { alias: aliasFrom(folder, sources) };
 }
 
