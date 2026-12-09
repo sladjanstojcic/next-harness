@@ -21,15 +21,17 @@ the code belongs instead.
   content audit of that file.
 - Typed ESLint rules and duplicate-export detection run in Done and CI, not here.
 - After a shell command, only the path and content audit runs, on the files changed since the snapshot
-  taken before the command.
+  taken before the command. In Claude Code a command that fails, is interrupted or times out reaches the
+  same hook through PostToolUseFailure; Codex runs PostToolUse for it.
 
 ## When the agent says it is done
 
 Stop runs the Done gate on the changes since the user's prompt: Next type generation, types, lint, the
 preset check, the audit, imports, unused code, duplicates and related tests.
 
-- It judges only the files this session wrote or its shell commands changed. A file another agent
-  changes in the same checkout is left to that agent; see [parallel agents](reference.md#parallel-agents).
+- It judges only the files this session recorded as touched. A file another agent changes in the same
+  checkout is left to that agent. What is recorded, and its limits, is under
+  [parallel agents](reference.md#parallel-agents).
 - Those files and the files that import them block.
 - Findings outside that scope are reported separately and do not block.
 - Scope alone does not prove when a finding was introduced.
