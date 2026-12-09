@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import * as runner from "../gates/run-tool.ts";
 import { unlock } from "../lock.ts";
 import { sessionFile, writeState } from "../state/state-file.ts";
 import { makeRepo, type RepoFixture } from "../../testing/temp-repo.ts";
@@ -11,7 +12,10 @@ import { handleEvent } from "./handle.ts";
 
 const CONFIG = "eslint.config.ts";
 const remotes: string[] = [];
+// A command now formats and lints the files it changed; the fixture repositories have no tools installed.
+beforeEach(() => vi.spyOn(runner, "runTool").mockResolvedValue([]));
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const folder of remotes.splice(0)) fs.rmSync(folder, { recursive: true, force: true });
 });
 
