@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { makeRepo } from "../../testing/temp-repo.ts";
+import { parseEvent } from "./event.ts";
+import { checkGuards } from "./guards.ts";
+
+const guardOf = (root: string, ...lines: string[]): string | null => {
+  const command = lines.join("\n");
+  const event = parseEvent("claude", { session_id: "s", cwd: root, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command } }, root);
+  return checkGuards(event, root)?.guard ?? null;
+};
+
+describe("commands of several lines", () => {
+  it("allows a removal inside the checkout followed by another command on the next line", () => {
+    const { root } = makeRepo({ "notes.txt": "" });
+    expect(guardOf(root, "git rm notes.txt", `git -C ${root} status`)).toBeNull();
+  });
+
+  it("denies a removal outside the checkout on the second line of a command", () => {
+    const { root } = makeRepo();
+    expect(guardOf(root, "git status", "rm -rf ../x")).toBe("rm-outside-repo");
+  });
+
+  it.each([
+    ["git push origin main", "rm -f notes.txt"],
+    ["pnpm prisma db push", "echo --accept-data-loss"],
+    ["pnpm test", "cat supabase:deploy.md"],
+  ])("allows %s followed by %s on the next line", (first, second) => {
+    const { root } = makeRepo();
+    expect(guardOf(root, first, second)).toBeNull();
+  });
+
+  it.each([
+    [["rm -rf \\", "../x"], "rm-outside-repo"],
+    [["git push \\", "  --force"], "git-force-push"],
+    [["pnpm prisma db push \\", "  --accept-data-loss"], "destructive-prisma"],
+  ])("reads a line ending in a backslash as one line with the next: %j", (lines, guard) => {
+    const { root } = makeRepo();
+    expect(guardOf(root, ...lines)).toBe(guard);
+  });
+});

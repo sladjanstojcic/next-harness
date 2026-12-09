@@ -23,7 +23,7 @@ const shellGuards = [
   {
     guard: "destructive-prisma",
     pattern:
-      /\bprisma\s+(migrate\s+(reset|dev)\b|db\s+(execute|pull)\b|db\s+push\b[^;&|]*--(force-reset|accept-data-loss))|PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION/i,
+      /\bprisma\s+(migrate\s+(reset|dev)\b|db\s+(execute|pull)\b|db\s+push\b[^;&|\n]*--(force-reset|accept-data-loss))|PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION/i,
     reason: "Run destructive migrations by the user's hand; schema changes belong in reviewed migrations, while prisma generate and non-force db push pass.",
   },
   {
@@ -35,7 +35,7 @@ const shellGuards = [
     { guard: "supabase-push", pattern: new RegExp(String.raw`${SUPABASE_CLI}\s+db${OPTIONS}\s+push\b`, "i") },
     { guard: "supabase-link", pattern: new RegExp(String.raw`${SUPABASE_CLI}\s+link(?![\w-])`, "i") },
     { guard: "supabase-migration-up", pattern: new RegExp(String.raw`${SUPABASE_CLI}\s+migration${OPTIONS}\s+up\b[^;&|\n]*--linked\b`, "i") },
-    { guard: "supabase-deploy", pattern: /\b(?:pnpm|npm|yarn|bun|npx|turbo)\b[^;&|]*\bsupabase:deploy\b/i },
+    { guard: "supabase-deploy", pattern: /\b(?:pnpm|npm|yarn|bun|npx|turbo)\b[^;&|\n]*\bsupabase:deploy\b/i },
   ].map((guard) => ({
     ...guard,
     reason: "Applying schema changes to a linked project is the user's step; leave migrations committed and ask them to deploy.",
@@ -58,7 +58,7 @@ const shellGuards = [
   {
     guard: "git-force-push",
     pattern:
-      /\bgit(?:\s+(?:-C|-c|--git-dir|--work-tree)\s+(?:"[^"]*"|'[^']*'|[^\s;&|]+))*\s+push\b[^;&|]*(\s-[a-z]*f[a-z]*(?=\s|$)|--force(-with-lease|-if-includes)?\b|\s\+\S)/i,
+      /\bgit(?:\s+(?:-C|-c|--git-dir|--work-tree)\s+(?:"[^"]*"|'[^']*'|[^\s;&|]+))*\s+push\b[^;&|\n]*(\s-[a-z]*f[a-z]*(?=\s|$)|--force(-with-lease|-if-includes)?\b|\s\+\S)/i,
     reason: "Push normally; history rewrites belong in the user's own Git workflow.",
   },
 ];
@@ -80,6 +80,7 @@ function shellDenial(command: string, cwd: string, root: string): Denial | null 
     };
   }
   const unquoted = command
+    .replace(/\\\r?\n/g, " ")
     .replace(/\\(.)/g, "$1")
     .replace(/\$(?=["'])/g, "")
     .replace(/["']/g, "");
