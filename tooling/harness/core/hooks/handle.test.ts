@@ -172,15 +172,16 @@ describe("handleEvent", () => {
     expect(outcome.reason).toContain("src/helpers/x.ts");
   });
 
-  it("judges at Stop a file a failed shell command changed", async () => {
+  it("lints and judges at Stop a file a failed shell command changed", async () => {
     const repo = makeRepo();
-    vi.spyOn(runner, "runTool").mockResolvedValue([]);
+    const run = vi.spyOn(runner, "runTool").mockResolvedValue([]);
     await handleEvent(event(repo.root, "user-prompt-submit"), repo.root);
     const bash = event(repo.root, "pre-tool-bash", "claude", { tool_input: { command: "echo > src/helpers/x.ts && false" } });
     await handleEvent(bash, repo.root);
     repo.write("src/helpers/x.ts", "\n");
     const failure = { hook_event_name: "PostToolUseFailure", error: "Command exited with non-zero status code 1", is_interrupt: false };
     await handleEvent(event(repo.root, "pre-tool-bash", "claude", { ...failure, tool_input: { command: "echo > src/helpers/x.ts && false" } }), repo.root);
+    expect(run.mock.calls.some(([, step]) => step.name === "eslint" && step.command.some((arg) => arg.endsWith("src/helpers/x.ts")))).toBe(true);
     const outcome = await handleEvent(event(repo.root, "stop"), repo.root);
     expect(outcome.kind).toBe("block");
     expect(outcome.reason).toContain("src/helpers/x.ts");

@@ -17,11 +17,12 @@ function event(root: string, name: string, client: Client = "claude", extra: Rec
 describe("handleEvent after a shell command", () => {
   it("blocks a Bash change to a locked harness file until the user unlocks", async () => {
     const repo = makeRepo({ "tooling/harness/structure.ts": "export const limit = 1;\n" });
-    vi.spyOn(runner, "runTool").mockResolvedValue([]);
+    const run = vi.spyOn(runner, "runTool").mockResolvedValue([]);
     const bash = event(repo.root, "pre-tool-bash", "claude", { tool_input: { command: "sed -i '' s/1/2/ tooling/harness/structure.ts" } });
     await handleEvent(bash, repo.root);
     repo.write("tooling/harness/structure.ts", "export const limit = 2;\n");
     const outcome = await handleEvent({ ...bash, event: "post-tool" }, repo.root);
+    expect(run).not.toHaveBeenCalled();
     expect(outcome.kind).toBe("block");
     expect(outcome.reason).toContain("harness-lock");
     expect(outcome.reason).toContain("pnpm harness:unlock");
@@ -85,5 +86,16 @@ describe("handleEvent after a shell command", () => {
     const outcome = await handleEvent({ ...bash, event: "post-tool" }, repo.root);
     expect(outcome.kind).toBe("block");
     expect(outcome.reason).toContain("src/utils/get-a.ts:1 src-shape");
+  });
+
+  it("gives every post-shell step a timeout under the hook's 90 s", async () => {
+    const repo = makeRepo();
+    const run = vi.spyOn(runner, "runTool").mockResolvedValue([]);
+    const bash = event(repo.root, "pre-tool-bash", "claude", { tool_input: { command: "touch src/shared/lib/a.ts" } });
+    await handleEvent(bash, repo.root);
+    repo.write("src/shared/lib/a.ts", "export const a = 1;\n");
+    await handleEvent({ ...bash, event: "post-tool" }, repo.root);
+    expect(run).toHaveBeenCalled();
+    for (const [, step] of run.mock.calls) expect(step.timeoutMs).toBeLessThanOrEqual(60_000);
   });
 });

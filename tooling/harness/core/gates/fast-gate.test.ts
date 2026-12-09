@@ -148,3 +148,14 @@ describe("fast gate with the template tools", () => {
     expect(fs.readFileSync(path.join(root, file), "utf8")).toBe("export const aliased = { value: 1 };\n");
   }, 120_000);
 });
+
+describe("fast gate with a time budget", () => {
+  it("ends a step that runs past the budget as a reported failure", async () => {
+    const repo = makeRepo({ "src/shared/lib/x.ts": "export const x = 1;\n", "node_modules/.bin/prettier": "#!/bin/sh\nsleep 30\n" });
+    fs.chmodSync(path.join(repo.root, "node_modules/.bin/prettier"), 0o755);
+    const started = performance.now();
+    const result = await fastGate(repo.root, ["src/shared/lib/x.ts"], 500);
+    expect(result.findings).toContainEqual(expect.objectContaining({ rule: "prettier-failed", message: expect.stringContaining("timed out") as unknown }));
+    expect(performance.now() - started).toBeLessThan(10_000);
+  }, 40_000);
+});

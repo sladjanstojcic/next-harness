@@ -16,8 +16,8 @@ place, checked after every edit, and gated before it ends its turn.
  agent writes a file              agent runs a command              agent says "done"
         │                                │                                │
    PreToolUse ── guard ──▶          PreToolUse ── snapshot             Stop
-   "src/utils/x.ts? no:             PostToolUse ── audit what            │
-    put it in a module"             the command changed             Done gate: types, lint,
+   "src/utils/x.ts? no:             PostToolUse ── fast gate on          │
+    put it in a module"             what the command changed        Done gate: types, lint,
         │                                │                          audit, boundaries, dead
    PostToolUse ── fast gate              │                          code, copies, related tests
    prettier · lint · audit               │                          ─ blocks, with the fix ─
@@ -76,7 +76,7 @@ hooks, and Node 24 runs it directly with no build step.
 | Before a write   | Guards: structure, `.env*` files, the lockfile, generated UI, the harness lock    | ms       |
 | Before a command | Guards: force push, `rm` outside the checkout, destructive migrations, deploys    | ms       |
 | After a write    | Fast gate: Prettier, syntax-level lint, path and content audit of that file       | ≈ 1–2 s  |
-| After a command  | Audit of whatever the command created or changed                                  | ≈ 1 s    |
+| After a command  | Fast gate on the files it changed that differ from HEAD                           | ≈ <N> s  |
 | Stop             | Done gate: types, typed lint, audit, boundaries, dead code, copies, related tests | seconds  |
 | Pre-push and CI  | The full gate: all of the above on every file, all tests, `next build`, smoke     | minutes  |
 

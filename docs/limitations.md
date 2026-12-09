@@ -132,6 +132,13 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   (`git update-ref refs/remotes/...`) hides its own commit from the check, a deliberate bypass like the
   forged prompt event above. The check passes every ref tip to one git call; with so many that the call
   fails, each changed locked file is reported.
+- After a shell command, the format and lint steps share 60 s, so the hook ends within its 90 s. A
+  command that leaves more differing files than they can check in that time, such as a large codemod
+  or a `git stash pop`, gets a `*-failed` finding that says the tool timed out, next to the lock and
+  migration findings. The Done gate checks those files again at the end of the turn.
+- A file written and committed in the same shell command is equal to HEAD afterwards, so that
+  command's checks skip it: no format, lint or audit. The Done gate judges it at the end of the turn,
+  because the command recorded it as touched.
 - An applied migration's format and lint findings are forgiven by its path. One edited in the branch
   after it was pushed stays forgiven in CI, which runs no migration lock; locally the lock stops the
   edit. Without a legacy list a type error in an applied migration still fails CI, since `tsc` is then
