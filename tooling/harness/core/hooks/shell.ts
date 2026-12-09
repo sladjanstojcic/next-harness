@@ -51,6 +51,8 @@ function findStarts(tokens: string[]): string[] {
   return starts;
 }
 
+/** Bash's `$'…'`, where a backslash escapes the next character, so `\'` does not close it. */
+const ANSI_C = "$'";
 const HEREDOC = /^<<(-?)[ \t]*\\?(["']?)([\w.-]+)\2/;
 
 /** The end of the heredoc bodies that start after `from`: the index of the newline after the last closing word. */
@@ -66,6 +68,14 @@ function heredocEnd(text: string, from: number, heredocs: { word: string; tabs: 
     }
   }
   return at;
+}
+
+/** A character outside escapes and heredocs: the quote left open, the text it adds, and how many characters it takes. */
+function plainStep(text: string, at: number, quote: string): { quote: string; out: string; length: number } {
+  const char = text.charAt(at);
+  if (!quote && char === "$" && text[at + 1] === "'") return { quote: ANSI_C, out: ANSI_C, length: 2 };
+  const next = char === quote.at(-1) ? "" : !quote && (char === "'" || char === '"') ? char : quote;
+  return { quote: next, out: char === "\n" ? (next ? " " : " ;") : char, length: 1 };
 }
 
 /**
@@ -96,9 +106,10 @@ export function shellLines(text: string): string {
       at = end - 1;
       heredocs = [];
     } else {
-      if (char === quote) quote = "";
-      else if (!quote && (char === "'" || char === '"')) quote = char;
-      out += char === "\n" ? (quote ? " " : " ;") : char;
+      const step = plainStep(text, at, quote);
+      quote = step.quote;
+      out += step.out;
+      at += step.length - 1;
     }
   }
   return out;
