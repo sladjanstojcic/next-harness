@@ -5,17 +5,22 @@ import { z } from "zod";
 import * as runner from "../gates/run-tool.ts";
 import { taskState } from "../gates/repair-budget.ts";
 import { unlock } from "../lock.ts";
-import { readState, sessionFile, writeState } from "../state/state-file.ts";
-import { makeRepo } from "../../testing/temp-repo.ts";
+import { readState, sessionFile } from "../state/state-file.ts";
+import { makeRepo, type RepoFixture } from "../../testing/temp-repo.ts";
 import { parseEvent, type Client } from "./event.ts";
 import { handleEvent } from "./handle.ts";
 import { renderResponse } from "./respond.ts";
 
 afterEach(() => vi.restoreAllMocks());
-const taskFile = (client: Client): string => sessionFile("task", client === "codex" ? "thr_123" : "abc123");
+const sessionOf = (client: Client): string => (client === "codex" ? "thr_123" : "abc123");
+const taskFile = (client: Client): string => sessionFile("task", sessionOf(client));
 function event(root: string, name: string, client: Client = "claude", extra: Record<string, unknown> = {}) {
   const raw: unknown = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "fixtures", client, `${name}.json`), "utf8"));
   return parseEvent(client, { ...z.record(z.string(), z.unknown()).parse(raw), cwd: root, ...extra }, root);
+}
+async function writeThroughHook(repo: RepoFixture, file: string, text: string): Promise<void> {
+  repo.write(file, text);
+  await handleEvent(event(repo.root, "post-tool", "claude", { tool_input: { file_path: file } }), repo.root);
 }
 
 describe("handleEvent", () => {
@@ -146,63 +151,44 @@ describe("handleEvent", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
-  it.each<Client>(["claude", "codex"])("blocks once, then gives up on identical reports for %s", async (client) => {
+  it("judges only the paths this session wrote", async () => {
     const repo = makeRepo();
-    vi.spyOn(runner, "runTool").mockResolvedValue([]);
-    await handleEvent(event(repo.root, "user-prompt-submit", client), repo.root);
+    const linted = ["src/shared/lib/a.ts", "src/shared/lib/b.ts"];
+    vi.spyOn(runner, "runTool").mockImplementation(async (_root, step) =>
+      step.name === "eslint"
+        ? linted.filter((file) => step.command.some((arg) => arg.endsWith(file))).map((file) => ({ rule: "no-var", file, message: "Unexpected var." }))
+        : [],
+    );
+    await handleEvent(event(repo.root, "user-prompt-submit"), repo.root);
+    await writeThroughHook(repo, "src/shared/lib/a.ts", "var a = 1;\nexport { a };\n");
+    repo.write("src/shared/lib/b.ts", "var b = 1;\nexport { b };\n");
+    const outcome = await handleEvent(event(repo.root, "stop"), repo.root);
+    expect(outcome.kind).toBe("block");
+    expect(outcome.findings).toContainEqual(expect.objectContaining({ rule: "no-var", file: "src/shared/lib/a.ts" }));
+    expect(outcome.findings?.map(({ file }) => file)).not.toContain("src/shared/lib/b.ts");
+    expect(outcome.reason).not.toContain("src/shared/lib/b.ts");
+  });
+
+  it("passes when only another session changed files", async () => {
+    const repo = makeRepo();
+    const run = vi.spyOn(runner, "runTool");
+    await handleEvent(event(repo.root, "user-prompt-submit"), repo.root);
     repo.write("src/helpers/x.ts", "\n");
-    const stop = event(repo.root, "stop", client);
-    const first = await handleEvent(stop, repo.root);
-    expect(first.kind).toBe("block");
-    const saved = readState(repo.root, taskFile(client), taskState)!;
-    expect(saved).toMatchObject({ attempts: 1, lastReport: first.reason });
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const outcome = await handleEvent(stop, repo.root);
-      expect(outcome).toMatchObject({ kind: "allow-unresolved", message: `Checks still failing after 2 repairs:\n${first.reason}` });
-      expect(JSON.parse(renderResponse(client, "stop", outcome).stdout)).toMatchObject({ systemMessage: outcome.message });
-      expect(readState(repo.root, taskFile(client), taskState)).toEqual(saved);
-    }
+    expect(await handleEvent(event(repo.root, "stop"), repo.root)).toEqual({ kind: "allow" });
+    expect(run).not.toHaveBeenCalled();
   });
 
-  it.each<Client>(["claude", "codex"])("reports the third distinct failure and ends the turn for %s", async (client) => {
+  it("counts files a shell command changed as touched", async () => {
     const repo = makeRepo();
     vi.spyOn(runner, "runTool").mockResolvedValue([]);
-    await handleEvent(event(repo.root, "user-prompt-submit", client), repo.root);
-    const stop = event(repo.root, "stop", client);
-    for (const name of ["first", "second"]) {
-      repo.write(`src/helpers/${name}.ts`, "\n");
-      const outcome = await handleEvent(stop, repo.root);
-      expect(outcome.kind).toBe("block");
-      expect(outcome.reason).toContain(`src/helpers/${name}.ts`);
-    }
-    const saved = readState(repo.root, taskFile(client), taskState)!;
-    expect(saved.attempts).toBe(2);
-    repo.write("src/helpers/third.ts", "\n");
-    const outcome = await handleEvent(stop, repo.root);
-    expect(outcome.kind).toBe("allow-unresolved");
-    expect(outcome.message).toContain("Checks still failing after 2 repairs:");
-    expect(outcome.message).toContain("src/helpers/third.ts");
-    expect(outcome.message).toContain("src/shared/lib/");
-    expect(readState(repo.root, taskFile(client), taskState)).toEqual(saved);
-    const response = renderResponse(client, "stop", outcome);
-    expect(response.exitCode).toBe(0);
-    expect(JSON.parse(response.stdout)).toEqual(client === "codex" ? { continue: true, systemMessage: outcome.message } : { systemMessage: outcome.message });
-  });
-
-  it("resets repairs on every real Codex user prompt, even text matching the last report", async () => {
-    const client: Client = "codex";
-    const repo = makeRepo();
-    await handleEvent(event(repo.root, "user-prompt-submit", "codex"), repo.root);
-    const original = readState(repo.root, taskFile(client), taskState)!;
-    const repairing = { ...original, attempts: 1, lastReport: "fix this report" };
-    writeState(repo.root, taskFile(client), repairing);
-    repo.write("src/shared/lib/x.ts", "export const value = 1;\n");
-    await handleEvent(event(repo.root, "user-prompt-submit", "codex", { prompt: "fix this report" }), repo.root);
-    expect(readState(repo.root, taskFile(client), taskState)).toMatchObject({ attempts: 0, lastReport: null });
-    await handleEvent(event(repo.root, "user-prompt-submit", "codex", { prompt: "new task" }), repo.root);
-    const next = readState(repo.root, taskFile(client), taskState)!;
-    expect(next).toMatchObject({ attempts: 0, lastReport: null });
-    expect(next.tree).not.toBe(original.tree);
+    await handleEvent(event(repo.root, "user-prompt-submit"), repo.root);
+    const bash = event(repo.root, "pre-tool-bash", "claude", { tool_input: { command: "echo > src/helpers/x.ts" } });
+    await handleEvent(bash, repo.root);
+    repo.write("src/helpers/x.ts", "\n");
+    await handleEvent({ ...bash, event: "post-tool" }, repo.root);
+    const outcome = await handleEvent(event(repo.root, "stop"), repo.root);
+    expect(outcome.kind).toBe("block");
+    expect(outcome.reason).toContain("src/helpers/x.ts");
   });
 
   it.each<Client>(["claude", "codex"])("delivers the public code index to %s at session start", async (client) => {
