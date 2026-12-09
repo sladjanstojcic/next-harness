@@ -1,1 +1,1 @@
-{"files": ["src/lib/lang.test.ts", "src/lib/date.test.ts", "src/components/hooks/useLocale.test.ts"]}
+{ "files": ["src/lib/lang.test.ts", "src/lib/date.test.ts", "src/components/hooks/useLocale.test.ts"] }

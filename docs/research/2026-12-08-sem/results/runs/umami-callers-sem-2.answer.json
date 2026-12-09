@@ -1,13 +1,15 @@
-{"files": [
-"src/app/(main)/websites/[websiteId]/(reports)/funnels/FunnelChart.tsx",
-"src/app/(main)/websites/[websiteId]/(reports)/performance/Performance.tsx",
-"src/app/(main)/websites/[websiteId]/(reports)/revenue/RevenueChart.tsx",
-"src/app/(main)/websites/[websiteId]/errors/ErrorShared.tsx",
-"src/app/(main)/websites/[websiteId]/google-ads/GoogleAdsChart.tsx",
-"src/app/(main)/websites/[websiteId]/search-console/SearchConsoleChart.tsx",
-"src/components/metrics/EventsChart.tsx",
-"src/components/metrics/PageviewsChart.tsx",
-"src/components/property-data/PropertyChart.tsx",
-"src/components/property-data/PropertyDateChart.tsx",
-"src/components/property-data/PropertyNumericChart.tsx"
-]}
+{
+  "files": [
+    "src/app/(main)/websites/[websiteId]/(reports)/funnels/FunnelChart.tsx",
+    "src/app/(main)/websites/[websiteId]/(reports)/performance/Performance.tsx",
+    "src/app/(main)/websites/[websiteId]/(reports)/revenue/RevenueChart.tsx",
+    "src/app/(main)/websites/[websiteId]/errors/ErrorShared.tsx",
+    "src/app/(main)/websites/[websiteId]/google-ads/GoogleAdsChart.tsx",
+    "src/app/(main)/websites/[websiteId]/search-console/SearchConsoleChart.tsx",
+    "src/components/metrics/EventsChart.tsx",
+    "src/components/metrics/PageviewsChart.tsx",
+    "src/components/property-data/PropertyChart.tsx",
+    "src/components/property-data/PropertyDateChart.tsx",
+    "src/components/property-data/PropertyNumericChart.tsx"
+  ]
+}

@@ -1,1 +1,10 @@
-{"files": ["tooling/harness/core/gates/done-gate.ts", "tooling/harness/tools/analysis.ts", "tooling/harness/tools/analysis/knip-findings.ts", "tooling/harness/tools/eslint-prettier.ts", "tooling/harness/tools/oxc.ts", "tooling/harness/tools/typescript.ts"]}
+{
+  "files": [
+    "tooling/harness/core/gates/done-gate.ts",
+    "tooling/harness/tools/analysis.ts",
+    "tooling/harness/tools/analysis/knip-findings.ts",
+    "tooling/harness/tools/eslint-prettier.ts",
+    "tooling/harness/tools/oxc.ts",
+    "tooling/harness/tools/typescript.ts"
+  ]
+}

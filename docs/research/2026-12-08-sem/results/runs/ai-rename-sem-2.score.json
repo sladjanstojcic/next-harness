@@ -23,9 +23,7 @@
   "score": {
     "success": false,
     "newErrors": [],
-    "brokenOthers": [
-      "packages/ai/src/generate-text/stream-text-result.ts"
-    ],
+    "brokenOthers": ["packages/ai/src/generate-text/stream-text-result.ts"],
     "filesChanged": 6
   }
 }

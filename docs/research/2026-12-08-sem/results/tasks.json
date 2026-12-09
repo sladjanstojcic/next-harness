@@ -20,15 +20,8 @@
     "kind": "tests",
     "name": "pocketbaseFolders",
     "file": "tooling/harness/shapes/pocketbase/own-tools.ts",
-    "callers": [
-      "tooling/harness/core/init/ignore-files.ts",
-      "tooling/harness/presets/eslint.ts"
-    ],
-    "truth": [
-      "tooling/harness/core/init/ignore-files.test.ts",
-      "tooling/harness/shapes/next-modules.test.ts",
-      "tooling/harness/testing/preset-check.test.ts"
-    ],
+    "callers": ["tooling/harness/core/init/ignore-files.ts", "tooling/harness/presets/eslint.ts"],
+    "truth": ["tooling/harness/core/init/ignore-files.test.ts", "tooling/harness/shapes/next-modules.test.ts", "tooling/harness/testing/preset-check.test.ts"],
     "onlyIndirect": [
       "tooling/harness/core/init/ignore-files.test.ts",
       "tooling/harness/shapes/next-modules.test.ts",
@@ -46,11 +39,7 @@
     "kind": "signature",
     "name": "harnessEslint",
     "file": "tooling/harness/presets/eslint.ts",
-    "callers": [
-      "eslint.config.ts",
-      "tooling/harness/shapes/next-modules.test.ts",
-      "tooling/harness/testing/preset-check.test.ts"
-    ],
+    "callers": ["eslint.config.ts", "tooling/harness/shapes/next-modules.test.ts", "tooling/harness/testing/preset-check.test.ts"],
     "callSites": 4
   },
   {
@@ -115,25 +104,10 @@
     "kind": "tests",
     "name": "getDateLocale",
     "file": "src/lib/lang.ts",
-    "callers": [
-      "src/components/hooks/useLocale.ts",
-      "src/lib/date.ts",
-      "src/lib/lang.test.ts"
-    ],
-    "truth": [
-      "src/components/hooks/useLocale.test.ts",
-      "src/lib/date.test.ts",
-      "src/lib/lang.test.ts"
-    ],
-    "onlyIndirect": [
-      "src/components/hooks/useLocale.test.ts",
-      "src/lib/date.test.ts"
-    ],
-    "truthOld": [
-      "src/components/hooks/useLocale.test.ts",
-      "src/lib/date.test.ts",
-      "src/lib/lang.test.ts"
-    ]
+    "callers": ["src/components/hooks/useLocale.ts", "src/lib/date.ts", "src/lib/lang.test.ts"],
+    "truth": ["src/components/hooks/useLocale.test.ts", "src/lib/date.test.ts", "src/lib/lang.test.ts"],
+    "onlyIndirect": ["src/components/hooks/useLocale.test.ts", "src/lib/date.test.ts"],
+    "truthOld": ["src/components/hooks/useLocale.test.ts", "src/lib/date.test.ts", "src/lib/lang.test.ts"]
   },
   {
     "id": "umami-signature",
@@ -155,12 +129,7 @@
     "kind": "rename",
     "name": "getShare",
     "file": "src/queries/prisma/share.ts",
-    "callers": [
-      "src/app/api/share/id/[shareId]/route.test.ts",
-      "src/app/api/share/id/[shareId]/route.ts",
-      "src/lib/auth.test.ts",
-      "src/lib/auth.ts"
-    ],
+    "callers": ["src/app/api/share/id/[shareId]/route.test.ts", "src/app/api/share/id/[shareId]/route.ts", "src/lib/auth.test.ts", "src/lib/auth.ts"],
     "newName": "getShareRenamed",
     "mustChange": [
       "src/app/api/share/id/[shareId]/route.test.ts",
@@ -203,10 +172,7 @@
       "packages/ai/src/generate-text/invoke-tool-callbacks-from-stream.ts",
       "packages/ai/src/generate-text/stream-text.ts"
     ],
-    "truth": [
-      "packages/ai/src/generate-text/execute-tools-from-stream.test.ts",
-      "packages/ai/src/generate-text/invoke-tool-callbacks-from-stream.test.ts"
-    ],
+    "truth": ["packages/ai/src/generate-text/execute-tools-from-stream.test.ts", "packages/ai/src/generate-text/invoke-tool-callbacks-from-stream.test.ts"],
     "onlyIndirect": [
       "packages/ai/src/generate-text/stream-text-timeout.test.ts",
       "packages/ai/src/generate-text/stream-text-with-minimal-retention.test.ts",
