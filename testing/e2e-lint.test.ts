@@ -13,8 +13,10 @@ const TSCONFIG = JSON.stringify({
   include: ["tests"],
 });
 
-const SPEC = 'import { expect, test } from "@playwright/test";\n\ntest("a", async ({ page }) => {\n  await expect(page.locator("#a")!).toBeVisible();\n});\n';
-const SETUP = 'import { test } from "@playwright/test";\n\ntest("setup", async ({ page }) => {\n  await page.locator("#a")!.click();\n});\n';
+const SPEC =
+  'import { expect, test } from "@playwright/test";\n\ntest("a", async ({ page }) => {\n  const text = await page.locator("#a").textContent();\n  expect(text!.length).toBe(1);\n});\n';
+const SETUP =
+  'import { test } from "@playwright/test";\n\ntest("setup", async ({ page }) => {\n  const href = await page.locator("#a").getAttribute("href");\n  await page.goto(href!);\n});\n';
 const PAGE_OBJECT =
   "interface Order {\n  id: string;\n}\n\nexport function readOrder(text: string): Order {\n  const order = JSON.parse(text) as Order;\n  return order;\n}\n";
 const LOGGING = 'import { test } from "@playwright/test";\n\ntest("b", () => {\n  console.log(1);\n});\n';

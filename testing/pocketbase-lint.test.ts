@@ -30,11 +30,15 @@ const RUN = "interface Done {\n  done: boolean;\n}\n\nexport function run(e: Req
 /** One file per case of the brief, with the rule ids ESLint must report there. */
 const ROWS: [file: string, code: string, expected: string[]][] = [
   ["pb_hooks/a.pb.ts", 'routerAdd("GET", "/a", (e) => require<typeof import("./a/run.js")>(`${__hooks}/a/run.js`).run(e));\n', []],
-  ["pb_hooks/b.pb.ts", 'routerAdd("GET", "/b", (e) => (require(`${__hooks}/a/run.js`) as typeof import("./a/run.js")).run(e));\n', ["no-restricted-syntax"]],
+  [
+    "pb_hooks/b.pb.ts",
+    'routerAdd("GET", "/b", (e) => (require<typeof import("./a/run.js")>(`${__hooks}/a/run.js`) as { run: (event: RequestEvent) => unknown }).run(e));\n',
+    ["no-restricted-syntax"],
+  ],
   ["pb_hooks/a/run.ts", RUN, []],
   [
     "pb_hooks/a/read.ts",
-    "interface Command {\n  name: string;\n}\n\nexport function read(e: RequestEvent): Command {\n  const body = e.requestInfo().body as unknown as Command;\n  return body;\n}\n",
+    "interface Command {\n  name: string;\n}\n\nexport function read(e: RequestEvent): Command {\n  const command = e.requestInfo() as unknown as Command;\n  return command;\n}\n",
     ["no-restricted-syntax", "@typescript-eslint/no-unsafe-type-assertion"],
   ],
   [

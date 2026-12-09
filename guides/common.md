@@ -13,8 +13,7 @@ The rules above are enforced; a denial or a finding says where the code goes ins
   tests a function takes at most 5 parameters, nests blocks 4 deep, has complexity 20 and, in a `.ts` file, 80 lines
   without blank lines and comments. Vendored, generated files are exempt.
 - Run the full gate, the one CI and the pre-push hook run, with `node tooling/harness/cli.ts check ci`; a project's own
-  `check` script may run something else.
-- `node tooling/harness/cli.ts audit` runs the harness audit alone.
+  `check` script may run something else. `node tooling/harness/cli.ts audit` runs the harness audit alone.
 - `vitest run <path>`, through the project's package manager, runs one test file; run it in its workspace's folder.
 - Tests sit beside their source as `<name>.test.ts(x)`. Keep unit tests deterministic: no real clock, randomness or
   network.
