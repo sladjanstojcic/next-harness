@@ -2,8 +2,10 @@ import path from "node:path";
 import { z } from "zod";
 import type { Finding } from "../core/audit/finding.ts";
 import { listFiles } from "../core/audit/list-files.ts";
+import { firstLines } from "../core/gates/run-tool.ts";
+import { SPLIT_ADVICE } from "../shapes/limits.ts";
 import { eslintPreset } from "./eslint-preset.ts";
-import { bin, CHECK_TIMEOUT_MS, relativePath, type ToolSet } from "./tool-set.ts";
+import { bin, CHECK_TIMEOUT_MS, relativePath, type ToolSet, withSplitAdvice } from "./tool-set.ts";
 import { aliasesOf, fullTypecheck, incrementalTypecheck, reportTypecheck } from "./typescript.ts";
 import { vitest } from "./vitest.ts";
 
@@ -34,15 +36,20 @@ function eslintFindings(root: string, stdout: string): Finding[] {
         file: path.relative(root, result.filePath).split(path.sep).join("/"),
         ...(message.line === undefined ? {} : { line: message.line }),
         message: message.message,
-      })),
+      }))
+      .map(withSplitAdvice),
   );
 }
 
-/** ESLint's own text for a folder with no config runs to a screen; the fix is one command. */
-const explain = (output: string): string | undefined =>
-  /couldn't find an eslint\.config/i.test(output)
-    ? "This workspace has no ESLint config (eslint.config.*). Create it with `node tooling/harness/cli.ts init`, which writes the harness's config for every workspace that lacks one."
-    : undefined;
+/**
+ * ESLint's own text for a folder with no config runs to a screen; the fix is one command. CI without a legacy list
+ * shows ESLint's own report, so a size finding there gets the split advice after it.
+ */
+function explain(output: string): string | undefined {
+  if (/couldn't find an eslint\.config/i.test(output))
+    return "This workspace has no ESLint config (eslint.config.*). Create it with `node tooling/harness/cli.ts init`, which writes the harness's config for every workspace that lacks one.";
+  return /\smax-lines(?:-per-function)?$/m.test(output) ? `${firstLines(output).trimEnd()}\n${SPLIT_ADVICE}` : undefined;
+}
 
 /** One finding per path `prettier --list-different` prints; exit code 2 is a file Prettier could not read at all. */
 function prettierFindings(dir: string, stdout: string, exitCode: number): Finding[] {

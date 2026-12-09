@@ -56,7 +56,7 @@ function holds(rule: string, expected: Setting, actual: z.infer<typeof ruleSetti
     const max = isRecord(wanted[0]) ? wanted[0].max : undefined;
     if (typeof max !== "number") return false;
     if (typeof limit === "number") return limit <= max;
-    return isRecord(limit) && typeof limit.max === "number" && limit.max <= max && limit.skipBlankLines !== true && limit.skipComments !== true;
+    return isRecord(limit) && typeof limit.max === "number" && limit.max <= max && limit.skipBlankLines !== true;
   }
   if (rule === "no-restricted-syntax") return selectors(wanted).every((selector) => selectors(options).includes(selector));
   if (wanted.length === 0) return isDeepStrictEqual(options, defaults);

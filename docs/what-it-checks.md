@@ -47,8 +47,13 @@ about 2.6 s to a command that changes one source file, measured on a Linux machi
 
 ## Limits
 
-A file has at most 250 lines, counting blanks and comments. A page has at most 60. A folder has at
-most 10 source files; tests beside their source do not count, type tests (`<name>.test-d.ts`) included.
+A file has at most 250 lines. Blank lines count and comments do not, so deleting a comment never
+brings a file under the limit. A page has at most 60. A folder has at most 10 source files; tests
+beside their source do not count, type tests (`<name>.test-d.ts`) included.
+
+A size finding says how to split: "Split by responsibility: move one cohesive part (a rule, a query,
+a component) into its own file named after it; do not delete comments or join lines to fit." The
+Done gate and `check ci` add it to every file and function size finding from ESLint and oxlint.
 
 The numbers matter less than having them. A limit forces the split at the moment a file grows past
 it, when the agent still knows what the two halves are.

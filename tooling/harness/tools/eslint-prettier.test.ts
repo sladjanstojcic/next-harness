@@ -1,6 +1,7 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { runTool } from "../core/gates/run-tool.ts";
+import { SPLIT_ADVICE } from "../shapes/limits.ts";
 import { packageShape } from "../shapes/package.ts";
 import { makeRepo } from "../testing/temp-repo.ts";
 import { eslintPrettier, LINT_ENV } from "./eslint-prettier.ts";
@@ -35,5 +36,35 @@ describe("the ESLint steps of the eslint-prettier tool set", () => {
     const megabytes = Number(findings[0]?.message);
     expect(megabytes).toBeGreaterThanOrEqual(3072);
     expect(megabytes).toBeLessThan(3400);
+  });
+
+  it("size findings carry the split advice, in the gates and in the CI report", async () => {
+    const repo = makeRepo();
+    const file = path.join(repo.root, "long.ts");
+    const json = JSON.stringify([
+      {
+        filePath: file,
+        messages: [
+          { ruleId: "max-lines", severity: 2, message: "File has too many lines (251). Maximum allowed is 250", line: 251 },
+          { ruleId: "max-lines-per-function", severity: 2, message: "Function has too many lines (90). Maximum allowed is 80", line: 3 },
+          { ruleId: "no-console", severity: 2, message: "Unexpected console statement.", line: 4 },
+        ],
+      },
+    ]);
+    const lines = (step?: { findings(stdout: string, exitCode: number): { message: string }[] }): string[] =>
+      step?.findings(json, 1).map((finding) => finding.message) ?? [];
+    const expected = [
+      `File has too many lines (251). Maximum allowed is 250. ${SPLIT_ADVICE}`,
+      `Function has too many lines (90). Maximum allowed is 80. ${SPLIT_ADVICE}`,
+      "Unexpected console statement.",
+    ];
+    expect(lines(eslintPrettier.lint.files(repo.root, ["long.ts"], false))).toEqual(expected);
+    expect(lines(eslintPrettier.lint.report?.(repo.root))).toEqual(expected);
+    const stylish = `\n${file}\n  251:1  error  File has too many lines (251). Maximum allowed is 250  max-lines\n\n1 problem (1 error, 0 warnings)\n`;
+    const [failed] = await runTool(repo.root, {
+      ...eslintPrettier.lint.all(repo.root),
+      command: [process.execPath, "-e", `process.stdout.write(${JSON.stringify(stylish)}); process.exitCode = 1;`],
+    });
+    expect(failed?.message).toBe(`${stylish.trimEnd()}\n${SPLIT_ADVICE}`);
   });
 });
