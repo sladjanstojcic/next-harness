@@ -82,6 +82,14 @@ export interface EslintEntry {
 
 const isEntry = (value: unknown): value is EslintEntry => isRecord(value) && (value.plugins === undefined || isRecord(value.plugins));
 
+function buildOutput(layout: PresetLayout): string[] {
+  return [
+    ...(layout === "electron" || layout === "spa" || layout === "pocketbase" ? ["dist/**"] : []),
+    ...(layout === "pocketbase" ? ["pb_data/**"] : []),
+    ...(layout === "e2e" ? PLAYWRIGHT_OUTPUT.map((folder) => `${folder}/**`) : []),
+  ];
+}
+
 /** The harness's ESLint rules for a next-modules or package workspace; a project with its own config appends these after its entries. */
 export function harnessEslint(options: HarnessEslintOptions): EslintEntry[] {
   const { root, layout = "app", next = false, base = true, harness = "ignore" } = options;
@@ -110,9 +118,7 @@ export function harnessEslint(options: HarnessEslintOptions): EslintEntry[] {
         "next-env.d.ts",
         "out/**",
         "build/**",
-        ...(layout === "electron" || layout === "spa" || layout === "pocketbase" ? ["dist/**"] : []),
-        ...(layout === "pocketbase" ? ["pb_data/**"] : []),
-        ...(layout === "e2e" ? PLAYWRIGHT_OUTPUT.map((folder) => `${folder}/**`) : []),
+        ...buildOutput(layout),
         ".superpowers/**",
         ".serena/**",
       ],

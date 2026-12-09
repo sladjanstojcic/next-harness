@@ -15,6 +15,30 @@ function inForce(file: string): { paths: Record<string, unknown>; baseUrl?: stri
   return { paths: options?.paths ?? {}, ...(options?.baseUrl === undefined ? {} : { baseUrl: options.baseUrl }) };
 }
 
+/** The alias as the tsconfig holds it: on the source root, relative to the folder `paths` resolve against. */
+function aliasFrom(folder: string, sources: string): string[] {
+  const relative = path.relative(folder, sources).split(path.sep).join("/");
+  return [`${relative.startsWith("..") ? relative : `./${relative}`}/*`.replace("//", "/")];
+}
+
+const byHandText = (alias: string[]): string => `\n    "compilerOptions": { "paths": { "${ALIAS}": ${JSON.stringify(alias)} } }`;
+
+/** Where the `@/*` alias goes: into compilerOptions.paths, or into a line the user adds by hand; none when the chain maps it. */
+function aliasEdit(file: string, sources: string, options: Record<string, unknown>): { alias: string[] } | { hand: string } | undefined {
+  const { paths, baseUrl } = inForce(file);
+  if (paths[ALIAS] !== undefined) return undefined;
+  const folder = path.dirname(file);
+  if (baseUrl !== undefined && path.relative(folder, baseUrl) !== "") {
+    // `paths` resolve against a baseUrl in force, so a value written for the tsconfig's own folder would point elsewhere.
+    return {
+      hand: `; its baseUrl is ${path.relative(folder, baseUrl).split(path.sep).join("/")}, and paths resolve against it, so add this one by hand:${byHandText(aliasFrom(baseUrl, sources))}`,
+    };
+  }
+  // `paths` replaces the one a tsconfig extends, so mappings that come from there cannot be kept by writing here.
+  if (!isObject(options.paths) && Object.keys(paths).length > 0) return { hand: `; it extends other paths, so add this one to them by hand:${byHandText(aliasFrom(folder, sources))}` };
+  return { alias: aliasFrom(folder, sources) };
+}
+
 /**
  * The thin configs import the presets with `.ts` paths, and the vendored harness is the harness's, not the project's,
  * to type-check: the workspace's tsconfig allows `.ts` imports and excludes the harness, where it sits inside the
@@ -30,16 +54,7 @@ export function tsconfigStep(root: string, workspace: WorkspaceEntry, force: boo
   // The harness's own repository type-checks the harness as its code.
   const left = [...(workspace.path === "" && !ownHarness ? [HARNESS_DIR] : []), ...presetConfigs];
   const sources = workspace.shape === "next-modules" ? path.join(path.dirname(file), sourceRootOf(workspace)) : undefined;
-  /** The alias as the tsconfig holds it: on the source root, relative to the folder `paths` resolve against. */
-  const aliasFrom = (folder: string): string[] => {
-    const relative = path
-      .relative(folder, sources ?? folder)
-      .split(path.sep)
-      .join("/");
-    return [`${relative.startsWith("..") ? relative : `./${relative}`}/*`.replace("//", "/")];
-  };
-  const byHandText = (alias: string[]): string => `\n    "compilerOptions": { "paths": { "${ALIAS}": ${JSON.stringify(alias)} } }`;
-  const aliasByHand = sources === undefined ? "" : byHandText(aliasFrom(path.dirname(file)));
+  const aliasByHand = sources === undefined ? "" : byHandText(aliasFrom(path.dirname(file), sources));
   let config: Record<string, unknown> | undefined;
   try {
     config = readJson(file, target);
@@ -55,6 +70,19 @@ export function tsconfigStep(root: string, workspace: WorkspaceEntry, force: boo
       todo: true,
     };
   }
+  return tsconfigUpdate({ file, target, left, sources, force, ownHarness }, config);
+}
+
+interface TsconfigPlan {
+  file: string;
+  target: string;
+  left: string[];
+  sources: string | undefined;
+  force: boolean;
+  ownHarness: boolean;
+}
+
+function tsconfigUpdate({ file, target, left, sources, force, ownHarness }: TsconfigPlan, config: Record<string, unknown>): Step {
   const options = isObject(config.compilerOptions) ? config.compilerOptions : {};
   const changes: string[] = [];
   let next: Record<string, unknown> = config;
@@ -65,22 +93,12 @@ export function tsconfigStep(root: string, workspace: WorkspaceEntry, force: boo
     next = { ...next, compilerOptions: { ...options, allowImportingTsExtensions: true } };
     changes.push("compilerOptions.allowImportingTsExtensions: true");
   }
-  let hand = "";
-  const { paths, baseUrl } = sources === undefined ? { paths: {} } : inForce(file);
-  if (sources !== undefined && paths[ALIAS] === undefined) {
-    const folder = path.dirname(file);
-    if (baseUrl !== undefined && path.relative(folder, baseUrl) !== "") {
-      // `paths` resolve against a baseUrl in force, so a value written for the tsconfig's own folder would point elsewhere.
-      hand = `; its baseUrl is ${path.relative(folder, baseUrl).split(path.sep).join("/")}, and paths resolve against it, so add this one by hand:${byHandText(aliasFrom(baseUrl))}`;
-    } else if (!isObject(options.paths) && Object.keys(paths).length > 0) {
-      // `paths` replaces the one a tsconfig extends, so mappings that come from there cannot be kept by writing here.
-      hand = `; it extends other paths, so add this one to them by hand:${aliasByHand}`;
-    } else {
-      const compilerOptions = isObject(next.compilerOptions) ? next.compilerOptions : options;
-      const alias = aliasFrom(folder);
-      next = { ...next, compilerOptions: { ...compilerOptions, paths: { ...(isObject(options.paths) ? options.paths : {}), [ALIAS]: alias } } };
-      changes.push(`compilerOptions.paths "${ALIAS}": ${JSON.stringify(alias)}`);
-    }
+  const edit = sources === undefined ? undefined : aliasEdit(file, sources, options);
+  const hand = edit !== undefined && "hand" in edit ? edit.hand : "";
+  if (edit !== undefined && "alias" in edit) {
+    const compilerOptions = isObject(next.compilerOptions) ? next.compilerOptions : options;
+    next = { ...next, compilerOptions: { ...compilerOptions, paths: { ...(isObject(options.paths) ? options.paths : {}), [ALIAS]: edit.alias } } };
+    changes.push(`compilerOptions.paths "${ALIAS}": ${JSON.stringify(edit.alias)}`);
   }
   const exclude: unknown[] = Array.isArray(config.exclude) ? config.exclude.map((entry: unknown) => entry) : DEFAULT_EXCLUDE;
   const added = left.filter((entry) => !exclude.includes(entry));
@@ -138,21 +156,33 @@ export function tsconfigSteps(root: string, workspace: WorkspaceEntry, force: bo
     } catch {
       return [{ target, status: "kept", detail: `has comments or is not plain JSON; set by hand:\n    ${byHand}`, todo: true }];
     }
-    if (config === undefined) return [];
-    const exclude: unknown[] = Array.isArray(config.exclude) ? config.exclude.map((entry: unknown) => entry) : DEFAULT_EXCLUDE;
-    const added = readsTop ? left.filter((entry) => !exclude.includes(entry)) : [];
-    const include: unknown[] | undefined = Array.isArray(config.include) ? config.include.map((entry: unknown) => entry) : undefined;
-    // Every project of an Electron app reads the contract between its three programs, for the same reason.
-    const wanted = [...beside, ...(contract && include !== undefined && !readsShared(include) ? [SHARED_CONTRACT] : [])];
-    const included = include === undefined ? [] : wanted.filter((entry) => !include.includes(entry));
-    if (added.length === 0 && included.length === 0) return readsTop ? [{ target, status: "unchanged", detail: "leaves the harness and its configs out" }] : [];
-    const next = {
-      ...config,
-      ...(include === undefined || included.length === 0 ? {} : { include: [...include, ...included] }),
-      ...(added.length === 0 ? {} : { exclude: [...exclude, ...added] }),
-    };
-    const changes = [...(included.length === 0 ? [] : [`include ${included.join(", ")}`]), ...(added.length === 0 ? [] : [`exclude ${added.join(", ")}`])];
-    const apply = writer(file, `${JSON.stringify(next, null, indentOf(file))}\n`);
-    return [{ target, status: "updated", detail: changes.join(", "), apply }];
+    return config === undefined ? [] : projectUpdate({ file, target, readsTop, contract, beside, left }, config);
   });
+}
+
+interface ProjectPlan {
+  file: string;
+  target: string;
+  readsTop: boolean;
+  contract: boolean;
+  beside: string[];
+  left: string[];
+}
+
+function projectUpdate({ file, target, readsTop, contract, beside, left }: ProjectPlan, config: Record<string, unknown>): Step[] {
+  const exclude: unknown[] = Array.isArray(config.exclude) ? config.exclude.map((entry: unknown) => entry) : DEFAULT_EXCLUDE;
+  const added = readsTop ? left.filter((entry) => !exclude.includes(entry)) : [];
+  const include: unknown[] | undefined = Array.isArray(config.include) ? config.include.map((entry: unknown) => entry) : undefined;
+  // Every project of an Electron app reads the contract between its three programs, for the same reason.
+  const wanted = [...beside, ...(contract && include !== undefined && !readsShared(include) ? [SHARED_CONTRACT] : [])];
+  const included = include === undefined ? [] : wanted.filter((entry) => !include.includes(entry));
+  if (added.length === 0 && included.length === 0) return readsTop ? [{ target, status: "unchanged", detail: "leaves the harness and its configs out" }] : [];
+  const next = {
+    ...config,
+    ...(include === undefined || included.length === 0 ? {} : { include: [...include, ...included] }),
+    ...(added.length === 0 ? {} : { exclude: [...exclude, ...added] }),
+  };
+  const changes = [...(included.length === 0 ? [] : [`include ${included.join(", ")}`]), ...(added.length === 0 ? [] : [`exclude ${added.join(", ")}`])];
+  const apply = writer(file, `${JSON.stringify(next, null, indentOf(file))}\n`);
+  return [{ target, status: "updated", detail: changes.join(", "), apply }];
 }
