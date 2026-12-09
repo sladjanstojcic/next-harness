@@ -160,7 +160,7 @@ Full rules: <https://sladjanstojcic.github.io/next-harness/>
 - Test the harness with `pnpm vitest run tooling/harness`. `tooling/harness/testing/` builds disposable git
   repositories of each kind of project and runs the acceptance tests on them. Review a change against
   `docs/review-rubric.md` as well as the automated checks.
-- `harness.config.ts` at the root says which shape applies to which folder. This repository has none, so it is one
+- `harness.config.ts` at the root says which shape applies to which folder. This repository's is one
   `next-modules` workspace. The fields are in [docs/configuration.md](docs/configuration.md); the file classes, the
   lock and the block log in [docs/reference.md](docs/reference.md); the gates in [docs/gates.md](docs/gates.md).
 - The shapes, each with its page:
