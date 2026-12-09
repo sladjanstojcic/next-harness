@@ -8,7 +8,10 @@ parent: Adopt it
 
 `node tooling/harness/cli.ts init [--starter] [--codex-user] [--force]` is safe to run again. It keeps
 other keys and hooks, refuses changed harness wiring unless `--force` is given, and never replaces a
-config the project already has. A package script of your own under a harness name, such as `check` or
+config the project already has. A hook event a newer harness registers, which the project's settings
+do not hold yet, is added without `--force`, as in
+`updated .claude/settings.json: harness hooks added in PostToolUseFailure, 1 other hook entry kept`.
+A package script of your own under a harness name, such as `check` or
 `audit`, also stays: init prints the harness's line for it, and `--force` writes it. The pre-push hook
 and CI call the gate directly, so your script changes nothing there.
 

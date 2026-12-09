@@ -87,7 +87,7 @@ describe("init", () => {
     expect(refused.ok).toBe(false);
     expect(refused.report.split("\n").filter((line) => line.startsWith("conflict "))).toEqual([
       "conflict git config core.hooksPath: is .husky; --force sets it to .githooks",
-      "conflict .claude/settings.json: harness hooks differ in SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, Stop; --force replaces them there and keeps 1 other hook entry",
+      "conflict .claude/settings.json: harness hooks differ in Stop; --force replaces them there and keeps 1 other hook entry",
       "conflict .codex/config.toml: [features] sets hooks to another value; --force sets it to true",
       "conflict .githooks/pre-push: holds a different hook; --force replaces it",
     ]);
@@ -134,6 +134,16 @@ describe("init", () => {
       "updated .claude/settings.json: harness hooks replaced in Stop, 1 other hook entry kept",
     );
     expect(JSON.parse(changed.read(SETTINGS))).toEqual({ hooks: { ...wanted, Notification: notification } });
+  });
+
+  it("adds the failure hook to settings that lack it without --force", () => {
+    const notification = [{ hooks: [{ type: "command", command: "say waiting" }] }];
+    const today = Object.fromEntries(Object.entries(templateHooks()).filter(([event]) => event !== "PostToolUseFailure"));
+    const repo = consumer({ "package.json": "{}", ".claude/settings.json": JSON.stringify({ hooks: { ...today, Notification: notification } }) });
+    const result = initHarness(repo.root, { force: false, starter: false });
+    expect(result.report).toContain("updated .claude/settings.json: harness hooks added in PostToolUseFailure, 1 other hook entry kept");
+    expect(result.report).not.toContain("conflict .claude/settings.json");
+    expect(JSON.parse(repo.read(SETTINGS))).toEqual({ hooks: { ...templateHooks(), Notification: notification } });
   });
 
   it("reads and writes the Codex hooks flag only inside the [features] table", () => {
