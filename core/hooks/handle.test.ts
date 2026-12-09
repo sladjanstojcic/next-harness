@@ -6,6 +6,7 @@ import * as runner from "../gates/run-tool.ts";
 import { taskState } from "../gates/repair-budget.ts";
 import { unlock } from "../lock.ts";
 import { readState, sessionFile } from "../state/state-file.ts";
+import { readTouched } from "../state/touched.ts";
 import { makeRepo, type RepoFixture } from "../../testing/temp-repo.ts";
 import { parseEvent, type Client } from "./event.ts";
 import { handleEvent } from "./handle.ts";
@@ -189,6 +190,29 @@ describe("handleEvent", () => {
     const outcome = await handleEvent(event(repo.root, "stop"), repo.root);
     expect(outcome.kind).toBe("block");
     expect(outcome.reason).toContain("src/helpers/x.ts");
+  });
+
+  it("judges at Stop a file a failed shell command changed", async () => {
+    const repo = makeRepo();
+    vi.spyOn(runner, "runTool").mockResolvedValue([]);
+    await handleEvent(event(repo.root, "user-prompt-submit"), repo.root);
+    const bash = event(repo.root, "pre-tool-bash", "claude", { tool_input: { command: "echo > src/helpers/x.ts && false" } });
+    await handleEvent(bash, repo.root);
+    repo.write("src/helpers/x.ts", "\n");
+    const failure = { hook_event_name: "PostToolUseFailure", error: "Command exited with non-zero status code 1", is_interrupt: false };
+    await handleEvent(event(repo.root, "pre-tool-bash", "claude", { ...failure, tool_input: { command: "echo > src/helpers/x.ts && false" } }), repo.root);
+    const outcome = await handleEvent(event(repo.root, "stop"), repo.root);
+    expect(outcome.kind).toBe("block");
+    expect(outcome.reason).toContain("src/helpers/x.ts");
+  });
+
+  it("records the paths of a Codex apply_patch", async () => {
+    const repo = makeRepo({ "src/example.ts": "41\n" });
+    vi.spyOn(runner, "runTool").mockResolvedValue([]);
+    await handleEvent(event(repo.root, "user-prompt-submit", "codex"), repo.root);
+    repo.write("src/example.ts", "42\n");
+    await handleEvent(event(repo.root, "post-tool", "codex"), repo.root);
+    expect(readTouched(repo.root, "thr_123")).toEqual(new Set(["src/example.ts"]));
   });
 
   it.each<Client>(["claude", "codex"])("delivers the public code index to %s at session start", async (client) => {

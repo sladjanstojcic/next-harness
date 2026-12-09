@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { makeRepo, type RepoFixture } from "../../testing/temp-repo.ts";
 import { initHarness } from "./init.ts";
 import { toolScripts } from "./tool-configs.ts";
-import { PACKAGE_SCRIPTS, PREPARE } from "./wiring.ts";
+import { CLAUDE_HOOKS, CODEX_HOOKS, PACKAGE_SCRIPTS, PREPARE } from "./wiring.ts";
 
 const template = path.resolve(import.meta.dirname, "../../../..");
 const SETTINGS = ".claude/settings.json";
@@ -87,7 +87,7 @@ describe("init", () => {
     expect(refused.ok).toBe(false);
     expect(refused.report.split("\n").filter((line) => line.startsWith("conflict "))).toEqual([
       "conflict git config core.hooksPath: is .husky; --force sets it to .githooks",
-      "conflict .claude/settings.json: harness hooks differ in SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, Stop; --force replaces them there and keeps 1 other hook entry",
+      "conflict .claude/settings.json: harness hooks differ in SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, Stop; --force replaces them there and keeps 1 other hook entry",
       "conflict .codex/config.toml: [features] sets hooks to another value; --force sets it to true",
       "conflict .githooks/pre-push: holds a different hook; --force replaces it",
     ]);
@@ -174,5 +174,10 @@ describe("init", () => {
     const bad = run("--yes");
     expect(bad.status).toBe(1);
     expect(bad.stderr).toContain("init [--force] [--codex-user]");
+  });
+
+  it("sends a failed, interrupted or timed-out Claude tool call to the same hook as a finished one; Codex has no such event", () => {
+    expect(CLAUDE_HOOKS).toHaveProperty("PostToolUseFailure", CLAUDE_HOOKS.PostToolUse);
+    expect(CODEX_HOOKS).not.toHaveProperty("PostToolUseFailure");
   });
 });

@@ -4,8 +4,12 @@ import path from "node:path";
 const CLAUDE_COMMAND = 'node "$CLAUDE_PROJECT_DIR/tooling/harness/cli.ts" hook claude';
 const CODEX_COMMAND = 'node "$(git rev-parse --show-toplevel)/tooling/harness/cli.ts" hook codex';
 
-function hooksBlock(command: string, editMatcher: string) {
+function hooksBlock(command: string, editMatcher: string, failureEvent: boolean) {
   const run = (timeout?: number) => [{ type: "command", command, ...(timeout === undefined ? {} : { timeout }) }];
+  const afterTool = () => [
+    { matcher: "Bash", hooks: run(90) },
+    { matcher: editMatcher, hooks: run(90) },
+  ];
   return {
     SessionStart: [{ hooks: run() }],
     UserPromptSubmit: [{ hooks: run() }],
@@ -13,16 +17,15 @@ function hooksBlock(command: string, editMatcher: string) {
       { matcher: "Bash", hooks: run() },
       { matcher: editMatcher, hooks: run() },
     ],
-    PostToolUse: [
-      { matcher: "Bash", hooks: run(90) },
-      { matcher: editMatcher, hooks: run(90) },
-    ],
+    PostToolUse: afterTool(),
+    // Claude Code reports a failed, interrupted or timed-out call here instead; Codex runs PostToolUse for those too.
+    ...(failureEvent ? { PostToolUseFailure: afterTool() } : {}),
     Stop: [{ hooks: run(300) }],
   };
 }
 
-export const CLAUDE_HOOKS = hooksBlock(CLAUDE_COMMAND, "Edit|Write|NotebookEdit");
-export const CODEX_HOOKS = hooksBlock(CODEX_COMMAND, "apply_patch");
+export const CLAUDE_HOOKS = hooksBlock(CLAUDE_COMMAND, "Edit|Write|NotebookEdit", true);
+export const CODEX_HOOKS = hooksBlock(CODEX_COMMAND, "apply_patch", false);
 
 export const CODEX_CONFIG = "[features]\nhooks = true\n";
 
