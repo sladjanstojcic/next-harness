@@ -20,6 +20,30 @@ describe("commands of several lines", () => {
     expect(guardOf(root, "git status", "rm -rf ../x")).toBe("rm-outside-repo");
   });
 
+  it("reads an escaped backslash at the end of a line as a character, not as a continuation", () => {
+    const { root } = makeRepo();
+    expect(guardOf(root, "echo a\\\\", "rm -rf ../x")).toBe("rm-outside-repo");
+  });
+
+  it("denies a force push whose flag ends the first line", () => {
+    const { root } = makeRepo();
+    expect(guardOf(root, "git push -f", "echo done")).toBe("git-force-push");
+  });
+
+  it("starts a new segment on the line after a heredoc's closing word", () => {
+    const { root } = makeRepo({ "notes.txt": "" });
+    expect(guardOf(root, "cat <<EOF > draft.txt", "hello", "EOF", "git rm notes.txt", `git -C ${root} status`)).toBeNull();
+  });
+
+  it.each([
+    [['rm -f "', '" ../x'], "rm-outside-repo"],
+    [["xargs rm -rf <<'EOF'", "../x", "EOF"], "rm-outside-repo"],
+    [["xargs git push <<EOF", "--force", "origin main", "EOF"], "git-force-push"],
+  ])("keeps a quoted newline or a heredoc body with the command it belongs to: %j", (lines, guard) => {
+    const { root } = makeRepo();
+    expect(guardOf(root, ...lines)).toBe(guard);
+  });
+
   it.each([
     ["git push origin main", "rm -f notes.txt"],
     ["pnpm prisma db push", "echo --accept-data-loss"],
