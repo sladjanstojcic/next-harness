@@ -9,7 +9,7 @@ import { isVendoredIn, resolveHarness, type Harness } from "../path-check.ts";
 import { BACKEND_PACKAGES, backendPackageFindings } from "./backend-packages.ts";
 import type { Finding } from "./finding.ts";
 import { inlineDisableFindings } from "./inline-disable.ts";
-import { message, nodeFindings } from "./node-rules.ts";
+import { expressionFindings, message } from "./source/expression-rules.ts";
 
 export interface ContentTarget {
   file: string;
@@ -182,7 +182,7 @@ export function auditSource(root: string, target: ContentTarget, text: string): 
   for (const found of profile?.sourceRules?.(path, source, ts) ?? []) findings.push({ file, ...found });
   findings.push(...backendPackageFindings(target, source, target.backendPackages ?? []));
   for (const found of pocketbaseBoundary(file, source, target.pocketbaseWorkspaces ?? [], ts)) findings.push({ file, ...found });
-  return [...findings, ...fileFindings(root, target, source), ...nodeFindings(file, path, profile, source)];
+  return [...findings, ...fileFindings(root, target, source), ...expressionFindings(file, path, profile, source)];
 }
 
 /** Rules on the file as a whole: a page's length, a domain file's test and a layout's loading state. */
