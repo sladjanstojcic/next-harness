@@ -19,7 +19,7 @@ describe("a create-next-app project after init", () => {
         "Promise.resolve(1);",
         "// @ts-ignore",
         "export const ignored: number = 'text';",
-        ...Array<string>(250).fill("// counted"),
+        ...Array.from({ length: 250 }, (_, index) => `export const counted${String(index)} = ${String(index)};`),
       ].join("\n"),
     });
     const lint = run(repo.root, "eslint", ["src/modules/orders/components/bad.ts", "--max-warnings", "0"]);
