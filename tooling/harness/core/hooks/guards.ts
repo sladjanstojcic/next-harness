@@ -94,7 +94,7 @@ function shellDenial(command: string, cwd: string, root: string): Denial | null 
         "Only the user resets this project's local database; apply a new migration to the local stack with `supabase migration up` and give tests their own rows.",
     };
   }
-  if (removesOutside(command, cwd, root)) {
+  if (removesOutside(command, cwd, root) && removesOutside(command, cwd, root, loadConfig(root).remoteCommands)) {
     return { guard: "rm-outside-repo", reason: "Remove files inside the checkout only; removals outside the repository or in .git belong to the user." };
   }
   return null;

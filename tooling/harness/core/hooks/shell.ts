@@ -70,6 +70,20 @@ function heredocEnd(text: string, from: number, heredocs: { word: string; tabs: 
   return at;
 }
 
+const SEPARATOR = /[;&|]/;
+const commandAt = (out: string): string => out.split(SEPARATOR).at(-1) ?? "";
+
+/** Whether a command starts with one of the prefixes, word by word: "mm exec" takes `mm exec vm`, not `mm execute`. */
+export function isRemote(command: string, remote: readonly string[]): boolean {
+  const words = shellWords(command);
+  return remote.some((prefix) =>
+    prefix
+      .trim()
+      .split(/\s+/)
+      .every((word, at) => words[at] === word),
+  );
+}
+
 /** A character outside escapes and heredocs: the quote left open, the text it adds, and how many characters it takes. */
 function plainStep(text: string, at: number, quote: string): { quote: string; out: string; length: number } {
   const char = text.charAt(at);
@@ -81,8 +95,9 @@ function plainStep(text: string, at: number, quote: string): { quote: string; ou
 /**
  * The command on one line: a line break outside quotes and heredoc bodies becomes ` ;`, the space so that a flag
  * ending the line still ends a word, and a quoted newline or a heredoc body stays, as spaces, in its segment.
+ * Inside a quote or a heredoc body of a `remote` command, `;`, `&` and `|` become spaces too, so the script stays with it.
  */
-export function shellLines(text: string): string {
+export function shellLines(text: string, remote: readonly string[] = []): string {
   let out = "";
   let quote = "";
   let heredocs: { word: string; tabs: boolean }[] = [];
@@ -102,13 +117,14 @@ export function shellLines(text: string): string {
       at += heredoc[0].length - 1;
     } else if (char === "\n" && !quote && heredocs.length > 0) {
       const end = heredocEnd(text, at, heredocs);
-      out += text.slice(at, end).replaceAll("\n", " ");
+      const body = text.slice(at, end).replaceAll("\n", " ");
+      out += isRemote(commandAt(out), remote) ? body.replace(new RegExp(SEPARATOR, "g"), " ") : body;
       at = end - 1;
       heredocs = [];
     } else {
       const step = plainStep(text, at, quote);
+      out += quote && SEPARATOR.test(char) && isRemote(commandAt(out), remote) ? " " : step.out;
       quote = step.quote;
-      out += step.out;
       at += step.length - 1;
     }
   }
@@ -116,12 +132,13 @@ export function shellLines(text: string): string {
 }
 
 /** Ported target inspection, not a shell interpreter; no command is executed. */
-export function removesOutside(command: string, cwd: string, repositoryRoot: string): boolean {
+export function removesOutside(command: string, cwd: string, repositoryRoot: string, remote: readonly string[] = []): boolean {
   const root = realPath(repositoryRoot);
   const gitDir = path.join(root, ".git");
   const resolve = (token: string): string => realPath(path.resolve(cwd, expandHome(token)));
   const reaches = (target: string): boolean => !isInside(root, target) || isInside(gitDir, target);
-  for (const segment of shellLines(command).split(/[;&|]+/)) {
+  for (const segment of shellLines(command, remote).split(/[;&|]+/)) {
+    if (isRemote(segment, remote)) continue;
     const tokens = shellWords(segment);
     if (rmTargets(tokens).some((token) => reaches(resolve(token)) || resolve(token) === root)) return true;
     const filtered = tokens.some((token) => ["-name", "-path", "-iname"].includes(token));

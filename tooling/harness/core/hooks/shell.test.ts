@@ -74,3 +74,45 @@ describe("commands of several lines", () => {
     expect(shellLines("echo $'it\\'s\ndone'\nls")).toBe("echo $'it\\'s done' ;ls");
   });
 });
+
+describe("commands that run on another machine", () => {
+  const configured = (remoteCommands?: string[]) =>
+    makeRepo({ "harness.config.ts": `export default ${JSON.stringify({ workspaces: [{ path: ".", shape: "next-modules" }], remoteCommands })};\n` }).root;
+  const remoteHeredoc = ["mm exec vm -- bash -l <<'EOF'", "cd ~/scratch && rm -rf repo", "rm -rf ~/scratch/logs", "EOF"];
+
+  it("allows a removal through a remote command", () => {
+    expect(guardOf(configured(["mm exec"]), "mm exec vm -- rm -rf ~/scratch")).toBeNull();
+  });
+
+  it("allows a remote heredoc body with several commands", () => {
+    expect(guardOf(configured(["mm exec"]), ...remoteHeredoc)).toBeNull();
+  });
+
+  it("allows a quoted remote script with several commands", () => {
+    expect(guardOf(configured(["mm exec"]), "mm exec vm -- bash -lc 'cd ~/scratch && rm -rf ~/scratch/logs; ls | wc -l'")).toBeNull();
+  });
+
+  it.each([[["mm exec vm -- ls ~/scratch; rm -rf ~/scratch"]], [[...remoteHeredoc, "rm -rf ~/scratch"]]])(
+    "denies a local removal after a remote command: %j",
+    (lines) => {
+      expect(guardOf(configured(["mm exec"]), ...lines)).toBe("rm-outside-repo");
+    },
+  );
+
+  it("denies a removal through a command that is not listed", () => {
+    expect(guardOf(configured(["mm exec"]), "ssh box rm -rf /srv/app")).toBe("rm-outside-repo");
+    expect(guardOf(configured(), "mm exec vm -- rm -rf ~/x")).toBe("rm-outside-repo");
+  });
+
+  it("does not take a longer word for a listed command", () => {
+    expect(guardOf(configured(["mm exec"]), "mm execute vm -- rm -rf ~/x")).toBe("rm-outside-repo");
+  });
+
+  it("still judges a local heredoc body", () => {
+    expect(guardOf(configured(["mm exec"]), "bash <<'EOF'", "cd ~/scratch && rm -rf ~/scratch/logs", "EOF")).toBe("rm-outside-repo");
+  });
+
+  it("still applies the other shell guards to a remote command", () => {
+    expect(guardOf(configured(["mm exec"]), "mm exec vm -- git push --force origin main")).toBe("git-force-push");
+  });
+});
