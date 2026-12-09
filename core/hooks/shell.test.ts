@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makeRepo } from "../../testing/temp-repo.ts";
 import { parseEvent } from "./event.ts";
 import { checkGuards } from "./guards.ts";
+import { shellLines } from "./shell.ts";
 
 const guardOf = (root: string, ...lines: string[]): string | null => {
   const command = lines.join("\n");
@@ -62,5 +63,14 @@ describe("commands of several lines", () => {
   ])("reads a line ending in a backslash as one line with the next: %j", (lines, guard) => {
     const { root } = makeRepo();
     expect(guardOf(root, ...lines)).toBe(guard);
+  });
+
+  it("denies a removal outside the checkout after a newline inside ANSI-C quoting", () => {
+    const { root } = makeRepo();
+    expect(guardOf(root, "echo $'it\\'s", "'", "rm -rf ../x", "echo 'ok'")).toBe("rm-outside-repo");
+  });
+
+  it("keeps an escaped quote inside ANSI-C quoting in one word", () => {
+    expect(shellLines("echo $'it\\'s\ndone'\nls")).toBe("echo $'it\\'s done' ;ls");
   });
 });
