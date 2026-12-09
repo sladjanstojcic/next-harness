@@ -7,12 +7,25 @@
     "typescript/no-non-null-assertion": "error",
     "no-console": "error",
     "no-eval": "error",
-    "max-lines": ["error", { "max": 250, "skipBlankLines": false, "skipComments": true }]
+    "max-lines": ["error", { "max": 250, "skipBlankLines": false, "skipComments": true }],
+    "max-depth": ["error", { "max": 4 }],
+    "max-params": ["error", { "max": 5 }],
+    "complexity": ["error", { "max": 20 }]
   },
   "overrides": [
     {
+      "files": ["**/*.ts"],
+      "rules": { "max-lines-per-function": ["error", { "max": 80, "skipBlankLines": true, "skipComments": true }] }
+    },
+    {
       "files": ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.setup.ts"],
-      "rules": { "typescript/no-non-null-assertion": "off" }
+      "rules": {
+        "typescript/no-non-null-assertion": "off",
+        "max-depth": "off",
+        "max-params": "off",
+        "complexity": "off",
+        "max-lines-per-function": "off"
+      }
     }
   ]
 }

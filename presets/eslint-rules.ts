@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import { builtinModules } from "node:module";
 import path from "node:path";
-import { MAX_FILE_LINES } from "../shapes/limits.ts";
+import { MAX_COMPLEXITY, MAX_DEPTH, MAX_FILE_LINES, MAX_FUNCTION_LINES, MAX_PARAMS } from "../shapes/limits.ts";
 import type { ElectronAliases } from "./electron-aliases.ts";
 
 export type { ElectronAliases };
@@ -105,6 +105,19 @@ const NODE_TEST_CALLS = { from: "package", package: "node:test", name: ["test", 
 /** A client-server workspace keeps its tests and the stand-ins they share in test/, and nowhere else. */
 const testFilesIn = (layout: PresetLayout): string[] =>
   layout === "client-server" ? ["test/**/*.ts"] : ["**/*.test.{ts,tsx}", ...(layout === "e2e" ? ["**/*.spec.ts", "**/*.setup.ts"] : [])];
+/** Function limits for source code; a .tsx component is markup, so only a .ts function has a line limit. */
+const structureIn = (layout: PresetLayout): RuleBlock[] => [
+  {
+    files: ["**/*.{ts,tsx}"],
+    ignores: testFilesIn(layout),
+    rules: { "max-depth": ["error", { max: MAX_DEPTH }], "max-params": ["error", { max: MAX_PARAMS }], complexity: ["error", { max: MAX_COMPLEXITY }] },
+  },
+  {
+    files: ["**/*.ts"],
+    ignores: testFilesIn(layout),
+    rules: { "max-lines-per-function": ["error", { max: MAX_FUNCTION_LINES, skipBlankLines: true, skipComments: true }] },
+  },
+];
 const nodeTestCallsIn = (layout: PresetLayout): RuleBlock["rules"] =>
   layout === "client-server" ? { "@typescript-eslint/no-floating-promises": ["error", { allowForKnownSafeCalls: [NODE_TEST_CALLS] }] } : {};
 
@@ -225,6 +238,7 @@ export function harnessRuleBlocks(layout: PresetLayout = "app", aliases?: Electr
       },
     },
     TYPE_TESTS,
+    ...structureIn(layout),
     ...(layout === "package" ? [PACKAGE_DOMAIN] : []),
     ...consoleExemptionIn(layout),
     ...hooksIn(layout),

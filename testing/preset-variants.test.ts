@@ -88,6 +88,11 @@ describe("the presence check after the preset", () => {
     ],
     ["max-lines skipping blank lines", '{ rules: { "max-lines": ["error", { max: 250, skipBlankLines: true }] } }', expected(["max-lines"], ALL)],
     [
+      "looser function limits, and stricter ones that hold",
+      '{ rules: { "max-depth": ["error", { max: 10 }], complexity: ["error", 30], "max-params": ["error", 3], "max-lines-per-function": ["error", { max: 60 }] } }',
+      expected(["max-depth", "complexity"], except(DOMAIN_TEST)),
+    ],
+    [
       "a rule off for letter-only kebab-case module names",
       `{ files: ["src/modules/+([a-z-])/**"], rules: { ${OFF_ANY} } }`,
       expected([ANY], SHORT_NAMED_MODULE_CODE),

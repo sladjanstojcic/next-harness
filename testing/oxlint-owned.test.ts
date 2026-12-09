@@ -6,14 +6,25 @@ import { ciGate } from "../core/gates/ci-gate.ts";
 import { doneGate } from "../core/gates/done-gate.ts";
 import { fastGate } from "../core/gates/fast-gate.ts";
 import * as runner from "../core/gates/run-tool.ts";
-import { harnessRuleBlocks } from "../presets/eslint-rules.ts";
-import { MAX_FILE_LINES, SPLIT_ADVICE } from "../shapes/limits.ts";
+import { MAX_COMPLEXITY, MAX_DEPTH, MAX_FILE_LINES, MAX_FUNCTION_LINES, MAX_PARAMS, SPLIT_ADVICE } from "../shapes/limits.ts";
+import { expectedRules } from "../tools/eslint-preset.ts";
 import { oxc, OXLINT_OWNED } from "../tools/oxc.ts";
 import { MAKERKIT_KIT_ROUTE, MAKERKIT_ROUTE, makerkitConfig, makerkitRepo } from "./makerkit-repo.ts";
 
 afterEach(() => vi.restoreAllMocks());
 
-const PLAN_RULES = ["typescript/no-explicit-any", "typescript/ban-ts-comment", "typescript/no-non-null-assertion", "no-console", "no-eval", "max-lines"];
+const PLAN_RULES = [
+  "typescript/no-explicit-any",
+  "typescript/ban-ts-comment",
+  "typescript/no-non-null-assertion",
+  "no-console",
+  "no-eval",
+  "max-lines",
+  "max-depth",
+  "max-params",
+  "complexity",
+];
+const TEST_FILES = ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.setup.ts"];
 
 const oxlintConfig = z.object({
   rules: z.record(z.string(), z.unknown()),
@@ -33,15 +44,27 @@ describe("the owned oxlint preset", () => {
     expect(preset().rules["max-lines"]).toEqual(["error", { max: MAX_FILE_LINES, skipBlankLines: false, skipComments: true }]);
   });
 
+  it("oxlint-owned values equal the constants", () => {
+    const { rules, overrides } = preset();
+    expect([rules["max-depth"], rules["max-params"], rules.complexity]).toEqual([
+      ["error", { max: MAX_DEPTH }],
+      ["error", { max: MAX_PARAMS }],
+      ["error", { max: MAX_COMPLEXITY }],
+    ]);
+    expect(overrides[0]?.rules["max-lines-per-function"]).toEqual(["error", { max: MAX_FUNCTION_LINES, skipBlankLines: true, skipComments: true }]);
+  });
+
   it("takes every setting from the ESLint preset's table, so both projects get the same rules", () => {
-    const [all, , tests] = harnessRuleBlocks();
-    for (const [rule, setting] of Object.entries(preset().rules)) expect(setting, rule).toEqual(all?.rules[eslintName(rule)]);
-    const [override] = preset().overrides;
-    // Vitest test files, and the spec and setup files of Playwright in an e2e workspace.
-    expect(override?.files).toEqual(["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.setup.ts"]);
-    const offInTests = Object.keys(preset().rules).filter((rule) => tests?.rules[eslintName(rule)] === "off");
-    expect(override?.rules).toEqual(Object.fromEntries(offInTests.map((rule) => [rule, "off"])));
-    expect(offInTests).toEqual(["typescript/no-non-null-assertion"]);
+    const [source, typescript, test] = ["src/a.tsx", "src/a.ts", "src/a.test.ts"].map((probe) => expectedRules(probe));
+    for (const [rule, setting] of Object.entries(preset().rules)) expect(setting, rule).toEqual(source?.[eslintName(rule)]);
+    // .ts files only, then Vitest test files and the spec and setup files of Playwright in an e2e workspace.
+    expect(preset().overrides.map((override) => override.files)).toEqual([["**/*.ts"], TEST_FILES]);
+    const [tsOnly, tests] = preset().overrides;
+    expect(tsOnly?.rules).toEqual({ "max-lines-per-function": typescript?.["max-lines-per-function"] });
+    const owned = [...Object.keys(preset().rules), ...Object.keys(tsOnly?.rules ?? {})];
+    const offInTests = owned.filter((rule) => (test?.[eslintName(rule)] ?? "off") === "off");
+    expect(tests?.rules).toEqual(Object.fromEntries(offInTests.map((rule) => [rule, "off"])));
+    expect(offInTests).toEqual(["typescript/no-non-null-assertion", "max-depth", "max-params", "complexity", "max-lines-per-function"]);
   });
 
   it("lints with the harness's config, ignoring ignore files, as its own step", () => {
