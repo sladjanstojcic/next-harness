@@ -132,7 +132,7 @@ describe("imports across the app and pocketbase/", () => {
 
 const LONG = 300_000;
 const CAST =
-  'routerAdd("POST", "/api/sessions/end", (event) => {\n  const { endSession } = require(`${__hooks}/sessions/end-session.js`) as typeof import("./sessions/end-session.js");\n  event.json(200, endSession());\n});\n';
+  'routerAdd("POST", "/api/sessions/end", (event) => {\n  const { endSession } = require<typeof import("./sessions/end-session.js")>(`${__hooks}/sessions/end-session.js`) as { endSession: () => unknown };\n  event.json(200, endSession());\n});\n';
 
 /** The CI gate with the real tools in `folder` and every other step stubbed as passing: the root app is the template's own. */
 async function gateOn(repo: RepoFixture, folder: string) {
