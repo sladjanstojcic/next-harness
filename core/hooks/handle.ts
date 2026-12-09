@@ -30,6 +30,18 @@ function preTool(event: HookEvent, root: string): Outcome {
   return { kind: "allow" };
 }
 
+// Under the 90 s PostToolUse limit init writes: a slow tool ends as a finding beside the lock finding, not as a killed hook.
+const SHELL_GATE_MS = 60_000;
+
+/** The changed paths the tools check: not locked ones, which the lock finding covers, and not those equal to HEAD again. */
+function checkedPaths(root: string, changed: string[], locked: Set<string>): string[] {
+  const candidates = changed.filter((file) => !locked.has(file));
+  if (candidates.length === 0) return [];
+  // A checkout, pull or merge rewrites many files that end equal to HEAD; only those still differing are checked.
+  const differing = new Set(workingPaths(root, git(root, ["rev-parse", "--verify", "-q", "HEAD^{commit}"])));
+  return candidates.filter((file) => differing.has(file));
+}
+
 async function postShell(event: HookEvent, root: string): Promise<Outcome> {
   const shell = readState(root, sessionFile("shell", event.sessionId), shellState);
   if (!shell) return { kind: "allow" };
@@ -37,19 +49,18 @@ async function postShell(event: HookEvent, root: string): Promise<Outcome> {
   recordTouched(root, event.sessionId, changed);
   const harness = resolveHarness(root);
   const { config } = harness;
+  const lock = shellLockFindings(root, changed, config, shell.head === null ? undefined : { head: shell.head, tips: shell.tips });
   const findings: Finding[] = [
-    ...shellLockFindings(root, changed, config, shell.head === null ? undefined : { head: shell.head, tips: shell.tips }),
+    ...lock,
     ...migrationFindings(root, harness, changed, () => taskApplied(root, shell.task)),
     ...lintConfigFindings(root, harness),
     ...legacyInvalidFindings(root, config),
   ];
-  // A checkout, pull or merge rewrites many files that end equal to HEAD; only those still differing are formatted and linted.
-  const differing = new Set(workingPaths(root, git(root, ["rev-parse", "--verify", "-q", "HEAD^{commit}"])));
-  const paths = changed.filter((file) => differing.has(file));
+  const paths = checkedPaths(root, changed, new Set(lock.map(({ file }) => file)));
   try {
     if (paths.length > 0) {
       const { fastGate } = await import("../gates/fast-gate.ts");
-      findings.push(...(await fastGate(root, paths)).findings);
+      findings.push(...(await fastGate(root, paths, SHELL_GATE_MS)).findings);
     }
   } catch (error) {
     findings.push({ rule: "audit-failed", file: "", message: error instanceof Error ? error.message : String(error) });

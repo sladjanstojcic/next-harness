@@ -12,7 +12,7 @@ import { handleEvent } from "./handle.ts";
 
 const CONFIG = "eslint.config.ts";
 const remotes: string[] = [];
-// A command now formats and lints the files it changed; the fixture repositories have no tools installed.
+// A command formats and lints the files it changed; the fixture repositories have no tools installed.
 beforeEach(() => vi.spyOn(runner, "runTool").mockResolvedValue([]));
 afterEach(() => {
   vi.restoreAllMocks();
