@@ -14,7 +14,7 @@ import { holdsIgnored } from "../state/git-ignore.ts";
 import { withGateLock } from "../state/run-lock.ts";
 import { stateDir } from "../state/state-file.ts";
 import { build, electronBuild, playwright, viteBuild } from "../../tools/analysis.ts";
-import { toolWorkspaces, workspaceTools } from "../../tools/index.ts";
+import { toolWorkspaces, workspaceTools, type WorkspaceTools } from "../../tools/index.ts";
 import { placeStep } from "../../tools/tool-set.ts";
 import { startE2eDatabase, type E2eDatabase } from "./e2e-database.ts";
 import { analysisSteps, checkSteps, skippedLine, summarizePreExisting, testStep } from "./ci-steps.ts";
@@ -56,75 +56,124 @@ async function lockedCiGate(directory: string, progress: Progress): Promise<Gate
 }
 
 async function runCiGate(directory: string, harness: Harness, ratchet: boolean, output: string, progress: Progress): Promise<GateResult> {
-  const findings: Finding[] = [];
-  const reports: string[] = [];
   const legacy = readLegacy(directory, harness.config);
   const base = ratchet ? untouchedLegacy(directory, legacy) : { files: new Set<string>(), findings: [] };
-  const untouched = base.files;
-  const old = new Map<string, Finding[]>();
+  const ci = ciRun(directory, harness, base.files, progress);
+  const { findings, reports, old, migrations, record, run } = ci;
+  if (base.findings.length > 0) await record("legacy-base", () => base.findings);
+  const groups = toolWorkspaces(directory, harness.workspaces);
+  await checkPhase(ci, groups, legacy, ratchet);
+  await record("audit", () => {
+    const split = splitLegacy(directory, audit(directory));
+    if (split.preExisting.length > 0) old.set("audit", split.preExisting);
+    return [...split.blocking, ...lintConfigFindings(directory, harness)];
+  });
+  for (const group of groups) await run(group.workspace.path, analysisSteps(directory, harness, group, ratchet, output));
+  for (const group of groups) await run(group.workspace.path, [testStep(directory, group)], true);
+  await nextBuildPhase(ci, groups);
+  for (const { workspace, dir } of groups) {
+    if (workspace.shape === "electron-vite") await run(workspace.path, [electronBuild(dir)]);
+    if (workspace.shape === "vite-spa") await run(workspace.path, [viteBuild(dir)]);
+  }
+  const preExisting = [...old.values(), ...migrations.values()].flat();
+  if (old.size > 0) reports.push(PRE_EXISTING_HEADING, summarizePreExisting(old));
+  if (migrations.size > 0) reports.push(APPLIED_HEADING, summarizePreExisting(migrations));
+  return { passed: findings.length === 0, findings, preExisting, report: reports.join("\n") };
+}
+
+interface CiRun {
+  directory: string;
+  harness: Harness;
+  findings: Finding[];
+  reports: string[];
+  old: Map<string, Finding[]>;
+  migrations: Map<string, Finding[]>;
+  applied: () => Applied;
+  record: (name: string, check: () => Finding[] | Promise<Finding[]>, workspacePath?: string) => Promise<void>;
+  skip: (line: string) => void;
+  run: (workspacePath: string, steps: (ToolStep | SkippedStep)[], optional?: boolean) => Promise<void>;
+}
+
+/** The shape's advice when every finding (or the step's workspace) has one shape; none when they span shapes. */
+function shapeAdvice(harness: Harness, result: Finding[], workspacePath: string | undefined): string[] {
+  const files = result.map((finding) => finding.file).filter((file) => file !== "");
+  const entries =
+    workspacePath !== undefined
+      ? harness.workspaces.filter((entry) => entry.path === workspacePath)
+      : files.length > 0
+        ? files.map((file) => workspaceOf(harness.workspaces, file)?.entry)
+        : harness.workspaces;
+  const texts = new Set(entries.map((entry) => entry?.shapeImpl.ciAdvice));
+  const [text] = texts;
+  return texts.size === 1 && text !== undefined ? [text] : [];
+}
+
+function ciRun(directory: string, harness: Harness, untouched: ReadonlySet<string>, progress: Progress): CiRun {
   let pinned: Applied | undefined;
   const applied = (): Applied => (pinned ??= remoteApplied(directory));
   const migration = onAppliedMigration(directory, harness, applied);
-  const migrations = new Map<string, Finding[]>();
-  /** The shape's advice when every finding (or the step's workspace) has one shape; none when they span shapes. */
-  const advice = (result: Finding[], workspacePath: string | undefined): string[] => {
-    const files = result.map((finding) => finding.file).filter((file) => file !== "");
-    const entries =
-      workspacePath !== undefined
-        ? harness.workspaces.filter((entry) => entry.path === workspacePath)
-        : files.length > 0
-          ? files.map((file) => workspaceOf(harness.workspaces, file)?.entry)
-          : harness.workspaces;
-    const texts = new Set(entries.map((entry) => entry?.shapeImpl.ciAdvice));
-    const [text] = texts;
-    return texts.size === 1 && text !== undefined ? [text] : [];
-  };
-  const record = async (name: string, check: () => Finding[] | Promise<Finding[]>, workspacePath?: string): Promise<void> => {
-    let result: Finding[];
-    const started = Date.now();
-    const heartbeat = setInterval(() => progress(`${name}: running, ${elapsed(Date.now() - started)}`), HEARTBEAT_MS);
-    try {
-      result = await check();
-    } catch (error) {
-      result = [{ rule: `${name}-failed`, file: "", message: error instanceof Error ? error.message : String(error) }];
-    } finally {
-      clearInterval(heartbeat);
-    }
-    // The ratchet: a tool finding on a legacy file nobody touched is old debt, reported once at the end.
-    const tolerated = result.filter((finding) => untouched.has(finding.file) && !ALWAYS_BLOCKS(finding));
-    if (tolerated.length > 0) {
-      old.set(name, [...(old.get(name) ?? []), ...tolerated]);
-      result = result.filter((finding) => !tolerated.includes(finding));
-    }
-    const forgiven = result.filter(migration);
-    if (forgiven.length > 0) {
-      migrations.set(name, [...(migrations.get(name) ?? []), ...forgiven]);
-      result = result.filter((finding) => !forgiven.includes(finding));
-    }
-    findings.push(...result);
-    reports.push(`${name}: ${result.length === 0 ? "passed" : "failed"}`);
-    progress(`${name}: ${result.length === 0 ? "passed" : "failed"} (${elapsed(Date.now() - started)})`);
-    if (result.length > 0) reports.push(formatFindings(result), ...advice(result, workspacePath));
-  };
-  const skip = (line: string): void => {
-    reports.push(line);
-    progress(line);
-  };
-  if (base.findings.length > 0) await record("legacy-base", () => base.findings);
-  const groups = toolWorkspaces(directory, harness.workspaces);
-  const run = async (workspacePath: string, steps: (ToolStep | SkippedStep)[], optional = false): Promise<void> => {
-    for (const step of steps) {
-      if ("skipped" in step) {
-        skip(skippedLine(step.name, workspacePath, step.skipped));
-        continue;
+  const ci: CiRun = {
+    directory,
+    harness,
+    findings: [],
+    reports: [],
+    old: new Map(),
+    migrations: new Map(),
+    applied,
+    record: async (name, check, workspacePath) => {
+      let result: Finding[];
+      const started = Date.now();
+      const heartbeat = setInterval(() => progress(`${name}: running, ${elapsed(Date.now() - started)}`), HEARTBEAT_MS);
+      try {
+        result = await check();
+      } catch (error) {
+        result = [{ rule: `${name}-failed`, file: "", message: error instanceof Error ? error.message : String(error) }];
+      } finally {
+        clearInterval(heartbeat);
       }
-      const placed = placeStep(directory, workspacePath, step);
-      const name = workspacePath === "" ? step.name : `${step.name} (${workspacePath})`;
-      if (!("finding" in placed)) await record(name, () => runTool(directory, placed), workspacePath);
-      else if (optional) skip(`${name}: skipped`);
-      else await record(name, () => [placed.finding], workspacePath);
-    }
+      // The ratchet: a tool finding on a legacy file nobody touched is old debt, reported once at the end.
+      const tolerated = result.filter((finding) => untouched.has(finding.file) && !ALWAYS_BLOCKS(finding));
+      if (tolerated.length > 0) {
+        ci.old.set(name, [...(ci.old.get(name) ?? []), ...tolerated]);
+        result = result.filter((finding) => !tolerated.includes(finding));
+      }
+      const forgiven = result.filter(migration);
+      if (forgiven.length > 0) {
+        ci.migrations.set(name, [...(ci.migrations.get(name) ?? []), ...forgiven]);
+        result = result.filter((finding) => !forgiven.includes(finding));
+      }
+      ci.findings.push(...result);
+      ci.reports.push(`${name}: ${result.length === 0 ? "passed" : "failed"}`);
+      progress(`${name}: ${result.length === 0 ? "passed" : "failed"} (${elapsed(Date.now() - started)})`);
+      if (result.length > 0) ci.reports.push(formatFindings(result), ...shapeAdvice(harness, result, workspacePath));
+    },
+    skip: (line) => {
+      ci.reports.push(line);
+      progress(line);
+    },
+    run: async (workspacePath, steps, optional = false) => {
+      for (const step of steps) {
+        if ("skipped" in step) {
+          ci.skip(skippedLine(step.name, workspacePath, step.skipped));
+          continue;
+        }
+        const placed = placeStep(directory, workspacePath, step);
+        const name = workspacePath === "" ? step.name : `${step.name} (${workspacePath})`;
+        if (!("finding" in placed)) await ci.record(name, () => runTool(directory, placed), workspacePath);
+        else if (optional) ci.skip(`${name}: skipped`);
+        else await ci.record(name, () => [placed.finding], workspacePath);
+      }
+    },
   };
+  return ci;
+}
+
+async function checkPhase(
+  { directory, harness, reports, applied, run }: CiRun,
+  groups: WorkspaceTools[],
+  legacy: ReadonlySet<string>,
+  ratchet: boolean,
+): Promise<void> {
   const ownedLint = groups.some(({ tools }) => tools.lint.owned !== undefined);
   const sources = ownedLint
     ? workspaceTools(
@@ -155,13 +204,9 @@ async function runCiGate(directory: string, harness: Harness, ratchet: boolean, 
       ...types.filter((step) => !generated.includes(step)),
     ]);
   }
-  await record("audit", () => {
-    const split = splitLegacy(directory, audit(directory));
-    if (split.preExisting.length > 0) old.set("audit", split.preExisting);
-    return [...split.blocking, ...lintConfigFindings(directory, harness)];
-  });
-  for (const group of groups) await run(group.workspace.path, analysisSteps(directory, harness, group, ratchet, output));
-  for (const group of groups) await run(group.workspace.path, [testStep(directory, group)], true);
+}
+
+async function nextBuildPhase({ directory, harness, record, run, skip }: CiRun, groups: WorkspaceTools[]): Promise<void> {
   for (const { workspace, dir } of groups.filter((group) => buildsNext(group.workspace))) {
     const tested = fs.globSync(E2E_TESTS, { cwd: dir }).length > 0;
     const config = harness.config.e2eDatabase;
@@ -185,12 +230,4 @@ async function runCiGate(directory: string, harness: Harness, ratchet: boolean, 
       await database?.stop();
     }
   }
-  for (const { workspace, dir } of groups) {
-    if (workspace.shape === "electron-vite") await run(workspace.path, [electronBuild(dir)]);
-    if (workspace.shape === "vite-spa") await run(workspace.path, [viteBuild(dir)]);
-  }
-  const preExisting = [...old.values(), ...migrations.values()].flat();
-  if (old.size > 0) reports.push(PRE_EXISTING_HEADING, summarizePreExisting(old));
-  if (migrations.size > 0) reports.push(APPLIED_HEADING, summarizePreExisting(migrations));
-  return { passed: findings.length === 0, findings, preExisting, report: reports.join("\n") };
 }
