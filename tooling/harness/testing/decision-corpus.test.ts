@@ -123,7 +123,9 @@ describe("decision corpus", () => {
   it("matches the recorded decisions", async () => {
     const run = vi.spyOn(runner, "runTool").mockResolvedValue([]);
     const steps = () => {
-      const called = run.mock.calls.map(([, step]) => ({ name: step.name, command: step.command, timeoutMs: step.timeoutMs }));
+      // Each event runs in its own fixture repository; its temporary folder is replaced like the gates' root.
+      const command = (step: runner.ToolStep) => step.command.map((arg) => arg.replace(/^.*\/next harness-[^/]+\/repo(?=\/|$)/, "<root>"));
+      const called = run.mock.calls.map(([, step]) => ({ name: step.name, command: command(step), timeoutMs: step.timeoutMs }));
       run.mockClear();
       return called;
     };

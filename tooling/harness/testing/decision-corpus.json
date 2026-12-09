@@ -2080,7 +2080,13 @@
       }
     }
   },
-  "eventSteps": [],
+  "eventSteps": [
+    { "name": "prettier", "command": ["<root>/node_modules/.bin/prettier", "--write", "--ignore-unknown", "--", "src/utils/z.ts"] },
+    {
+      "name": "eslint",
+      "command": ["/usr/bin/env", "HARNESS_FAST_LINT=1", "<root>/node_modules/.bin/eslint", "--format", "json", "--no-warn-ignored", "--", "src/utils/z.ts"]
+    }
+  ],
   "gates": {
     "auditChanged": [
       {
