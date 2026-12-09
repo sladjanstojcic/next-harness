@@ -13,7 +13,7 @@ const STALE = [
     rule: "agents-block",
     file: "AGENTS.md",
     message:
-      "The harness rules in AGENTS.md are missing or out of date. Run: node tooling/harness/cli.ts init, then commit only AGENTS.md and CLAUDE.md; any other step init prints is the user's.",
+      "The harness rules in AGENTS.md are missing, out of date or below other text. Run: node tooling/harness/cli.ts init, then commit only AGENTS.md and CLAUDE.md; any other step init prints is the user's.",
   },
 ];
 
@@ -24,15 +24,24 @@ describe("auditAgentsBlock", () => {
     expect(auditAgentsBlock(makeRepo({ "AGENTS.md": `# Project\n\n${BLOCK_START}\n` }).root)).toEqual(STALE);
   });
 
-  it("passes a current block whatever the text around it, with either line ending", () => {
+  it("passes a current block at the top whatever the text after it, with either line ending and leading blank lines", () => {
     const repo = makeRepo();
     const block = harnessBlock(repo.root);
     repo.write("AGENTS.md", `${block}\n`);
     expect(auditAgentsBlock(repo.root)).toEqual([]);
-    repo.write("AGENTS.md", `# Changed project\n\nOwn rules.\n\n${block}\n\n## After\nMore.\n`);
+    repo.write("AGENTS.md", `${block}\n\n# Changed project\n\nOwn rules.\n`);
     expect(auditAgentsBlock(repo.root)).toEqual([]);
+    repo.write("AGENTS.md", `\r\n\r\n${block.replaceAll("\n", "\r\n")}\r\n\r\n# Project\r\n`);
+    expect(auditAgentsBlock(repo.root)).toEqual([]);
+  });
+
+  it("reports a current block below text of the user's", () => {
+    const repo = makeRepo();
+    const block = harnessBlock(repo.root);
+    repo.write("AGENTS.md", `# Project\n\nOwn rules.\n\n${block}\n`);
+    expect(auditAgentsBlock(repo.root)).toEqual(STALE);
     repo.write("AGENTS.md", `# Project\r\n\r\n${block.replaceAll("\n", "\r\n")}\r\n`);
-    expect(auditAgentsBlock(repo.root)).toEqual([]);
+    expect(auditAgentsBlock(repo.root)).toEqual(STALE);
   });
 
   it("passes a block a project's Prettier reflowed, and reports one changed character", () => {

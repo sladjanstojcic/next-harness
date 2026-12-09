@@ -86,6 +86,19 @@ function readFile(file: string): string | undefined | { problem: string } {
   }
 }
 
+/** Whether only blank lines stand above the block: an agent reads the harness rules first, and Codex stops at 32 KiB. */
+export function blockOnTop(text: string, range: { start: number }): boolean {
+  return text.slice(0, range.start).trim() === "";
+}
+
+const LEADING_BLANK_LINES = /^(?:[ \t]*\r?\n)+/;
+
+/** The user's text without the block, its two parts one blank line apart. */
+function ownText(text: string, range: { start: number; end: number }, eol: string): string {
+  const parts = [text.slice(0, range.start).trimEnd(), text.slice(range.end).replace(LEADING_BLANK_LINES, "")];
+  return parts.filter((part) => part !== "").join(`${eol}${eol}`);
+}
+
 /** The text AGENTS.md holds after the step, or why init leaves it alone and the size it keeps, when known. */
 function nextAgents(root: string): { before: string; after: string; range: ReturnType<typeof blockIn> } | { problem: string; bytes?: number } {
   const read = readFile(path.join(root, AGENTS));
@@ -99,9 +112,13 @@ function nextAgents(root: string): { before: string; after: string; range: Retur
     const problem = "holds harness markers that do not form one block; remove the stray marker and rerun init";
     return { problem, bytes: Buffer.byteLength(before) };
   }
-  if (range === "none") return { before, after: `${before}${before.endsWith(eol) ? eol : `${eol}${eol}`}${block}${eol}`, range };
-  if (sameBlock(before.slice(range.start, range.end), block)) return { before, after: before, range };
-  return { before, after: `${before.slice(0, range.start)}${block}${before.slice(range.end)}`, range };
+  if (range !== "none" && blockOnTop(before, range)) {
+    if (sameBlock(before.slice(range.start, range.end), block)) return { before, after: before, range };
+    return { before, after: `${before.slice(0, range.start)}${block}${before.slice(range.end)}`, range };
+  }
+  const own = (range === "none" ? before : ownText(before, range, eol)).replace(LEADING_BLANK_LINES, "");
+  if (own.trim() === "") return { before, after: `${block}${eol}`, range };
+  return { before, after: `${block}${eol}${eol}${own}${own.endsWith(eol) ? "" : eol}`, range };
 }
 
 export function agentsStep(root: string): Step {
@@ -109,8 +126,10 @@ export function agentsStep(root: string): Step {
   if ("problem" in next) return { target: AGENTS, status: "kept", detail: next.problem, todo: true };
   const apply = writer(path.join(root, AGENTS), next.after);
   if (next.before === "") return { target: AGENTS, status: "created", detail: "harness rules", apply };
-  if (next.range === "none") return { target: AGENTS, status: "updated", detail: "harness rules appended, your text kept", apply };
+  if (next.range === "none") return { target: AGENTS, status: "updated", detail: "harness rules added at the top, your text kept", apply };
   if (next.after === next.before) return { target: AGENTS, status: "unchanged", detail: "harness rules" };
+  if (typeof next.range !== "string" && !blockOnTop(next.before, next.range))
+    return { target: AGENTS, status: "updated", detail: "harness rules moved to the top, your text kept", apply };
   return { target: AGENTS, status: "updated", detail: "harness rules replaced, your text kept", apply };
 }
 
