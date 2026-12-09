@@ -89,25 +89,29 @@ shape's layout and "where code goes" sections, then the checks, the lock, the re
 linters cannot see. Every
 path and rule in it comes from the shape's code. With several workspaces, the workspaces that use the
 same guide share one pair of sections, whose headings name their folders, and one line above the
-pairs says that each pair's paths start at those folders. Your own text stays outside the markers:
+pairs says that each pair's paths start at those folders. The block goes at the top of the file and
+your own text follows it, outside the markers:
 
 ```text
 created AGENTS.md: harness rules
-updated AGENTS.md: harness rules appended, your text kept
+updated AGENTS.md: harness rules added at the top, your text kept
+updated AGENTS.md: harness rules moved to the top, your text kept
 updated AGENTS.md: harness rules replaced, your text kept
 unchanged AGENTS.md: harness rules
 ```
 
-The first is a project without the file, the second one with its own text. On a project with a
-30-line `AGENTS.md` those 30 lines stayed as they were, and the block followed them. The third line
-comes after a harness update changed a rule. The block is compared with every run of spaces and line
-breaks counted as one, so your own Prettier may rewrap it.
+The first is a project without the file, the second one with its own text: that text stays as it
+was, one blank line below the block. The third is a file whose block sits below text of its own, as
+an older init wrote it: the block moves to the top and the rest stays in its order. The fourth comes
+after a harness update changed a rule. The block is at the top because an agent reads it first, and
+Codex stops reading at 32 KiB: past that, only your own text is cut. The block is compared with every
+run of spaces and line breaks counted as one, so your own Prettier may rewrap it.
 
-The audit rule `agents-block` keeps the block current. A missing, broken or stale block fails the
-audit, and with it the gate:
+The audit rule `agents-block` keeps the block current. A missing, broken or stale block, or one below
+text of your own, fails the audit, and with it the gate:
 
 ```text
-AGENTS.md:1 agents-block — The harness rules in AGENTS.md are missing or out of date. Run: node tooling/harness/cli.ts init, then commit only AGENTS.md and CLAUDE.md; any other step init prints is the user's.
+AGENTS.md:1 agents-block — The harness rules in AGENTS.md are missing, out of date or below other text. Run: node tooling/harness/cli.ts init, then commit only AGENTS.md and CLAUDE.md; any other step init prints is the user's.
 ```
 
 The agent may run init: plain `node tooling/harness/cli.ts init` passes the shell guard while the

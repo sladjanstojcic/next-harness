@@ -93,8 +93,8 @@ adds `allowImportingTsExtensions` and an `exclude` list to `tsconfig.json`.
 A tool config you already had is kept. For `eslint.config.mjs` init prints the three lines to add; you
 use them in step 7.
 
-It writes the harness's rules for the agent into `AGENTS.md`, between two marker lines, below the text
-create-next-app put there, and prints `updated AGENTS.md: harness rules appended, your text kept`. It
+It writes the harness's rules for the agent into `AGENTS.md`, between two marker lines, above the text
+create-next-app put there, and prints `updated AGENTS.md: harness rules added at the top, your text kept`. It
 creates `CLAUDE.md` with the line `@AGENTS.md`, so Claude Code reads the same rules.
 
 It then prints the steps for a CI job. They are optional for now: add them to `.github/workflows/`

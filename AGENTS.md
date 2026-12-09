@@ -1,15 +1,3 @@
-# Working in next-harness
-
-## What this repository is
-
-A guarded Next.js template, with no product, authentication or database on `main`. Use Node 24 and pnpm 12.4.2.
-Dependencies are pinned exactly. The harness in `tooling/harness/` runs as TypeScript directly through Node and follows
-the same rules as application code.
-
-`next.config.ts` sets `agentRules: false`, so Next writes no instruction block of its own and the Next.js rule below is
-this repository's. Where an installed guide marks an API deprecated, use its replacement. It also forwards development
-browser warnings and errors to the terminal (`logging.browserToTerminal`).
-
 <!-- harness:start — written by `node tooling/harness/cli.ts init`; edit outside this block -->
 
 ## Architecture and why
@@ -144,6 +132,18 @@ an unrun check passed.
 Full rules: <https://sladjanstojcic.github.io/next-harness/>
 
 <!-- harness:end -->
+
+# Working in next-harness
+
+## What this repository is
+
+A guarded Next.js template, with no product, authentication or database on `main`. Use Node 24 and pnpm 12.4.2.
+Dependencies are pinned exactly. The harness in `tooling/harness/` runs as TypeScript directly through Node and follows
+the same rules as application code.
+
+`next.config.ts` sets `agentRules: false`, so Next writes no instruction block of its own and the Next.js rule above is
+this repository's. Where an installed guide marks an API deprecated, use its replacement. It also forwards development
+browser warnings and errors to the terminal (`logging.browserToTerminal`).
 
 ## Developing the harness
 

@@ -54,7 +54,7 @@ Tailwind up, and nothing checks it.
 - **Claude Code:** accept the workspace trust dialog. `.claude/settings.json` wires the hooks.
 - **Codex:** trust the project's `.codex/` configuration and review the hooks in `/hooks`.
 
-Init writes the harness's rules for the agent into `AGENTS.md`, below any text of your own, and
+Init writes the harness's rules for the agent at the top of `AGENTS.md`, above any text of your own, and
 makes `CLAUDE.md` import that file for Claude Code. [What init writes](init.md#agentsmd-and-claudemd)
 shows each case.
 

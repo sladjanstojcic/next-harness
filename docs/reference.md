@@ -84,8 +84,9 @@ export default defineHarness({
 ## The rules in AGENTS.md
 
 The agent reads the rules from a block in `AGENTS.md` that init writes, from the guides in
-`tooling/harness/guides/`. The audit rule `agents-block` fails while the block is missing, broken or
-differs from what init would write now, so the rules the agent reads match the ones the guards hold.
+`tooling/harness/guides/`. The audit rule `agents-block` fails while the block is missing, broken,
+below other text or differs from what init would write now, so the rules the agent reads match the
+ones the guards hold.
 [What init writes](init.md#agentsmd-and-claudemd) shows each case.
 
 ## Measuring the harness
