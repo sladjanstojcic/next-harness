@@ -33,12 +33,13 @@ function hooksStep(root: string, label: string, wanted: HooksBlock, force: boole
     return { target: label, status: "updated", detail: "hooks added, other keys kept", apply: write({ ...current, hooks: wanted }) };
   const parsed = hooksBlock.safeParse(current.hooks);
   if (!parsed.success) throw new Error(`${label} holds a hooks block init cannot read: ${parsed.error.message}`);
-  const { differing, hasHarness, kept } = compareHooks(parsed.data, wanted);
+  const { differing, added, hasHarness, kept } = compareHooks(parsed.data, wanted);
   const others = `${String(kept)} other hook ${kept === 1 ? "entry" : "entries"}`;
-  if (differing.length === 0) return { target: label, status: "unchanged", detail: kept === 0 ? "hooks" : `hooks, ${others}` };
+  if (differing.length === 0 && added.length === 0) return { target: label, status: "unchanged", detail: kept === 0 ? "hooks" : `hooks, ${others}` };
   const apply = write({ ...current, hooks: mergeHooks(parsed.data, wanted) });
   const events = differing.join(", ");
   if (!hasHarness) return { target: label, status: "updated", detail: `harness hooks added, ${others} kept`, apply };
+  if (differing.length === 0) return { target: label, status: "updated", detail: `harness hooks added in ${added.join(", ")}, ${others} kept`, apply };
   if (!force)
     return {
       target: label,
