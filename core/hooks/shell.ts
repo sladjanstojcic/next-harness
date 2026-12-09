@@ -53,21 +53,28 @@ function findStarts(tokens: string[]): string[] {
 
 /** Bash's `$'…'`, where a backslash escapes the next character, so `\'` does not close it. */
 const ANSI_C = "$'";
-const HEREDOC = /^<<(-?)[ \t]*\\?(["']?)([\w.-]+)\2/;
+/** A delimiter bash reads whole: `<<E"OF"`, `<<E\\OF` and `$((1<<2))` do not match. */
+const HEREDOC = /^<<(-?)[ \t]*\\?(["']?)([\w.-]+)\2(?=[\s;&|<>]|$)/;
+/** Bash runs these on this machine before the remote command starts. */
+const LOCAL_EXPANSION = /\$\(|`|[<>]\(/;
 
-/** The end of the heredoc bodies that start after `from`: the index of the newline after the last closing word. */
-function heredocEnd(text: string, from: number, heredocs: { word: string; tabs: boolean }[]): number {
+type Heredoc = { word: string; tabs: boolean; remote: boolean };
+
+/** The end of the heredoc bodies that start after `from`, the newline after the last closing word, and whether each closed. */
+function heredocEnd(text: string, from: number, heredocs: Heredoc[]): { end: number; closed: boolean } {
   let at = from;
+  let closed = false;
   for (const { word, tabs } of heredocs) {
-    while (at < text.length) {
+    closed = false;
+    while (at < text.length && !closed) {
       const next = text.indexOf("\n", at + 1);
       const end = next < 0 ? text.length : next;
       const line = text.slice(at + 1, end).replace(/\r$/, "");
       at = end;
-      if ((tabs ? line.replace(/^\t+/, "") : line) === word) break;
+      closed = (tabs ? line.replace(/^\t+/, "") : line) === word;
     }
   }
-  return at;
+  return { end: at, closed };
 }
 
 const SEPARATOR = /[;&|]/;
@@ -93,6 +100,18 @@ function plainStep(text: string, at: number, quote: string): { quote: string; ou
 }
 
 /**
+ * The heredoc bodies after a line, as spaces. A line ending in a remote command keeps them in its segment only when
+ * they closed and every `<<` on the line was the remote command's; otherwise they start a segment that is judged.
+ */
+function heredocBody(text: string, at: number, heredocs: Heredoc[], out: string, remote: readonly string[]): { body: string; end: number } {
+  const { end, closed } = heredocEnd(text, at, heredocs);
+  const body = text.slice(at, end).replaceAll("\n", " ");
+  if (!isRemote(commandAt(out), remote)) return { body, end };
+  if (closed && heredocs.every((heredoc) => heredoc.remote)) return { body: body.replace(new RegExp(SEPARATOR, "g"), " "), end };
+  return { body: ` ;${body}`, end };
+}
+
+/**
  * The command on one line: a line break outside quotes and heredoc bodies becomes ` ;`, the space so that a flag
  * ending the line still ends a word, and a quoted newline or a heredoc body stays, as spaces, in its segment.
  * Inside a quote or a heredoc body of a `remote` command, `;`, `&` and `|` become spaces too, so the script stays with it.
@@ -100,7 +119,7 @@ function plainStep(text: string, at: number, quote: string): { quote: string; ou
 export function shellLines(text: string, remote: readonly string[] = []): string {
   let out = "";
   let quote = "";
-  let heredocs: { word: string; tabs: boolean }[] = [];
+  let heredocs: Heredoc[] = [];
   for (let at = 0; at < text.length; at++) {
     const char = text.charAt(at);
     const heredoc = quote || char !== "<" || text[at - 1] === "<" ? null : HEREDOC.exec(text.slice(at));
@@ -112,13 +131,12 @@ export function shellLines(text: string, remote: readonly string[] = []): string
       out += text.slice(at, at + 2);
       at++;
     } else if (heredoc) {
-      heredocs.push({ word: heredoc[3] ?? "", tabs: heredoc[1] === "-" });
+      heredocs.push({ word: heredoc[3] ?? "", tabs: heredoc[1] === "-", remote: isRemote(commandAt(out), remote) });
       out += heredoc[0];
       at += heredoc[0].length - 1;
     } else if (char === "\n" && !quote && heredocs.length > 0) {
-      const end = heredocEnd(text, at, heredocs);
-      const body = text.slice(at, end).replaceAll("\n", " ");
-      out += isRemote(commandAt(out), remote) ? body.replace(new RegExp(SEPARATOR, "g"), " ") : body;
+      const { body, end } = heredocBody(text, at, heredocs, out, remote);
+      out += body;
       at = end - 1;
       heredocs = [];
     } else {
@@ -138,7 +156,7 @@ export function removesOutside(command: string, cwd: string, repositoryRoot: str
   const resolve = (token: string): string => realPath(path.resolve(cwd, expandHome(token)));
   const reaches = (target: string): boolean => !isInside(root, target) || isInside(gitDir, target);
   for (const segment of shellLines(command, remote).split(/[;&|]+/)) {
-    if (isRemote(segment, remote)) continue;
+    if (isRemote(segment, remote) && !LOCAL_EXPANSION.test(segment)) continue;
     const tokens = shellWords(segment);
     if (rmTargets(tokens).some((token) => reaches(resolve(token)) || resolve(token) === root)) return true;
     const filtered = tokens.some((token) => ["-name", "-path", "-iname"].includes(token));

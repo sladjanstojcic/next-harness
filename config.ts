@@ -129,7 +129,7 @@ const schema = z.strictObject({
   localDatabaseReset: z.literal("user").exactOptional(),
   analysis: z.array(z.enum(ANALYSIS_NAMES)).exactOptional(),
   backendPackages: z.array(z.string().min(1)).exactOptional(),
-  remoteCommands: z.array(z.string().min(1)).exactOptional(),
+  remoteCommands: z.array(z.string().trim().min(1)).exactOptional(),
   e2eDatabase: z
     .strictObject({ supabase: workspacePath, env: z.record(z.string().regex(/^[A-Za-z_]\w*$/), z.string().regex(/^[A-Z][A-Z0-9_]*$/)) })
     .exactOptional(),
