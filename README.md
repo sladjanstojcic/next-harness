@@ -76,7 +76,7 @@ hooks, and Node 24 runs it directly with no build step.
 | Before a write   | Guards: structure, `.env*` files, the lockfile, generated UI, the harness lock    | ms       |
 | Before a command | Guards: force push, `rm` outside the checkout, destructive migrations, deploys    | ms       |
 | After a write    | Fast gate: Prettier, syntax-level lint, path and content audit of that file       | ≈ 1–2 s  |
-| After a command  | Fast gate on the files it changed that differ from HEAD                           | ≈ <N> s  |
+| After a command  | Fast gate on the files it changed that differ from HEAD                           | ≈ 3 s    |
 | Stop             | Done gate: types, typed lint, audit, boundaries, dead code, copies, related tests | seconds  |
 | Pre-push and CI  | The full gate: all of the above on every file, all tests, `next build`, smoke     | minutes  |
 

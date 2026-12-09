@@ -15,7 +15,7 @@ One task, from the prompt to the push. The task: "add a monthly total to the inv
 | Before a write   | Guards: structure, `.env*` files, the lockfile, generated UI, the harness lock     | ms       |
 | Before a command | Guards: force push, `rm` outside the checkout, destructive migrations, deploys     | ms       |
 | After a write    | Fast check: Prettier, syntax-level lint, path and content audit of that file       | ≈ 1–2 s  |
-| After a command  | Fast check on the files it changed that differ from HEAD                           | ≈ <N> s  |
+| After a command  | Fast check on the files it changed that differ from HEAD                           | ≈ 3 s    |
 | Agent says done  | Done check: types, typed lint, audit, boundaries, dead code, copies, related tests | seconds  |
 | Pre-push and CI  | The full check: all of the above on every file, all tests, `next build`, smoke     | minutes  |
 

@@ -43,7 +43,7 @@ The checks below run after the write, so their findings name the file and line f
 
 A shell command gets the same checks: the files it changed are formatted, linted and audited. A file
 the command left equal to HEAD, as after a checkout or a pull, is skipped. On the template this adds
-<N> s to a command that changes one source file.
+about 2.6 s to a command that changes one source file, measured on a Linux machine with 4 CPUs.
 
 ## Limits
 
