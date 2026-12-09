@@ -7,7 +7,7 @@
     "typescript/no-non-null-assertion": "error",
     "no-console": "error",
     "no-eval": "error",
-    "max-lines": ["error", { "max": 250, "skipBlankLines": false, "skipComments": false }]
+    "max-lines": ["error", { "max": 250, "skipBlankLines": false, "skipComments": true }]
   },
   "overrides": [
     {

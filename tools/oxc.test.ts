@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { makeRepo } from "../testing/temp-repo.ts";
 import { oxc } from "./oxc.ts";
 import type { ToolStep } from "../core/gates/run-tool.ts";
+import { SPLIT_ADVICE } from "../shapes/limits.ts";
 import { placeStep } from "./tool-set.ts";
 
 const DIR = "/repo/apps/web";
@@ -54,6 +55,18 @@ describe("oxlint findings", () => {
             }`;
     expect(oxc.lint.files(DIR, ["syntax.ts"], false).findings(syntax, 1)).toEqual([
       { rule: "oxlint", file: "syntax.ts", line: 1, message: "Unexpected token" },
+    ]);
+  });
+
+  it("size findings carry the split advice", () => {
+    const sizes = `{ "diagnostics": [{"message": "File has too many lines (260).","code": "eslint(max-lines)","severity": "error","filename": "long.ts","labels": [{"span": {"offset": 0,"length": 0,"line": 260,"column": 1}}]},
+{"message": "The function has too many lines (90).","code": "eslint(max-lines-per-function)","severity": "error","filename": "long.ts","labels": [{"span": {"offset": 0,"length": 0,"line": 3,"column": 1}}]}] }`;
+    const messages = [oxc.lint.files(DIR, ["long.ts"], false), oxc.lint.all(DIR)].flatMap((step) => step.findings(sizes, 1).map((finding) => finding.message));
+    expect(messages).toEqual([
+      `File has too many lines (260). ${SPLIT_ADVICE}`,
+      `The function has too many lines (90). ${SPLIT_ADVICE}`,
+      `File has too many lines (260). ${SPLIT_ADVICE}`,
+      `The function has too many lines (90). ${SPLIT_ADVICE}`,
     ]);
   });
 

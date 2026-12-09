@@ -200,7 +200,7 @@ export function harnessRuleBlocks(layout: PresetLayout = "app", aliases?: Electr
         "no-console": "error",
         "no-eval": "error",
         "no-new-func": "error",
-        "max-lines": ["error", { max: MAX_FILE_LINES, skipBlankLines: false, skipComments: false }],
+        "max-lines": ["error", { max: MAX_FILE_LINES, skipBlankLines: false, skipComments: true }],
         "no-restricted-syntax": ["error", ...workarounds, ...controls],
         ...requireImportsIn(layout),
       },

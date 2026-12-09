@@ -7,6 +7,7 @@ import { doneGate } from "../core/gates/done-gate.ts";
 import { fastGate } from "../core/gates/fast-gate.ts";
 import * as runner from "../core/gates/run-tool.ts";
 import { harnessRuleBlocks } from "../presets/eslint-rules.ts";
+import { MAX_FILE_LINES, SPLIT_ADVICE } from "../shapes/limits.ts";
 import { oxc, OXLINT_OWNED } from "../tools/oxc.ts";
 import { MAKERKIT_KIT_ROUTE, MAKERKIT_ROUTE, makerkitConfig, makerkitRepo } from "./makerkit-repo.ts";
 
@@ -26,6 +27,10 @@ const eslintName = (rule: string): string => rule.replace(/^typescript\//, "@typ
 describe("the owned oxlint preset", () => {
   it("sets the plan's rules and nothing else", () => {
     expect(Object.keys(preset().rules).sort()).toEqual([...PLAN_RULES].sort());
+  });
+
+  it("counts blank lines and not comments, at the harness's file limit", () => {
+    expect(preset().rules["max-lines"]).toEqual(["error", { max: MAX_FILE_LINES, skipBlankLines: false, skipComments: true }]);
   });
 
   it("takes every setting from the ESLint preset's table, so both projects get the same rules", () => {
@@ -53,9 +58,14 @@ describe("the owned oxlint preset", () => {
   it("block 9aec2d: states the line limit, which oxlint 1.87.0 leaves in help", () => {
     const output = `{ "diagnostics": [{"message": "File has too many lines (260).","code": "eslint(max-lines)","severity": "error","help": "Maximum allowed is 250.","filename": "long.ts","labels": [{"span": {"offset": 6279,"length": 0,"line": 260,"column": 25}}]}] }`;
     expect(oxc.lint.owned?.("/w", ["long.ts"]).findings(output, 1)).toEqual([
-      { rule: "max-lines", file: "long.ts", line: 260, message: "File has too many lines (260). (maximum 250 lines, blank lines and comments count)" },
+      {
+        rule: "max-lines",
+        file: "long.ts",
+        line: 260,
+        message: `File has too many lines (260). (maximum 250 lines, blank lines count, comments do not). ${SPLIT_ADVICE}`,
+      },
     ]);
-    expect(oxc.lint.all("/w").findings(output, 1)[0]?.message).toBe("File has too many lines (260).");
+    expect(oxc.lint.all("/w").findings(output, 1)[0]?.message).toBe(`File has too many lines (260). ${SPLIT_ADVICE}`);
   });
 });
 

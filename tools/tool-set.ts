@@ -3,6 +3,7 @@ import path from "node:path";
 import type { ToolSetName, WorkspaceEntry } from "../config.ts";
 import type { Finding } from "../core/audit/finding.ts";
 import type { SkippedStep, ToolStep } from "../core/gates/run-tool.ts";
+import { SPLIT_ADVICE } from "../shapes/limits.ts";
 
 /** Formatter, linter, type checker and test runner of one workspace; commands are built for the workspace directory. */
 export interface ToolSet {
@@ -58,6 +59,12 @@ export function bin(dir: string, tool: string, gitRoot?: string): string | undef
     if (current === path.resolve(gitRoot) || current === path.dirname(current)) return undefined;
   }
 }
+
+const SIZE_RULES = new Set(["max-lines", "max-lines-per-function"]);
+
+/** A size finding says how to split, so an agent does not delete comments or join lines to fit. */
+export const withSplitAdvice = (finding: Finding): Finding =>
+  SIZE_RULES.has(finding.rule) ? { ...finding, message: `${finding.message.replace(/[^.]$/, "$&.")} ${SPLIT_ADVICE}` } : finding;
 
 export function relativePath(root: string, file: string): string {
   return path.relative(root, path.resolve(root, file)).split(path.sep).join("/");

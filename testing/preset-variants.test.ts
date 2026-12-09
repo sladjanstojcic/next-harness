@@ -46,6 +46,11 @@ const everyRule = (probes: (string | undefined)[]): string[] =>
     .sort();
 
 describe("the presence check after the preset", () => {
+  it("accepts max-lines skipping comments, as the preset sets it", async () => {
+    const repo = initialised({ ...APP, "eslint.config.mjs": withPreset('{ rules: { "max-lines": ["error", { max: 250, skipComments: true }] } }') });
+    expect(summary(await presetFindings(repo.root, alternating()))).toEqual([]);
+  }, 120_000);
+
   it.each([
     ["a rule off for module code", `{ files: ["src/modules/**"], rules: { ${OFF_ANY} } }`, expected([ANY], MODULE_CODE)],
     [
@@ -81,6 +86,7 @@ describe("the presence check after the preset", () => {
       '{ rules: { "max-lines": ["error", { max: 250, skipBlankLines: true, skipComments: true }] } }',
       expected(["max-lines"], ALL),
     ],
+    ["max-lines skipping blank lines", '{ rules: { "max-lines": ["error", { max: 250, skipBlankLines: true }] } }', expected(["max-lines"], ALL)],
     [
       "a rule off for letter-only kebab-case module names",
       `{ files: ["src/modules/+([a-z-])/**"], rules: { ${OFF_ANY} } }`,

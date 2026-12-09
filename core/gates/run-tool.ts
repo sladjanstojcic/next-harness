@@ -125,13 +125,14 @@ function execute(root: string, step: ToolStep): Promise<Execution> {
   });
 }
 
+/** The part of a failed tool's output a finding carries. */
+export const firstLines = (output: string): string => output.split(/\r?\n/).slice(0, 40).join("\n");
+
 export async function runTool(root: string, step: ToolStep): Promise<Finding[]> {
   const result = await execute(root, step);
   let output = step.reportsOnStdout === true && result.stdout.trim() !== "" ? result.stdout : result.stdout + result.stderr;
   if (result.timedOut) output = `Tool timed out after ${step.timeoutMs ?? 120_000} ms.\n${output}`;
-  const failure = (): Finding[] => [
-    { rule: `${step.name}-failed`, file: "", message: step.explain?.(output) ?? output.split(/\r?\n/).slice(0, 40).join("\n") },
-  ];
+  const failure = (): Finding[] => [{ rule: `${step.name}-failed`, file: "", message: step.explain?.(output) ?? firstLines(output) }];
   if (result.code === null) return failure();
   try {
     const findings = step.findings(result.stdout, result.code);
