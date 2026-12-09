@@ -30,6 +30,8 @@ export interface HarnessConfig {
   analysis?: AnalysisName[];
   /** Packages, or scopes ending in "/", that open a backend connection; added to the harness's own list. */
   backendPackages?: string[];
+  /** Command prefixes, such as "mm exec", whose command runs on a disposable machine: `rm-outside-repo` does not judge it. */
+  remoteCommands?: string[];
   /** A fresh Supabase stack for the browser tests: the supabase workspace, and each app env name with its `supabase status` key. */
   e2eDatabase?: { supabase: string; env: Record<string, string> };
 }
@@ -127,6 +129,7 @@ const schema = z.strictObject({
   localDatabaseReset: z.literal("user").exactOptional(),
   analysis: z.array(z.enum(ANALYSIS_NAMES)).exactOptional(),
   backendPackages: z.array(z.string().min(1)).exactOptional(),
+  remoteCommands: z.array(z.string().min(1)).exactOptional(),
   e2eDatabase: z
     .strictObject({ supabase: workspacePath, env: z.record(z.string().regex(/^[A-Za-z_]\w*$/), z.string().regex(/^[A-Z][A-Z0-9_]*$/)) })
     .exactOptional(),
