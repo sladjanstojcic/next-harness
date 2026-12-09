@@ -26,6 +26,9 @@ const printedConfig = z.object({
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** Rules with a numeric limit, where a project's lower limit is stricter and so holds. */
+const LIMIT_RULES = new Set(["max-lines", "max-lines-per-function", "max-depth", "max-params", "complexity"]);
+
 const selectors = (options: Options): unknown[] => options.map((option) => (isRecord(option) ? option.selector : option));
 
 /** The settings the preset gives a path: every block whose files match it and whose ignores do not, later blocks winning. */
@@ -51,12 +54,14 @@ function holds(rule: string, expected: Setting, actual: z.infer<typeof ruleSetti
   const [, ...wanted] = Array.isArray(expected) ? expected : [expected];
   const [level, ...options] = Array.isArray(actual) ? actual : [actual];
   if (level !== 2 && level !== "error") return false;
-  if (rule === "max-lines") {
+  if (LIMIT_RULES.has(rule)) {
     const [limit] = options;
-    const max = isRecord(wanted[0]) ? wanted[0].max : undefined;
+    const { max, ...counting } = isRecord(wanted[0]) ? wanted[0] : {};
     if (typeof max !== "number") return false;
     if (typeof limit === "number") return limit <= max;
-    return isRecord(limit) && typeof limit.max === "number" && limit.max <= max && limit.skipBlankLines !== true;
+    if (!isRecord(limit) || typeof limit.max !== "number" || limit.max > max) return false;
+    // A skip the preset leaves off, such as max-lines's blank lines, would let more code through.
+    return Object.entries(counting).every(([option, value]) => value !== false || limit[option] !== true);
   }
   if (rule === "no-restricted-syntax") return selectors(wanted).every((selector) => selectors(options).includes(selector));
   if (wanted.length === 0) return isDeepStrictEqual(options, defaults);

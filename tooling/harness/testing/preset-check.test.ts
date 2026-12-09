@@ -83,8 +83,13 @@ describe("the preset presence check", () => {
           .slice(0, 2)
           .flatMap(({ rules }) => Object.keys(rules)),
       ),
+      "max-depth",
+      "max-params",
+      "complexity",
       ...Object.keys(HOOK_RULES),
     ]);
+    expect(settings("src/modules/a/domain/a.ts")["max-lines-per-function"]).toBeDefined();
+    expect(settings("src/modules/a/domain/a.test.ts")["max-depth"]).toBeUndefined();
   });
 
   it("names each missing rule per probe path with the lines to add, and passes once create-next-app's config has them", async () => {

@@ -51,6 +51,13 @@ A file has at most 250 lines. Blank lines count and comments do not, so deleting
 brings a file under the limit. A page has at most 60. A folder has at most 10 source files; tests
 beside their source do not count, type tests (`<name>.test-d.ts`) included.
 
+A function has at most 5 parameters, blocks nested at most 4 deep and a complexity of at most 20,
+the number of paths through it. In a `.ts` file it has at most 80 lines; blank lines and comments
+do not count. A `.tsx` component is mostly markup, so it has no line limit, and tests have none of
+the four limits. ESLint's `max-params`, `max-depth`, `complexity` and `max-lines-per-function` set
+them. A workspace linted with oxlint (`tools: "oxc"`, as in Makerkit) gets the same values from the
+harness's own oxlint pass over the files the project owns.
+
 A size finding says how to split: "Split by responsibility: move one cohesive part (a rule, a query,
 a component) into its own file named after it; do not delete comments or join lines to fit." The
 Done gate and `check ci` add it to every file and function size finding from ESLint and oxlint.
