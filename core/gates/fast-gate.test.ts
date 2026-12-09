@@ -98,8 +98,8 @@ describe("fast gate with the template tools", () => {
     expect(result.findings).toContainEqual(expect.objectContaining({ rule: "module-shape", file }));
   }, 120_000);
 
-  it("counts all 251 lines", async () => {
-    const file = write("components/long.ts", Array(251).fill("// counted").join("\n"));
+  it("counts all 251 code lines", async () => {
+    const file = write("components/long.ts", Array.from({ length: 251 }, (_, index) => `export const counted${String(index)} = ${String(index)};`).join("\n"));
     const result = await fastGate(root, [file]);
     expect(result.passed).toBe(false);
     expect(result.findings).toContainEqual(expect.objectContaining({ rule: "max-lines", file }));
