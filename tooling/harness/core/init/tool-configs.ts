@@ -81,7 +81,7 @@ function packageJson(root: string, workspace: WorkspaceEntry): Record<string, un
   try {
     return readJson(path.join(root, workspace.path, "package.json"), "package.json") ?? {};
   } catch {
-    // init treats an absent or broken package.json as empty
+    // a package.json that is not a JSON object declares no test script or tool key, and init does not edit it here
     return {};
   }
 }
