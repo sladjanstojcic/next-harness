@@ -51,7 +51,7 @@ function findStarts(tokens: string[]): string[] {
   return starts;
 }
 
-const HEREDOC = /^<<(-?)[ \t]*(["']?)([\w.-]+)\2/;
+const HEREDOC = /^<<(-?)[ \t]*\\?(["']?)([\w.-]+)\2/;
 
 /** The end of the heredoc bodies that start after `from`: the index of the newline after the last closing word. */
 function heredocEnd(text: string, from: number, heredocs: { word: string; tabs: boolean }[]): number {
