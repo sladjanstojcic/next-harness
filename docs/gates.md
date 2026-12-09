@@ -20,8 +20,9 @@ the code belongs instead.
 - After a file write, PostToolUse runs the fast gate: Prettier writes, syntax lint, and the path and
   content audit of that file.
 - Typed ESLint rules and duplicate-export detection run in Done and CI, not here.
-- After a shell command, only the path and content audit runs, on the files changed since the snapshot
-  taken before the command. In Claude Code a command that fails, is interrupted or times out reaches the
+- After a shell command, the same fast gate runs on the files changed since the snapshot taken before
+  the command. A file the command left equal to HEAD, as after a checkout, pull or merge, is skipped;
+  with no file left, no tool runs. In Claude Code a command that fails, is interrupted or times out reaches the
   same hook through PostToolUseFailure; Codex runs PostToolUse for it.
 
 ## When the agent says it is done

@@ -47,8 +47,8 @@ After every write the fast check runs on that one file. Prettier formats it. A s
 the audit look at it. If the page file has grown past 60 lines, the agent hears about it now, one
 or two seconds after the edit, and moves the new markup into a component.
 
-Shell commands are covered too. When the agent runs a generator or a codemod, the audit looks at
-every file the command created or changed.
+Shell commands are covered too. When the agent runs a generator or a codemod, the same fast check
+runs on every file the command created or changed.
 
 ## 4. The agent says it is done
 

@@ -2,6 +2,7 @@ import { formatFindings, type Finding } from "../audit/finding.ts";
 import { legacyInvalidFindings } from "../classes.ts";
 import type { GateResult } from "../gates/gate-result.ts";
 import { decideStop, shellState, startTask, taskState, type ShellState } from "../gates/repair-budget.ts";
+import { workingPaths } from "../gates/recover-task.ts";
 import { shellLockFindings } from "../lock.ts";
 import { resolveHarness } from "../path-check.ts";
 import { git } from "../state/applied-refs.ts";
@@ -42,10 +43,14 @@ async function postShell(event: HookEvent, root: string): Promise<Outcome> {
     ...lintConfigFindings(root, harness),
     ...legacyInvalidFindings(root, config),
   ];
+  // A checkout, pull or merge rewrites many files that end equal to HEAD; only those still differing are formatted and linted.
+  const differing = new Set(workingPaths(root, git(root, ["rev-parse", "--verify", "-q", "HEAD^{commit}"])));
+  const paths = changed.filter((file) => differing.has(file));
   try {
-    const { auditChanged } = await import("../audit/audit.ts");
-    const { dropUnownedHarnessFindings } = await import("../classes.ts");
-    findings.push(...dropUnownedHarnessFindings(root, auditChanged(root, changed)));
+    if (paths.length > 0) {
+      const { fastGate } = await import("../gates/fast-gate.ts");
+      findings.push(...(await fastGate(root, paths)).findings);
+    }
   } catch (error) {
     findings.push({ rule: "audit-failed", file: "", message: error instanceof Error ? error.message : String(error) });
   }
