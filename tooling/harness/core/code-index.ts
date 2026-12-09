@@ -58,11 +58,36 @@ export function codeIndex(root: string): string {
     if (ui !== undefined && usesShadcn(dir)) lines.push(...interfaceGuidance(dir, ui));
     lines.push(...workspace.shapeImpl.codeIndex(dir));
   }
-  const markdown = `${lines.join("\n")}\n`;
-  if (Buffer.byteLength(markdown) <= 8192) return markdown;
-  const note = "\n[Code index truncated at 8 KB. Read module public files for the remaining exports.]\n";
-  const bytes = Buffer.from(markdown);
-  let end = 8192 - Buffer.byteLength(note);
+  return fitted(lines);
+}
+
+const LIMIT = 8192;
+const NOTE = "\n[Code index truncated at 8 KB. Read module public files for the remaining exports.]\n";
+// The shared helpers and the backend stay listed whole: they are what an agent would otherwise write a second time.
+const KEPT_SECTION = /^## (?:src\/backend|(?:renderer )?shared\/lib|src\/shared )/;
+const EXPORT_LINE = /^- `[^`]+`: /;
+
+/**
+ * The index within 8 KB: past it, the module sections lose their export lines from the last one up, keeping their
+ * headings, and only when that is not enough are the bytes cut.
+ */
+function fitted(lines: readonly string[]): string {
+  const markdown = (kept: readonly string[]): string => `${kept.join("\n")}\n`;
+  if (Buffer.byteLength(markdown(lines)) <= LIMIT) return markdown(lines);
+  const dropped = new Set<number>();
+  const kept = (): string[] => lines.filter((_, at) => !dropped.has(at));
+  const headings = lines.flatMap((line, at) => (line.startsWith("## ") && !KEPT_SECTION.test(line) ? [at] : []));
+  for (const start of headings.toReversed()) {
+    const next = lines.findIndex((line, at) => at > start && line.startsWith("#"));
+    const body = lines.slice(start + 1, next === -1 ? undefined : next);
+    if (!body.some((line) => EXPORT_LINE.test(line)) || !body.every((line) => line === "" || EXPORT_LINE.test(line))) continue;
+    body.forEach((line, offset) => {
+      if (EXPORT_LINE.test(line) || offset === 0) dropped.add(start + 1 + offset);
+    });
+    if (Buffer.byteLength(markdown(kept()) + NOTE) <= LIMIT) return markdown(kept()) + NOTE;
+  }
+  const bytes = Buffer.from(markdown(kept()));
+  let end = LIMIT - Buffer.byteLength(NOTE);
   while (((bytes[end] ?? 0) & 0xc0) === 0x80) end--;
-  return bytes.subarray(0, end).toString("utf8") + note;
+  return bytes.subarray(0, end).toString("utf8") + NOTE;
 }

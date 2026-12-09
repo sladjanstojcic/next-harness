@@ -56,6 +56,35 @@ describe("code index", () => {
     expect(result).not.toContain("�");
   });
 
+  it("keeps shared/lib whole past 8 KB", () => {
+    const modules = Array.from({ length: 60 }, (_, module) => `notes${String(module).padStart(2, "0")}`);
+    const files = Object.fromEntries(
+      modules.map((name) => [
+        `src/modules/${name}/index.ts`,
+        Array.from({ length: 10 }, (_, index) => `export const ${name}PublicValue${index} = 1;`).join("\n"),
+      ]),
+    );
+    const shared = { format: ["formatMoney", "formatDate"], log: ["logError"], "user-error": ["UserError", "toUserMessage"] };
+    for (const [file, names] of Object.entries(shared)) {
+      files[`src/shared/lib/${file}.ts`] = names.map((name) => `export const ${name} = 1;`).join("\n");
+    }
+    const index = codeIndex(makeRepo(files).root);
+    expect(Buffer.byteLength(index)).toBeLessThanOrEqual(8192);
+    for (const name of Object.values(shared).flat()) expect(index).toContain(`\`${name}\``);
+    for (const name of modules) expect(index).toContain(`\n## ${name}\n`);
+    expect(index.indexOf("## shared/lib")).toBeLessThan(index.indexOf("## notes00"));
+    expect(index).toContain("[Code index truncated at 8 KB.");
+  });
+
+  it("cuts bytes on a character boundary when the shared helpers alone pass 8 KB", () => {
+    const names = Array.from({ length: 1000 }, (_, index) => `value as žžValue${index}`).join(", ");
+    const source = `const value = 1;\nexport { ${names} };`;
+    const index = codeIndex(makeRepo({ "src/shared/lib/format.ts": source }).root);
+    expect(Buffer.byteLength(index)).toBeLessThanOrEqual(8192);
+    expect(index).toMatch(/\[Code index truncated at 8 KB\. Read module public files for the remaining exports\.\]\n$/);
+    expect(index).not.toContain("�");
+  });
+
   it("handles the template with no modules or shared files", () => {
     expect(codeIndex(makeRepo().root)).toContain("## shared/lib");
   });

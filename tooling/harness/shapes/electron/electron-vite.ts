@@ -147,8 +147,8 @@ function codeIndex(workspaceDir: string): string[] {
       .map((entry) => entry.name);
   const contract = [...sources("src/shared"), ...folders("src/shared").flatMap((area) => sources(`src/shared/${area}`).map((file) => `${area}/${file}`))];
   section("src/shared (the contract between main, preload and renderer)", "src/shared", contract);
-  for (const feature of folders(`${RENDERER}modules`)) section(feature, `${RENDERER}modules/${feature}`, ["index.ts"]);
   section("renderer shared/lib", `${RENDERER}shared/lib`, sources(`${RENDERER}shared/lib`));
+  for (const feature of folders(`${RENDERER}modules`)) section(feature, `${RENDERER}modules/${feature}`, ["index.ts"]);
   return lines;
 }
 
