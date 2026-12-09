@@ -9,6 +9,7 @@ import { isVendoredIn, resolveHarness, type Harness } from "../path-check.ts";
 import { BACKEND_PACKAGES, backendPackageFindings } from "./backend-packages.ts";
 import type { Finding } from "./finding.ts";
 import { inlineDisableFindings } from "./inline-disable.ts";
+import { message, nodeFindings } from "./node-rules.ts";
 
 export interface ContentTarget {
   file: string;
@@ -18,10 +19,6 @@ export interface ContentTarget {
   backendPackages?: readonly string[];
   /** The repository's pocketbase workspace folders, whose import boundary every file keeps. */
   pocketbaseWorkspaces?: readonly string[];
-}
-
-function message(profile: ContentProfile, key: ContentMessage, values: Record<string, string> = {}): string {
-  return profile.messages[key].replace(/\{(\w+)\}/g, (placeholder, name: string) => values[name] ?? placeholder);
 }
 
 export function importTarget(node: ts.Node): string | undefined {
@@ -69,24 +66,53 @@ function calleeRoot(node: ts.Expression): string | undefined {
   return undefined;
 }
 
-function auditDirectives({ file, path, profile }: ContentTarget, source: ts.SourceFile): Finding[] {
-  const findings: Finding[] = [];
-  if (profile === undefined) return findings;
-  const directives: { node: ts.Node; text: string }[] = [];
-  const imports: { node: ts.Node; target: string; relative: boolean }[] = [];
-  let hasServerOnly = false;
-  let hasBuilder = false;
+interface Scanned {
+  directives: { node: ts.Node; text: string }[];
+  imports: { node: ts.Node; target: string; relative: boolean }[];
+  hasServerOnly: boolean;
+  hasBuilder: boolean;
+}
+
+function scan(profile: ContentProfile, path: string, source: ts.SourceFile): Scanned {
+  const scanned: Scanned = { directives: [], imports: [], hasServerOnly: false, hasBuilder: false };
+  const { directives, imports } = scanned;
   const visit = (node: ts.Node): void => {
     if (ts.isExpressionStatement(node) && ts.isStringLiteral(node.expression)) directives.push({ node, text: node.expression.text });
     const target = importTarget(node);
     if (target !== undefined) imports.push({ node, target: resolveTarget(profile, path, target), relative: target.startsWith(".") });
-    if (ts.isImportDeclaration(node) && target === "server-only" && !node.importClause?.isTypeOnly) hasServerOnly = true;
-    if (ts.isCallExpression(node) && profile.actionBuilders.includes(calleeRoot(node.expression) ?? "")) hasBuilder = true;
+    if (ts.isImportDeclaration(node) && target === "server-only" && !node.importClause?.isTypeOnly) scanned.hasServerOnly = true;
+    if (ts.isCallExpression(node) && profile.actionBuilders.includes(calleeRoot(node.expression) ?? "")) scanned.hasBuilder = true;
     ts.forEachChild(node, visit);
   };
   visit(source);
+  return scanned;
+}
+
+function lineOf(source: ts.SourceFile, node?: ts.Node): number {
+  return node ? source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1 : 1;
+}
+
+function auditDirectives({ file, path, profile }: ContentTarget, source: ts.SourceFile): Finding[] {
+  if (profile === undefined) return [];
+  const scanned = scan(profile, path, source);
+  return [
+    ...placementFindings(file, path, profile, source, scanned),
+    ...clientPlacementFindings(file, path, profile, source, scanned),
+    ...importFindings(file, path, profile, source, scanned),
+  ];
+}
+
+/** Where the "server-only" import and the "use server" directive may stand. */
+function placementFindings(
+  file: string,
+  path: string,
+  profile: ContentProfile,
+  source: ts.SourceFile,
+  { directives, hasServerOnly, hasBuilder }: Scanned,
+): Finding[] {
+  const findings: Finding[] = [];
   const add = (rule: string, key: ContentMessage, node?: ts.Node): void => {
-    findings.push({ file, rule, line: node ? source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1 : 1, message: message(profile, key) });
+    findings.push({ file, rule, line: lineOf(source, node), message: message(profile, key) });
   };
   const serverDirectives = directives.filter(({ text }) => text === "use server");
   // In a shape without actions the misplaced directive is the whole story: asking for "server-only" beside it pulls the other way.
@@ -99,10 +125,22 @@ function auditDirectives({ file, path, profile }: ContentTarget, source: ts.Sour
       add("use-server-placement", "useServer", invalidServer?.node ?? serverDirectives[0]?.node);
     }
   }
+  return findings;
+}
+
+function clientPlacementFindings(file: string, path: string, profile: ContentProfile, source: ts.SourceFile, { directives }: Scanned): Finding[] {
+  if (!profile.clientFile || profile.clientFile.test(path)) return [];
+  return directives
+    .filter(({ text }) => text === "use client")
+    .map(({ node }) => ({ file, rule: "use-client-placement", line: lineOf(source, node), message: message(profile, "useClient") }));
+}
+
+function importFindings(file: string, path: string, profile: ContentProfile, source: ts.SourceFile, { directives, imports }: Scanned): Finding[] {
+  const findings: Finding[] = [];
+  const add = (rule: string, key: ContentMessage, node?: ts.Node): void => {
+    findings.push({ file, rule, line: lineOf(source, node), message: message(profile, key) });
+  };
   const clientDirectives = directives.filter(({ text }) => text === "use client");
-  for (const directive of clientDirectives) {
-    if (profile.clientFile && !profile.clientFile.test(path)) add("use-client-placement", "useClient", directive.node);
-  }
   const { sourceRoot } = profile;
   for (const { node, target, relative } of imports) {
     const isServer = /(?:^|\/)server(?:\.(?:js|ts)x?$|\/|$)/.test(target);
@@ -116,50 +154,12 @@ function auditDirectives({ file, path, profile }: ContentTarget, source: ts.Sour
       findings.push({
         file,
         rule: "package-boundary",
-        line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
+        line: lineOf(source, node),
         message: profile.packageBoundary,
       });
     }
   }
   return findings;
-}
-
-/** The test-determinism advice of a shape whose profile gives none: tests sit beside the code they cover. */
-const COLOCATED_SETUP = "needs a seed, frozen clock or mock in this colocated test file; keep test setup beside the code it covers.";
-const seedMarkers = ["useFakeTimers", "setSystemTime", "mock.timers", "mockImplementation", "seed(", "fc.assert", "fc.property"];
-
-function property(node: ts.Node): { object: ts.Expression; name: string } | undefined {
-  if (ts.isPropertyAccessExpression(node)) return { object: node.expression, name: node.name.text };
-  if (ts.isElementAccessExpression(node) && ts.isStringLiteral(node.argumentExpression)) return { object: node.expression, name: node.argumentExpression.text };
-  return undefined;
-}
-
-function isName(node: ts.Node, name: string): boolean {
-  return ts.isIdentifier(node) && node.text === name;
-}
-
-function nondeterminism(node: ts.Node): string | undefined {
-  if (ts.isNewExpression(node) && isName(node.expression, "Date") && (node.arguments?.length ?? 0) === 0) return "new Date()";
-  if (!ts.isCallExpression(node)) return undefined;
-  if (isName(node.expression, "fetch")) return "fetch()";
-  const call = property(node.expression);
-  if (call && isName(call.object, "Date") && call.name === "now") return "Date.now()";
-  if (call && isName(call.object, "Math") && call.name === "random") return "Math.random()";
-  return undefined;
-}
-
-function rawError(node: ts.Node): boolean {
-  if (!ts.isIdentifier(node)) return false;
-  if (["error", "err", "e"].includes(node.text)) return true;
-  for (let parent: ts.Node | undefined = node.parent; parent; parent = parent.parent) {
-    if (ts.isCatchClause(parent) && parent.variableDeclaration && isName(parent.variableDeclaration.name, node.text)) return true;
-  }
-  return false;
-}
-
-/** `process.env.NEXT_PUBLIC_*` read directly, which Next inlines at build time, in a profile that allows it. */
-function isPublicRead(profile: ContentProfile, env: ts.Node): boolean {
-  return profile.publicEnvAllowed === true && property(env.parent)?.name.startsWith("NEXT_PUBLIC_") === true;
 }
 
 const LAYOUT_LOADING =
@@ -182,12 +182,18 @@ export function auditSource(root: string, target: ContentTarget, text: string): 
   for (const found of profile?.sourceRules?.(path, source, ts) ?? []) findings.push({ file, ...found });
   findings.push(...backendPackageFindings(target, source, target.backendPackages ?? []));
   for (const found of pocketbaseBoundary(file, source, target.pocketbaseWorkspaces ?? [], ts)) findings.push({ file, ...found });
+  return [...findings, ...fileFindings(root, target, source), ...nodeFindings(file, path, profile, source)];
+}
+
+/** Rules on the file as a whole: a page's length, a domain file's test and a layout's loading state. */
+function fileFindings(root: string, { file, path, profile, pageLines }: ContentTarget, source: ts.SourceFile): Finding[] {
+  const findings: Finding[] = [];
   const add = (rule: string, message: string, node?: ts.Node): void => {
-    findings.push({ rule, file, line: node ? source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1 : 1, message });
+    findings.push({ rule, file, line: lineOf(source, node), message });
   };
   const count = source.text.split(/\r\n|\r|\n/).length - (/(?:\r\n|\r|\n)$/.test(source.text) ? 1 : 0);
-  if (profile && target.pageLines !== undefined && /(?:^|\/)page\.tsx$/.test(path) && count > target.pageLines) {
-    add("thin-page", message(profile, "thinPage", { count: String(count), max: String(target.pageLines) }));
+  if (profile && pageLines !== undefined && /(?:^|\/)page\.tsx$/.test(path) && count > pageLines) {
+    add("thin-page", message(profile, "thinPage", { count: String(count), max: String(pageLines) }));
   }
   if (profile?.domainFile?.test(path) && !TEST_FILE.test(path)) {
     const test = file.replace(/\.ts$/, ".test.ts");
@@ -197,24 +203,6 @@ export function auditSource(root: string, target: ContentTarget, text: string): 
   if (suspense && !["loading.tsx", "loading.jsx", "loading.js"].some((name) => existsSync(join(root, posix.dirname(file), name)))) {
     add("layout-loading", LAYOUT_LOADING, suspense);
   }
-  const checkEnvironment = profile?.envScope?.test(path) === true && path !== profile.envFile && profile.envAllowed?.test(path) !== true;
-  const checkErrors = !TEST_FILE.test(path) && profile?.errorScope?.test(path) === true;
-  const integration = profile?.integrationTests?.test(path) === true;
-  const checkDeterminism = TEST_FILE.test(file) && !integration && !seedMarkers.some((marker) => source.text.includes(marker));
-  const visit = (node: ts.Node): void => {
-    const access = property(node);
-    if (profile && checkEnvironment && access?.name === "env" && isName(access.object, "process") && !isPublicRead(profile, node)) {
-      add("env-access", message(profile, "envAccess"), node);
-    }
-    const errorString = ts.isCallExpression(node) && isName(node.expression, "String") && node.arguments.some(rawError);
-    if (profile && checkErrors && ((access && rawError(access.object) && ["message", "stack"].includes(access.name)) || errorString)) {
-      add("error-text", message(profile, "errorText"), node);
-    }
-    const leak = checkDeterminism ? nondeterminism(node) : undefined;
-    if (leak) add("test-determinism", `${leak} ${profile?.messages.testDeterminism ?? COLOCATED_SETUP}`, node);
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
   return findings;
 }
 
