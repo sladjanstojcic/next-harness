@@ -110,10 +110,7 @@ function placementFindings(
   source: ts.SourceFile,
   { directives, hasServerOnly, hasBuilder }: Scanned,
 ): Finding[] {
-  const findings: Finding[] = [];
-  const add = (rule: string, key: ContentMessage, node?: ts.Node): void => {
-    findings.push({ file, rule, line: lineOf(source, node), message: message(profile, key) });
-  };
+  const { findings, add } = collector(file, profile, source);
   const serverDirectives = directives.filter(({ text }) => text === "use server");
   // In a shape without actions the misplaced directive is the whole story: asking for "server-only" beside it pulls the other way.
   const standsAlone = profile.noActions === true && serverDirectives.length > 0;
@@ -135,11 +132,21 @@ function clientPlacementFindings(file: string, path: string, profile: ContentPro
     .map(({ node }) => ({ file, rule: "use-client-placement", line: lineOf(source, node), message: message(profile, "useClient") }));
 }
 
-function importFindings(file: string, path: string, profile: ContentProfile, source: ts.SourceFile, { directives, imports }: Scanned): Finding[] {
+/** The findings of one file, and how to add one with its line and its profile's message. */
+function collector(
+  file: string,
+  profile: ContentProfile,
+  source: ts.SourceFile,
+): { findings: Finding[]; add: (rule: string, key: ContentMessage, node?: ts.Node) => void } {
   const findings: Finding[] = [];
   const add = (rule: string, key: ContentMessage, node?: ts.Node): void => {
     findings.push({ file, rule, line: lineOf(source, node), message: message(profile, key) });
   };
+  return { findings, add };
+}
+
+function importFindings(file: string, path: string, profile: ContentProfile, source: ts.SourceFile, { directives, imports }: Scanned): Finding[] {
+  const { findings, add } = collector(file, profile, source);
   const clientDirectives = directives.filter(({ text }) => text === "use client");
   const { sourceRoot } = profile;
   for (const { node, target, relative } of imports) {
