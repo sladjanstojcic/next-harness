@@ -27,6 +27,7 @@ function plainJson(file: string): boolean {
     JSON.parse(fs.readFileSync(file, "utf8"));
     return true;
   } catch {
+    // comments or trailing commas: the answer is no
     return false;
   }
 }

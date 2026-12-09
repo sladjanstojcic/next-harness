@@ -60,6 +60,7 @@ export function tsconfigStep(root: string, workspace: WorkspaceEntry, force: boo
   try {
     config = readJson(file, target);
   } catch {
+    // init cannot rewrite a tsconfig with comments, so the user sets it by hand
     const manual = `\n    "compilerOptions": { "allowImportingTsExtensions": true }\n    "exclude": [..., ${left.map((entry) => `"${entry}"`).join(", ")}]`;
     return { target, status: "kept", detail: `has comments or is not plain JSON; set by hand:${manual}${aliasByHand}`, todo: true };
   }
@@ -155,6 +156,7 @@ export function tsconfigSteps(root: string, workspace: WorkspaceEntry, force: bo
     try {
       config = readJson(file, target);
     } catch {
+      // init cannot rewrite a tsconfig with comments, so the user sets it by hand
       return [{ target, status: "kept", detail: `has comments or is not plain JSON; set by hand:\n    ${byHand}`, todo: true }];
     }
     return config === undefined ? [] : projectUpdate({ file, target, readsTop, contract, beside, left }, config);

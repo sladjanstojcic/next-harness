@@ -99,8 +99,8 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
 - The fast gate was measured at about 1.6 s per edit on the empty template, not on a large project.
 - The `oxc` tool set, the default only for the Makerkit shapes, runs oxlint without `--type-aware`,
   because oxlint-tsgolint is not installed where it was measured. Type-aware rules such as
-  `no-floating-promises` do not run there. oxlint's default rules also miss `any`; a project enables
-  the rules it wants in its locked `.oxlintrc.json`.
+  `no-floating-promises` and `no-unnecessary-type-assertion` do not run there. oxlint's default
+  rules also miss `any`; a project enables the rules it wants in its locked `.oxlintrc.json`.
 - The legacy list in CI: CI has no `legacy-append` check, so once a longer list is committed (which
   needs the user's unlock) CI tolerates harness-rule findings on the newly listed file; tool findings
   there still fail. On the default branch itself CI compares with HEAD, so a legacy file changed by a

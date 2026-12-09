@@ -29,6 +29,7 @@ function descends(git: (...args: string[]) => string, ancestor: string, commit: 
     git("merge-base", "--is-ancestor", ancestor, commit);
     return true;
   } catch {
+    // merge-base --is-ancestor fails exactly when the commit does not descend
     return false;
   }
 }

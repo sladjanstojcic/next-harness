@@ -139,6 +139,7 @@ function packageExports(workspaceDir: string): [string, string][] {
     if (typeof exports !== "object" || exports === null) return [];
     return Object.entries(exports).flatMap(([key, value]) => (typeof value === "string" ? [[key, value] as [string, string]] : []));
   } catch {
+    // a package.json that is not JSON exports nothing to check
     return [];
   }
 }

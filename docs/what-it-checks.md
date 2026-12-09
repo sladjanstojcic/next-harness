@@ -109,6 +109,8 @@ The same function body may not exist under two names. Unused exports and files a
 pasted blocks. `any`, `as never`, `@ts-ignore` and comments that switch off a lint rule are errors.
 A type test, named `<name>.test-d.ts` as Vitest's type tests are, may use `@ts-expect-error`, since an
 expected type error is what it checks. `@ts-ignore` and `@ts-nocheck` stay errors there too.
+A cast that does not change the type, such as `String(id) as string`, is
+`no-unnecessary-type-assertion`; ESLint reports it, and the `oxc` tool set does not.
 
 A comment outside a test that cites the work instead of a reason is `process-comment`: a path under
 `docs/superpowers/`, `docs/plans/` or `.superpowers/`, or `spec line 40`, `Task 3:`, `ruling 4`,
@@ -119,6 +121,16 @@ agent writes   // Task 3: keep this, in src/modules/notes/domain/sort-notes.ts
 harness says   src/modules/notes/domain/sort-notes.ts:4 process-comment — Comments say why the
                code is this way; the history of the work (plan, task, review round) belongs in
                the commit or the plan.
+```
+
+A `catch` outside a test that neither reads the error it caught nor throws, and holds no comment, is
+`swallowed-error`. A catch that returns an empty result on purpose says why in one comment inside
+its braces.
+
+```text
+agent writes   } catch { return []; }, after reading a file in src/modules/notes/server/read-notes.ts
+harness says   src/modules/notes/server/read-notes.ts:7 swallowed-error — This catch drops the error.
+               Log it, rethrow it, or say in a comment inside the block why dropping it is right.
 ```
 
 Copies are how a project ends up with one price formatter in three modules. The copy check runs when

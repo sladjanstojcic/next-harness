@@ -15,6 +15,7 @@ function hasFormLibrary(workspaceDir: string): boolean {
     const parsed = manifest.safeParse(JSON.parse(fs.readFileSync(file, "utf8")));
     return parsed.success && [parsed.data.dependencies, parsed.data.devDependencies].some((group) => group?.["react-hook-form"] !== undefined);
   } catch {
+    // a package.json that is not JSON names no form library
     return false;
   }
 }

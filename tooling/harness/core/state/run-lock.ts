@@ -20,6 +20,7 @@ function alive(pid: number): boolean {
     process.kill(pid, 0);
     return true;
   } catch {
+    // signal 0 throws when the process is gone
     return false;
   }
 }
@@ -30,6 +31,7 @@ function readLock(file: string): z.infer<typeof lockState> | null {
     const parsed = lockState.safeParse(value);
     return parsed.success ? parsed.data : null;
   } catch {
+    // an unreadable or half-written lock counts as no lock
     return null;
   }
 }

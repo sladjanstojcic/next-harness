@@ -81,6 +81,7 @@ function packageJson(root: string, workspace: WorkspaceEntry): Record<string, un
   try {
     return readJson(path.join(root, workspace.path, "package.json"), "package.json") ?? {};
   } catch {
+    // init treats an absent or broken package.json as empty
     return {};
   }
 }

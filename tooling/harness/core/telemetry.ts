@@ -66,6 +66,7 @@ export function readBlocks(root: string): BlockSummary[] {
     try {
       value = JSON.parse(raw);
     } catch {
+      // a line cut short by an interrupted write is skipped
       continue;
     }
     const parsed = entry.safeParse(value);

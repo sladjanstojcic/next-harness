@@ -13,28 +13,28 @@ const ALIASES = { renderer: ["@/", "@renderer/"], contract: ["@shared/", "@contr
  * layout, and client-server as that layout was added, re-hashed when no-console was limited to src/client/ and src/shared/,
  * again when its test exemptions moved to test/** and node:test's calls became known safe, and again when it lost its
  * folder for adapter casts, and every layout re-hashed when max-lines stopped counting comments and again when the
- * function limits came
+ * function limits came, and again when no-unnecessary-type-assertion joined the typed rules
  */
 const BEFORE: Record<string, string> = {
-  app: "60d5a0789608010b33c9270f8e4ec79665218e0347513be5f1e7c9d318894149",
-  "app with shadcn": "e8fc6da5a477f907b88280ed82264ae1c783917389dc0b933cf0b36d8bcf6bca",
-  "app-root": "5fb913c7f57c9e2ead69bc27566ac3721870789cb2ae6a7fe6f95454473ab402",
-  "app-root with shadcn": "520e499669ef93083fe6001f9f228b87e00ccd8eacf071b8a765f6641ce931ed",
-  package: "09fa1fa298f730fb0b018fb65e79b33e3a87be5ad9d0d09ed8901f208c1718cc",
-  "package with shadcn": "09fa1fa298f730fb0b018fb65e79b33e3a87be5ad9d0d09ed8901f208c1718cc",
-  electron: "21c2bc2282748189c30672864e383fa7d432a8c801dd3f6dfe3bfcff631d5867",
-  "electron with shadcn": "a04e48413af7cd09e7e98b275db6cbae6fda1599fc2b6aad5b2bda562633263c",
-  spa: "c43ff936c71a2c6ec545b45737470627c91ece5819ac416748a7b2265d0884d9",
-  "spa with shadcn": "0c6fb049b2a325536f711d86a0f3016eb6f0ebabfde10bed507a73d875bf4698",
-  pocketbase: "5cf7ebf3d38b017a4e622c85a83fe7b4a5c9496fbeca3cbaaf827dfaded4193b",
-  "pocketbase with shadcn": "5cf7ebf3d38b017a4e622c85a83fe7b4a5c9496fbeca3cbaaf827dfaded4193b",
-  e2e: "285d028dd6dad09e068b7a8b1b4374b13b44fa464bc663c3f5a986b3c7067d0b",
-  "e2e with shadcn": "285d028dd6dad09e068b7a8b1b4374b13b44fa464bc663c3f5a986b3c7067d0b",
-  "electron with aliases": "77acdf263462f0a93732bd8949c236ea6f102ebf1a6675202f8885dbef4c219e",
-  service: "bac750b34774e9c7d3ed090528f2a1a4af38a7bbdb818bd728d0dd23c6ccdc8f",
-  "service with shadcn": "bac750b34774e9c7d3ed090528f2a1a4af38a7bbdb818bd728d0dd23c6ccdc8f",
-  "client-server": "e34bb8b24bb06c0afb9bb33ccca8e95c072ece948c810fd95141bc91ecceef51",
-  "client-server with shadcn": "e34bb8b24bb06c0afb9bb33ccca8e95c072ece948c810fd95141bc91ecceef51",
+  app: "cc6cefe81e181bf7eae110ce628d26c2161b82bf0f2384f4248d7039baff90c7",
+  "app with shadcn": "8959f3d046581d712100ef9e1c7ece52df9118d86898323b6691cc2a5421d354",
+  "app-root": "4417e16428816fba6be056195f8b5b0bae26acdf26c00cf7038671886a86cc5f",
+  "app-root with shadcn": "0710b396b19e854a7484f0cc3c719edb21ca325d8fe09b9645d207e1c6929074",
+  package: "5508894d0f43da4f180ff18102cf98a59d8bb0ae8c28d2cd39389ea7f1ae824d",
+  "package with shadcn": "5508894d0f43da4f180ff18102cf98a59d8bb0ae8c28d2cd39389ea7f1ae824d",
+  electron: "f74f76c58500229be9e2bcbcd2b1d6c0384f5e3892317d8fdbaf64c32c8f6519",
+  "electron with shadcn": "d40e3937dff115cddfd07907cb31f1adbaff517037b7cbb015927f4254f8584a",
+  spa: "78b33b009c8ac5db59ca52a7baceaa7e63b27fec3a523e1e9734d3201b47884f",
+  "spa with shadcn": "390e47785d36c146e0e89e37c94cf32272a5d86477a76f2fc2505ddeaa70518f",
+  pocketbase: "ea9bd54887a535979063d9d3ad533d7d732fe679de2b0fdf3de136b739adb48f",
+  "pocketbase with shadcn": "ea9bd54887a535979063d9d3ad533d7d732fe679de2b0fdf3de136b739adb48f",
+  e2e: "f43c194644110c03b898029b7ad644eb510606a44405affbd05ad7d73aa1d317",
+  "e2e with shadcn": "f43c194644110c03b898029b7ad644eb510606a44405affbd05ad7d73aa1d317",
+  "electron with aliases": "5b3aeb74b5866e463f9a8866558ef824c0498aaf14e41fe0099d2707e8f15724",
+  service: "24be0da42fbe2eb92b9746d99a80caa0aeeac070d65f297d2a9ba0f47474bb36",
+  "service with shadcn": "24be0da42fbe2eb92b9746d99a80caa0aeeac070d65f297d2a9ba0f47474bb36",
+  "client-server": "15d0fb7cfebfb440735a0d0af82101fc7592d17c9ce5c9f9c2314b07797a11b3",
+  "client-server with shadcn": "15d0fb7cfebfb440735a0d0af82101fc7592d17c9ce5c9f9c2314b07797a11b3",
 };
 
 const sha = (value: unknown): string => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -114,5 +114,15 @@ describe("function size and nesting", () => {
     expect(lint(long(81), "src/a.test.ts")).toEqual([]);
     expect(lint([nested(5), params(6), branches(21)].join("\n"), "src/a.test.tsx")).toEqual([]);
     expect(lint(nested(5), "test/a.ts", "client-server")).toEqual([]);
+  });
+});
+
+describe("no-unnecessary-type-assertion", () => {
+  it("every layout sets no-unnecessary-type-assertion with the typed rules", () => {
+    for (const layout of LAYOUTS) {
+      const [typed] = harnessRuleBlocks(layout);
+      expect(typed?.rules["@typescript-eslint/no-floating-promises"], layout).toBe("error");
+      expect(typed?.rules["@typescript-eslint/no-unnecessary-type-assertion"], layout).toBe("error");
+    }
   });
 });

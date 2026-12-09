@@ -46,3 +46,41 @@ describe("process-comment", () => {
     ]);
   });
 });
+
+describe("swallowed-error", () => {
+  const wrap = (handler: string): string => `export function load(): unknown {\n  try {\n    return JSON.parse("[]");\n  } ${handler}\n}`;
+
+  it.each(["catch (error) {\n    return [];\n  }", "catch {\n    return null;\n  }", "catch (error) {}"])(
+    "flags a catch that drops the error: %s",
+    (handler) => {
+      expect(rules(FILE, wrap(handler))).toEqual(["swallowed-error"]);
+    },
+  );
+
+  it.each([
+    "catch (error) {\n    logError(error);\n    return [];\n  }",
+    "catch (error) {\n    throw error;\n  }",
+    'catch (error) {\n    return new Error("load failed", { cause: error });\n  }',
+    'catch {\n    throw new Error("load failed");\n  }',
+    "catch {\n    // a missing file means no notes yet\n    return [];\n  }",
+    "catch {\n    return []; /* the cache is optional */\n  }",
+  ])("leaves a catch that handles the error or says why not: %s", (handler) => {
+    expect(rules(FILE, wrap(handler))).toEqual([]);
+  });
+
+  it("skips test files", () => {
+    expect(rules("src/shared/lib/notes.test.ts", wrap("catch {\n    return null;\n  }"))).toEqual([]);
+  });
+
+  it("names the catch's line and the remedy", () => {
+    const repo = makeRepo({ [FILE]: wrap("catch {\n    return null;\n  }") });
+    expect(auditContent(repo.root, [FILE])).toEqual([
+      {
+        rule: "swallowed-error",
+        file: FILE,
+        line: 4,
+        message: "This catch drops the error. Log it, rethrow it, or say in a comment inside the block why dropping it is right.",
+      },
+    ]);
+  });
+});

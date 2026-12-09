@@ -46,6 +46,7 @@ export function electronAliases(ts: unknown, dir: string): ElectronAliases {
     const root = parse(ts, path.join(dir, "tsconfig.json"));
     configs = [root, ...root.references.map((file) => parse(ts, file))];
   } catch {
+    // without a readable tsconfig, electron-vite's default aliases apply
     return DEFAULT_ALIASES;
   }
   const paths: Record<string, string[]> = {};

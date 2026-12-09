@@ -208,6 +208,7 @@ export function harnessRuleBlocks(layout: PresetLayout = "app", aliases?: Electr
         "@typescript-eslint/no-unsafe-return": "error",
         "@typescript-eslint/no-unsafe-argument": "error",
         "@typescript-eslint/no-floating-promises": "error",
+        "@typescript-eslint/no-unnecessary-type-assertion": "error",
         "@typescript-eslint/switch-exhaustiveness-check": "error",
         "@typescript-eslint/no-non-null-assertion": "error",
         "no-console": "error",
