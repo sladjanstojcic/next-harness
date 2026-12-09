@@ -80,6 +80,7 @@ function hookRoot(cwd: string, input: unknown): string {
     const holder = gitRoot(folder);
     return holder !== own && commonDir(holder) === commonDir(own) ? holder : own;
   } catch {
+    // a path git cannot place belongs to this checkout
     return own;
   }
 }

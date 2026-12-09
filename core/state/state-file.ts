@@ -23,6 +23,7 @@ export function readState<T>(root: string, name: string, schema: z.ZodType<T>): 
   try {
     value = JSON.parse(text);
   } catch {
+    // a corrupt state file counts as no state
     return null;
   }
   const parsed = schema.safeParse(value);

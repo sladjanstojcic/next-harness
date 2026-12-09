@@ -72,6 +72,7 @@ function gateWorkflow(root: string): string | undefined {
       .sort()
       .find((name) => /\.ya?ml$/.test(name) && fs.readFileSync(path.join(root, WORKFLOWS, name), "utf8").includes(GATE_COMMAND));
   } catch {
+    // no workflows folder means no gate workflow
     return undefined;
   }
 }

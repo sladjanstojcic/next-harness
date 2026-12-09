@@ -18,6 +18,7 @@ export function designRulesFile(root: string): string | undefined {
       fs.lstatSync(path.join(root, file));
       return true;
     } catch {
+      // absent here; try the next place
       return false;
     }
   });

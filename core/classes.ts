@@ -46,6 +46,7 @@ export const HARNESS_RULES: ReadonlySet<string> = new Set([
   "duplicate-export",
   "inline-disable",
   "process-comment",
+  "swallowed-error",
   "package-boundary",
   "backend-package",
   "node-import",
@@ -92,6 +93,7 @@ function parseLegacy(gitRoot: string, legacy: string): Set<string> | "invalid" {
   try {
     parsed = JSON.parse(fs.readFileSync(file, "utf8"));
   } catch {
+    // text that is not JSON fails the schema below, which reports the list as invalid
     parsed = undefined;
   }
   const result = legacyList.safeParse(parsed);

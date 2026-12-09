@@ -21,6 +21,7 @@ function committedList(gitRoot: string, legacy: string): Set<string> | undefined
   try {
     parsed = JSON.parse(shown.stdout);
   } catch {
+    // a committed list that is not JSON gives no base to compare with
     return undefined;
   }
   const result = legacyList.safeParse(parsed);

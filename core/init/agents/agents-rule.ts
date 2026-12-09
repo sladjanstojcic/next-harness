@@ -14,6 +14,7 @@ export function auditAgentsBlock(root: string): Finding[] {
   try {
     text = fs.readFileSync(file, "utf8");
   } catch {
+    // a missing or unreadable AGENTS.md is the finding itself
     return [{ rule: "agents-block", file: AGENTS, message: MESSAGE }];
   }
   const range = blockIn(text);

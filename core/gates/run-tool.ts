@@ -97,6 +97,7 @@ function execute(root: string, step: ToolStep): Promise<Execution> {
       try {
         process.kill(-child.pid, name);
       } catch {
+        // the process group is gone or was never made, so signal the child alone
         child.kill(name);
       }
     };

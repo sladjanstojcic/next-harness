@@ -118,6 +118,7 @@ function realPath(file: string): string | undefined {
   try {
     return fs.realpathSync(file);
   } catch {
+    // a file that does not exist has no real path
     return undefined;
   }
 }
