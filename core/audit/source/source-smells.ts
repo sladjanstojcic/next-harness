@@ -8,14 +8,19 @@ const PROCESS_MESSAGE = "Comments say why the code is this way; the history of t
 const SWALLOWED_MESSAGE = "This catch drops the error. Log it, rethrow it, or say in a comment inside the block why dropping it is right.";
 
 function catchClauses(node: ts.Node): ts.CatchClause[] {
-  const own = ts.isCatchClause(node) ? [node] : [];
-  return [...own, ...node.getChildren().flatMap(catchClauses)];
+  const nested: ts.CatchClause[] = [];
+  ts.forEachChild(node, (child) => void nested.push(...catchClauses(child)));
+  return ts.isCatchClause(node) ? [node, ...nested] : nested;
 }
+
+/** `state.error` and `{ error: null }` name a property; the shorthand `{ error }` still reads the binding. */
+const namesProperty = (node: ts.Identifier): boolean =>
+  (ts.isPropertyAccessExpression(node.parent) || ts.isPropertyAssignment(node.parent)) && node.parent.name === node;
 
 /** A destructured binding counts as read: taking a part of the error is handling it. */
 function readsOrThrows(node: ts.Node, binding: ts.BindingName | undefined): boolean {
   if (ts.isThrowStatement(node) || (binding !== undefined && !ts.isIdentifier(binding))) return true;
-  if (binding !== undefined && ts.isIdentifier(node) && node !== binding && node.text === binding.text) return true;
+  if (binding !== undefined && ts.isIdentifier(node) && node !== binding && node.text === binding.text && !namesProperty(node)) return true;
   return ts.forEachChild(node, (child) => readsOrThrows(child, binding)) === true;
 }
 

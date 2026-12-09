@@ -50,12 +50,22 @@ describe("process-comment", () => {
 describe("swallowed-error", () => {
   const wrap = (handler: string): string => `export function load(): unknown {\n  try {\n    return JSON.parse("[]");\n  } ${handler}\n}`;
 
-  it.each(["catch (error) {\n    return [];\n  }", "catch {\n    return null;\n  }", "catch (error) {}"])(
-    "flags a catch that drops the error: %s",
-    (handler) => {
-      expect(rules(FILE, wrap(handler))).toEqual(["swallowed-error"]);
-    },
-  );
+  it.each([
+    "catch (error) {\n    return [];\n  }",
+    "catch {\n    return null;\n  }",
+    "catch (error) {}",
+    "catch (error) {\n    return { error: null };\n  }",
+    "catch (error) {\n    return state.error;\n  }",
+    "catch (/* the cache is optional */ error) {\n    return [];\n  }",
+  ])("flags a catch that drops the error: %s", (handler) => {
+    expect(rules(FILE, wrap(handler))).toEqual(["swallowed-error"]);
+  });
+
+  it("does not take a comment above the try as the catch's reason", () => {
+    const source =
+      'export function load(): unknown {\n  // the cache is optional\n  try {\n    return JSON.parse("[]");\n  } catch {\n    return null;\n  }\n}';
+    expect(rules(FILE, source)).toEqual(["swallowed-error"]);
+  });
 
   it.each([
     "catch (error) {\n    logError(error);\n    return [];\n  }",
@@ -64,6 +74,8 @@ describe("swallowed-error", () => {
     'catch {\n    throw new Error("load failed");\n  }',
     "catch {\n    // a missing file means no notes yet\n    return [];\n  }",
     "catch {\n    return []; /* the cache is optional */\n  }",
+    "catch ({ message }) {\n    return [];\n  }",
+    "catch (error) {\n    return { error };\n  }",
   ])("leaves a catch that handles the error or says why not: %s", (handler) => {
     expect(rules(FILE, wrap(handler))).toEqual([]);
   });
