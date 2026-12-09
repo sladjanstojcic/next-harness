@@ -1,7 +1,7 @@
-import { TEST_FILE } from "../../shapes/next-modules.ts";
-import type { ContentMessage, ContentProfile } from "../../shapes/shape.ts";
-import { ts } from "../../tools/typescript.ts";
-import type { Finding } from "./finding.ts";
+import { TEST_FILE } from "../../../shapes/next-modules.ts";
+import type { ContentMessage, ContentProfile } from "../../../shapes/shape.ts";
+import { ts } from "../../../tools/typescript.ts";
+import type { Finding } from "../finding.ts";
 
 export function message(profile: ContentProfile, key: ContentMessage, values: Record<string, string> = {}): string {
   return profile.messages[key].replace(/\{(\w+)\}/g, (placeholder, name: string) => values[name] ?? placeholder);
@@ -46,7 +46,7 @@ function isPublicRead(profile: ContentProfile, env: ts.Node): boolean {
 }
 
 /** Rules on single expressions: reads of process.env, raw error text and nondeterminism in a unit test. */
-export function nodeFindings(file: string, path: string, profile: ContentProfile | undefined, source: ts.SourceFile): Finding[] {
+export function expressionFindings(file: string, path: string, profile: ContentProfile | undefined, source: ts.SourceFile): Finding[] {
   const findings: Finding[] = [];
   const add = (rule: string, message: string, node: ts.Node): void => {
     findings.push({ rule, file, line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1, message });
