@@ -1,0 +1,29 @@
+{
+  "id": "umami-callers-base-1",
+  "task": "umami-callers",
+  "kind": "callers",
+  "repo": "umami",
+  "cond": "base",
+  "rep": 1,
+  "wallS": 15,
+  "timedOut": false,
+  "costUsd": 0.12040999999999999,
+  "turns": 4,
+  "durationS": 14,
+  "resultSubtype": "success",
+  "inputTokens": 88239,
+  "outputTokens": 1283,
+  "tools": {
+    "Grep": 2,
+    "Bash": 1
+  },
+  "semCalls": 0,
+  "score": {
+    "success": true,
+    "tp": 11,
+    "fp": 0,
+    "fn": 0,
+    "exact": true,
+    "repoChanged": false
+  }
+}

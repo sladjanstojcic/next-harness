@@ -1,0 +1,72 @@
+// TypeScript language service over one tsconfig, for ground truth.
+import { createRequire } from "node:module";
+import path from "node:path";
+import fs from "node:fs";
+
+export function openProject(repoRoot, tsconfigRel) {
+  const tsconfig = path.resolve(repoRoot, tsconfigRel);
+  const ts = createRequire(tsconfig)("typescript");
+  const parsed = ts.getParsedCommandLineOfConfigFile(tsconfig, {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} });
+  const files = parsed.fileNames.filter((f) => !f.includes("/node_modules/"));
+  const service = ts.createLanguageService({
+    getScriptFileNames: () => files,
+    getScriptVersion: () => "1",
+    getScriptSnapshot: (f) => (fs.existsSync(f) ? ts.ScriptSnapshot.fromString(fs.readFileSync(f, "utf8")) : undefined),
+    getCurrentDirectory: () => path.dirname(tsconfig),
+    getCompilationSettings: () => parsed.options,
+    getDefaultLibFileName: ts.getDefaultLibFilePath,
+    fileExists: ts.sys.fileExists, readFile: ts.sys.readFile, readDirectory: ts.sys.readDirectory,
+    directoryExists: ts.sys.directoryExists, getDirectories: ts.sys.getDirectories,
+  }, ts.createDocumentRegistry());
+  const program = service.getProgram();
+  const rel = (f) => path.relative(repoRoot, f);
+
+  function findNode(sf, pos) {
+    let found;
+    (function visit(n) { if (pos >= n.getStart(sf) && pos < n.getEnd()) { found = n; ts.forEachChild(n, visit); } })(sf);
+    return found;
+  }
+  const inImportExport = (n) => { for (let p = n; p; p = p.parent) if (ts.isImportDeclaration(p) || ts.isExportDeclaration(p) || ts.isImportEqualsDeclaration(p)) return true; return false; };
+
+  /** References other than the definition, without import and export lines unless asked: [{ file, node, sf }]. */
+  function refs(file, pos, withImports = false) {
+    const out = [];
+    for (const group of service.findReferences(file, pos) ?? [])
+      for (const r of group.references) {
+        if (r.isDefinition) continue;
+        const sf = program.getSourceFile(r.fileName);
+        const node = sf && findNode(sf, r.textSpan.start);
+        if (!node || (!withImports && inImportExport(node))) continue;
+        if (rel(r.fileName).startsWith("..") || r.fileName.includes("node_modules")) continue;
+        out.push({ file: r.fileName, node, sf });
+      }
+    return out;
+  }
+  /** The outermost named function that holds a node: its name node, or undefined at module level. */
+  function enclosing(node) {
+    let found;
+    for (let p = node.parent; p; p = p.parent) {
+      if ((ts.isFunctionDeclaration(p) || ts.isMethodDeclaration(p)) && p.name) found = p.name;
+      if ((ts.isArrowFunction(p) || ts.isFunctionExpression(p)) && ts.isVariableDeclaration(p.parent) && ts.isIdentifier(p.parent.name)) found = p.parent.name;
+    }
+    return found;
+  }
+  function exportedFunctions(isTest) {
+    const out = [];
+    for (const file of files) {
+      if (isTest(rel(file)) || file.endsWith(".d.ts")) continue;
+      const sf = program.getSourceFile(file);
+      if (!sf) continue;
+      for (const st of sf.statements) {
+        if (!st.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) continue;
+        if (ts.isFunctionDeclaration(st) && st.name && st.body) out.push({ file, name: st.name.text, pos: st.name.getStart(sf), params: st.parameters });
+        if (ts.isVariableStatement(st))
+          for (const d of st.declarationList.declarations)
+            if (ts.isIdentifier(d.name) && d.initializer && (ts.isArrowFunction(d.initializer) || ts.isFunctionExpression(d.initializer)))
+              out.push({ file, name: d.name.text, pos: d.name.getStart(sf), params: d.initializer.parameters });
+      }
+    }
+    return out;
+  }
+  return { ts, files, program, service, rel, refs, enclosing, exportedFunctions };
+}

@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Probe for Task 12 and 13: the new ESLint rules in a fresh create-next-app, on the TypeScript and ESLint it installs.
+set -u
+BASE=$HOME/probe
+cd "$BASE"
+if [ ! -d fresh ]; then
+  pnpm create next-app@latest fresh --ts --eslint --app --src-dir --tailwind --use-pnpm --import-alias "@/*" --yes > "$BASE/log-create.txt" 2>&1
+  echo "create-next-app exit $?"
+fi
+cd fresh
+echo "typescript $(node -p "require('typescript/package.json').version")  eslint $(node -p "require('eslint/package.json').version")  next $(node -p "require('next/package.json').version")"
+
+echo "===== pnpm add: peer lines"
+pnpm add -D -E @vitest/eslint-plugin@1.6.28 vitest@5.1.0 > "$BASE/log-add.txt" 2>&1
+echo "exit $?"
+grep -i -E "peer|unmet|WARN|ERR" "$BASE/log-add.txt" | head -12
+
+mkdir -p src/lib e2e
+cat > src/lib/a.ts <<'EOF'
+export function label(x: number, a: boolean, b: boolean): string {
+  try {
+    JSON.parse("{");
+  } catch (error) {
+    throw new Error("bad json");
+  }
+  return a ? "a" : b ? "b" : String(x);
+}
+EOF
+cat > src/lib/b.tsx <<'EOF'
+export function Badge({ state }: { state: "new" | "old" | "none" }) {
+  return <span>{state === "new" ? "New" : state === "old" ? "Old" : null}</span>;
+}
+EOF
+cat > src/lib/a.test.ts <<'EOF'
+import { expect, it } from "vitest";
+function expectFindings(value: unknown): void {
+  expect(value).toEqual(1);
+}
+it("has no assertion", () => {
+  const x = 1;
+  void x;
+});
+it("asserts through a helper", () => {
+  expectFindings(1);
+});
+it("uses a weak matcher", () => {
+  expect(1).toBeDefined();
+});
+EOF
+cp src/lib/a.test.ts e2e/login.test.ts
+
+cat > probe.config.mjs <<'EOF'
+import { createRequire } from "node:module";
+import path from "node:path";
+import base from "./eslint.config.mjs";
+
+// The harness preset loads tools with require() from the workspace, so the probe does the same.
+const load = createRequire(path.join(import.meta.dirname, "package.json"));
+const loaded = load("@vitest/eslint-plugin");
+const plugin = loaded.default ?? loaded;
+
+export default [
+  ...base,
+  { files: ["**/*.{ts,tsx}"], rules: { "preserve-caught-error": "error", "no-nested-ternary": "error" } },
+  { plugins: { "harness-vitest": plugin } },
+  {
+    files: ["**/*.test.{ts,tsx}"],
+    ignores: ["e2e/**"],
+    rules: {
+      "harness-vitest/expect-expect": ["error", { assertFunctionNames: ["expect", "expect*", "assert*"] }],
+      "harness-vitest/no-restricted-matchers": ["error", { toBeDefined: "WEAK", toBeTruthy: "WEAK", toBeFalsy: "WEAK" }],
+    },
+  },
+];
+EOF
+
+echo "===== eslint with the probe config"
+./node_modules/.bin/eslint -c probe.config.mjs src/lib e2e -f json > "$BASE/out-fresh.json" 2> "$BASE/err-fresh.txt"
+echo "exit $?"
+head -c 600 "$BASE/err-fresh.txt"
+node -e '
+  const out = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+  for (const file of out) for (const m of file.messages)
+    console.log("  ", m.ruleId, file.filePath.replace(process.cwd() + "/", "") + ":" + m.line, "|", m.message.slice(0, 110));
+' "$BASE/out-fresh.json"

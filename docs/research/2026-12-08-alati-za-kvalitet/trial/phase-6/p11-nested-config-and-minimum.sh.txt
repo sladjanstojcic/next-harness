@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# The template under ESLint 9 and 10: does an ESLint config in a module folder replace the root rules, and does the
+# harness see it? Then: which tests change when the lowest supported ESLint becomes 10.0.0.
+# Usage: p11-nested-config-and-minimum.sh <patch file with the ESLint 10 change set>
+set -u
+PATCH=$1
+BASE=$HOME/code/nh-e10
+DIR=$BASE/template
+LOG=$BASE/logs/template
+mkdir -p "$LOG"
+exec > "$LOG/summary.txt" 2>&1
+[ -d "$DIR" ] || git clone --quiet https://github.com/sladjanstojcic/next-harness.git "$DIR"
+cd "$DIR" || exit 1
+git log --oneline -1
+pnpm install --frozen-lockfile > "$LOG/install-9.txt" 2>&1
+echo "install exit $?"
+
+mkdir -p src/modules/notes/domain
+printf 'export const value: any = 1;\n' > src/modules/notes/domain/rule.ts
+probe() {
+  echo "--- $1: eslint $(./node_modules/.bin/eslint --version)"
+  ./node_modules/.bin/eslint src/modules/notes -f json 2> "$LOG/nested-$1.err" | node -e '
+    let text = "";
+    process.stdin.on("data", (chunk) => (text += chunk)).on("end", () => {
+      for (const result of JSON.parse(text || "[]")) {
+        console.log(result.filePath.split("/src/")[1], JSON.stringify(result.messages.map((message) => message.ruleId ?? message.message)));
+      }
+    });'
+  tail -2 "$LOG/nested-$1.err"
+  node tooling/harness/cli.ts audit 2>&1 | grep -c "nested-lint-config" | sed "s/^/audit findings of nested-lint-config: /"
+}
+probe "9-root-config-only"
+printf 'export default [];\n' > src/modules/notes/eslint.config.mjs
+probe "9-with-nested-config"
+
+git apply "$PATCH"
+echo "patch exit $?"
+pnpm install --no-frozen-lockfile > "$LOG/install-10.txt" 2>&1
+echo "install exit $?"
+probe "10-with-nested-config"
+rm src/modules/notes/eslint.config.mjs
+probe "10-root-config-only"
+rm -r src/modules/notes
+
+echo "===== lowest supported ESLint becomes 10.0.0"
+node -e '
+  const fs = require("fs");
+  const file = "tooling/harness/presets/peers.json";
+  const json = JSON.parse(fs.readFileSync(file, "utf8"));
+  json.eslint.minimum = "10.0.0";
+  json["@eslint/js"].minimum = "10.0.0";
+  fs.writeFileSync(file, JSON.stringify(json, null, 2) + "\n");
+'
+./node_modules/.bin/prettier --write tooling/harness/presets/peers.json > /dev/null
+grep -n "eslint" tooling/harness/presets/peers.json | head -3
+./node_modules/.bin/vitest run tooling/harness/testing/base-package-tools.test.ts tooling/harness/core/init tooling/harness/testing/subtree.test.ts > "$LOG/minimum-tests.txt" 2>&1
+echo "vitest exit $?"
+sed 's/\x1b\[[0-9;]*m//g' "$LOG/minimum-tests.txt" | grep -E "Test Files|Tests | FAIL |AssertionError" | cut -c1-260
+echo "ALL DONE"

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Third run under ESLint 10: the tests that quote the old version inside a regular expression follow too.
+set -u
+DIR=$HOME/code/nh-eslint10
+LOG=$HOME/code/nh-eslint10-logs
+exec > >(tee "$LOG/summary-3.txt") 2>&1
+cd "$DIR" || exit 1
+
+echo "===== tests that quote the old version in a regular expression"
+grep -rln '9\\\.39\\\.5' tooling/harness --include="*.test.ts" --exclude-dir=node_modules
+grep -rl '9\\\.39\\\.5' tooling/harness --include="*.test.ts" --exclude-dir=node_modules | while read -r file; do
+  perl -pi -e 's/js\@9\\\.39\\\.5/js\@10\\.0\\.1/g; s/eslint\@9\\\.39\\\.5/eslint\@10\\.16\\.0/g' "$file"
+done
+echo "left over:"
+grep -rn '9\\\.39\\\.5' tooling/harness --include="*.test.ts" --exclude-dir=node_modules | cut -c1-160
+git diff --stat | tail -9
+
+echo "===== check ci"
+start=$(date +%s)
+node tooling/harness/cli.ts check ci > "$LOG/gate-3.txt" 2> "$LOG/gate-3-progress.txt"
+echo "gate exit $? in $(( $(date +%s) - start )) s"
+grep -v "running" "$LOG/gate-3-progress.txt"
+tail -25 "$LOG/gate-3.txt" | sed 's/\x1b\[[0-9;]*m//g'
+echo "ALL DONE"

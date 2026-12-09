@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Probe for Task 14: what `vitest related` with coverage reports for each kind of changed file.
+set -u
+BASE=$HOME/probe/coverage
+mkdir -p "$BASE/src"
+cd "$BASE"
+if [ ! -x node_modules/.bin/vitest ]; then
+  npm init -y >/dev/null 2>&1
+  npm install --silent vitest@5.1.0 >/dev/null 2>&1
+fi
+
+cat > vitest.config.ts <<'EOF'
+import { defineConfig } from "vitest/config";
+export default defineConfig({ test: { include: ["src/**/*.test.ts"], environment: "node" } });
+EOF
+
+# below the limit: the member branch never runs
+cat > src/price.ts <<'EOF'
+export function price(amount: number, member = false): number {
+  if (member) return amount;
+  return amount * 2;
+}
+EOF
+cat > src/price.test.ts <<'EOF'
+import { expect, it } from "vitest";
+import { price } from "./price";
+it("doubles", () => { expect(price(2)).toBe(4); });
+EOF
+
+# no branches at all
+cat > src/flat.ts <<'EOF'
+export const twice = (value: number): number => value * 2;
+EOF
+cat > src/flat.test.ts <<'EOF'
+import { expect, it } from "vitest";
+import { twice } from "./flat";
+it("twice", () => { expect(twice(2)).toBe(4); });
+EOF
+
+# has a test beside it, and the test never imports it
+cat > src/lonely.ts <<'EOF'
+export function lonely(flag: boolean): number {
+  return flag ? 1 : 2;
+}
+EOF
+cat > src/lonely.test.ts <<'EOF'
+import { expect, it } from "vitest";
+it("unrelated", () => { expect(1 + 1).toBe(2); });
+EOF
+
+# no test at all
+cat > src/untested.ts <<'EOF'
+export function untested(flag: boolean): number {
+  return flag ? 1 : 2;
+}
+EOF
+
+summary() {
+  node -e '
+    const fs = require("fs");
+    const file = process.argv[1] + "/coverage-summary.json";
+    if (!fs.existsSync(file)) { console.log("   no coverage-summary.json"); process.exit(0); }
+    const data = JSON.parse(fs.readFileSync(file, "utf8"));
+    for (const [key, value] of Object.entries(data)) console.log("  ", key.replace(process.cwd() + "/", ""), JSON.stringify(value.branches));
+  ' "$1"
+}
+
+run() {
+  local name="$1"; shift
+  local out="$BASE/out-$name-$$"
+  local includes=()
+  for file in "$@"; do includes+=("--coverage.include=$file"); done
+  echo "===== $name: $*"
+  local start=$(date +%s.%N)
+  ./node_modules/.bin/vitest related --run --passWithNoTests "$@" --coverage.enabled --coverage.provider=v8 --coverage.reporter=json-summary "--coverage.reportsDirectory=$out" "${includes[@]}" > "$BASE/log-$name.txt" 2>&1
+  echo "  exit $? in $(node -e "console.log((process.argv[2]-process.argv[1]).toFixed(1))" "$start" "$(date +%s.%N)") s"
+  grep -E "Test Files|Tests |No test files|Error|error" "$BASE/log-$name.txt" | head -5 | sed 's/^/  log: /'
+  summary "$out"
+}
+
+echo "##### without the coverage package"
+run nopackage src/price.ts
+tail -4 "$BASE/log-nopackage.txt" | sed 's/^/  tail: /'
+
+npm install --silent @vitest/coverage-v8@5.1.0 >/dev/null 2>&1
+echo "##### with @vitest/coverage-v8 $(node -p "require('@vitest/coverage-v8/package.json').version")"
+run below src/price.ts
+run flat src/flat.ts
+run lonely src/lonely.ts
+run untested src/untested.ts
+run all src/price.ts src/flat.ts src/lonely.ts

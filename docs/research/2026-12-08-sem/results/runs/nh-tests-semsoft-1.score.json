@@ -1,0 +1,36 @@
+{
+  "id": "nh-tests-sem-1",
+  "task": "nh-tests",
+  "kind": "tests",
+  "repo": "nh",
+  "cond": "sem",
+  "rep": 1,
+  "wallS": 17,
+  "timedOut": false,
+  "costUsd": 0.1677344,
+  "turns": 6,
+  "durationS": 16,
+  "resultSubtype": "success",
+  "inputTokens": 149037,
+  "outputTokens": 1507,
+  "tools": {
+    "Grep": 1,
+    "Bash": 4
+  },
+  "semCalls": 0,
+  "score": {
+    "success": true,
+    "tp": 3,
+    "fp": 0,
+    "fn": 0,
+    "exact": true
+  },
+  "scoreOld": {
+    "success": true,
+    "tp": 3,
+    "fp": 0,
+    "fn": 0,
+    "exact": true,
+    "repoChanged": false
+  }
+}

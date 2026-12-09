@@ -1,0 +1,9 @@
+{"files": [
+"packages/ai/src/agent/create-agent-ui-stream.ts",
+"packages/ai/src/generate-object/output-strategy.ts",
+"packages/ai/src/generate-object/stream-object.ts",
+"packages/ai/src/generate-text/stream-language-model-call.ts",
+"packages/ai/src/generate-text/stream-text.ts",
+"packages/ai/src/ui-message-stream/read-ui-message-stream.ts",
+"packages/ai/src/util/async-iterable-stream.test.ts"
+]}

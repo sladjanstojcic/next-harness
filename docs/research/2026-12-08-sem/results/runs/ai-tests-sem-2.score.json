@@ -1,0 +1,38 @@
+{
+  "id": "ai-tests-sem-2",
+  "task": "ai-tests",
+  "kind": "tests",
+  "repo": "ai",
+  "cond": "sem",
+  "rep": 2,
+  "wallS": 144,
+  "timedOut": false,
+  "costUsd": 0.10990259999999999,
+  "turns": 8,
+  "durationS": 142,
+  "resultSubtype": "success",
+  "inputTokens": 195204,
+  "outputTokens": 2294,
+  "tools": {
+    "ToolSearch": 1,
+    "mcp__sem__sem_find": 1,
+    "Bash": 4,
+    "mcp__sem__sem_impact": 1
+  },
+  "semCalls": 2,
+  "score": {
+    "success": true,
+    "tp": 2,
+    "fp": 0,
+    "fn": 0,
+    "exact": true
+  },
+  "scoreOld": {
+    "success": false,
+    "tp": 0,
+    "fp": 2,
+    "fn": 5,
+    "exact": false,
+    "repoChanged": false
+  }
+}

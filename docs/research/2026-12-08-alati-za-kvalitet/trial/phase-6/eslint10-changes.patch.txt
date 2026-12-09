@@ -1,0 +1,94 @@
+diff --git a/package.json b/package.json
+index 2cfb374..e6ad13f 100644
+--- a/package.json
++++ b/package.json
+@@ -39,14 +39,14 @@
+   },
+   "devDependencies": {
+     "@axe-core/playwright": "4.14.0",
+-    "@eslint/js": "9.39.5",
++    "@eslint/js": "10.0.1",
+     "@playwright/test": "1.64.1",
+     "@tailwindcss/turbopack": "4.3.4",
+     "@types/node": "24.19.2",
+     "@types/react": "19.3.0",
+     "@types/react-dom": "19.3.0",
+     "dependency-cruiser": "18.7.2",
+-    "eslint": "9.39.5",
++    "eslint": "10.16.0",
+     "eslint-config-next": "16.4.5",
+     "eslint-config-prettier": "10.1.8",
+     "eslint-plugin-react-hooks": "7.1.1",
+diff --git a/tooling/harness/core/init/adoption.test.ts b/tooling/harness/core/init/adoption.test.ts
+index 93dc5e0..98863d3 100644
+--- a/tooling/harness/core/init/adoption.test.ts
++++ b/tooling/harness/core/init/adoption.test.ts
+@@ -107,10 +107,10 @@ describe("init in an existing app", () => {
+     );
+     const old = dashboard(own, { eslint: "9.21.0", "eslint-config-prettier": "10.1.8", "typescript-eslint": "8.72.1", prettier: "3.9.6" });
+     const line = installLine(initHarness(old.root, OFF).report);
+-    expect(line).toContain(" eslint@9.39.5");
++    expect(line).toContain(" eslint@10.16.0");
+     expect(line).not.toMatch(/eslint-config-prettier@|typescript-eslint@|prettier@|@eslint\/js@|jiti@|@axe-core\/playwright@/);
+     const thin = dashboard({}, { eslint: "10.14.0" });
+-    expect(installLine(initHarness(thin.root, OFF).report)).toMatch(/@eslint\/js@9\.39\.5 .*eslint-config-next@16\.4\.5 .*jiti@2\.7\.0/);
++    expect(installLine(initHarness(thin.root, OFF).report)).toMatch(/@eslint\/js@10\.0\.1 .*eslint-config-next@16\.4\.5 .*jiti@2\.7\.0/);
+   });
+ 
+   it("leaves every config that imports a preset out of the workspace's tsconfig.json, a kept one included", () => {
+diff --git a/tooling/harness/core/init/files.ts b/tooling/harness/core/init/files.ts
+index 73d17ce..5973091 100644
+--- a/tooling/harness/core/init/files.ts
++++ b/tooling/harness/core/init/files.ts
+@@ -25,7 +25,7 @@ export function readJson(file: string, label: string): JsonObject | undefined {
+   try {
+     value = JSON.parse(fs.readFileSync(file, "utf8"));
+   } catch (error) {
+-    throw new Error(`${label} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
++    throw new Error(`${label} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+   }
+   if (!isObject(value)) throw new Error(`${label} must hold a JSON object.`);
+   return value;
+diff --git a/tooling/harness/core/init/tool-configs.test.ts b/tooling/harness/core/init/tool-configs.test.ts
+index cc7842d..e8dbf75 100644
+--- a/tooling/harness/core/init/tool-configs.test.ts
++++ b/tooling/harness/core/init/tool-configs.test.ts
+@@ -48,7 +48,7 @@ describe("init tool configs", () => {
+     expect(exists(repo.root, "e2e/smoke.test.ts")).toBe(false);
+     expect(result.report).not.toContain("Prettier is not installed");
+     expect(nextSteps(result.report)).toEqual([
+-      expect.stringMatching(/^ {2}1\. Install the harness's tools \(init does not install\): pnpm add -D @eslint\/js@9\.39\.5 .*vitest@5\.1\.0$/),
++      expect.stringMatching(/^ {2}1\. Install the harness's tools \(init does not install\): pnpm add -D @eslint\/js@10\.0\.1 .*vitest@5\.1\.0$/),
+       "  2. Make the change each kept file above asks for: tsconfig.json",
+       '  3. Add Tailwind, which shadcn styles its components with (init does not edit these files): put @import "tailwindcss"; first in src/app/globals.css, add turbopack: { rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } } to the config in next.config.ts, and run pnpm add -D tailwindcss @tailwindcss/turbopack',
+       "  4. Set up shadcn, whose components the lint rule then asks for (init does not run it): pnpm dlx shadcn@latest init -t next -b base -p nova",
+diff --git a/tooling/harness/presets/peers.json b/tooling/harness/presets/peers.json
+index f094609..0bd0d3c 100644
+--- a/tooling/harness/presets/peers.json
++++ b/tooling/harness/presets/peers.json
+@@ -1,10 +1,10 @@
+ {
+   "@axe-core/playwright": { "version": "4.14.0", "minimum": "4.2.2", "when": "accessibility" },
+-  "@eslint/js": { "version": "9.39.5", "minimum": "9.0.0", "when": "eslint-config" },
++  "@eslint/js": { "version": "10.0.1", "minimum": "9.0.0", "when": "eslint-config" },
+   "@playwright/test": { "version": "1.64.1", "minimum": "1.31.0", "when": "browser" },
+   "@types/node": { "version": "24.19.2", "minimum": "22.0.0", "when": "vitest" },
+   "dependency-cruiser": { "version": "18.7.2", "minimum": "18.0.0", "when": "depcruise" },
+-  "eslint": { "version": "9.39.5", "minimum": "9.37.0" },
++  "eslint": { "version": "10.16.0", "minimum": "9.37.0" },
+   "eslint-config-next": { "version": "16.4.5", "minimum": "16.0.0", "when": "eslint-config-next" },
+   "eslint-config-prettier": { "version": "10.1.8", "minimum": "10.1.1" },
+   "eslint-plugin-react-hooks": { "version": "7.1.1", "minimum": "5.0.0" },
+diff --git a/tooling/harness/testing/base-package-tools.test.ts b/tooling/harness/testing/base-package-tools.test.ts
+index ba40d94..cdbeffe 100644
+--- a/tooling/harness/testing/base-package-tools.test.ts
++++ b/tooling/harness/testing/base-package-tools.test.ts
+@@ -161,7 +161,7 @@ describe("tools the project's own lint config already brings", () => {
+       fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "eslint", version }));
+     };
+     eslint("9.36.0");
+-    expect(peerInstall(repo.root, loadConfig(repo.root), workspace)).toContain(" eslint@9.39.5");
++    expect(peerInstall(repo.root, loadConfig(repo.root), workspace)).toContain(" eslint@10.16.0");
+     eslint("9.37.0");
+     expect(peerInstall(repo.root, loadConfig(repo.root), workspace)).not.toContain(" eslint@");
+   });

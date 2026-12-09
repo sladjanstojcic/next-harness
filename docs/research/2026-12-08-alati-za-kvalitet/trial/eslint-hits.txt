@@ -1,0 +1,553 @@
+# rule	file:line	message. vitest/prefer-strict-equal (992) and vitest/valid-expect (175) are left out: each has one message.
+unicorn/try-complexity	src/shared/lib/define-action.ts:9	Try block has a complexity of 2. Maximum allowed is 1.
+unicorn/prevent-abbreviations	src/shared/lib/env.ts:1	The filename `env.ts` should be named `environment.ts`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	src/shared/lib/env.ts:3	The variable `envSchema` should be named `environmentSchema`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	src/shared/lib/env.ts:7	The variable `Env` should be named `Environment`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	src/shared/lib/env.ts:9	The variable `env` should be named `environment`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	src/shared/lib/utils.ts:1	The filename `utils.ts` should be named `utilities.ts`. A more descriptive name will do too.
+vitest/no-conditional-expect	tooling/harness/cli-recovery.test.ts:66	Avoid calling `expect` inside conditional statements
+no-nested-ternary	tooling/harness/cli.ts:61	Do not nest ternary expressions.
+unicorn/no-nested-ternary	tooling/harness/cli.ts:61	Nested ternary expression should be parenthesized.
+sonarjs/no-nested-conditional	tooling/harness/cli.ts:61	Extract this nested ternary operation into an independent statement.
+unicorn/prevent-abbreviations	tooling/harness/cli.ts:65	Please rename the variable `commonDir`. Suggested names are: `commonDirection`, `commonDirectory`. A more descriptive name will do too.
+unicorn/try-complexity	tooling/harness/cli.ts:77	Try block has a complexity of 5. Maximum allowed is 1.
+unicorn/try-complexity	tooling/harness/cli.ts:90	Try block has a complexity of 51. Maximum allowed is 1.
+unicorn/no-await-expression-member	tooling/harness/cli.ts:97	Do not access a member directly from an await expression.
+no-nested-ternary	tooling/harness/cli.ts:112	Do not nest ternary expressions.
+unicorn/no-await-expression-member	tooling/harness/cli.ts:113	Do not access a member directly from an await expression.
+unicorn/no-nested-ternary	tooling/harness/cli.ts:114	Nested ternary expression should be parenthesized.
+sonarjs/no-nested-conditional	tooling/harness/cli.ts:114	Extract this nested ternary operation into an independent statement.
+unicorn/no-await-expression-member	tooling/harness/cli.ts:115	Do not access a member directly from an await expression.
+unicorn/no-await-expression-member	tooling/harness/cli.ts:116	Do not access a member directly from an await expression.
+no-negated-condition	tooling/harness/cli.ts:154	Unexpected negated condition.
+unicorn/no-negated-condition	tooling/harness/cli.ts:154	Unexpected negated condition.
+no-negated-condition	tooling/harness/cli.ts:184	Unexpected negated condition.
+unicorn/no-negated-condition	tooling/harness/cli.ts:184	Unexpected negated condition.
+no-nested-ternary	tooling/harness/cli.ts:191	Do not nest ternary expressions.
+sonarjs/no-nested-conditional	tooling/harness/cli.ts:191	Extract this nested ternary operation into an independent statement.
+unicorn/prevent-abbreviations	tooling/harness/config.ts:134	Please rename the variable `e2eDatabaseNamed`. Suggested names are: `error2errorDatabaseNamed`, `error2eventDatabaseNamed`, `event2errorDatabaseNamed`, ... (1 m
+unicorn/prevent-abbreviations	tooling/harness/config.ts:159	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/config.ts:175	The variable `srcApp` should be named `sourceApp`. A more descriptive name will do too.
+no-magic-numbers	tooling/harness/config.ts:179	No magic number: 64.
+no-magic-numbers	tooling/harness/config.ts:179	No magic number: 1024.
+no-magic-numbers	tooling/harness/config.ts:179	No magic number: 1024.
+unicorn/prevent-abbreviations	tooling/harness/config.ts:193	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+no-magic-numbers	tooling/harness/config.ts:201	No magic number: -2.
+no-nested-ternary	tooling/harness/config.ts:202	Do not nest ternary expressions.
+unicorn/no-nested-ternary	tooling/harness/config.ts:202	Nested ternary expression should be parenthesized.
+sonarjs/no-nested-conditional	tooling/harness/config.ts:202	Extract this nested ternary operation into an independent statement.
+no-magic-numbers	tooling/harness/config.ts:216	No magic number: -2.
+id-length	tooling/harness/core/audit/content-rules.ts:45	Identifier name 'a' is too short (< 2).
+id-length	tooling/harness/core/audit/content-rules.ts:45	Identifier name 'b' is too short (< 2).
+max-statements	tooling/harness/core/audit/content-rules.ts:72	Function 'auditDirectives' has too many statements (30). Maximum allowed is 25.
+complexity	tooling/harness/core/audit/content-rules.ts:72	Function 'auditDirectives' has a complexity of 41. Maximum allowed is 20.
+sonarjs/cognitive-complexity	tooling/harness/core/audit/content-rules.ts:72	Refactor this function to reduce its Cognitive Complexity from 23 to the 15 allowed.
+unicorn/prevent-abbreviations	tooling/harness/core/audit/content-rules.ts:161	The variable `env` should be named `environment`. A more descriptive name will do too.
+complexity	tooling/harness/core/audit/content-rules.ts:177	Function 'auditSource' has a complexity of 37. Maximum allowed is 20.
+sonarjs/cognitive-complexity	tooling/harness/core/audit/content-rules.ts:177	Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.
+unicorn/no-array-callback-reference	tooling/harness/core/audit/content-rules.ts:209	Do not pass function `rawError` directly to `.some(…)`.
+sonarjs/cognitive-complexity	tooling/harness/core/audit/duplicate-exports.ts:54	Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.
+id-length	tooling/harness/core/audit/inline-disable.ts:25	Identifier name 'a' is too short (< 2).
+id-length	tooling/harness/core/audit/inline-disable.ts:25	Identifier name 'b' is too short (< 2).
+vitest/no-standalone-expect	tooling/harness/core/audit/path-rules.test.ts:170	Expect must be called inside a test block
+unicorn/prevent-abbreviations	tooling/harness/core/audit/stack/server-condition.ts:17	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+id-length	tooling/harness/core/audit/tsconfig/tsconfig-node.ts:10	Identifier name 'o' is too short (< 2).
+id-length	tooling/harness/core/audit/tsconfig/tsconfig-node.ts:14	Identifier name 'o' is too short (< 2).
+id-length	tooling/harness/core/audit/tsconfig/tsconfig-node.ts:17	Identifier name 'o' is too short (< 2).
+id-length	tooling/harness/core/audit/tsconfig/tsconfig-node.ts:23	Identifier name 'o' is too short (< 2).
+id-length	tooling/harness/core/audit/tsconfig/tsconfig-node.ts:29	Identifier name 'o' is too short (< 2).
+id-length	tooling/harness/core/audit/tsconfig/tsconfig-node.ts:33	Identifier name 'o' is too short (< 2).
+unicorn/no-array-callback-reference	tooling/harness/core/classes.ts:120	Do not pass function `isLegacy` directly to `.filter(…)`.
+unicorn/prevent-abbreviations	tooling/harness/core/code-index.ts:11	Please rename the variable `workspaceDir`. Suggested names are: `workspaceDirection`, `workspaceDirectory`. A more descriptive name will do too.
+unicorn/try-complexity	tooling/harness/core/code-index.ts:14	Try block has a complexity of 2. Maximum allowed is 1.
+unicorn/prevent-abbreviations	tooling/harness/core/code-index.ts:26	Please rename the variable `workspaceDir`. Suggested names are: `workspaceDirection`, `workspaceDirectory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/code-index.ts:54	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+no-magic-numbers	tooling/harness/core/code-index.ts:61	No magic number: 8192.
+no-magic-numbers	tooling/harness/core/code-index.ts:64	No magic number: 8192.
+no-magic-numbers	tooling/harness/core/code-index.ts:65	No magic number: 0xc0.
+no-magic-numbers	tooling/harness/core/code-index.ts:65	No magic number: 0x80.
+unicorn/prevent-abbreviations	tooling/harness/core/gates/ci-gate.ts:15	Please rename the variable `stateDir`. Suggested names are: `stateDirection`, `stateDirectory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/gates/ci-gate.ts:19	Please rename the variable `startE2eDatabase`. Suggested names are: `startE2errorDatabase`, `startE2eventDatabase`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/gates/ci-gate.ts:19	Please rename the variable `E2eDatabase`. Suggested names are: `E2errorDatabase`, `E2eventDatabase`. A more descriptive name will do too.
+no-magic-numbers	tooling/harness/core/gates/ci-gate.ts:37	No magic number: 60_000.
+no-magic-numbers	tooling/harness/core/gates/ci-gate.ts:37	No magic number: 1000.
+no-magic-numbers	tooling/harness/core/gates/ci-gate.ts:37	No magic number: 60_000.
+max-statements	tooling/harness/core/gates/ci-gate.ts:58	Async function 'runCiGate' has too many statements (54). Maximum allowed is 25.
+complexity	tooling/harness/core/gates/ci-gate.ts:58	Async function 'runCiGate' has a complexity of 31. Maximum allowed is 20.
+sonarjs/cognitive-complexity	tooling/harness/core/gates/ci-gate.ts:58	Refactor this function to reduce its Cognitive Complexity from 43 to the 15 allowed.
+no-nested-ternary	tooling/harness/core/gates/ci-gate.ts:73	Do not nest ternary expressions.
+no-negated-condition	tooling/harness/core/gates/ci-gate.ts:73	Unexpected negated condition.
+unicorn/no-negated-condition	tooling/harness/core/gates/ci-gate.ts:73	Unexpected negated condition.
+unicorn/no-nested-ternary	tooling/harness/core/gates/ci-gate.ts:75	Nested ternary expression should be parenthesized.
+sonarjs/no-nested-conditional	tooling/harness/core/gates/ci-gate.ts:75	Extract this nested ternary operation into an independent statement.
+unicorn/no-array-callback-reference	tooling/harness/core/gates/ci-gate.ts:99	Do not pass function `migration` directly to `.filter(…)`.
+unicorn/prevent-abbreviations	tooling/harness/core/gates/ci-gate.ts:179	The variable `env` should be named `environment`. A more descriptive name will do too.
+unicorn/try-complexity	tooling/harness/core/gates/ci-gate.ts:180	Try block has a complexity of 3. Maximum allowed is 1.
+unicorn/prevent-abbreviations	tooling/harness/core/gates/ci-steps.ts:16	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/no-useless-undefined	tooling/harness/core/gates/ci-steps.ts:53	Do not use useless `undefined`.
+vitest/no-conditional-in-test	tooling/harness/core/gates/done-gate-scope.test.ts:136	Remove conditional tests
+vitest/no-conditional-expect	tooling/harness/core/gates/done-gate-tools.test.ts:52	Avoid calling `expect` inside conditional statements
+vitest/require-to-throw-message	tooling/harness/core/gates/done-gate-tools.test.ts:52	Add an error message to toThrow()
+vitest/no-conditional-in-test	tooling/harness/core/gates/done-gate-tools.test.ts:74	Remove conditional tests
+unicorn/prevent-abbreviations	tooling/harness/core/gates/done-gate.ts:15	Please rename the variable `stateDir`. Suggested names are: `stateDirection`, `stateDirectory`. A more descriptive name will do too.
+id-length	tooling/harness/core/gates/done-gate.ts:42	Identifier name '_' is too short (< 2).
+max-statements	tooling/harness/core/gates/done-gate.ts:58	Async function 'runDoneGate' has too many statements (45). Maximum allowed is 25.
+complexity	tooling/harness/core/gates/done-gate.ts:58	Async function 'runDoneGate' has a complexity of 22. Maximum allowed is 20.
+sonarjs/cognitive-complexity	tooling/harness/core/gates/done-gate.ts:58	Refactor this function to reduce its Cognitive Complexity from 36 to the 15 allowed.
+unicorn/no-null	tooling/harness/core/gates/done-gate.ts:67	Use `undefined` instead of `null`.
+no-negated-condition	tooling/harness/core/gates/done-gate.ts:117	Unexpected negated condition.
+unicorn/no-negated-condition	tooling/harness/core/gates/done-gate.ts:117	Unexpected negated condition.
+unicorn/no-array-callback-reference	tooling/harness/core/gates/done-gate.ts:125	Do not pass function `blocks` directly to `.filter(…)`.
+unicorn/no-array-callback-reference	tooling/harness/core/gates/done-gate.ts:134	Do not pass function `isHarnessRule` directly to `.filter(…)`.
+unicorn/prevent-abbreviations	tooling/harness/core/gates/e2e-database.ts:1	Please rename the filename `e2e-database.ts`. Suggested names are: `error2error-database.ts`, `error2event-database.ts`, `event2error-database.ts`, ... (1 more 
+unicorn/prevent-abbreviations	tooling/harness/core/gates/e2e-database.ts:6	Please rename the variable `stateDir`. Suggested names are: `stateDirection`, `stateDirectory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/gates/e2e-database.ts:11	Please rename the variable `E2eDatabaseConfig`. Suggested names are: `E2errorDatabaseConfig`, `E2eventDatabaseConfig`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/gates/e2e-database.ts:16	Please rename the variable `E2eDatabase`. Suggested names are: `E2errorDatabase`, `E2eventDatabase`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/gates/e2e-database.ts:30	Please rename the variable `e2eSupabaseConfig`. Suggested names are: `error2errorSupabaseConfig`, `error2eventSupabaseConfig`, `event2errorSupabaseConfig`, ... 
+unicorn/prevent-abbreviations	tooling/harness/core/gates/e2e-database.ts:40	Please rename the variable `e2eEnv`. Suggested names are: `error2errorEnvironment`, `error2eventEnvironment`, `event2errorEnvironment`, ... (1 more omitted). A 
+unicorn/prevent-abbreviations	tooling/harness/core/gates/e2e-database.ts:73	The variable `env` should be named `environment`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/gates/e2e-database.ts:83	Please rename the variable `startE2eDatabase`. Suggested names are: `startE2errorDatabase`, `startE2eventDatabase`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/gates/e2e-database.ts:87	The variable `args` should be named `arguments_`. A more descriptive name will do too.
+no-magic-numbers	tooling/harness/core/gates/e2e-database.ts:89	No magic number: 16.
+no-magic-numbers	tooling/harness/core/gates/e2e-database.ts:89	No magic number: 1024.
+no-magic-numbers	tooling/harness/core/gates/e2e-database.ts:89	No magic number: 1024.
+no-magic-numbers	tooling/harness/core/gates/e2e-database.ts:93	No magic number: -20.
+no-magic-numbers	tooling/harness/core/gates/e2e-database.ts:98	No magic number: 120_000.
+unicorn/no-useless-undefined	tooling/harness/core/gates/e2e-database.ts:98	Do not use useless `undefined`.
+no-magic-numbers	tooling/harness/core/gates/e2e-database.ts:106	No magic number: 120_000.
+unicorn/no-useless-undefined	tooling/harness/core/gates/e2e-database.ts:106	Do not use useless `undefined`.
+no-magic-numbers	tooling/harness/core/gates/e2e-database.ts:107	No magic number: 600_000.
+no-magic-numbers	tooling/harness/core/gates/e2e-database.ts:108	No magic number: 60_000.
+unicorn/prevent-abbreviations	tooling/harness/core/gates/recover-task.ts:5	The variable `args` should be named `arguments_`. A more descriptive name will do too.
+unicorn/no-null	tooling/harness/core/gates/recover-task.ts:16	Use `undefined` instead of `null`.
+unicorn/no-null	tooling/harness/core/gates/recover-task.ts:22	Use `undefined` instead of `null`.
+unicorn/prevent-abbreviations	tooling/harness/core/gates/repair-budget.ts:2	The variable `pinAppliedRefs` should be named `pinAppliedReferences`. A more descriptive name will do too.
+unicorn/no-null	tooling/harness/core/gates/repair-budget.ts:21	Use `undefined` instead of `null`.
+unicorn/no-null	tooling/harness/core/gates/repair-budget.ts:32	Use `undefined` instead of `null`.
+unicorn/no-null	tooling/harness/core/gates/repair-budget.ts:38	Use `undefined` instead of `null`.
+vitest/no-conditional-in-test	tooling/harness/core/gates/run-tool.test.ts:213	Remove conditional tests
+unicorn/prevent-abbreviations	tooling/harness/core/gates/run-tool.ts:54	The variable `env` should be named `environment`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/gates/run-tool.ts:79	The variable `args` should be named `arguments_`. A more descriptive name will do too.
+unicorn/no-null	tooling/harness/core/gates/run-tool.ts:81	Use `undefined` instead of `null`.
+no-magic-numbers	tooling/harness/core/gates/run-tool.ts:109	No magic number: 120_000.
+unicorn/no-null	tooling/harness/core/gates/run-tool.ts:123	Use `undefined` instead of `null`.
+unicorn/no-null	tooling/harness/core/gates/run-tool.ts:124	Use `undefined` instead of `null`.
+no-magic-numbers	tooling/harness/core/gates/run-tool.ts:131	No magic number: 120_000.
+no-magic-numbers	tooling/harness/core/gates/run-tool.ts:133	No magic number: 40.
+unicorn/try-complexity	tooling/harness/core/gates/run-tool.ts:136	Try block has a complexity of 4. Maximum allowed is 1.
+vitest/no-conditional-expect	tooling/harness/core/hooks/event.test.ts:95	Avoid calling `expect` inside conditional statements
+vitest/no-restricted-matchers	tooling/harness/core/hooks/guards.test.ts:75	weak
+vitest/no-conditional-in-test	tooling/harness/core/hooks/guards.test.ts:147	Remove conditional tests
+max-statements	tooling/harness/core/hooks/guards.ts:66	Function 'checkGuards' has too many statements (48). Maximum allowed is 25.
+complexity	tooling/harness/core/hooks/guards.ts:66	Function 'checkGuards' has a complexity of 38. Maximum allowed is 20.
+sonarjs/cognitive-complexity	tooling/harness/core/hooks/guards.ts:66	Refactor this function to reduce its Cognitive Complexity from 56 to the 15 allowed.
+unicorn/no-null	tooling/harness/core/hooks/guards.ts:67	Use `undefined` instead of `null`.
+unicorn/no-null	tooling/harness/core/hooks/guards.ts:101	Use `undefined` instead of `null`.
+unicorn/no-null	tooling/harness/core/hooks/guards.ts:106	Use `undefined` instead of `null`.
+unicorn/no-array-callback-reference	tooling/harness/core/hooks/guards.ts:108	Do not pass function `relativePath` directly to `.map(…)`.
+unicorn/no-null	tooling/harness/core/hooks/guards.ts:152	Use `undefined` instead of `null`.
+vitest/no-restricted-matchers	tooling/harness/core/hooks/handle.test.ts:108	weak
+max-statements	tooling/harness/core/hooks/handle.ts:16	Async function 'handleEvent' has too many statements (44). Maximum allowed is 25.
+complexity	tooling/harness/core/hooks/handle.ts:16	Async function 'handleEvent' has a complexity of 26. Maximum allowed is 20.
+sonarjs/cognitive-complexity	tooling/harness/core/hooks/handle.ts:16	Refactor this function to reduce its Cognitive Complexity from 38 to the 15 allowed.
+unicorn/no-null	tooling/harness/core/hooks/handle.ts:72	Use `undefined` instead of `null`.
+unicorn/no-null	tooling/harness/core/hooks/handle.ts:79	Use `undefined` instead of `null`.
+unicorn/prevent-abbreviations	tooling/harness/core/hooks/lint-config-guard.ts:46	The variable `args` should be named `arguments_`. A more descriptive name will do too.
+no-magic-numbers	tooling/harness/core/hooks/lint-config-guard.ts:47	No magic number: 256.
+no-magic-numbers	tooling/harness/core/hooks/lint-config-guard.ts:47	No magic number: 1024.
+no-magic-numbers	tooling/harness/core/hooks/lint-config-guard.ts:47	No magic number: 1024.
+vitest/no-restricted-matchers	tooling/harness/core/hooks/migration-applied.test.ts:218	weak
+unicorn/prevent-abbreviations	tooling/harness/core/hooks/migration-guard.ts:7	The variable `pinAppliedRefs` should be named `pinAppliedReferences`. A more descriptive name will do too.
+unicorn/no-null	tooling/harness/core/hooks/migration-guard.ts:70	Use `undefined` instead of `null`.
+vitest/require-to-throw-message	tooling/harness/core/hooks/patch-paths.test.ts:78	Add an error message to toThrow()
+max-statements	tooling/harness/core/hooks/patch-paths.ts:5	Function 'patchPaths' has too many statements (32). Maximum allowed is 25.
+complexity	tooling/harness/core/hooks/patch-paths.ts:5	Function 'patchPaths' has a complexity of 32. Maximum allowed is 20.
+sonarjs/cognitive-complexity	tooling/harness/core/hooks/patch-paths.ts:5	Refactor this function to reduce its Cognitive Complexity from 35 to the 15 allowed.
+no-magic-numbers	tooling/harness/core/hooks/patch-paths.ts:7	No magic number: 4.
+no-nested-ternary	tooling/harness/core/hooks/patch-paths.ts:22	Do not nest ternary expressions.
+unicorn/no-nested-ternary	tooling/harness/core/hooks/patch-paths.ts:22	Nested ternary expression should be parenthesized.
+sonarjs/no-nested-conditional	tooling/harness/core/hooks/patch-paths.ts:22	Extract this nested ternary operation into an independent statement.
+unicorn/no-array-callback-reference	tooling/harness/core/hooks/shell.ts:39	Do not pass function `isTarget` directly to `.filter(…)`.
+unicorn/prevent-abbreviations	tooling/harness/core/hooks/shell.ts:57	Please rename the variable `gitDir`. Suggested names are: `gitDirection`, `gitDirectory`. A more descriptive name will do too.
+vitest/no-conditional-in-test	tooling/harness/core/init/agents/agents-block.test.ts:75	Remove conditional tests
+vitest/no-conditional-expect	tooling/harness/core/init/agents/agents-block.test.ts:75	Avoid calling `expect` inside conditional statements
+no-magic-numbers	tooling/harness/core/init/agents/agents-block.ts:16	No magic number: 32.
+no-magic-numbers	tooling/harness/core/init/agents/agents-block.ts:16	No magic number: 1024.
+id-length	tooling/harness/core/init/agents/agents-block.ts:72	Identifier name 'a' is too short (< 2).
+id-length	tooling/harness/core/init/agents/agents-block.ts:72	Identifier name 'b' is too short (< 2).
+unicorn/consistent-function-scoping	tooling/harness/core/init/agents/agents-block.ts:73	Move arrow function 'words' to the outer scope.
+unicorn/try-complexity	tooling/harness/core/init/agents/agents-block.ts:79	Try block has a complexity of 3. Maximum allowed is 1.
+vitest/require-to-throw-message	tooling/harness/core/init/bootstrap.test.ts:82	Add an error message to toThrow()
+unicorn/no-array-callback-reference	tooling/harness/core/init/bootstrap.ts:100	Do not pass function `unquote` directly to `.map(…)`.
+max-statements	tooling/harness/core/init/bootstrap.ts:124	Function 'addWorkspace' has too many statements (28). Maximum allowed is 25.
+sonarjs/cognitive-complexity	tooling/harness/core/init/bootstrap.ts:124	Refactor this function to reduce its Cognitive Complexity from 20 to the 15 allowed.
+unicorn/prevent-abbreviations	tooling/harness/core/init/bootstrap.ts:143	The variable `pkg` should be named `package_`. A more descriptive name will do too.
+unicorn/no-null	tooling/harness/core/init/bootstrap.ts:153	Use `undefined` instead of `null`.
+unicorn/prevent-abbreviations	tooling/harness/core/init/bootstrap.ts:162	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/init/bootstrap.ts:173	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/init/client-server/client-server-steps.ts:11	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/no-null	tooling/harness/core/init/codex-user.ts:37	Use `undefined` instead of `null`.
+unicorn/prevent-abbreviations	tooling/harness/core/init/codex-user.ts:54	Please rename the variable `codexDir`. Suggested names are: `codexDirection`, `codexDirectory`. A more descriptive name will do too.
+id-length	tooling/harness/core/init/codex-user.ts:62	Identifier name 'h' is too short (< 2).
+id-length	tooling/harness/core/init/codex-user.ts:64	Identifier name 'h' is too short (< 2).
+unicorn/no-null	tooling/harness/core/init/codex-user.ts:69	Use `undefined` instead of `null`.
+preserve-caught-error	tooling/harness/core/init/files.ts:28	There is no `cause` attached to the symptom error being thrown.
+unicorn/prevent-abbreviations	tooling/harness/core/init/files.ts:59	The variable `pkg` should be named `package_`. A more descriptive name will do too.
+sonarjs/no-nested-conditional	tooling/harness/core/init/files.ts:70	Extract this nested ternary operation into an independent statement.
+unicorn/no-null	tooling/harness/core/init/files.ts:75	Use `undefined` instead of `null`.
+unicorn/no-array-callback-reference	tooling/harness/core/init/ignore-files.ts:44	Do not pass function `literalLine` directly to `.map(…)`.
+unicorn/no-useless-undefined	tooling/harness/core/init/ignore-files.ts:62	Do not use useless `undefined`.
+sonarjs/no-nested-conditional	tooling/harness/core/init/ignore-files.ts:78	Extract this nested ternary operation into an independent statement.
+unicorn/consistent-function-scoping	tooling/harness/core/init/ignore-files.ts:99	Move arrow function 'bare' to the outer scope.
+unicorn/no-array-callback-reference	tooling/harness/core/init/ignore-files.ts:100	Do not pass function `bare` directly to `.map(…)`.
+unicorn/consistent-function-scoping	tooling/harness/core/init/ignore-files.ts:102	Move arrow function 'anchoredIn' to the outer scope.
+unicorn/consistent-function-scoping	tooling/harness/core/init/ignore-files.ts:149	Move arrow function 'withoutTests' to the outer scope.
+unicorn/prevent-abbreviations	tooling/harness/core/init/init.ts:19	Please rename the variable `e2eTodo`. Suggested names are: `error2errorTodo`, `error2eventTodo`, `event2errorTodo`, ... (1 more omitted). A more descriptive nam
+unicorn/no-null	tooling/harness/core/init/init.ts:30	Use `undefined` instead of `null`.
+no-magic-numbers	tooling/harness/core/init/init.ts:65	No magic number: 0o755.
+no-magic-numbers	tooling/harness/core/init/init.ts:71	No magic number: 0o111.
+unicorn/prevent-abbreviations	tooling/harness/core/init/init.ts:140	The variable `args` should be named `arguments_`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/init/lint-only/lint-only.ts:35	Please rename the variable `e2eTodo`. Suggested names are: `error2errorTodo`, `error2eventTodo`, `event2errorTodo`, ... (1 more omitted). A more descriptive nam
+unicorn/prevent-abbreviations	tooling/harness/core/init/node/node-steps.ts:15	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/consistent-function-scoping	tooling/harness/core/init/node/node-steps.ts:18	Move arrow function 'isPaths' to the outer scope.
+unicorn/prevent-abbreviations	tooling/harness/core/init/node/node-steps.ts:33	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/init/peers.ts:44	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/init/peers.ts:70	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/init/peers.ts:92	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/init/peers.ts:137	The variable `args` should be named `arguments_`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/init/peers.ts:140	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/init/peers.ts:149	The variable `args` should be named `arguments_`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/init/pocketbase/pocketbase-steps.ts:22	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/init/shadcn/shadcn-steps.ts:21	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/init/shadcn/shadcn-steps.ts:29	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/init/shadcn/shadcn-steps.ts:31	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/init/shadcn/shadcn-steps.ts:61	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/init/shadcn/shadcn-steps.ts:69	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+vitest/no-conditional-expect	tooling/harness/core/init/tool-configs.test.ts:226	Avoid calling `expect` inside conditional statements
+unicorn/prevent-abbreviations	tooling/harness/core/init/tool-configs.ts:23	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/try-complexity	tooling/harness/core/init/tool-configs.ts:81	Try block has a complexity of 2. Maximum allowed is 1.
+unicorn/prevent-abbreviations	tooling/harness/core/init/tool-configs.ts:102	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/init/tool-configs.ts:183	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+max-statements	tooling/harness/core/init/tsconfig-step.ts:27	Function 'tsconfigStep' has too many statements (44). Maximum allowed is 25.
+complexity	tooling/harness/core/init/tsconfig-step.ts:27	Function 'tsconfigStep' has a complexity of 28. Maximum allowed is 20.
+sonarjs/cognitive-complexity	tooling/harness/core/init/tsconfig-step.ts:27	Refactor this function to reduce its Cognitive Complexity from 35 to the 15 allowed.
+unicorn/no-null	tooling/harness/core/init/tsconfig-step.ts:96	Use `undefined` instead of `null`.
+unicorn/prevent-abbreviations	tooling/harness/core/init/tsconfig-step.ts:118	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+sonarjs/cognitive-complexity	tooling/harness/core/init/tsconfig-step.ts:122	Refactor this function to reduce its Cognitive Complexity from 24 to the 15 allowed.
+complexity	tooling/harness/core/init/tsconfig-step.ts:122	Arrow function has a complexity of 25. Maximum allowed is 20.
+unicorn/no-null	tooling/harness/core/init/tsconfig-step.ts:155	Use `undefined` instead of `null`.
+unicorn/prevent-abbreviations	tooling/harness/core/init/vite/vite-steps.ts:39	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/no-array-callback-reference	tooling/harness/core/init/vite/vite-steps.ts:68	Do not pass function `label` directly to `.map(…)`.
+no-magic-numbers	tooling/harness/core/init/wiring.ts:17	No magic number: 90.
+no-magic-numbers	tooling/harness/core/init/wiring.ts:18	No magic number: 90.
+no-magic-numbers	tooling/harness/core/init/wiring.ts:20	No magic number: 300.
+unicorn/prevent-abbreviations	tooling/harness/core/legacy.ts:15	Please rename the variable `stateDir`. Suggested names are: `stateDirection`, `stateDirectory`. A more descriptive name will do too.
+unicorn/no-null	tooling/harness/core/legacy.ts:55	Use `undefined` instead of `null`.
+unicorn/try-complexity	tooling/harness/core/legacy.ts:78	Try block has a complexity of 5. Maximum allowed is 1.
+unicorn/no-null	tooling/harness/core/legacy.ts:100	Use `undefined` instead of `null`.
+unicorn/prevent-abbreviations	tooling/harness/core/lock.ts:12	Please rename the variable `stateDir`. Suggested names are: `stateDirection`, `stateDirectory`. A more descriptive name will do too.
+no-magic-numbers	tooling/harness/core/lock.ts:82	No magic number: 3_600_000.
+unicorn/prevent-abbreviations	tooling/harness/core/lock.ts:128	The variable `args` should be named `arguments_`. A more descriptive name will do too.
+no-magic-numbers	tooling/harness/core/lock.ts:145	No magic number: 3.
+unicorn/no-array-callback-reference	tooling/harness/core/package-usage.ts:15	Do not pass function `targets` directly to `.flatMap(…)`.
+sonarjs/cognitive-complexity	tooling/harness/core/package-usage.ts:31	Refactor this function to reduce its Cognitive Complexity from 26 to the 15 allowed.
+complexity	tooling/harness/core/package-usage.ts:31	Arrow function has a complexity of 25. Maximum allowed is 20.
+vitest/no-conditional-in-test	tooling/harness/core/path-check.test.ts:54	Remove conditional tests
+vitest/no-conditional-expect	tooling/harness/core/path-check.test.ts:55	Avoid calling `expect` inside conditional statements
+vitest/no-conditional-expect	tooling/harness/core/path-check.test.ts:56	Avoid calling `expect` inside conditional statements
+vitest/no-conditional-expect	tooling/harness/core/path-check.test.ts:57	Avoid calling `expect` inside conditional statements
+complexity	tooling/harness/core/path-check.ts:100	Function 'checkPath' has a complexity of 39. Maximum allowed is 20.
+sonarjs/cognitive-complexity	tooling/harness/core/path-check.ts:100	Refactor this function to reduce its Cognitive Complexity from 27 to the 15 allowed.
+unicorn/prevent-abbreviations	tooling/harness/core/state/applied-refs.ts:1	The filename `applied-refs.ts` should be named `applied-references.ts`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/state/applied-refs.ts:9	The variable `args` should be named `arguments_`. A more descriptive name will do too.
+unicorn/no-null	tooling/harness/core/state/applied-refs.ts:11	Use `undefined` instead of `null`.
+unicorn/prevent-abbreviations	tooling/harness/core/state/applied-refs.ts:17	The variable `remoteRef` should be named `remoteReference`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/state/applied-refs.ts:17	The variable `ref` should be named `reference`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/state/applied-refs.ts:25	The variable `ref` should be named `reference`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/state/applied-refs.ts:32	The variable `pinAppliedRefs` should be named `pinAppliedReferences`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/state/git-ignore.ts:24	The variable `args` should be named `arguments_`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/core/state/run-lock.ts:4	Please rename the variable `stateDir`. Suggested names are: `stateDirection`, `stateDirectory`. A more descriptive name will do too.
+unicorn/try-complexity	tooling/harness/core/state/run-lock.ts:28	Try block has a complexity of 2. Maximum allowed is 1.
+unicorn/no-null	tooling/harness/core/state/run-lock.ts:31	Use `undefined` instead of `null`.
+unicorn/no-null	tooling/harness/core/state/run-lock.ts:33	Use `undefined` instead of `null`.
+no-magic-numbers	tooling/harness/core/state/run-lock.ts:42	No magic number: 300_000.
+no-magic-numbers	tooling/harness/core/state/run-lock.ts:42	No magic number: 600_000.
+no-magic-numbers	tooling/harness/core/state/run-lock.ts:42	No magic number: 100.
+vitest/require-to-throw-message	tooling/harness/core/state/snapshot.test.ts:83	Add an error message to toThrow()
+unicorn/prevent-abbreviations	tooling/harness/core/state/snapshot.ts:4	Please rename the variable `stateDir`. Suggested names are: `stateDirection`, `stateDirectory`. A more descriptive name will do too.
+unicorn/try-complexity	tooling/harness/core/state/snapshot.ts:9	Try block has a complexity of 2. Maximum allowed is 1.
+unicorn/prevent-abbreviations	tooling/harness/core/state/state-file.ts:6	Please rename the variable `stateDir`. Suggested names are: `stateDirection`, `stateDirectory`. A more descriptive name will do too.
+unicorn/no-null	tooling/harness/core/state/state-file.ts:20	Use `undefined` instead of `null`.
+unicorn/no-null	tooling/harness/core/state/state-file.ts:26	Use `undefined` instead of `null`.
+unicorn/no-null	tooling/harness/core/state/state-file.ts:29	Use `undefined` instead of `null`.
+no-magic-numbers	tooling/harness/core/state/state-file.ts:38	No magic number: 64.
+no-magic-numbers	tooling/harness/core/state/state-file.ts:42	No magic number: 7.
+no-magic-numbers	tooling/harness/core/state/state-file.ts:42	No magic number: 86_400_000.
+unicorn/prevent-abbreviations	tooling/harness/core/telemetry.ts:7	Please rename the variable `stateDir`. Suggested names are: `stateDirection`, `stateDirectory`. A more descriptive name will do too.
+unicorn/no-null	tooling/harness/core/telemetry.ts:39	Use `undefined` instead of `null`.
+no-negated-condition	tooling/harness/core/telemetry.ts:41	Unexpected negated condition.
+unicorn/no-negated-condition	tooling/harness/core/telemetry.ts:41	Unexpected negated condition.
+no-magic-numbers	tooling/harness/core/telemetry.ts:43	No magic number: 3.
+no-magic-numbers	tooling/harness/core/telemetry.ts:54	No magic number: 2_000.
+unicorn/no-null	tooling/harness/core/telemetry.ts:73	Use `undefined` instead of `null`.
+no-magic-numbers	tooling/harness/core/telemetry.ts:89	No magic number: 20.
+no-magic-numbers	tooling/harness/core/telemetry.ts:103	No magic number: 6.
+no-magic-numbers	tooling/harness/core/telemetry.ts:103	No magic number: 6.
+unicorn/prevent-abbreviations	tooling/harness/core/upstream.ts:49	The variable `args` should be named `arguments_`. A more descriptive name will do too.
+no-magic-numbers	tooling/harness/core/upstream.ts:50	No magic number: 256.
+no-magic-numbers	tooling/harness/core/upstream.ts:50	No magic number: 1024.
+no-magic-numbers	tooling/harness/core/upstream.ts:50	No magic number: 1024.
+unicorn/prevent-abbreviations	tooling/harness/core/upstream.ts:59	The variable `ref` should be named `reference`. A more descriptive name will do too.
+unicorn/no-null	tooling/harness/core/upstream.ts:72	Use `undefined` instead of `null`.
+unicorn/prevent-abbreviations	tooling/harness/presets/e2e.ts:1	Please rename the filename `e2e.ts`. Suggested names are: `error2error.ts`, `error2event.ts`, `event2error.ts`, ... (1 more omitted). A more descriptive name wi
+unicorn/no-useless-undefined	tooling/harness/presets/electron-aliases.ts:24	Do not use useless `undefined`.
+unicorn/prevent-abbreviations	tooling/harness/presets/electron-aliases.ts:43	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/presets/eslint-boundaries/client-server.ts:10	The variable `intoSrc` should be named `intoSource`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/presets/eslint-rules.ts:52	Please rename the variable `workspaceDir`. Suggested names are: `workspaceDirection`, `workspaceDirectory`. A more descriptive name will do too.
+unicorn/no-array-callback-reference	tooling/harness/presets/eslint.ts:40	Do not pass function `literalGlob` directly to `.map(…)`.
+complexity	tooling/harness/presets/eslint.ts:86	Function 'harnessEslint' has a complexity of 21. Maximum allowed is 20.
+unicorn/prevent-abbreviations	tooling/harness/presets/knip.ts:36	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/no-array-callback-reference	tooling/harness/presets/knip.ts:44	Do not pass function `exists` directly to `.filter(…)`.
+unicorn/no-array-callback-reference	tooling/harness/presets/knip.ts:46	Do not pass function `exists` directly to `.filter(…)`.
+unicorn/no-array-callback-reference	tooling/harness/presets/knip.ts:48	Do not pass function `exists` directly to `.filter(…)`.
+unicorn/prevent-abbreviations	tooling/harness/presets/knip.ts:57	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/presets/knip.ts:77	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/no-array-callback-reference	tooling/harness/presets/knip.ts:84	Do not pass function `exists` directly to `.filter(…)`.
+unicorn/no-array-callback-reference	tooling/harness/presets/knip.ts:86	Do not pass function `exists` directly to `.filter(…)`.
+unicorn/prevent-abbreviations	tooling/harness/presets/knip.ts:94	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/presets/knip.ts:103	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/presets/knip.ts:108	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/presets/knip.ts:117	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/no-array-callback-reference	tooling/harness/presets/knip.ts:133	Do not pass function `exportTargets` directly to `.flatMap(…)`.
+unicorn/prevent-abbreviations	tooling/harness/presets/knip.ts:141	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/presets/knip/manifest.ts:36	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/presets/knip/manifest.ts:47	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/presets/knip/manifest.ts:69	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/presets/knip/manifest.ts:78	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/presets/knip/manifest.ts:84	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/consistent-function-scoping	tooling/harness/presets/knip/manifest.ts:86	Move arrow function 'importsReact' to the outer scope.
+unicorn/no-array-callback-reference	tooling/harness/presets/knip/manifest.ts:87	Do not pass function `importsReact` directly to `.some(…)`.
+unicorn/prevent-abbreviations	tooling/harness/presets/knip/manifest.ts:91	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/presets/knip/manifest.ts:97	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/presets/knip/manifest.ts:106	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+no-magic-numbers	tooling/harness/presets/load-tool.ts:41	No magic number: 7.
+unicorn/prevent-abbreviations	tooling/harness/presets/load-tool.ts:90	The variable `args` should be named `arguments_`. A more descriptive name will do too.
+no-nested-ternary	tooling/harness/presets/load-tool.ts:95	Do not nest ternary expressions.
+unicorn/no-nested-ternary	tooling/harness/presets/load-tool.ts:95	Nested ternary expression should be parenthesized.
+sonarjs/no-nested-conditional	tooling/harness/presets/load-tool.ts:95	Extract this nested ternary operation into an independent statement.
+unicorn/prevent-abbreviations	tooling/harness/presets/playwright.ts:5	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+no-magic-numbers	tooling/harness/presets/playwright.ts:7	No magic number: 3210.
+no-magic-numbers	tooling/harness/presets/playwright.ts:8	No magic number: 65535.
+unicorn/prevent-abbreviations	tooling/harness/presets/vitest.ts:9	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/presets/vitest.ts:17	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/presets/vitest.ts:30	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/shapes/backend-folder.ts:9	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+vitest/no-conditional-in-test	tooling/harness/shapes/client-server/client-server.test.ts:58	Remove conditional tests
+vitest/no-conditional-expect	tooling/harness/shapes/client-server/client-server.test.ts:58	Avoid calling `expect` inside conditional statements
+unicorn/prevent-abbreviations	tooling/harness/shapes/client-server/client-server.ts:86	Please rename the variable `workspaceDir`. Suggested names are: `workspaceDirection`, `workspaceDirectory`. A more descriptive name will do too.
+sonarjs/cognitive-complexity	tooling/harness/shapes/client-server/source-rules.ts:38	Refactor this function to reduce its Cognitive Complexity from 17 to the 15 allowed.
+unicorn/prevent-abbreviations	tooling/harness/shapes/e2e.ts:1	Please rename the filename `e2e.ts`. Suggested names are: `error2error.ts`, `error2event.ts`, `event2error.ts`, ... (1 more omitted). A more descriptive name wi
+unicorn/prevent-abbreviations	tooling/harness/shapes/e2e.ts:56	Please rename the variable `e2eContent`. Suggested names are: `error2errorContent`, `error2eventContent`, `event2errorContent`, ... (1 more omitted). A more des
+unicorn/prevent-abbreviations	tooling/harness/shapes/e2e.ts:74	Please rename the variable `e2e`. Suggested names are: `error2error`, `error2event`, `event2error`, ... (1 more omitted). A more descriptive name will do too.
+sonarjs/cognitive-complexity	tooling/harness/shapes/electron/electron-vite.ts:121	Refactor this function to reduce its Cognitive Complexity from 18 to the 15 allowed.
+unicorn/prevent-abbreviations	tooling/harness/shapes/electron/electron-vite.ts:142	Please rename the variable `workspaceDir`. Suggested names are: `workspaceDirection`, `workspaceDirectory`. A more descriptive name will do too.
+unicorn/no-useless-undefined	tooling/harness/shapes/electron/electron-vite.ts:176	Do not use useless `undefined`.
+no-nested-ternary	tooling/harness/shapes/electron/security-rules.ts:42	Do not nest ternary expressions.
+unicorn/no-nested-ternary	tooling/harness/shapes/electron/security-rules.ts:42	Nested ternary expression should be parenthesized.
+sonarjs/no-nested-conditional	tooling/harness/shapes/electron/security-rules.ts:42	Extract this nested ternary operation into an independent statement.
+sonarjs/no-nested-conditional	tooling/harness/shapes/electron/security-rules.ts:46	Extract this nested ternary operation into an independent statement.
+no-nested-ternary	tooling/harness/shapes/electron/security-rules.ts:52	Do not nest ternary expressions.
+unicorn/no-nested-ternary	tooling/harness/shapes/electron/security-rules.ts:52	Nested ternary expression should be parenthesized.
+sonarjs/no-nested-conditional	tooling/harness/shapes/electron/security-rules.ts:52	Extract this nested ternary operation into an independent statement.
+unicorn/prevent-abbreviations	tooling/harness/shapes/index.ts:3	Please rename the variable `e2e`. Suggested names are: `error2error`, `error2event`, `event2error`, ... (1 more omitted). A more descriptive name will do too.
+vitest/no-conditional-in-test	tooling/harness/shapes/makerkit/makerkit-app.test.ts:65	Remove conditional tests
+vitest/no-conditional-expect	tooling/harness/shapes/makerkit/makerkit-app.test.ts:65	Avoid calling `expect` inside conditional statements
+vitest/no-conditional-in-test	tooling/harness/shapes/makerkit/makerkit-app.test.ts:95	Remove conditional tests
+vitest/no-conditional-expect	tooling/harness/shapes/makerkit/makerkit-app.test.ts:95	Avoid calling `expect` inside conditional statements
+unicorn/prevent-abbreviations	tooling/harness/shapes/makerkit/makerkit-app.ts:66	The variable `checkLib` should be named `checkLibrary`. A more descriptive name will do too.
+no-magic-numbers	tooling/harness/shapes/makerkit/makerkit-app.ts:97	No magic number: 3.
+no-magic-numbers	tooling/harness/shapes/makerkit/makerkit-app.ts:103	No magic number: 3.
+unicorn/prevent-abbreviations	tooling/harness/shapes/makerkit/makerkit-app.ts:140	Please rename the variable `workspaceDir`. Suggested names are: `workspaceDirection`, `workspaceDirectory`. A more descriptive name will do too.
+unicorn/no-useless-undefined	tooling/harness/shapes/makerkit/makerkit-app.ts:174	Do not use useless `undefined`.
+vitest/no-conditional-in-test	tooling/harness/shapes/makerkit/makerkit-feature.test.ts:73	Remove conditional tests
+vitest/no-conditional-expect	tooling/harness/shapes/makerkit/makerkit-feature.test.ts:73	Avoid calling `expect` inside conditional statements
+sonarjs/no-nested-conditional	tooling/harness/shapes/makerkit/makerkit-feature.ts:35	Extract this nested ternary operation into an independent statement.
+unicorn/prevent-abbreviations	tooling/harness/shapes/makerkit/makerkit-feature.ts:63	The variable `checkSrc` should be named `checkSource`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/shapes/makerkit/makerkit-feature.ts:118	Please rename the variable `workspaceDir`. Suggested names are: `workspaceDirection`, `workspaceDirectory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/shapes/makerkit/makerkit-feature.ts:133	Please rename the variable `workspaceDir`. Suggested names are: `workspaceDirection`, `workspaceDirectory`. A more descriptive name will do too.
+unicorn/try-complexity	tooling/harness/shapes/makerkit/makerkit-feature.ts:136	Try block has a complexity of 6. Maximum allowed is 1.
+unicorn/prevent-abbreviations	tooling/harness/shapes/makerkit/makerkit-feature.ts:146	Please rename the variable `workspaceDir`. Suggested names are: `workspaceDirection`, `workspaceDirectory`. A more descriptive name will do too.
+no-magic-numbers	tooling/harness/shapes/next-modules.ts:64	No magic number: 3.
+no-magic-numbers	tooling/harness/shapes/next-modules.ts:66	No magic number: 3.
+no-magic-numbers	tooling/harness/shapes/next-modules.ts:118	No magic number: 3.
+no-magic-numbers	tooling/harness/shapes/next-modules.ts:125	No magic number: 3.
+unicorn/prevent-abbreviations	tooling/harness/shapes/next-modules.ts:131	The variable `envScope` should be named `environmentScope`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/shapes/next-modules.ts:160	Please rename the variable `workspaceDir`. Suggested names are: `workspaceDirection`, `workspaceDirectory`. A more descriptive name will do too.
+no-magic-numbers	tooling/harness/shapes/next-modules.ts:237	No magic number: 3.
+unicorn/no-useless-undefined	tooling/harness/shapes/next-modules.ts:237	Do not use useless `undefined`.
+unicorn/prevent-abbreviations	tooling/harness/shapes/next-modules.ts:241	Please rename the variable `workspaceDir`. Suggested names are: `workspaceDirection`, `workspaceDirectory`. A more descriptive name will do too.
+vitest/no-conditional-in-test	tooling/harness/shapes/node/node-service.test.ts:81	Remove conditional tests
+vitest/no-conditional-expect	tooling/harness/shapes/node/node-service.test.ts:81	Avoid calling `expect` inside conditional statements
+unicorn/no-useless-undefined	tooling/harness/shapes/node/node-service.ts:124	Do not use useless `undefined`.
+unicorn/prevent-abbreviations	tooling/harness/shapes/node/server-condition.ts:14	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/shapes/node/server-condition.ts:23	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/shapes/node/server-condition.ts:33	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/consistent-function-scoping	tooling/harness/shapes/node/server-condition.ts:36	Move arrow function 'plain' to the outer scope.
+unicorn/prevent-abbreviations	tooling/harness/shapes/node/source-rules.ts:2	The variable `readsImportMetaEnv` should be named `readsImportMetaEnvironment`. A more descriptive name will do too.
+vitest/no-restricted-matchers	tooling/harness/shapes/package.test.ts:230	weak
+vitest/no-restricted-matchers	tooling/harness/shapes/package.test.ts:231	weak
+unicorn/prevent-abbreviations	tooling/harness/shapes/package.ts:114	Please rename the variable `workspaceDir`. Suggested names are: `workspaceDirection`, `workspaceDirectory`. A more descriptive name will do too.
+id-length	tooling/harness/shapes/pocketbase/boundary.ts:47	Identifier name 'a' is too short (< 2).
+id-length	tooling/harness/shapes/pocketbase/boundary.ts:47	Identifier name 'b' is too short (< 2).
+vitest/no-conditional-in-test	tooling/harness/shapes/pocketbase/pocketbase.test.ts:69	Remove conditional tests
+vitest/no-conditional-expect	tooling/harness/shapes/pocketbase/pocketbase.test.ts:69	Avoid calling `expect` inside conditional statements
+unicorn/prevent-abbreviations	tooling/harness/shapes/shape.ts:42	Please rename the variable `workspaceDir`. Suggested names are: `workspaceDirection`, `workspaceDirectory`. A more descriptive name will do too.
+unicorn/no-useless-undefined	tooling/harness/shapes/shape.ts:82	Do not use useless `undefined`.
+sonarjs/cognitive-complexity	tooling/harness/shapes/shape.ts:157	Refactor this function to reduce its Cognitive Complexity from 19 to the 15 allowed.
+id-length	tooling/harness/shapes/shape.ts:183	Identifier name 'a' is too short (< 2).
+id-length	tooling/harness/shapes/shape.ts:183	Identifier name 'b' is too short (< 2).
+unicorn/prevent-abbreviations	tooling/harness/shapes/shape.ts:198	Please rename the variable `workspaceDir`. Suggested names are: `workspaceDirection`, `workspaceDirectory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/shapes/shape.ts:212	Please rename the variable `workspaceDir`. Suggested names are: `workspaceDirection`, `workspaceDirectory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/shapes/shape.ts:223	The variable `readsImportMetaEnv` should be named `readsImportMetaEnvironment`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/shapes/shape.ts:226	The variable `isEnv` should be named `isEnvironment`. A more descriptive name will do too.
+no-magic-numbers	tooling/harness/shapes/shape.ts:248	No magic number: 3.
+no-magic-numbers	tooling/harness/shapes/shape.ts:249	No magic number: 3.
+unicorn/prevent-abbreviations	tooling/harness/shapes/vite/source-rules.ts:2	The variable `readsImportMetaEnv` should be named `readsImportMetaEnvironment`. A more descriptive name will do too.
+unicorn/no-useless-undefined	tooling/harness/shapes/vite/vite-spa.ts:147	Do not use useless `undefined`.
+vitest/no-conditional-in-test	tooling/harness/testing/agents-file.test.ts:17	Remove conditional tests
+vitest/no-conditional-in-test	tooling/harness/testing/base-package-tools.test.ts:69	Remove conditional tests
+vitest/no-conditional-in-test	tooling/harness/testing/base-package-tools.test.ts:85	Remove conditional tests
+vitest/no-conditional-in-test	tooling/harness/testing/base-package-tools.test.ts:100	Remove conditional tests
+vitest/no-conditional-in-test	tooling/harness/testing/base-package-tools.test.ts:117	Remove conditional tests
+vitest/no-conditional-in-test	tooling/harness/testing/base-package-tools.test.ts:125	Remove conditional tests
+vitest/no-conditional-in-test	tooling/harness/testing/base-package-tools.test.ts:157	Remove conditional tests
+vitest/no-conditional-in-test	tooling/harness/testing/base-package-tools.test.ts:172	Remove conditional tests
+vitest/no-conditional-expect	tooling/harness/testing/client-server/client-server-lint.test.ts:110	Avoid calling `expect` inside conditional statements
+vitest/no-conditional-expect	tooling/harness/testing/client-server/client-server-lint.test.ts:111	Avoid calling `expect` inside conditional statements
+unicorn/no-null	tooling/harness/testing/dashboard-repo.ts:22	Use `undefined` instead of `null`.
+unicorn/prevent-abbreviations	tooling/harness/testing/dashboard-repo.ts:47	The variable `dashboardRepoWithoutSrc` should be named `dashboardRepoWithoutSource`. A more descriptive name will do too.
+unicorn/consistent-function-scoping	tooling/harness/testing/dashboard-repo.ts:48	Move arrow function 'atTop' to the outer scope.
+id-length	tooling/harness/testing/decision-inputs.ts:123	Identifier name '_' is too short (< 2).
+no-magic-numbers	tooling/harness/testing/decision-inputs.ts:128	No magic number: 251.
+no-magic-numbers	tooling/harness/testing/decision-inputs.ts:130	No magic number: 55.
+id-length	tooling/harness/testing/decision-inputs.ts:148	Identifier name '_' is too short (< 2).
+id-length	tooling/harness/testing/decision-inputs.ts:154	Identifier name '_' is too short (< 2).
+no-negated-condition	tooling/harness/testing/electron-repo.ts:49	Unexpected negated condition.
+unicorn/no-negated-condition	tooling/harness/testing/electron-repo.ts:49	Unexpected negated condition.
+no-magic-numbers	tooling/harness/testing/electron-repo.ts:57	No magic number: 0o755.
+unicorn/no-null	tooling/harness/testing/electron-repo.ts:93	Use `undefined` instead of `null`.
+unicorn/prevent-abbreviations	tooling/harness/testing/makerkit-repo.ts:8	The variable `env` should be named `environment`. A more descriptive name will do too.
+vitest/no-conditional-expect	tooling/harness/testing/node-lint.test.ts:79	Avoid calling `expect` inside conditional statements
+vitest/no-conditional-expect	tooling/harness/testing/pocketbase-lint.test.ts:112	Avoid calling `expect` inside conditional statements
+vitest/no-conditional-in-test	tooling/harness/testing/pocketbase/pocketbase-acceptance.test.ts:104	Remove conditional tests
+vitest/no-restricted-matchers	tooling/harness/testing/preset-check.test.ts:168	weak
+no-magic-numbers	tooling/harness/testing/preset-fixture.ts:43	No magic number: 3.
+unicorn/prevent-abbreviations	tooling/harness/testing/preset-fixture.ts:50	The variable `args` should be named `arguments_`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/testing/temp-repo.ts:1	The filename `temp-repo.ts` should be named `temporary-repo.ts`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/testing/temp-repo.ts:20	The variable `args` should be named `arguments_`. A more descriptive name will do too.
+max-statements	tooling/harness/testing/temp-repo.ts:36	Function 'makeRepo' has too many statements (27). Maximum allowed is 25.
+sonarjs/cognitive-complexity	tooling/harness/testing/temp-repo.ts:36	Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.
+unicorn/prevent-abbreviations	tooling/harness/testing/temp-repo.ts:43	The variable `args` should be named `arguments_`. A more descriptive name will do too.
+unicorn/no-null	tooling/harness/testing/temp-repo.ts:74	Use `undefined` instead of `null`.
+unicorn/prevent-abbreviations	tooling/harness/testing/template-repo.ts:8	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/no-null	tooling/harness/testing/turbo-adopted.ts:55	Use `undefined` instead of `null`.
+unicorn/no-null	tooling/harness/testing/turbo-repo.ts:31	Use `undefined` instead of `null`.
+id-length	tooling/harness/testing/turbo-repo.ts:72	Identifier name '_' is too short (< 2).
+vitest/no-conditional-expect	tooling/harness/testing/vite-lint.test.ts:82	Avoid calling `expect` inside conditional statements
+max-statements	tooling/harness/tools/analysis.ts:58	Function 'dependencyResult' has too many statements (26). Maximum allowed is 25.
+sonarjs/cognitive-complexity	tooling/harness/tools/analysis.ts:58	Refactor this function to reduce its Cognitive Complexity from 21 to the 15 allowed.
+unicorn/prevent-abbreviations	tooling/harness/tools/analysis.ts:117	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/analysis.ts:117	The variable `args` should be named `arguments_`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/analysis.ts:130	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/analysis.ts:133	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/analysis.ts:135	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/analysis.ts:145	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/analysis.ts:154	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/analysis.ts:158	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/analysis.ts:163	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/analysis.ts:168	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/analysis.ts:177	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/analysis.ts:182	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/analysis.ts:197	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/analysis.ts:203	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+no-magic-numbers	tooling/harness/tools/analysis.ts:203	No magic number: 600_000.
+unicorn/prevent-abbreviations	tooling/harness/tools/analysis.ts:206	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+no-magic-numbers	tooling/harness/tools/analysis.ts:206	No magic number: 600_000.
+unicorn/prevent-abbreviations	tooling/harness/tools/analysis.ts:209	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+no-magic-numbers	tooling/harness/tools/analysis.ts:209	No magic number: 600_000.
+unicorn/prevent-abbreviations	tooling/harness/tools/analysis.ts:212	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+no-magic-numbers	tooling/harness/tools/analysis.ts:213	No magic number: 300_000.
+no-nested-ternary	tooling/harness/tools/eslint-config-runner.ts:34	Do not nest ternary expressions.
+unicorn/no-nested-ternary	tooling/harness/tools/eslint-config-runner.ts:34	Nested ternary expression should be parenthesized.
+sonarjs/no-nested-conditional	tooling/harness/tools/eslint-config-runner.ts:34	Extract this nested ternary operation into an independent statement.
+unicorn/no-null	tooling/harness/tools/eslint-config-runner.ts:42	Use `undefined` instead of `null`.
+no-magic-numbers	tooling/harness/tools/eslint-preset.ts:68	No magic number: 3.
+no-magic-numbers	tooling/harness/tools/eslint-preset.ts:68	No magic number: 25.
+no-magic-numbers	tooling/harness/tools/eslint-preset.ts:68	No magic number: 97.
+no-magic-numbers	tooling/harness/tools/eslint-preset.ts:68	No magic number: 26.
+no-magic-numbers	tooling/harness/tools/eslint-preset.ts:72	No magic number: 10.
+unicorn/prevent-abbreviations	tooling/harness/tools/eslint-preset.ts:100	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/eslint-preset.ts:133	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/eslint-preset.ts:142	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/eslint-preset.ts:155	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/eslint-preset.ts:171	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/eslint-preset.ts:181	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/eslint-preset.ts:187	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/eslint-preset.ts:190	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/eslint-preset.ts:193	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/eslint-preset.ts:224	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/eslint-prettier.ts:48	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/eslint-prettier.ts:56	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/eslint-prettier.ts:66	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/eslint-prettier.ts:67	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/eslint-prettier.ts:73	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/eslint-prettier.ts:81	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/eslint-prettier.ts:88	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/eslint-prettier.ts:96	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/eslint-prettier.ts:105	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+vitest/require-to-throw-message	tooling/harness/tools/oxc.test.ts:65	Add an error message to toThrow()
+vitest/no-conditional-in-test	tooling/harness/tools/oxc.test.ts:137	Remove conditional tests
+unicorn/prevent-abbreviations	tooling/harness/tools/oxc.ts:31	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/oxc.ts:45	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/oxc.ts:51	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/oxc.ts:59	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/oxc.ts:69	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/oxc.ts:70	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/oxc.ts:84	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/oxc.ts:89	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/oxc.ts:95	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/test-script.ts:23	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/tool-set.ts:11	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/tool-set.ts:13	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/tool-set.ts:15	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/tool-set.ts:18	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/tool-set.ts:20	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/tool-set.ts:22	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/tool-set.ts:24	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/tool-set.ts:26	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/tool-set.ts:30	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/tool-set.ts:31	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/tool-set.ts:33	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/tool-set.ts:35	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/tool-set.ts:35	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/tool-set.ts:51	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/tool-set.ts:52	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/tool-set.ts:53	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/tool-set.ts:72	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/tool-set.ts:75	The variable `arg` should be named `argument`. A more descriptive name will do too.
+unicorn/no-useless-undefined	tooling/harness/tools/typescript.ts:27	Do not use useless `undefined`.
+no-magic-numbers	tooling/harness/tools/typescript.ts:30	No magic number: 18002.
+no-magic-numbers	tooling/harness/tools/typescript.ts:30	No magic number: 18003.
+unicorn/prevent-abbreviations	tooling/harness/tools/typescript.ts:49	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/typescript.ts:56	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/typescript.ts:62	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+no-magic-numbers	tooling/harness/tools/typescript.ts:66	No magic number: 12.
+unicorn/no-null	tooling/harness/tools/typescript.ts:69	Use `undefined` instead of `null`.
+unicorn/no-useless-undefined	tooling/harness/tools/typescript.ts:75	Do not use useless `undefined`.
+unicorn/prevent-abbreviations	tooling/harness/tools/typescript.ts:81	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/typescript.ts:98	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/typescript.ts:109	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/typescript.ts:115	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/typescript.ts:124	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/vitest.ts:8	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.
+unicorn/prevent-abbreviations	tooling/harness/tools/vitest.ts:15	Please rename the variable `dir`. Suggested names are: `direction`, `directory`. A more descriptive name will do too.

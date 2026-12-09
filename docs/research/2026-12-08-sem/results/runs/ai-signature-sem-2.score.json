@@ -1,0 +1,31 @@
+{
+  "id": "ai-signature-sem-2",
+  "task": "ai-signature",
+  "kind": "signature",
+  "repo": "ai",
+  "cond": "sem",
+  "rep": 2,
+  "wallS": 42,
+  "timedOut": false,
+  "costUsd": 0.17637539999999996,
+  "turns": 19,
+  "durationS": 41,
+  "resultSubtype": "success",
+  "inputTokens": 193184,
+  "outputTokens": 3065,
+  "tools": {
+    "ToolSearch": 1,
+    "mcp__sem__sem_find": 2,
+    "mcp__sem__sem_impact": 1,
+    "Read": 4,
+    "Grep": 2,
+    "Edit": 7,
+    "Bash": 1
+  },
+  "semCalls": 3,
+  "score": {
+    "success": true,
+    "newErrors": [],
+    "filesChanged": 4
+  }
+}

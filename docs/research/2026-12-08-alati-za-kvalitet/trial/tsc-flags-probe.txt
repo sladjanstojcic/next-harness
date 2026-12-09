@@ -1,0 +1,33 @@
+# Probe: tsc 6.0.3 --noEmit --strict --target es2022 probe.ts, then the same with one more flag. Run 2026-12-08.
+interface Options { label?: string }
+const explicit: Options = { label: undefined };
+class Base { run(): void {} }
+class Child extends Base { run(): void {} }
+const bag: Record<string, string> = {};
+const viaDot = bag.anything;
+function fall(kind: number): number {
+  let total = 0;
+  switch (kind) {
+    case 1:
+      total += 1;
+    case 2:
+      total += 2;
+      break;
+  }
+  return total;
+}
+const rows: string[] = [];
+const first = rows[0].trim();
+export { explicit, Child, viaDot, fall, first };
+
+# --strict alone: no error
+# --strict --noUncheckedIndexedAccess
+probe.ts(19,15): error TS2532: Object is possibly 'undefined'.
+# --strict --exactOptionalPropertyTypes
+probe.ts(2,7): error TS2375: Type '{ label: undefined; }' is not assignable to type 'Options' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+# --strict --noImplicitOverride
+probe.ts(4,28): error TS4114: This member must have an 'override' modifier because it overrides a member in the base class 'Base'.
+# --strict --noPropertyAccessFromIndexSignature
+probe.ts(6,20): error TS4111: Property 'anything' comes from an index signature, so it must be accessed with ['anything'].
+# --strict --noFallthroughCasesInSwitch
+probe.ts(10,5): error TS7029: Fallthrough case in switch.

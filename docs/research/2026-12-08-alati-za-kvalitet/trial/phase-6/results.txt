@@ -1,0 +1,180 @@
+Probes for Phase 6 of the plan "Code quality rules", run 2026-12-08 on a throwaway virtual machine
+(4 processors, 4 GiB, Node 24.23.0, pnpm 12.4.2), harness at bb7e0ec. The scripts are beside this file.
+Output is copied from the runs and shortened where a block repeats.
+
+== p1-oxlint: oxlint 1.87.0, 1.93.0, 1.97.0 against the new rules ==
+Each version lists preserve-caught-error, no-nested-ternary, expect-expect and no-restricted-matchers.
+Config "owned" (both built-in rules, the two vitest rules in an override for **/*.test.ts), same in all three versions:
+   eslint(preserve-caught-error) src/a.ts:5 | There is no cause error attached to this new thrown error.
+   eslint(no-nested-ternary) src/a.ts:7 | Do not nest ternary expressions.
+   vitest(expect-expect) src/a.test.ts:5 | Test has no assertions
+   vitest(no-restricted-matchers) src/a.test.ts:13 | Use of `toBeDefined` is disallowed
+   vitest(expect-expect) e2e/login.test.ts:5 | Test has no assertions
+   vitest(no-restricted-matchers) e2e/login.test.ts:13 | Use of `toBeDefined` is disallowed
+The test that asserts through expectFindings() is not reported (assertFunctionNames: expect, expect*, assert*).
+Config "owned-negated" ("!e2e/**" added to the override's files): e2e/login.test.ts is still reported, in all three versions.
+Config "owned-unknown" (one rule name that does not exist), all three versions, exit 1:
+   Failed to parse oxlint configuration file.
+   x Rule 'no-such-rule-xyz' not found in plugin 'eslint'
+
+== p1b-oxlint: the matcher message, and globs that keep the Vitest rules off other tests ==
+oxlint 1.87.0 and 1.97.0, raw diagnostic:
+   {"message":"Use of `toBeDefined` is disallowed","help":"WEAK","code":"vitest(no-restricted-matchers)"}
+Config "owned-globs" (override files: **/src/**/*.test.ts(x), **/{app,modules,shared}/**/*.test.ts(x), **/scripts/**/*.test.ts)
+over src, e2e, scripts, apps/e2e/tests/login and test, findings per file, same in both versions:
+   {"src/a.test.ts":2,"scripts/tool.test.ts":2}
+
+== p2-fresh-next: a fresh create-next-app ==
+typescript 5.9.3  eslint 10.16.0  next 16.5.1
+pnpm add -D -E @vitest/eslint-plugin@1.6.28 vitest@5.1.0: exit 0
+   3 peer dependencies have issues: @types/node, eslint and typescript
+eslint with the plugin loaded through require() under the name harness-vitest, exit 1:
+   harness-vitest/expect-expect src/lib/a.test.ts:5 | Test has no assertions
+   harness-vitest/no-restricted-matchers src/lib/a.test.ts:13 | WEAK
+   @typescript-eslint/no-unused-vars src/lib/a.ts:4 | 'error' is defined but never used.
+   preserve-caught-error src/lib/a.ts:5 | There is no `cause` attached to the symptom error being thrown.
+   no-nested-ternary src/lib/a.ts:7 | Do not nest ternary expressions.
+   no-nested-ternary src/lib/b.tsx:2 | Do not nest ternary expressions.
+e2e/login.test.ts (ignored by the block) and the expectFindings() test are not reported.
+
+== p3-coverage: `vitest related` with coverage, Vitest 5.1.0, scratch project ==
+without @vitest/coverage-v8: exit 1, "MISSING DEPENDENCY  Cannot find dependency '@vitest/coverage-v8'", no report
+below (src/price.ts, one branch never taken): exit 0, 0.7 s
+   src/price.ts {"total":3,"covered":2,"skipped":0,"pct":66.66}
+flat (src/flat.ts, no branches): exit 0
+   src/flat.ts {"total":0,"covered":0,"skipped":0,"pct":100}
+lonely (its test never imports it): exit 0, no test ran
+   src/lonely.ts {"total":2,"covered":0,"skipped":0,"pct":0}
+untested (no test file): exit 0
+   src/untested.ts {"total":2,"covered":0,"skipped":0,"pct":0}
+all three files in one run: the report holds one entry per file and an entry "total"
+   total {"total":5,"covered":2,"skipped":0,"pct":40}
+
+== p4-harness: the harness's own repository, ESLint 9.39.5 ==
+pnpm add -D -E @vitest/coverage-v8@5.1.0 @vitest/eslint-plugin@1.6.28: exit 0, no peer issue named
+eslint over the repository with the four rules: 23 s
+   counts {"no-nested-ternary":10,"harness-vitest/no-restricted-matchers":4,"preserve-caught-error":1}
+   no-nested-ternary: cli.ts:61,112,191  config.ts:202  core/gates/ci-gate.ts:73  core/hooks/patch-paths.ts:22
+                      presets/load-tool.ts:95  shapes/electron/security-rules.ts:42,52  tools/eslint-config-runner.ts:34
+   preserve-caught-error: core/init/files.ts:28
+   no-restricted-matchers: core/hooks/guards.test.ts:75  shapes/package.test.ts:230,231  testing/preset-check.test.ts:168
+   expect-expect: none
+`vitest related` with coverage for core/audit/duplicate-exports.ts and core/audit/list-files.ts: exit 1 in 400.9 s
+   Test Files  6 failed | 84 passed (90)
+   Affected  90 of 149 test files (related to 2 files)
+   Tests  14 failed | 1305 passed (1319)
+   no coverage-summary.json
+The 14 failures are "RangeError: Array buffer allocation failed" inside knip, in tests that run the real tools:
+the fork's 4 GiB, not the coverage run.
+
+== p5-coverage-own-test: only the test beside each changed file ==
+vitest run duplicate-exports.test.ts list-files.test.ts with the same coverage flags and --coverage.reportOnFailure: exit 0 in 2.5 s
+   Test Files  2 passed (2)   Tests  12 passed (12)
+   tooling/harness/core/audit/duplicate-exports.ts {"total":56,"covered":51,"skipped":0,"pct":91.07}
+   tooling/harness/core/audit/list-files.ts {"total":7,"covered":7,"skipped":0,"pct":100}
+scratch project, a failing test without --coverage.reportOnFailure: exit 1, no coverage-summary.json
+scratch project, the same with --coverage.reportOnFailure: exit 1
+   src/broken.ts {"total":2,"covered":1,"skipped":0,"pct":50}
+scratch project, three test files and their three sources: exit 0, the same figures as p3 (66.66, 100, 0)
+
+== p6-eslint10: the harness's own repository under ESLint 10 ==
+pnpm add -D -E eslint@10.16.0 @eslint/js@10.0.1: exit 0
+   unmet peer eslint, installed 10.16.0: eslint-plugin-import@2.32.0, eslint-plugin-jsx-a11y@6.10.2, eslint-plugin-react@7.37.5
+eslint . with the repository's own config: exit 1 in 21 s, 311 files linted
+   findings by rule {"import/no-anonymous-default-export":1,"preserve-caught-error":1}
+   The first is the probe's own config file. The second is core/init/files.ts:28: ESLint 10's recommended set holds the rule.
+vitest run presets/eslint-rules.test.ts tools/eslint-prettier.test.ts testing/preset-check.test.ts: exit 0
+   Test Files  3 passed (3)   Tests  29 passed (29)
+Not run under ESLint 10: the full gate, the rest of the harness suite, a project with React components.
+
+== p7, p8, p9: the full CI gate under ESLint 10, fresh clone of bb7e0ec on dev-vps (4 processors, 15 GB, Node 24.22.2) ==
+Baseline: GitHub CI on main at bb7e0ec, ESLint 9.39.5, passed on 2026-12-08.
+
+p7: only package.json moved to eslint 10.16.0 and @eslint/js 10.0.1, and core/init/files.ts:28 got its cause.
+   gate exit 1 in 376 s
+   prettier, typegen, eslint (14 s), eslint-preset, tsc, audit, depcruise, knip, jscpd, build, playwright: passed
+   vitest: failed, 1 of 2452 tests: testing/subtree.test.ts > pins each peer tool to the template's exact version
+   The test compares package.json with presets/peers.json, and the probe had changed only the first.
+
+p8: presets/peers.json and the two tests that quote " eslint@9.39.5" follow.
+   gate exit 1 in 363 s, the same eleven steps passed
+   vitest: failed, 2 tests, core/init/adoption.test.ts and core/init/tool-configs.test.ts:
+   each quotes @eslint/js@9\.39\.5 inside a regular expression.
+
+p9: those two regular expressions follow.
+   gate exit 0 in 362 s
+   prettier: passed (4 s)   typegen: passed (0 s)   eslint: passed (12 s)   eslint-preset: passed (2 s)
+   tsc: passed (2 s)        audit: passed (1 s)     depcruise: passed (1 s) knip: passed (1 s)
+   jscpd: passed (0 s)      vitest: passed (5 min)  build: passed (4 s)     playwright: passed (3 s)
+The whole change set, without the lock file, is eslint10-changes.patch.txt: 6 files.
+pnpm reports an unmet peer for eslint-plugin-react 7.37.5, eslint-plugin-import 2.32.0 and eslint-plugin-jsx-a11y 6.10.2.
+Not run under ESLint 10: a project of another shape from a fresh scaffold, and a project with many React components.
+
+== p10, p12: six real projects that use the harness, one per shape, fresh clones on dev-vps ==
+Each project: its own `eslint .` in every folder with an ESLint config, and its full `check ci`, under its ESLint 9.39.5;
+then eslint 10.16.0 and @eslint/js 10.0.1 in every package.json that names them, and the same two again.
+The projects are private and are named here by kind only. "Files" is what ESLint linted. p12 repeated the ESLint 9 lint
+after the gate had run, because on a fresh clone the first lint ran before the generated type files existed
+(36 and 19 no-unsafe findings in two Next.js apps, gone in both versions once the files exist).
+The exit code p10 prints beside each lint is the version command's, not the lint's; the report files are the evidence.
+
+kind of project                               files   findings 9 -> 10   only under 10               gate, steps passed 9 -> 10
+Next.js app, 225 .tsx, with a pocketbase/      792        0 -> 0        none                         15 of 16 -> 15 of 16
+   its pocketbase/ folder                       88       28 -> 29       preserve-caught-error 1         (its test step fails in both)
+Vite app                                       460        0 -> 3        preserve-caught-error 3      22 of 22 -> 21 of 22 (eslint)
+   its e2e folder                               70        0 -> 0        none
+   its package                                 110        0 -> 0        none
+Monorepo: Next.js app                          369        0 -> 0        none                         24 of 27 -> 24 of 27
+   Node service                                262        0 -> 2        preserve-caught-error 2         (test database stubbed, one test and one
+   package                                      30        0 -> 0        none                             lint step fail in each run)
+Electron app                                  1027        0 -> 1        no-useless-assignment 1      10 of 10 -> 9 of 10 (eslint)
+Node command and service                       132      268 -> 268      none                          9 of 9  -> 9 of 9
+Makerkit app, 527 .tsx                        no ESLint config: the kit lints with oxlint            35 of 35 -> 35 of 35
+total                                         3340                      7 findings, 0 fatal errors, 0 findings lost
+The Electron app's test step failed once in the ESLint 10 gate run, with three probes running at once ("window is not
+defined" after a test had ended); run alone twice under ESLint 10 it passed: 469 files, 3649 tests.
+Update path: with `minimum` set to 10.0.0 in the monorepo's copy of presets/peers.json, init printed for its three workspaces
+   (cd apps/web && pnpm add -D eslint@10.16.0)
+   (cd apps/worker && pnpm add -D @eslint/js@10.0.1 eslint@10.16.0)
+   (cd packages/db && pnpm add -D @eslint/js@10.0.1 eslint@10.16.0)
+In the Makerkit project init printed no install line.
+
+== p11: the template, a lint config inside a module folder, and the lowest supported ESLint ==
+src/modules/notes/domain/rule.ts holds `export const value: any = 1;`
+   ESLint 9.39.5, root config only:                              rule.ts ["@typescript-eslint/no-explicit-any"]
+   ESLint 9.39.5, with src/modules/notes/eslint.config.mjs
+      holding `export default [];`:                              rule.ts ["@typescript-eslint/no-explicit-any"]
+   ESLint 10.16.0, with that file:                               rule.ts is not linted at all, no finding
+      "ESLintEmptyConfigWarning: Running ESLint with an empty config (from .../src/modules/notes/eslint.config.mjs)"
+   ESLint 10.16.0, without it:                                   rule.ts ["@typescript-eslint/no-explicit-any"]
+   `cli.ts audit` reported no nested-lint-config finding in any of the four: the template has no harness.config.ts.
+With `minimum` 10.0.0 for eslint and @eslint/js, of the 139 tests in core/init/, base-package-tools and subtree, one fails:
+   "asks for ESLint where the installed one predates 9.37.0": its 9.37.0 is now asked to move too.
+
+== p13, p14: fresh scaffolds with the harness that has ESLint 10 and minimum 10.0.0 ==
+create-vite 9.3.4, react-ts: the scaffold's lint tool is oxlint. Init's install line names @eslint/js@10.0.1 and eslint@10.16.0.
+   Lint of the 8 files under 10.16.0 and, put back, under 9.39.5: the same one finding, @typescript-eslint/no-non-null-assertion.
+electron-vite scaffold, react-ts: eslint ^9.39.5, eslint-plugin-react ^7.37.5, @electron-toolkit/eslint-config-ts ^4.0.0
+   (dependencies @eslint/js ^10.0.1, typescript-eslint; peer eslint >=9.0.0).
+   Init's install line: pnpm add -D dependency-cruiser@18.7.2 eslint-config-prettier@10.1.8 jscpd@5.4.2 knip@6.44.1 vitest@5.1.0
+      It does not name ESLint: the config package lists eslint as a peer, and init takes that as brought.
+   With the preset added to eslint.config.mjs as init prints it:
+      ESLint 9.39.5: 12 files, 13 findings.
+      ESLint 10.16.0: no report. "TypeError: Error while loading rule 'react/display-name':
+         contextOrFilename.getFilename is not a function", from eslint-plugin-react 7.37.5 lib/util/version.js,
+         which the scaffold's `settings.react.version: 'detect'` reaches.
+      ESLint 10.16.0 with `{ settings: { react: { version: '19.2' } } }` as the last config entry, 'detect' left in place:
+         12 files, the same 13 findings.
+Not run from a fresh scaffold: a Node service, which has no scaffold (the monorepo's service above is a real one),
+and a Makerkit kit, which runs no ESLint.
+
+== registry, read 2026-12-08: which versions of the tools the harness asks for declare ESLint 10 ==
+typescript-eslint            8.55.0 "^8.57.0 || ^9.0.0"     8.56.0 "^8.57.0 || ^9.0.0 || ^10.0.0"     (harness lowest so far: 8.15.0)
+eslint-plugin-react-hooks    7.0.1  up to "^9.0.0"          7.1.0  adds "^10.0.0"                     (harness lowest so far: 5.0.0)
+eslint-config-prettier       10.1.8 ">=7.0.0"
+eslint-config-next           16.4.5 ">=9.0.0"; its eslint-plugin-react 7.37.5, eslint-plugin-import 2.32.0 and
+                             eslint-plugin-jsx-a11y 6.10.2 declare up to 9 and lint under 10
+@eslint/js                   10.0.1 "^10.0.0"
+@vitest/eslint-plugin        1.6.28 ">=8.57.0"
+The five real projects that lint with ESLint ran with typescript-eslint 8.72.1 or 8.72.2, eslint-plugin-react-hooks 7.1.1,
+eslint-plugin-react 7.37.5 and eslint-config-next 16.4.5 or 16.4.6 (from their lock files). Nothing older ran under ESLint 10.

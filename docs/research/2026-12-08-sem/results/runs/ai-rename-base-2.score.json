@@ -1,0 +1,27 @@
+{
+  "id": "ai-rename-base-2",
+  "task": "ai-rename",
+  "kind": "rename",
+  "repo": "ai",
+  "cond": "base",
+  "rep": 2,
+  "wallS": 34,
+  "timedOut": false,
+  "costUsd": 0.1046522,
+  "turns": 4,
+  "durationS": 33,
+  "resultSubtype": "success",
+  "inputTokens": 94673,
+  "outputTokens": 2091,
+  "tools": {
+    "Grep": 1,
+    "Bash": 2
+  },
+  "semCalls": 0,
+  "score": {
+    "success": true,
+    "newErrors": [],
+    "brokenOthers": [],
+    "filesChanged": 5
+  }
+}

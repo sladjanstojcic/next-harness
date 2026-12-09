@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# The electron-vite scaffold that p13 left: add the harness preset to its own ESLint config as init prints it, then lint
+# under the scaffold's ESLint 9.39.5 and under 10.16.0.
+set -u
+BASE=$HOME/code/nh-e10
+LOG=$BASE/logs/fresh
+cd "$BASE/fresh/electron-app" || exit 1
+exec > "$LOG/summary-electron.txt" 2>&1
+node -e '
+  const fs = require("fs");
+  const text = fs.readFileSync("eslint.config.mjs", "utf8");
+  const spread = "  ...harnessEslint({ root: import.meta.dirname, layout: \"electron\", base: false, toolsFrom: \"@electron-toolkit/eslint-config-ts\" })";
+  if (!text.includes("  eslintConfigPrettier\n)")) { console.log("config edit: end of the call not found"); process.exit(1); }
+  fs.writeFileSync("eslint.config.mjs", "import { harnessEslint } from \"./tooling/harness/presets/eslint.ts\";\n" + text.replace("  eslintConfigPrettier\n)", "  eslintConfigPrettier,\n" + spread + "\n)"));
+  console.log("config edit: applied");
+'
+lint() {
+  ./node_modules/.bin/eslint . -f json -o "$LOG/electron-app-eslint-$1.json" > "$LOG/electron-app-eslint-$1.err" 2>&1
+  echo "eslint run $1: version $(./node_modules/.bin/eslint --version), exit $?"
+  grep -v "^$" "$LOG/electron-app-eslint-$1.err" | head -12 | cut -c1-400
+}
+lint 9
+pnpm add -D -E eslint@10.16.0 > "$LOG/electron-app-to-10.txt" 2>&1
+echo "add exit $?"
+grep -i -A6 "peer" "$LOG/electron-app-to-10.txt" | head -12 | cut -c1-200
+lint 10
+node - "$LOG" <<'EOF'
+const fs = require("fs");
+const path = require("path");
+const log = process.argv[2];
+const load = (label) => {
+  const file = path.join(log, `electron-app-eslint-${label}.json`);
+  if (!fs.existsSync(file)) return undefined;
+  const keys = new Map();
+  const results = JSON.parse(fs.readFileSync(file, "utf8"));
+  for (const result of results) {
+    for (const message of result.messages) keys.set(`${path.relative(process.cwd(), result.filePath)}:${message.line}:${message.ruleId}`, message.ruleId ?? "fatal");
+  }
+  return { keys, files: results.length };
+};
+const [nine, ten] = [load("9"), load("10")];
+if (nine === undefined || ten === undefined) { console.log("a report is missing"); process.exit(0); }
+const count = (keys) => { const counts = {}; for (const rule of keys.values()) counts[rule] = (counts[rule] ?? 0) + 1; return JSON.stringify(counts); };
+console.log(`files ${nine.files} -> ${ten.files}, findings ${nine.keys.size} -> ${ten.keys.size}`);
+console.log(`   under 9:  ${count(nine.keys)}`);
+console.log(`   under 10: ${count(ten.keys)}`);
+console.log(`   only under 9:  ${JSON.stringify([...nine.keys.keys()].filter((key) => !ten.keys.has(key)))}`);
+console.log(`   only under 10: ${JSON.stringify([...ten.keys.keys()].filter((key) => !nine.keys.has(key)))}`);
+EOF
+echo "ALL DONE"

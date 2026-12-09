@@ -1,0 +1,1183 @@
+{
+  "summary": {
+    "label": "ai",
+    "candidates": 310,
+    "sampled": 50,
+    "errors": 0,
+    "semResolved": {
+      "tp": 183,
+      "fp": 28,
+      "fn": 11,
+      "precision": 0.867,
+      "recall": 0.943
+    },
+    "semResolvedPlusPossible": {
+      "tp": 194,
+      "fp": 125,
+      "fn": 0,
+      "precision": 0.608,
+      "recall": 1
+    },
+    "gitGrep": {
+      "tp": 194,
+      "fp": 200,
+      "fn": 0,
+      "precision": 0.492,
+      "recall": 1
+    },
+    "semMarkedComplete": 5,
+    "semMedianMs": 70
+  },
+  "rows": [
+    {
+      "name": "getOutputStrategy",
+      "file": "packages/ai/src/generate-object/output-strategy.ts",
+      "truthFiles": 3,
+      "semComplete": true,
+      "semMs": 66,
+      "semResolved": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "isToolSearch",
+      "file": "packages/ai/src/tool-search/tool-search.ts",
+      "truthFiles": 1,
+      "semComplete": false,
+      "semMs": 70,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "createUIApiCallError",
+      "file": "packages/ai/src/ui/create-ui-api-call-error.ts",
+      "truthFiles": 2,
+      "semComplete": true,
+      "semMs": 67,
+      "semResolved": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "getFirstChunkTimeoutMs",
+      "file": "packages/ai/src/prompt/request-options.ts",
+      "truthFiles": 3,
+      "semComplete": false,
+      "semMs": 69,
+      "semResolved": {
+        "tp": 3,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 3,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 3,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "mapWithConcurrency",
+      "file": "packages/ai/src/generate-text/tool-call-concurrency.ts",
+      "truthFiles": 4,
+      "semComplete": false,
+      "semMs": 70,
+      "semResolved": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "filterActiveTools",
+      "file": "packages/ai/src/generate-text/filter-active-tools.ts",
+      "truthFiles": 4,
+      "semComplete": false,
+      "semMs": 71,
+      "semResolved": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "notImplemented",
+      "file": "packages/ai/src/test/not-implemented.ts",
+      "truthFiles": 23,
+      "semComplete": false,
+      "semMs": 64,
+      "semResolved": {
+        "tp": 23,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 23,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 23,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "streamLanguageModelCall",
+      "file": "packages/ai/src/generate-text/stream-language-model-call.ts",
+      "truthFiles": 2,
+      "semComplete": false,
+      "semMs": 72,
+      "semResolved": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "registerTelemetry",
+      "file": "packages/ai/src/telemetry/telemetry-registry.ts",
+      "truthFiles": 2,
+      "semComplete": false,
+      "semMs": 69,
+      "semResolved": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 2,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "invokeToolCallbacksFromStream",
+      "file": "packages/ai/src/generate-text/invoke-tool-callbacks-from-stream.ts",
+      "truthFiles": 2,
+      "semComplete": false,
+      "semMs": 61,
+      "semResolved": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "createRestrictedTelemetryDispatcher",
+      "file": "packages/ai/src/generate-text/restricted-telemetry-dispatcher.ts",
+      "truthFiles": 4,
+      "semComplete": false,
+      "semMs": 73,
+      "semResolved": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 4,
+        "fp": 6,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 4,
+        "fp": 10,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "asImageModelV4",
+      "file": "packages/ai/src/model/as-image-model-v4.ts",
+      "truthFiles": 4,
+      "semComplete": false,
+      "semMs": 65,
+      "semResolved": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "mapToolResultOutput",
+      "file": "packages/ai/src/prompt/convert-to-language-model-prompt.ts",
+      "truthFiles": 1,
+      "semComplete": false,
+      "semMs": 62,
+      "semResolved": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "filterIncludedContext",
+      "file": "packages/ai/src/telemetry/filter-included-context.ts",
+      "truthFiles": 6,
+      "semComplete": false,
+      "semMs": 66,
+      "semResolved": {
+        "tp": 6,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 6,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 6,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "lastAssistantMessageIsCompleteWithToolCalls",
+      "file": "packages/ai/src/ui/last-assistant-message-is-complete-with-tool-calls.ts",
+      "truthFiles": 2,
+      "semComplete": false,
+      "semMs": 81,
+      "semResolved": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 1
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "now",
+      "file": "packages/ai/src/util/now.ts",
+      "truthFiles": 9,
+      "semComplete": false,
+      "semMs": 210,
+      "semResolved": {
+        "tp": 9,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 9,
+        "fp": 8,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 9,
+        "fp": 14,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "getTotalTimeoutMs",
+      "file": "packages/ai/src/prompt/request-options.ts",
+      "truthFiles": 4,
+      "semComplete": false,
+      "semMs": 63,
+      "semResolved": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "lastAssistantMessageIsCompleteWithApprovalResponses",
+      "file": "packages/ai/src/ui/last-assistant-message-is-complete-with-approval-responses.ts",
+      "truthFiles": 2,
+      "semComplete": false,
+      "semMs": 71,
+      "semResolved": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "createRestrictedTelemetryDispatcher",
+      "file": "packages/ai/src/embed/restricted-telemetry-dispatcher.ts",
+      "truthFiles": 2,
+      "semComplete": false,
+      "semMs": 83,
+      "semResolved": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 7,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 12,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "getBatchStatus",
+      "file": "packages/ai/src/batch/batch.ts",
+      "truthFiles": 2,
+      "semComplete": false,
+      "semMs": 63,
+      "semResolved": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 1
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "rerank",
+      "file": "packages/ai/src/rerank/rerank.ts",
+      "truthFiles": 3,
+      "semComplete": false,
+      "semMs": 77,
+      "semResolved": {
+        "tp": 3,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 3,
+        "fp": 4,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 3,
+        "fp": 10,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "consumeStream",
+      "file": "packages/ai/src/util/consume-stream.ts",
+      "truthFiles": 8,
+      "semComplete": false,
+      "semMs": 102,
+      "semResolved": {
+        "tp": 7,
+        "fp": 1,
+        "fn": 1
+      },
+      "semAll": {
+        "tp": 8,
+        "fp": 24,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 8,
+        "fp": 24,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "flushEvents",
+      "file": "packages/ai/src/realtime/__fixtures__/fake-realtime.ts",
+      "truthFiles": 7,
+      "semComplete": false,
+      "semMs": 64,
+      "semResolved": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 7,
+        "fp": 2,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 7,
+        "fp": 3,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "validateExtractionAnswers",
+      "file": "packages/ai/src/extract/validate-extraction.ts",
+      "truthFiles": 1,
+      "semComplete": false,
+      "semMs": 57,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "prepareToolChoice",
+      "file": "packages/ai/src/prompt/prepare-tool-choice.ts",
+      "truthFiles": 5,
+      "semComplete": false,
+      "semMs": 74,
+      "semResolved": {
+        "tp": 5,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 5,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 5,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "mergeObjects",
+      "file": "packages/ai/src/util/merge-objects.ts",
+      "truthFiles": 7,
+      "semComplete": false,
+      "semMs": 71,
+      "semResolved": {
+        "tp": 7,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 7,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 7,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "resolveRerankingModel",
+      "file": "packages/ai/src/model/resolve-model.ts",
+      "truthFiles": 3,
+      "semComplete": false,
+      "semMs": 70,
+      "semResolved": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "getModelToolErrorText",
+      "file": "packages/ai/src/ui-message-stream/get-model-tool-error-text.ts",
+      "truthFiles": 2,
+      "semComplete": true,
+      "semMs": 73,
+      "semResolved": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "createUIMessageStream",
+      "file": "packages/ai/src/ui-message-stream/create-ui-message-stream.ts",
+      "truthFiles": 2,
+      "semComplete": false,
+      "semMs": 84,
+      "semResolved": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 1
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 4,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 4,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "extractJsonMiddleware",
+      "file": "packages/ai/src/middleware/extract-json-middleware.ts",
+      "truthFiles": 1,
+      "semComplete": false,
+      "semMs": 71,
+      "semResolved": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "wrapLanguageModel",
+      "file": "packages/ai/src/middleware/wrap-language-model.ts",
+      "truthFiles": 9,
+      "semComplete": false,
+      "semMs": 85,
+      "semResolved": {
+        "tp": 8,
+        "fp": 1,
+        "fn": 1
+      },
+      "semAll": {
+        "tp": 9,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 9,
+        "fp": 2,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "getToolTimeoutMs",
+      "file": "packages/ai/src/prompt/request-options.ts",
+      "truthFiles": 2,
+      "semComplete": false,
+      "semMs": 69,
+      "semResolved": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "resolveToolApproval",
+      "file": "packages/ai/src/generate-text/resolve-tool-approval.ts",
+      "truthFiles": 4,
+      "semComplete": false,
+      "semMs": 74,
+      "semResolved": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "deferred",
+      "file": "packages/ai/src/realtime/__fixtures__/fake-realtime.ts",
+      "truthFiles": 8,
+      "semComplete": false,
+      "semMs": 117,
+      "semResolved": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 8,
+        "fp": 2,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 8,
+        "fp": 11,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "toTextStream",
+      "file": "packages/ai/src/text-stream/to-text-stream.ts",
+      "truthFiles": 4,
+      "semComplete": false,
+      "semMs": 66,
+      "semResolved": {
+        "tp": 4,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 4,
+        "fp": 2,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 4,
+        "fp": 3,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "refineParsedToolCallInput",
+      "file": "packages/ai/src/generate-text/parse-tool-call.ts",
+      "truthFiles": 1,
+      "semComplete": true,
+      "semMs": 68,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "json",
+      "file": "packages/ai/src/generate-text/output.ts",
+      "truthFiles": 6,
+      "semComplete": false,
+      "semMs": 254,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 5
+      },
+      "semAll": {
+        "tp": 6,
+        "fp": 43,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 6,
+        "fp": 83,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "wrapProvider",
+      "file": "packages/ai/src/middleware/wrap-provider.ts",
+      "truthFiles": 1,
+      "semComplete": false,
+      "semMs": 68,
+      "semResolved": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "prepareRetries",
+      "file": "packages/ai/src/util/prepare-retries.ts",
+      "truthFiles": 17,
+      "semComplete": false,
+      "semMs": 79,
+      "semResolved": {
+        "tp": 17,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 17,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 17,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "asVideoModelV4",
+      "file": "packages/ai/src/model/as-video-model-v4.ts",
+      "truthFiles": 3,
+      "semComplete": false,
+      "semMs": 63,
+      "semResolved": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "isCustomContentUIPart",
+      "file": "packages/ai/src/ui/ui-messages.ts",
+      "truthFiles": 2,
+      "semComplete": false,
+      "semMs": 69,
+      "semResolved": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "experimental_getVideoStatus",
+      "file": "packages/ai/src/generate-video/get-video-status.ts",
+      "truthFiles": 1,
+      "semComplete": false,
+      "semMs": 59,
+      "semResolved": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 2,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "detectToolDrift",
+      "file": "packages/ai/src/generate-text/tool-fingerprint.ts",
+      "truthFiles": 1,
+      "semComplete": false,
+      "semMs": 67,
+      "semResolved": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "fixJson",
+      "file": "packages/ai/src/util/fix-json.ts",
+      "truthFiles": 3,
+      "semComplete": false,
+      "semMs": 71,
+      "semResolved": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 1
+      },
+      "semAll": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "isToolPartFromUnavailableTool",
+      "file": "packages/ai/src/ui/unavailable-tool.ts",
+      "truthFiles": 1,
+      "semComplete": true,
+      "semMs": 67,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "validateDecisionState",
+      "file": "packages/ai/src/decide/validate-decision.ts",
+      "truthFiles": 1,
+      "semComplete": false,
+      "semMs": 82,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "asAsyncIterableStream",
+      "file": "packages/ai/src/util/async-iterable-stream.ts",
+      "truthFiles": 6,
+      "semComplete": false,
+      "semMs": 64,
+      "semResolved": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "toTelemetryEvent",
+      "file": "packages/ai/src/extract/restricted-telemetry-dispatcher.ts",
+      "truthFiles": 1,
+      "semComplete": false,
+      "semMs": 90,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "normalizeVideoCallInputs",
+      "file": "packages/ai/src/generate-video/generate-video.ts",
+      "truthFiles": 1,
+      "semComplete": false,
+      "semMs": 100,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "getToolName",
+      "file": "packages/ai/src/ui/ui-messages.ts",
+      "truthFiles": 1,
+      "semComplete": false,
+      "semMs": 304,
+      "semResolved": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    }
+  ]
+}

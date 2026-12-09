@@ -1,0 +1,36 @@
+{
+  "id": "nh-tests-base-1",
+  "task": "nh-tests",
+  "kind": "tests",
+  "repo": "nh",
+  "cond": "base",
+  "rep": 1,
+  "wallS": 22,
+  "timedOut": false,
+  "costUsd": 0.176819,
+  "turns": 7,
+  "durationS": 21,
+  "resultSubtype": "success",
+  "inputTokens": 173951,
+  "outputTokens": 1677,
+  "tools": {
+    "Grep": 1,
+    "Bash": 5
+  },
+  "semCalls": 0,
+  "score": {
+    "success": true,
+    "tp": 3,
+    "fp": 0,
+    "fn": 0,
+    "exact": true
+  },
+  "scoreOld": {
+    "success": true,
+    "tp": 3,
+    "fp": 0,
+    "fn": 0,
+    "exact": true,
+    "repoChanged": false
+  }
+}

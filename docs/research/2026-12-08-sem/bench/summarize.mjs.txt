@@ -1,0 +1,41 @@
+// Sums the scored runs by task kind and condition. usage: node summarize.mjs
+import fs from "node:fs";
+
+const DIR = "/home/dev/results/runs";
+// The condition comes from the file name: early runs were renamed to semnohint, semsoft and semdirective.
+const runs = fs.readdirSync(DIR).filter((f) => f.endsWith(".score.json")).map((f) => ({ ...JSON.parse(fs.readFileSync(`${DIR}/${f}`, "utf8")), cond: f.split("-").at(-2) }));
+const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
+
+function row(label, rs) {
+  const ok = rs.filter((r) => r.score.success).length;
+  const prf = rs.filter((r) => r.score.tp !== undefined);
+  const tp = prf.reduce((a, r) => a + r.score.tp, 0), fp = prf.reduce((a, r) => a + r.score.fp, 0), fn = prf.reduce((a, r) => a + r.score.fn, 0);
+  return {
+    label, runs: rs.length, success: `${ok}/${rs.length}`,
+    precision: prf.length ? +(tp / (tp + fp || 1)).toFixed(2) : "", recall: prf.length ? +(tp / (tp + fn || 1)).toFixed(2) : "",
+    meanCostUsd: +mean(rs.map((r) => r.costUsd ?? 0)).toFixed(3), medianTurns: median(rs.map((r) => r.turns ?? 0)),
+    medianSeconds: median(rs.map((r) => r.durationS ?? 0)), meanInputKTokens: Math.round(mean(rs.map((r) => r.inputTokens)) / 1000),
+    meanOutputTokens: Math.round(mean(rs.map((r) => r.outputTokens))), meanSemCalls: +mean(rs.map((r) => r.semCalls)).toFixed(1),
+  };
+}
+
+const conds = [...new Set(runs.map((r) => r.cond))].sort();
+const table = [];
+for (const cond of conds) table.push(row(`all ${cond}`, runs.filter((r) => r.cond === cond)));
+for (const kind of ["callers", "tests", "signature", "rename"])
+  for (const cond of ["base", "sem"]) table.push(row(`${kind} ${cond}`, runs.filter((r) => r.kind === kind && r.cond === cond)));
+for (const repo of ["nh", "umami", "ai"])
+  for (const cond of ["base", "sem"]) table.push(row(`${repo} ${cond}`, runs.filter((r) => r.repo === repo && r.cond === cond)));
+console.table(table);
+
+// Paired per task and repetition: the sem run minus the base run.
+const pairs = runs.filter((r) => r.cond === "sem").map((s) => [s, runs.find((b) => b.cond === "base" && b.task === s.task && b.rep === s.rep)]).filter(([, b]) => b);
+console.log("pairs", pairs.length,
+  "sem cheaper", pairs.filter(([s, b]) => s.costUsd < b.costUsd).length,
+  "sem faster", pairs.filter(([s, b]) => s.durationS < b.durationS).length,
+  "median cost delta", median(pairs.map(([s, b]) => s.costUsd - b.costUsd)).toFixed(3),
+  "median seconds delta", median(pairs.map(([s, b]) => s.durationS - b.durationS)));
+console.log("failures:");
+for (const r of runs.filter((x) => !x.score.success)) console.log(" ", r.id, JSON.stringify(r.score).slice(0, 220));
+fs.writeFileSync("/home/dev/results/summary.json", JSON.stringify({ table, runs }, null, 2));

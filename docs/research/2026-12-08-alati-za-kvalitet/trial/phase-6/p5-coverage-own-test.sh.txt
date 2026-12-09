@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Probe for Task 14, second design: run only the test beside each changed file, and report coverage when a test fails.
+set -u
+BASE=$HOME/probe
+cd "$HOME/next-harness"
+
+echo "===== why the related run failed"
+sed 's/\x1b\[[0-9;]*m//g' "$BASE/log-harness-coverage.txt" | grep -E "^ FAIL |Error: |timed out" | sort | uniq -c | sort -rn | head -12
+
+run() {
+  local name="$1"; shift
+  local out="$BASE/own-$name-$$"
+  echo "===== $name"
+  local start=$(date +%s.%N)
+  ./node_modules/.bin/vitest run "$@" --coverage.enabled --coverage.provider=v8 --coverage.reporter=json-summary --coverage.reportOnFailure "--coverage.reportsDirectory=$out" > "$BASE/log-own-$name.txt" 2>&1
+  echo "exit $? in $(node -e "console.log((process.argv[2]-process.argv[1]).toFixed(1))" "$start" "$(date +%s.%N)") s"
+  sed 's/\x1b\[[0-9;]*m//g' "$BASE/log-own-$name.txt" | grep -E "Test Files|Tests |Unknown option|Error" | head -5
+  node -e '
+    const fs = require("fs");
+    const file = process.argv[1] + "/coverage-summary.json";
+    if (!fs.existsSync(file)) { console.log("   no coverage-summary.json"); process.exit(0); }
+    for (const [key, value] of Object.entries(JSON.parse(fs.readFileSync(file, "utf8")))) console.log("  ", key.replace(process.cwd() + "/", ""), JSON.stringify(value.branches));
+  ' "$out"
+}
+
+run harness tooling/harness/core/audit/duplicate-exports.test.ts tooling/harness/core/audit/list-files.test.ts \
+  --coverage.include=tooling/harness/core/audit/duplicate-exports.ts --coverage.include=tooling/harness/core/audit/list-files.ts
+
+cd "$BASE/coverage"
+cat > src/broken.ts <<'EOF'
+export function broken(flag: boolean): number {
+  return flag ? 1 : 2;
+}
+EOF
+cat > src/broken.test.ts <<'EOF'
+import { expect, it } from "vitest";
+import { broken } from "./broken";
+it("fails", () => { expect(broken(true)).toBe(5); });
+EOF
+runScratch() {
+  local name="$1"; shift
+  local out="$BASE/own-$name-$$"
+  echo "===== $name"
+  ./node_modules/.bin/vitest run "$@" --coverage.enabled --coverage.provider=v8 --coverage.reporter=json-summary "--coverage.reportsDirectory=$out" > "$BASE/log-own-$name.txt" 2>&1
+  echo "exit $?"
+  sed 's/\x1b\[[0-9;]*m//g' "$BASE/log-own-$name.txt" | grep -E "Test Files|Tests |Unknown option" | head -4
+  node -e '
+    const fs = require("fs");
+    const file = process.argv[1] + "/coverage-summary.json";
+    if (!fs.existsSync(file)) { console.log("   no coverage-summary.json"); process.exit(0); }
+    for (const [key, value] of Object.entries(JSON.parse(fs.readFileSync(file, "utf8")))) console.log("  ", key.replace(process.cwd() + "/", ""), JSON.stringify(value.branches));
+  ' "$out"
+}
+runScratch failing-default src/broken.test.ts --coverage.include=src/broken.ts
+runScratch failing-report src/broken.test.ts --coverage.include=src/broken.ts --coverage.reportOnFailure
+runScratch own-tests src/price.test.ts src/flat.test.ts src/lonely.test.ts --coverage.include=src/price.ts --coverage.include=src/flat.ts --coverage.include=src/lonely.ts

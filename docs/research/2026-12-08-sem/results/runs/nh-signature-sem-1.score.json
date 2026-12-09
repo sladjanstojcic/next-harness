@@ -1,0 +1,30 @@
+{
+  "id": "nh-signature-sem-1",
+  "task": "nh-signature",
+  "kind": "signature",
+  "repo": "nh",
+  "cond": "sem",
+  "rep": 1,
+  "wallS": 23,
+  "timedOut": false,
+  "costUsd": 0.1913204,
+  "turns": 8,
+  "durationS": 21,
+  "resultSubtype": "success",
+  "inputTokens": 160579,
+  "outputTokens": 1872,
+  "tools": {
+    "ToolSearch": 1,
+    "mcp__sem__sem_find": 1,
+    "mcp__sem__sem_impact": 1,
+    "Grep": 1,
+    "Read": 1,
+    "Bash": 2
+  },
+  "semCalls": 2,
+  "score": {
+    "success": true,
+    "newErrors": [],
+    "filesChanged": 4
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "id": "ai-tests-base-2",
+  "task": "ai-tests",
+  "kind": "tests",
+  "repo": "ai",
+  "cond": "base",
+  "rep": 2,
+  "wallS": 36,
+  "timedOut": false,
+  "costUsd": 0.1709156,
+  "turns": 9,
+  "durationS": 35,
+  "resultSubtype": "success",
+  "inputTokens": 216797,
+  "outputTokens": 3137,
+  "tools": {
+    "Grep": 1,
+    "Bash": 7
+  },
+  "semCalls": 0,
+  "score": {
+    "success": false,
+    "tp": 2,
+    "fp": 27,
+    "fn": 0,
+    "exact": false
+  },
+  "scoreOld": {
+    "success": false,
+    "tp": 3,
+    "fp": 26,
+    "fn": 2,
+    "exact": false,
+    "repoChanged": false
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "umami-signature-sem-1",
+  "task": "umami-signature",
+  "kind": "signature",
+  "repo": "umami",
+  "cond": "sem",
+  "rep": 1,
+  "wallS": 83,
+  "timedOut": false,
+  "costUsd": 0.1359322,
+  "turns": 7,
+  "durationS": 82,
+  "resultSubtype": "success",
+  "inputTokens": 120214,
+  "outputTokens": 1512,
+  "tools": {
+    "ToolSearch": 1,
+    "Read": 1,
+    "mcp__sem__sem_impact": 1,
+    "Grep": 1,
+    "Bash": 2
+  },
+  "semCalls": 1,
+  "score": {
+    "success": true,
+    "newErrors": [],
+    "filesChanged": 5
+  }
+}

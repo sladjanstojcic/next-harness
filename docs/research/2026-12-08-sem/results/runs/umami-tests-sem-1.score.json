@@ -1,0 +1,39 @@
+{
+  "id": "umami-tests-sem-1",
+  "task": "umami-tests",
+  "kind": "tests",
+  "repo": "umami",
+  "cond": "sem",
+  "rep": 1,
+  "wallS": 26,
+  "timedOut": false,
+  "costUsd": 0.2412832,
+  "turns": 9,
+  "durationS": 24,
+  "resultSubtype": "success",
+  "inputTokens": 229536,
+  "outputTokens": 1621,
+  "tools": {
+    "ToolSearch": 1,
+    "mcp__sem__sem_find": 4,
+    "mcp__sem__sem_impact": 1,
+    "Grep": 1,
+    "Write": 1
+  },
+  "semCalls": 5,
+  "score": {
+    "success": true,
+    "tp": 3,
+    "fp": 0,
+    "fn": 0,
+    "exact": true
+  },
+  "scoreOld": {
+    "success": true,
+    "tp": 3,
+    "fp": 0,
+    "fn": 0,
+    "exact": true,
+    "repoChanged": false
+  }
+}

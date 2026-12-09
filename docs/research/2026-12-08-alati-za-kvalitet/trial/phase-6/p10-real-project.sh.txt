@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# One real project that uses the harness, on a fresh clone: its own lint and its full gate under the ESLint it has,
+# then the same two under ESLint 10.16.0. The repository name is an argument, so this file names no project.
+# Usage: p10-real-project.sh <alias> <owner/repo>
+set -u
+ALIAS=$1
+REPO=$2
+BASE=$HOME/code/nh-e10
+DIR=$BASE/$ALIAS
+LOG=$BASE/logs/$ALIAS
+mkdir -p "$LOG" "$BASE/stub"
+# The gate of a project with a Supabase folder starts a test database in Docker; the stub makes that step fail at once, the same way in both runs.
+printf '#!/bin/sh\necho "supabase is stubbed for this probe" >&2\nexit 1\n' > "$BASE/stub/supabase"
+chmod +x "$BASE/stub/supabase"
+exec > "$LOG/summary.txt" 2>&1
+
+[ -d "$DIR" ] || gh repo clone "$REPO" "$DIR" -- --quiet
+cd "$DIR" || exit 1
+echo "files: $(git ls-files | grep -c '\.tsx$') tsx, $(git ls-files | grep -c '\.ts$') ts"
+grep -o 'shape: *"[a-z-]*"' harness.config.ts | sort | uniq -c | tr '\n' ' '
+echo
+pnpm install --frozen-lockfile > "$LOG/install-9.txt" 2>&1
+echo "install exit $?"
+CONFIGS=$(git ls-files | grep -E '(^|/)eslint\.config\.(ts|mts|mjs|js|cjs)$' | grep -v '^tooling/harness/')
+[ -n "$CONFIGS" ] || echo "no ESLint config outside the harness"
+
+lint() {
+  for config in $CONFIGS; do
+    dir=$(dirname "$config")
+    name=$(echo "$dir" | tr '/' '_')
+    bin=$(cd "$dir" && d=$PWD && while [ ! -x "$d/node_modules/.bin/eslint" ] && [ "$d" != / ]; do d=$(dirname "$d"); done && echo "$d/node_modules/.bin/eslint")
+    start=$(date +%s)
+    (cd "$dir" && NODE_OPTIONS=--max-old-space-size=4096 "$bin" . -f json -o "$LOG/eslint-$1-$name.json" > "$LOG/eslint-$1-$name.err" 2>&1)
+    echo "eslint run $1 in $dir: version $("$bin" --version), exit $?, $(( $(date +%s) - start )) s"
+    grep -v "^$" "$LOG/eslint-$1-$name.err" | tail -4
+  done
+}
+
+gate() {
+  start=$(date +%s)
+  PATH="$BASE/stub:$PATH" timeout 1200 node tooling/harness/cli.ts check ci > "$LOG/gate-$1.txt" 2> "$LOG/gate-$1-progress.txt"
+  echo "gate run $1: exit $? in $(( $(date +%s) - start )) s"
+  grep -v running "$LOG/gate-$1-progress.txt" | sed 's/ ([0-9]* [a-z]*)//' | tr '\n' ';'
+  echo
+}
+
+echo "===== as the project is"
+lint 9
+gate 9
+
+echo "===== move to ESLint 10"
+node - <<'EOF'
+const fs = require("fs");
+const { execSync } = require("child_process");
+const want = { eslint: "10.16.0", "@eslint/js": "10.0.1" };
+const files = execSync("git ls-files").toString().split("\n").filter((file) => /(^|\/)package\.json$/.test(file) && !file.startsWith("tooling/harness/"));
+for (const file of files) {
+  const json = JSON.parse(fs.readFileSync(file, "utf8"));
+  let changed = false;
+  for (const group of ["dependencies", "devDependencies"]) {
+    for (const [name, version] of Object.entries(want)) {
+      const have = json[group]?.[name];
+      if (have === undefined) continue;
+      if (/^(catalog|workspace):/.test(have)) { console.log(`${file}: ${name} ${have}, left`); continue; }
+      console.log(`${file}: ${name} ${have} -> ${version}`);
+      json[group][name] = version;
+      changed = true;
+    }
+  }
+  if (json.pnpm?.overrides) console.log(`${file}: pnpm.overrides ${JSON.stringify(json.pnpm.overrides)}`);
+  if (changed) fs.writeFileSync(file, `${JSON.stringify(json, null, 2)}\n`);
+}
+if (fs.existsSync("pnpm-workspace.yaml")) {
+  const before = fs.readFileSync("pnpm-workspace.yaml", "utf8");
+  let after = before;
+  for (const [name, version] of Object.entries(want)) {
+    const line = new RegExp(`^(\\s+['"]?${name.replace("/", "\\/")}['"]?:\\s*)['"]?[\\^~]?\\d[^\\s'"]*['"]?\\s*$`, "m");
+    after = after.replace(line, (_all, head) => `${head}${version}`);
+  }
+  if (after !== before) { fs.writeFileSync("pnpm-workspace.yaml", after); console.log("pnpm-workspace.yaml: catalog entries moved"); }
+}
+EOF
+pnpm install --no-frozen-lockfile > "$LOG/install-10.txt" 2>&1
+echo "install exit $?"
+pnpm peers check > "$LOG/peers-10.txt" 2>&1
+grep -c "eslint" "$LOG/peers-10.txt" | sed 's/^/peer lines that name eslint: /'
+lint 10
+gate 10
+
+echo "===== compare"
+node - "$LOG" <<'EOF'
+const fs = require("fs");
+const path = require("path");
+const log = process.argv[2];
+const load = (file) => {
+  if (!fs.existsSync(file)) return undefined;
+  const keys = new Map();
+  let fatal = 0;
+  const results = JSON.parse(fs.readFileSync(file, "utf8"));
+  for (const result of results) {
+    for (const message of result.messages) {
+      if (message.fatal) fatal += 1;
+      keys.set(`${path.relative(process.cwd(), result.filePath)}:${message.line}:${message.ruleId}`, message.ruleId ?? "fatal");
+    }
+  }
+  return { keys, fatal, files: results.length };
+};
+const byRule = (keys, other) => {
+  const counts = {};
+  for (const [key, rule] of keys) if (!other.has(key)) counts[rule] = (counts[rule] ?? 0) + 1;
+  return JSON.stringify(counts);
+};
+for (const name of fs.readdirSync(log).filter((file) => /^eslint-9-.*\.json$/.test(file))) {
+  const [nine, ten] = [load(path.join(log, name)), load(path.join(log, name.replace("eslint-9-", "eslint-10-")))];
+  const where = name.replace(/^eslint-9-|\.json$/g, "");
+  if (ten === undefined) { console.log(`${where}: no report under ESLint 10`); continue; }
+  console.log(`${where}: files ${nine.files} -> ${ten.files}, findings ${nine.keys.size} -> ${ten.keys.size}, fatal ${nine.fatal} -> ${ten.fatal}`);
+  console.log(`   only under 9:  ${byRule(nine.keys, ten.keys)}`);
+  console.log(`   only under 10: ${byRule(ten.keys, nine.keys)}`);
+}
+EOF
+strip() { sed 's/\x1b\[[0-9;]*m//g' "$1" | grep -E "^[a-z0-9-]+: (passed|failed|skipped)" | sort; }
+echo "gate steps that differ (< 9, > 10):"
+diff <(strip "$LOG/gate-9.txt") <(strip "$LOG/gate-10.txt")
+echo "ALL DONE"

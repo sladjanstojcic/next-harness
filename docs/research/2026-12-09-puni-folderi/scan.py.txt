@@ -1,0 +1,23 @@
+import os, re, sys
+SKIP = {"node_modules", ".git", "tooling", "dist", "out", ".next", "build", "coverage", ".turbo", ".superpowers", "docs", "resources", "public", ".vercel", "playwright-report", "test-results", ".stryker-tmp", "pb_data", "pb_migrations", "migrations"}
+SRC = re.compile(r"\.(ts|tsx|js|jsx|mjs|cjs)$")
+TEST = re.compile(r"\.test(-d)?\.tsx?$")
+for root in sys.argv[1:]:
+    full, prefixed, total = [], [], 0
+    for d, dirs, files in os.walk(root):
+        dirs[:] = [x for x in dirs if x not in SKIP and not x.startswith(".")]
+        rel = os.path.relpath(d, root)
+        if "/shared/ui" in "/" + rel or rel.endswith("components/ui"): continue
+        n = sum(1 for f in files if SRC.search(f) and not TEST.search(f) and not f.endswith(".d.ts"))
+        if n == 0 and not dirs: continue
+        total += n
+        if n >= 10: full.append((rel, n))
+        names = sorted(dirs)
+        groups = {}
+        for a in names:
+            for b in names:
+                if b != a and b.startswith(a + "-"): groups.setdefault(a, []).append(b)
+        for a, bs in groups.items(): prefixed.append((rel, a, bs))
+    print(f"\n## {os.path.basename(root)}: {total} source files, {len(full)} folders at 10 or more")
+    for rel, n in sorted(full): print(f"  full {n:3d}  {rel}")
+    for rel, a, bs in prefixed: print(f"  siblings in {rel}: {a} + {', '.join(bs)}")

@@ -1,0 +1,264 @@
+[
+  {
+    "id": "nh-callers",
+    "repo": "nh",
+    "kind": "callers",
+    "name": "relativePath",
+    "file": "tooling/harness/tools/tool-set.ts",
+    "callers": [
+      "tooling/harness/core/gates/done-gate.ts",
+      "tooling/harness/tools/analysis.ts",
+      "tooling/harness/tools/analysis/knip-findings.ts",
+      "tooling/harness/tools/eslint-prettier.ts",
+      "tooling/harness/tools/oxc.ts",
+      "tooling/harness/tools/typescript.ts"
+    ]
+  },
+  {
+    "id": "nh-tests",
+    "repo": "nh",
+    "kind": "tests",
+    "name": "pocketbaseFolders",
+    "file": "tooling/harness/shapes/pocketbase/own-tools.ts",
+    "callers": [
+      "tooling/harness/core/init/ignore-files.ts",
+      "tooling/harness/presets/eslint.ts"
+    ],
+    "truth": [
+      "tooling/harness/core/init/ignore-files.test.ts",
+      "tooling/harness/shapes/next-modules.test.ts",
+      "tooling/harness/testing/preset-check.test.ts"
+    ],
+    "onlyIndirect": [
+      "tooling/harness/core/init/ignore-files.test.ts",
+      "tooling/harness/shapes/next-modules.test.ts",
+      "tooling/harness/testing/preset-check.test.ts"
+    ],
+    "truthOld": [
+      "tooling/harness/core/init/ignore-files.test.ts",
+      "tooling/harness/shapes/next-modules.test.ts",
+      "tooling/harness/testing/preset-check.test.ts"
+    ]
+  },
+  {
+    "id": "nh-signature",
+    "repo": "nh",
+    "kind": "signature",
+    "name": "harnessEslint",
+    "file": "tooling/harness/presets/eslint.ts",
+    "callers": [
+      "eslint.config.ts",
+      "tooling/harness/shapes/next-modules.test.ts",
+      "tooling/harness/testing/preset-check.test.ts"
+    ],
+    "callSites": 4
+  },
+  {
+    "id": "nh-rename",
+    "repo": "nh",
+    "kind": "rename",
+    "name": "unlock",
+    "file": "tooling/harness/core/lock.ts",
+    "callers": [
+      "tooling/harness/cli.ts",
+      "tooling/harness/core/hooks/guards.test.ts",
+      "tooling/harness/core/hooks/handle.test.ts",
+      "tooling/harness/core/hooks/shell-lock.test.ts",
+      "tooling/harness/core/lock.test.ts",
+      "tooling/harness/testing/preset-check.test.ts"
+    ],
+    "newName": "unlockRenamed",
+    "mustChange": [
+      "tooling/harness/cli.ts",
+      "tooling/harness/core/hooks/guards.test.ts",
+      "tooling/harness/core/hooks/handle.test.ts",
+      "tooling/harness/core/hooks/shell-lock.test.ts",
+      "tooling/harness/core/lock.test.ts",
+      "tooling/harness/core/lock.ts",
+      "tooling/harness/testing/preset-check.test.ts"
+    ],
+    "untouched": {
+      "tooling/harness/config.test.ts": 7,
+      "tooling/harness/core/hooks/guards.ts": 2,
+      "tooling/harness/core/init/ignore-files.ts": 1,
+      "tooling/harness/core/init/init.test.ts": 1,
+      "tooling/harness/core/init/tool-configs.test.ts": 1,
+      "tooling/harness/core/init/wiring.ts": 2,
+      "tooling/harness/core/state/state-file.test.ts": 2,
+      "tooling/harness/testing/decision-inputs.ts": 2,
+      "tooling/harness/testing/electron-acceptance.test.ts": 1
+    }
+  },
+  {
+    "id": "umami-callers",
+    "repo": "umami",
+    "kind": "callers",
+    "name": "renderDateLabels",
+    "file": "src/lib/charts.ts",
+    "callers": [
+      "src/app/(main)/websites/[websiteId]/(reports)/funnels/FunnelChart.tsx",
+      "src/app/(main)/websites/[websiteId]/(reports)/performance/Performance.tsx",
+      "src/app/(main)/websites/[websiteId]/(reports)/revenue/RevenueChart.tsx",
+      "src/app/(main)/websites/[websiteId]/errors/ErrorShared.tsx",
+      "src/app/(main)/websites/[websiteId]/google-ads/GoogleAdsChart.tsx",
+      "src/app/(main)/websites/[websiteId]/search-console/SearchConsoleChart.tsx",
+      "src/components/metrics/EventsChart.tsx",
+      "src/components/metrics/PageviewsChart.tsx",
+      "src/components/property-data/PropertyChart.tsx",
+      "src/components/property-data/PropertyDateChart.tsx",
+      "src/components/property-data/PropertyNumericChart.tsx"
+    ]
+  },
+  {
+    "id": "umami-tests",
+    "repo": "umami",
+    "kind": "tests",
+    "name": "getDateLocale",
+    "file": "src/lib/lang.ts",
+    "callers": [
+      "src/components/hooks/useLocale.ts",
+      "src/lib/date.ts",
+      "src/lib/lang.test.ts"
+    ],
+    "truth": [
+      "src/components/hooks/useLocale.test.ts",
+      "src/lib/date.test.ts",
+      "src/lib/lang.test.ts"
+    ],
+    "onlyIndirect": [
+      "src/components/hooks/useLocale.test.ts",
+      "src/lib/date.test.ts"
+    ],
+    "truthOld": [
+      "src/components/hooks/useLocale.test.ts",
+      "src/lib/date.test.ts",
+      "src/lib/lang.test.ts"
+    ]
+  },
+  {
+    "id": "umami-signature",
+    "repo": "umami",
+    "kind": "signature",
+    "name": "useSlug",
+    "file": "src/components/hooks/useSlug.ts",
+    "callers": [
+      "src/app/(main)/links/LinksTable.tsx",
+      "src/app/(main)/links/[linkId]/LinkHeader.tsx",
+      "src/app/(main)/pixels/PixelsTable.tsx",
+      "src/app/(main)/pixels/[pixelId]/PixelHeader.tsx"
+    ],
+    "callSites": 4
+  },
+  {
+    "id": "umami-rename",
+    "repo": "umami",
+    "kind": "rename",
+    "name": "getShare",
+    "file": "src/queries/prisma/share.ts",
+    "callers": [
+      "src/app/api/share/id/[shareId]/route.test.ts",
+      "src/app/api/share/id/[shareId]/route.ts",
+      "src/lib/auth.test.ts",
+      "src/lib/auth.ts"
+    ],
+    "newName": "getShareRenamed",
+    "mustChange": [
+      "src/app/api/share/id/[shareId]/route.test.ts",
+      "src/app/api/share/id/[shareId]/route.ts",
+      "src/lib/auth.test.ts",
+      "src/lib/auth.ts",
+      "src/queries/prisma/share.ts"
+    ],
+    "untouched": {
+      "packages/api-client/src/generated/operations.ts": 6,
+      "packages/api-client/src/generated/types.ts": 2,
+      "src/app/api/share/id/[shareId]/contract.generated.ts": 1,
+      "src/openapi/operation-ids.ts": 1
+    }
+  },
+  {
+    "id": "ai-callers",
+    "repo": "ai",
+    "kind": "callers",
+    "name": "createAsyncIterableStream",
+    "file": "packages/ai/src/util/async-iterable-stream.ts",
+    "callers": [
+      "packages/ai/src/agent/create-agent-ui-stream.ts",
+      "packages/ai/src/generate-object/output-strategy.ts",
+      "packages/ai/src/generate-object/stream-object.ts",
+      "packages/ai/src/generate-text/stream-language-model-call.ts",
+      "packages/ai/src/generate-text/stream-text.ts",
+      "packages/ai/src/ui-message-stream/read-ui-message-stream.ts",
+      "packages/ai/src/util/async-iterable-stream.test.ts"
+    ]
+  },
+  {
+    "id": "ai-tests",
+    "repo": "ai",
+    "kind": "tests",
+    "name": "isStreamRetryAttemptBoundaryPart",
+    "file": "packages/ai/src/generate-text/stream-retry-attempt-boundary.ts",
+    "callers": [
+      "packages/ai/src/generate-text/execute-tools-from-stream.ts",
+      "packages/ai/src/generate-text/invoke-tool-callbacks-from-stream.ts",
+      "packages/ai/src/generate-text/stream-text.ts"
+    ],
+    "truth": [
+      "packages/ai/src/generate-text/execute-tools-from-stream.test.ts",
+      "packages/ai/src/generate-text/invoke-tool-callbacks-from-stream.test.ts"
+    ],
+    "onlyIndirect": [
+      "packages/ai/src/generate-text/stream-text-timeout.test.ts",
+      "packages/ai/src/generate-text/stream-text-with-minimal-retention.test.ts",
+      "packages/ai/src/generate-text/stream-text.test.ts",
+      "packages/ai/src/telemetry/create-telemetry-dispatcher.test.ts",
+      "packages/ai/src/telemetry/tracing-channel-publisher.test.ts"
+    ],
+    "truthOld": [
+      "packages/ai/src/generate-text/stream-text-timeout.test.ts",
+      "packages/ai/src/generate-text/stream-text-with-minimal-retention.test.ts",
+      "packages/ai/src/generate-text/stream-text.test.ts",
+      "packages/ai/src/telemetry/create-telemetry-dispatcher.test.ts",
+      "packages/ai/src/telemetry/tracing-channel-publisher.test.ts"
+    ]
+  },
+  {
+    "id": "ai-signature",
+    "repo": "ai",
+    "kind": "signature",
+    "name": "pipeTextStreamToResponse",
+    "file": "packages/ai/src/text-stream/pipe-text-stream-to-response.ts",
+    "callers": [
+      "packages/ai/src/generate-object/stream-object.ts",
+      "packages/ai/src/generate-text/stream-text.ts",
+      "packages/ai/src/text-stream/pipe-text-stream-to-response.test.ts"
+    ],
+    "callSites": 6
+  },
+  {
+    "id": "ai-rename",
+    "repo": "ai",
+    "kind": "rename",
+    "name": "pipeUIMessageStreamToResponse",
+    "file": "packages/ai/src/ui-message-stream/pipe-ui-message-stream-to-response.ts",
+    "callers": [
+      "packages/ai/src/agent/pipe-agent-ui-stream-to-response.ts",
+      "packages/ai/src/generate-text/stream-text.ts",
+      "packages/ai/src/ui-message-stream/pipe-ui-message-stream-to-response.test.ts"
+    ],
+    "newName": "pipeUIMessageStreamToResponseRenamed",
+    "mustChange": [
+      "packages/ai/src/agent/pipe-agent-ui-stream-to-response.ts",
+      "packages/ai/src/generate-text/stream-text.ts",
+      "packages/ai/src/ui-message-stream/index.ts",
+      "packages/ai/src/ui-message-stream/pipe-ui-message-stream-to-response.test.ts",
+      "packages/ai/src/ui-message-stream/pipe-ui-message-stream-to-response.ts"
+    ],
+    "untouched": {
+      "packages/ai/src/generate-text/stream-text-result.ts": 2,
+      "packages/ai/src/generate-text/stream-text-single-consumer-result.ts": 3,
+      "packages/ai/src/generate-text/stream-text.test-d.ts": 1,
+      "packages/ai/src/generate-text/stream-text.test.ts": 12
+    }
+  }
+]

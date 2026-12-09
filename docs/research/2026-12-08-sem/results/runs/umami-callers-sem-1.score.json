@@ -1,0 +1,31 @@
+{
+  "id": "umami-callers-sem-1",
+  "task": "umami-callers",
+  "kind": "callers",
+  "repo": "umami",
+  "cond": "sem",
+  "rep": 1,
+  "wallS": 13,
+  "timedOut": false,
+  "costUsd": 0.1375864,
+  "turns": 5,
+  "durationS": 11,
+  "resultSubtype": "success",
+  "inputTokens": 94960,
+  "outputTokens": 1139,
+  "tools": {
+    "ToolSearch": 1,
+    "mcp__sem__sem_find": 1,
+    "Grep": 1,
+    "Write": 1
+  },
+  "semCalls": 1,
+  "score": {
+    "success": true,
+    "tp": 11,
+    "fp": 0,
+    "fn": 0,
+    "exact": true,
+    "repoChanged": false
+  }
+}

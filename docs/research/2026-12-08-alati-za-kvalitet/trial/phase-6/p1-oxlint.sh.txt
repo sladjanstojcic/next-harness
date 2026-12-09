@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Probe for Task 12 and 13: which oxlint versions know the new rules and how the owned config must be written.
+set -u
+BASE=$HOME/probe/oxlint
+mkdir -p "$BASE/code/src" "$BASE/code/e2e"
+cd "$BASE"
+
+cat > code/src/a.ts <<'EOF'
+export function label(x: number, a: boolean, b: boolean): string {
+  try {
+    JSON.parse("{");
+  } catch (error) {
+    throw new Error("bad json");
+  }
+  return a ? "a" : b ? "b" : String(x);
+}
+EOF
+
+cat > code/src/a.test.ts <<'EOF'
+import { expect, it } from "vitest";
+function expectFindings(value: unknown): void {
+  expect(value).toEqual(1);
+}
+it("has no assertion", () => {
+  const x = 1;
+  void x;
+});
+it("asserts through a helper", () => {
+  expectFindings(1);
+});
+it("uses a weak matcher", () => {
+  expect(1).toBeDefined();
+});
+EOF
+cp code/src/a.test.ts code/e2e/login.test.ts
+
+cat > owned.json <<'EOF'
+{
+  "plugins": ["typescript", "vitest"],
+  "categories": { "correctness": "off" },
+  "rules": { "preserve-caught-error": "error", "no-nested-ternary": "error" },
+  "overrides": [
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expect*", "assert*"] }],
+        "vitest/no-restricted-matchers": ["error", { "toBeDefined": "WEAK", "toBeTruthy": "WEAK", "toBeFalsy": "WEAK" }]
+      }
+    }
+  ]
+}
+EOF
+sed 's#"\*\*/\*.test.tsx"\]#"**/*.test.tsx", "!e2e/**"]#' owned.json > owned-negated.json
+sed 's#"no-nested-ternary": "error"#"no-nested-ternary": "error", "no-such-rule-xyz": "error"#' owned.json > owned-unknown.json
+
+for version in 1.87.0 1.93.0 1.97.0; do
+  dir="$BASE/v$version"
+  mkdir -p "$dir"
+  (cd "$dir" && [ -x node_modules/.bin/oxlint ] || (cd "$dir" && npm init -y >/dev/null 2>&1 && npm install --silent "oxlint@$version" >/dev/null 2>&1))
+  bin="$dir/node_modules/.bin/oxlint"
+  echo "===== oxlint $version: $($bin --version 2>&1)"
+  for rule in preserve-caught-error no-nested-ternary expect-expect no-restricted-matchers; do
+    printf '  rules list has %-24s %s\n' "$rule" "$($bin --rules 2>/dev/null | grep -c -w "$rule")"
+  done
+  for config in owned owned-negated owned-unknown; do
+    echo "--- config $config"
+    (cd code && "$bin" -c "../$config.json" -f json --no-error-on-unmatched-pattern src e2e > "../out-$version-$config.json" 2> "../err-$version-$config.txt"; echo "exit $?")
+    node -e '
+      const fs = require("fs");
+      const text = fs.readFileSync(process.argv[1], "utf8");
+      try {
+        const out = JSON.parse(text);
+        for (const d of out.diagnostics) console.log("  ", d.code, d.filename + ":" + (d.labels?.[0]?.span.line ?? "?"), "|", d.message.slice(0, 90));
+      } catch { console.log("   not JSON:", text.slice(0, 300)); }
+    ' "out-$version-$config.json"
+    head -c 400 "err-$version-$config.txt"
+  done
+done

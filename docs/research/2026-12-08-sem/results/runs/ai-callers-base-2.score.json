@@ -1,0 +1,29 @@
+{
+  "id": "ai-callers-base-2",
+  "task": "ai-callers",
+  "kind": "callers",
+  "repo": "ai",
+  "cond": "base",
+  "rep": 2,
+  "wallS": 13,
+  "timedOut": false,
+  "costUsd": 0.0660612,
+  "turns": 4,
+  "durationS": 11,
+  "resultSubtype": "success",
+  "inputTokens": 89657,
+  "outputTokens": 1031,
+  "tools": {
+    "Grep": 2,
+    "Bash": 1
+  },
+  "semCalls": 0,
+  "score": {
+    "success": true,
+    "tp": 7,
+    "fp": 0,
+    "fn": 0,
+    "exact": true,
+    "repoChanged": false
+  }
+}

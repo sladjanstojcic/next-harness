@@ -1,0 +1,27 @@
+{
+  "id": "umami-signature-base-2",
+  "task": "umami-signature",
+  "kind": "signature",
+  "repo": "umami",
+  "cond": "base",
+  "rep": 2,
+  "wallS": 78,
+  "timedOut": false,
+  "costUsd": 0.0616028,
+  "turns": 5,
+  "durationS": 76,
+  "resultSubtype": "success",
+  "inputTokens": 86754,
+  "outputTokens": 1286,
+  "tools": {
+    "Read": 1,
+    "Grep": 1,
+    "Bash": 2
+  },
+  "semCalls": 0,
+  "score": {
+    "success": true,
+    "newErrors": [],
+    "filesChanged": 5
+  }
+}

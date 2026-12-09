@@ -1,0 +1,28 @@
+{
+  "id": "nh-signature-base-1",
+  "task": "nh-signature",
+  "kind": "signature",
+  "repo": "nh",
+  "cond": "base",
+  "rep": 1,
+  "wallS": 24,
+  "timedOut": false,
+  "costUsd": 0.167237,
+  "turns": 12,
+  "durationS": 22,
+  "resultSubtype": "success",
+  "inputTokens": 128212,
+  "outputTokens": 2087,
+  "tools": {
+    "Grep": 1,
+    "Read": 4,
+    "Edit": 5,
+    "Bash": 1
+  },
+  "semCalls": 0,
+  "score": {
+    "success": true,
+    "newErrors": [],
+    "filesChanged": 4
+  }
+}

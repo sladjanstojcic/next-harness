@@ -1,0 +1,1900 @@
+{
+  "table": [
+    {
+      "label": "all base",
+      "runs": 24,
+      "success": "22/24",
+      "precision": 0.7,
+      "recall": 1,
+      "meanCostUsd": 0.128,
+      "medianTurns": 5,
+      "medianSeconds": 22,
+      "meanInputKTokens": 126,
+      "meanOutputTokens": 1784,
+      "meanSemCalls": 0
+    },
+    {
+      "label": "all sem",
+      "runs": 24,
+      "success": "22/24",
+      "precision": 0.98,
+      "recall": 1,
+      "meanCostUsd": 0.154,
+      "medianTurns": 7,
+      "medianSeconds": 28,
+      "meanInputKTokens": 155,
+      "meanOutputTokens": 1820,
+      "meanSemCalls": 1.9
+    },
+    {
+      "label": "all semdirective",
+      "runs": 1,
+      "success": "1/1",
+      "precision": 1,
+      "recall": 1,
+      "meanCostUsd": 0.198,
+      "medianTurns": 7,
+      "medianSeconds": 19,
+      "meanInputKTokens": 180,
+      "meanOutputTokens": 1609,
+      "meanSemCalls": 0
+    },
+    {
+      "label": "all semnohint",
+      "runs": 1,
+      "success": "1/1",
+      "precision": 1,
+      "recall": 1,
+      "meanCostUsd": 0.106,
+      "medianTurns": 3,
+      "medianSeconds": 9,
+      "meanInputKTokens": 66,
+      "meanOutputTokens": 930,
+      "meanSemCalls": 0
+    },
+    {
+      "label": "all semsoft",
+      "runs": 3,
+      "success": "3/3",
+      "precision": 1,
+      "recall": 1,
+      "meanCostUsd": 0.145,
+      "medianTurns": 4,
+      "medianSeconds": 16,
+      "meanInputKTokens": 114,
+      "meanOutputTokens": 1310,
+      "meanSemCalls": 0
+    },
+    {
+      "label": "callers base",
+      "runs": 6,
+      "success": "6/6",
+      "precision": 1,
+      "recall": 1,
+      "meanCostUsd": 0.089,
+      "medianTurns": 4,
+      "medianSeconds": 13,
+      "meanInputKTokens": 93,
+      "meanOutputTokens": 1120,
+      "meanSemCalls": 0
+    },
+    {
+      "label": "callers sem",
+      "runs": 6,
+      "success": "6/6",
+      "precision": 1,
+      "recall": 1,
+      "meanCostUsd": 0.098,
+      "medianTurns": 5,
+      "medianSeconds": 11,
+      "meanInputKTokens": 100,
+      "meanOutputTokens": 1053,
+      "meanSemCalls": 1.2
+    },
+    {
+      "label": "tests base",
+      "runs": 6,
+      "success": "5/6",
+      "precision": 0.37,
+      "recall": 1,
+      "meanCostUsd": 0.158,
+      "medianTurns": 7,
+      "medianSeconds": 21,
+      "meanInputKTokens": 178,
+      "meanOutputTokens": 1910,
+      "meanSemCalls": 0
+    },
+    {
+      "label": "tests sem",
+      "runs": 6,
+      "success": "5/6",
+      "precision": 0.94,
+      "recall": 1,
+      "meanCostUsd": 0.189,
+      "medianTurns": 9,
+      "medianSeconds": 26,
+      "meanInputKTokens": 213,
+      "meanOutputTokens": 2021,
+      "meanSemCalls": 3.5
+    },
+    {
+      "label": "signature base",
+      "runs": 6,
+      "success": "6/6",
+      "precision": "",
+      "recall": "",
+      "meanCostUsd": 0.13,
+      "medianTurns": 12,
+      "medianSeconds": 41,
+      "meanInputKTokens": 109,
+      "meanOutputTokens": 2072,
+      "meanSemCalls": 0
+    },
+    {
+      "label": "signature sem",
+      "runs": 6,
+      "success": "6/6",
+      "precision": "",
+      "recall": "",
+      "meanCostUsd": 0.162,
+      "medianTurns": 8,
+      "medianSeconds": 44,
+      "meanInputKTokens": 163,
+      "meanOutputTokens": 2219,
+      "meanSemCalls": 2
+    },
+    {
+      "label": "rename base",
+      "runs": 6,
+      "success": "5/6",
+      "precision": "",
+      "recall": "",
+      "meanCostUsd": 0.137,
+      "medianTurns": 5,
+      "medianSeconds": 33,
+      "meanInputKTokens": 126,
+      "meanOutputTokens": 2033,
+      "meanSemCalls": 0
+    },
+    {
+      "label": "rename sem",
+      "runs": 6,
+      "success": "5/6",
+      "precision": "",
+      "recall": "",
+      "meanCostUsd": 0.167,
+      "medianTurns": 7,
+      "medianSeconds": 34,
+      "meanInputKTokens": 144,
+      "meanOutputTokens": 1987,
+      "meanSemCalls": 1
+    },
+    {
+      "label": "nh base",
+      "runs": 8,
+      "success": "8/8",
+      "precision": 1,
+      "recall": 1,
+      "meanCostUsd": 0.131,
+      "medianTurns": 5,
+      "medianSeconds": 21,
+      "meanInputKTokens": 124,
+      "meanOutputTokens": 1580,
+      "meanSemCalls": 0
+    },
+    {
+      "label": "nh sem",
+      "runs": 8,
+      "success": "7/8",
+      "precision": 0.95,
+      "recall": 1,
+      "meanCostUsd": 0.16,
+      "medianTurns": 7,
+      "medianSeconds": 21,
+      "meanInputKTokens": 151,
+      "meanOutputTokens": 1658,
+      "meanSemCalls": 1.8
+    },
+    {
+      "label": "umami base",
+      "runs": 8,
+      "success": "8/8",
+      "precision": 1,
+      "recall": 1,
+      "meanCostUsd": 0.12,
+      "medianTurns": 7,
+      "medianSeconds": 72,
+      "meanInputKTokens": 131,
+      "meanOutputTokens": 1574,
+      "meanSemCalls": 0
+    },
+    {
+      "label": "umami sem",
+      "runs": 8,
+      "success": "8/8",
+      "precision": 1,
+      "recall": 1,
+      "meanCostUsd": 0.149,
+      "medianTurns": 7,
+      "medianSeconds": 53,
+      "meanInputKTokens": 154,
+      "meanOutputTokens": 1509,
+      "meanSemCalls": 2
+    },
+    {
+      "label": "ai base",
+      "runs": 8,
+      "success": "6/8",
+      "precision": 0.4,
+      "recall": 1,
+      "meanCostUsd": 0.134,
+      "medianTurns": 6,
+      "medianSeconds": 33,
+      "meanInputKTokens": 124,
+      "meanOutputTokens": 2198,
+      "meanSemCalls": 0
+    },
+    {
+      "label": "ai sem",
+      "runs": 8,
+      "success": "7/8",
+      "precision": 1,
+      "recall": 1,
+      "meanCostUsd": 0.153,
+      "medianTurns": 8,
+      "medianSeconds": 41,
+      "meanInputKTokens": 160,
+      "meanOutputTokens": 2293,
+      "meanSemCalls": 2
+    }
+  ],
+  "runs": [
+    {
+      "id": "ai-callers-base-1",
+      "task": "ai-callers",
+      "kind": "callers",
+      "repo": "ai",
+      "cond": "base",
+      "rep": 1,
+      "wallS": 16,
+      "timedOut": false,
+      "costUsd": 0.130618,
+      "turns": 5,
+      "durationS": 15,
+      "resultSubtype": "success",
+      "inputTokens": 113107,
+      "outputTokens": 1308,
+      "tools": {
+        "Grep": 3,
+        "Bash": 1
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "ai-callers-base-2",
+      "task": "ai-callers",
+      "kind": "callers",
+      "repo": "ai",
+      "cond": "base",
+      "rep": 2,
+      "wallS": 13,
+      "timedOut": false,
+      "costUsd": 0.0660612,
+      "turns": 4,
+      "durationS": 11,
+      "resultSubtype": "success",
+      "inputTokens": 89657,
+      "outputTokens": 1031,
+      "tools": {
+        "Grep": 2,
+        "Bash": 1
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "ai-callers-sem-1",
+      "task": "ai-callers",
+      "kind": "callers",
+      "repo": "ai",
+      "cond": "sem",
+      "rep": 1,
+      "wallS": 15,
+      "timedOut": false,
+      "costUsd": 0.1572436,
+      "turns": 6,
+      "durationS": 14,
+      "resultSubtype": "success",
+      "inputTokens": 123544,
+      "outputTokens": 1182,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_find": 2,
+        "Grep": 1,
+        "Bash": 1
+      },
+      "semCalls": 2,
+      "score": {
+        "success": true,
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "ai-callers-sem-2",
+      "task": "ai-callers",
+      "kind": "callers",
+      "repo": "ai",
+      "cond": "sem",
+      "rep": 2,
+      "wallS": 14,
+      "timedOut": false,
+      "costUsd": 0.060171199999999994,
+      "turns": 5,
+      "durationS": 12,
+      "resultSubtype": "success",
+      "inputTokens": 94642,
+      "outputTokens": 1102,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_find": 1,
+        "Grep": 1,
+        "Bash": 1
+      },
+      "semCalls": 1,
+      "score": {
+        "success": true,
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "ai-rename-base-1",
+      "task": "ai-rename",
+      "kind": "rename",
+      "repo": "ai",
+      "cond": "base",
+      "rep": 1,
+      "wallS": 34,
+      "timedOut": false,
+      "costUsd": 0.1388466,
+      "turns": 4,
+      "durationS": 33,
+      "resultSubtype": "success",
+      "inputTokens": 93341,
+      "outputTokens": 2084,
+      "tools": {
+        "Grep": 1,
+        "Bash": 2
+      },
+      "semCalls": 0,
+      "score": {
+        "success": false,
+        "newErrors": [],
+        "brokenOthers": [
+          "packages/ai/src/generate-text/stream-text-result.ts"
+        ],
+        "filesChanged": 6
+      }
+    },
+    {
+      "id": "ai-rename-base-2",
+      "task": "ai-rename",
+      "kind": "rename",
+      "repo": "ai",
+      "cond": "base",
+      "rep": 2,
+      "wallS": 34,
+      "timedOut": false,
+      "costUsd": 0.1046522,
+      "turns": 4,
+      "durationS": 33,
+      "resultSubtype": "success",
+      "inputTokens": 94673,
+      "outputTokens": 2091,
+      "tools": {
+        "Grep": 1,
+        "Bash": 2
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "brokenOthers": [],
+        "filesChanged": 5
+      }
+    },
+    {
+      "id": "ai-rename-sem-1",
+      "task": "ai-rename",
+      "kind": "rename",
+      "repo": "ai",
+      "cond": "sem",
+      "rep": 1,
+      "wallS": 36,
+      "timedOut": false,
+      "costUsd": 0.161999,
+      "turns": 5,
+      "durationS": 34,
+      "resultSubtype": "success",
+      "inputTokens": 98354,
+      "outputTokens": 2259,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_impact": 1,
+        "Grep": 1,
+        "Bash": 1
+      },
+      "semCalls": 1,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "brokenOthers": [],
+        "filesChanged": 5
+      }
+    },
+    {
+      "id": "ai-rename-sem-2",
+      "task": "ai-rename",
+      "kind": "rename",
+      "repo": "ai",
+      "cond": "sem",
+      "rep": 2,
+      "wallS": 35,
+      "timedOut": false,
+      "costUsd": 0.101131,
+      "turns": 5,
+      "durationS": 33,
+      "resultSubtype": "success",
+      "inputTokens": 98248,
+      "outputTokens": 2222,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_impact": 1,
+        "Grep": 1,
+        "Bash": 1
+      },
+      "semCalls": 1,
+      "score": {
+        "success": false,
+        "newErrors": [],
+        "brokenOthers": [
+          "packages/ai/src/generate-text/stream-text-result.ts"
+        ],
+        "filesChanged": 6
+      }
+    },
+    {
+      "id": "ai-signature-base-1",
+      "task": "ai-signature",
+      "kind": "signature",
+      "repo": "ai",
+      "cond": "base",
+      "rep": 1,
+      "wallS": 42,
+      "timedOut": false,
+      "costUsd": 0.19339019999999998,
+      "turns": 14,
+      "durationS": 41,
+      "resultSubtype": "success",
+      "inputTokens": 126917,
+      "outputTokens": 3057,
+      "tools": {
+        "Read": 4,
+        "Grep": 1,
+        "Edit": 7,
+        "Bash": 1
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "filesChanged": 4
+      }
+    },
+    {
+      "id": "ai-signature-base-2",
+      "task": "ai-signature",
+      "kind": "signature",
+      "repo": "ai",
+      "cond": "base",
+      "rep": 2,
+      "wallS": 39,
+      "timedOut": false,
+      "costUsd": 0.1480622,
+      "turns": 14,
+      "durationS": 38,
+      "resultSubtype": "success",
+      "inputTokens": 125429,
+      "outputTokens": 3133,
+      "tools": {
+        "Read": 4,
+        "Grep": 1,
+        "Edit": 7,
+        "Bash": 1
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "filesChanged": 4
+      }
+    },
+    {
+      "id": "ai-signature-sem-1",
+      "task": "ai-signature",
+      "kind": "signature",
+      "repo": "ai",
+      "cond": "sem",
+      "rep": 1,
+      "wallS": 46,
+      "timedOut": false,
+      "costUsd": 0.24367840000000002,
+      "turns": 19,
+      "durationS": 44,
+      "resultSubtype": "success",
+      "inputTokens": 220701,
+      "outputTokens": 3253,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_find": 2,
+        "mcp__sem__sem_impact": 1,
+        "Grep": 2,
+        "Read": 4,
+        "Edit": 7,
+        "Bash": 1
+      },
+      "semCalls": 3,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "filesChanged": 4
+      }
+    },
+    {
+      "id": "ai-signature-sem-2",
+      "task": "ai-signature",
+      "kind": "signature",
+      "repo": "ai",
+      "cond": "sem",
+      "rep": 2,
+      "wallS": 42,
+      "timedOut": false,
+      "costUsd": 0.17637539999999996,
+      "turns": 19,
+      "durationS": 41,
+      "resultSubtype": "success",
+      "inputTokens": 193184,
+      "outputTokens": 3065,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_find": 2,
+        "mcp__sem__sem_impact": 1,
+        "Read": 4,
+        "Grep": 2,
+        "Edit": 7,
+        "Bash": 1
+      },
+      "semCalls": 3,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "filesChanged": 4
+      }
+    },
+    {
+      "id": "ai-tests-base-1",
+      "task": "ai-tests",
+      "kind": "tests",
+      "repo": "ai",
+      "cond": "base",
+      "rep": 1,
+      "wallS": 21,
+      "timedOut": false,
+      "costUsd": 0.12057640000000001,
+      "turns": 6,
+      "durationS": 19,
+      "resultSubtype": "success",
+      "inputTokens": 130755,
+      "outputTokens": 1739,
+      "tools": {
+        "Grep": 1,
+        "Bash": 4
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "exact": true
+      },
+      "scoreOld": {
+        "success": false,
+        "tp": 0,
+        "fp": 2,
+        "fn": 5,
+        "exact": false,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "ai-tests-base-2",
+      "task": "ai-tests",
+      "kind": "tests",
+      "repo": "ai",
+      "cond": "base",
+      "rep": 2,
+      "wallS": 36,
+      "timedOut": false,
+      "costUsd": 0.1709156,
+      "turns": 9,
+      "durationS": 35,
+      "resultSubtype": "success",
+      "inputTokens": 216797,
+      "outputTokens": 3137,
+      "tools": {
+        "Grep": 1,
+        "Bash": 7
+      },
+      "semCalls": 0,
+      "score": {
+        "success": false,
+        "tp": 2,
+        "fp": 27,
+        "fn": 0,
+        "exact": false
+      },
+      "scoreOld": {
+        "success": false,
+        "tp": 3,
+        "fp": 26,
+        "fn": 2,
+        "exact": false,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "ai-tests-sem-1",
+      "task": "ai-tests",
+      "kind": "tests",
+      "repo": "ai",
+      "cond": "sem",
+      "rep": 1,
+      "wallS": 484,
+      "timedOut": false,
+      "costUsd": 0.21029439999999996,
+      "turns": 10,
+      "durationS": 483,
+      "resultSubtype": "success",
+      "inputTokens": 252401,
+      "outputTokens": 2968,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_find": 2,
+        "Grep": 1,
+        "Bash": 4,
+        "mcp__sem__sem_impact": 1
+      },
+      "semCalls": 3,
+      "score": {
+        "success": true,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "exact": true
+      },
+      "scoreOld": {
+        "success": false,
+        "tp": 0,
+        "fp": 2,
+        "fn": 5,
+        "exact": false,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "ai-tests-sem-2",
+      "task": "ai-tests",
+      "kind": "tests",
+      "repo": "ai",
+      "cond": "sem",
+      "rep": 2,
+      "wallS": 144,
+      "timedOut": false,
+      "costUsd": 0.10990259999999999,
+      "turns": 8,
+      "durationS": 142,
+      "resultSubtype": "success",
+      "inputTokens": 195204,
+      "outputTokens": 2294,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_find": 1,
+        "Bash": 4,
+        "mcp__sem__sem_impact": 1
+      },
+      "semCalls": 2,
+      "score": {
+        "success": true,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "exact": true
+      },
+      "scoreOld": {
+        "success": false,
+        "tp": 0,
+        "fp": 2,
+        "fn": 5,
+        "exact": false,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "nh-callers-base-1",
+      "task": "nh-callers",
+      "kind": "callers",
+      "repo": "nh",
+      "cond": "base",
+      "rep": 1,
+      "wallS": 11,
+      "timedOut": false,
+      "costUsd": 0.090296,
+      "turns": 4,
+      "durationS": 10,
+      "resultSubtype": "success",
+      "inputTokens": 88416,
+      "outputTokens": 935,
+      "tools": {
+        "Grep": 2,
+        "Bash": 1
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "nh-callers-base-2",
+      "task": "nh-callers",
+      "kind": "callers",
+      "repo": "nh",
+      "cond": "base",
+      "rep": 2,
+      "wallS": 11,
+      "timedOut": false,
+      "costUsd": 0.0592424,
+      "turns": 4,
+      "durationS": 10,
+      "resultSubtype": "success",
+      "inputTokens": 88394,
+      "outputTokens": 909,
+      "tools": {
+        "Grep": 2,
+        "Bash": 1
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "nh-callers-sem-1",
+      "task": "nh-callers",
+      "kind": "callers",
+      "repo": "nh",
+      "cond": "sem",
+      "rep": 1,
+      "wallS": 11,
+      "timedOut": false,
+      "costUsd": 0.1138444,
+      "turns": 5,
+      "durationS": 10,
+      "resultSubtype": "success",
+      "inputTokens": 94607,
+      "outputTokens": 877,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_find": 1,
+        "Grep": 1,
+        "Bash": 1
+      },
+      "semCalls": 1,
+      "score": {
+        "success": true,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "nh-callers-sem-2",
+      "task": "nh-callers",
+      "kind": "callers",
+      "repo": "nh",
+      "cond": "sem",
+      "rep": 2,
+      "wallS": 12,
+      "timedOut": false,
+      "costUsd": 0.0543068,
+      "turns": 5,
+      "durationS": 10,
+      "resultSubtype": "success",
+      "inputTokens": 94574,
+      "outputTokens": 843,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_find": 1,
+        "Grep": 1,
+        "Bash": 1
+      },
+      "semCalls": 1,
+      "score": {
+        "success": true,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "nh-callers-sem-1",
+      "task": "nh-callers",
+      "kind": "callers",
+      "repo": "nh",
+      "cond": "semnohint",
+      "rep": 1,
+      "wallS": 11,
+      "timedOut": false,
+      "costUsd": 0.1064,
+      "turns": 3,
+      "durationS": 9,
+      "resultSubtype": "success",
+      "inputTokens": 66085,
+      "outputTokens": 930,
+      "tools": {
+        "Grep": 1,
+        "Bash": 1
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "nh-callers-sem-1",
+      "task": "nh-callers",
+      "kind": "callers",
+      "repo": "nh",
+      "cond": "semsoft",
+      "rep": 1,
+      "wallS": 11,
+      "timedOut": false,
+      "costUsd": 0.11619680000000002,
+      "turns": 4,
+      "durationS": 9,
+      "resultSubtype": "success",
+      "inputTokens": 90698,
+      "outputTokens": 843,
+      "tools": {
+        "Grep": 2,
+        "Write": 1
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "nh-rename-base-1",
+      "task": "nh-rename",
+      "kind": "rename",
+      "repo": "nh",
+      "cond": "base",
+      "rep": 1,
+      "wallS": 22,
+      "timedOut": false,
+      "costUsd": 0.1639204,
+      "turns": 4,
+      "durationS": 21,
+      "resultSubtype": "success",
+      "inputTokens": 105126,
+      "outputTokens": 1794,
+      "tools": {
+        "Bash": 3
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "brokenOthers": [],
+        "filesChanged": 7
+      }
+    },
+    {
+      "id": "nh-rename-base-2",
+      "task": "nh-rename",
+      "kind": "rename",
+      "repo": "nh",
+      "cond": "base",
+      "rep": 2,
+      "wallS": 25,
+      "timedOut": false,
+      "costUsd": 0.1384684,
+      "turns": 5,
+      "durationS": 24,
+      "resultSubtype": "success",
+      "inputTokens": 131926,
+      "outputTokens": 1845,
+      "tools": {
+        "Bash": 4
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "brokenOthers": [],
+        "filesChanged": 7
+      }
+    },
+    {
+      "id": "nh-rename-sem-1",
+      "task": "nh-rename",
+      "kind": "rename",
+      "repo": "nh",
+      "cond": "sem",
+      "rep": 1,
+      "wallS": 33,
+      "timedOut": false,
+      "costUsd": 0.23285459999999997,
+      "turns": 7,
+      "durationS": 32,
+      "resultSubtype": "success",
+      "inputTokens": 178412,
+      "outputTokens": 2155,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_impact": 1,
+        "Grep": 2,
+        "Bash": 2
+      },
+      "semCalls": 1,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "brokenOthers": [],
+        "filesChanged": 7
+      }
+    },
+    {
+      "id": "nh-rename-sem-2",
+      "task": "nh-rename",
+      "kind": "rename",
+      "repo": "nh",
+      "cond": "sem",
+      "rep": 2,
+      "wallS": 22,
+      "timedOut": false,
+      "costUsd": 0.1568734,
+      "turns": 6,
+      "durationS": 21,
+      "resultSubtype": "success",
+      "inputTokens": 143013,
+      "outputTokens": 1819,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_impact": 1,
+        "Grep": 2,
+        "Bash": 1
+      },
+      "semCalls": 1,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "brokenOthers": [],
+        "filesChanged": 7
+      }
+    },
+    {
+      "id": "nh-signature-base-1",
+      "task": "nh-signature",
+      "kind": "signature",
+      "repo": "nh",
+      "cond": "base",
+      "rep": 1,
+      "wallS": 24,
+      "timedOut": false,
+      "costUsd": 0.167237,
+      "turns": 12,
+      "durationS": 22,
+      "resultSubtype": "success",
+      "inputTokens": 128212,
+      "outputTokens": 2087,
+      "tools": {
+        "Grep": 1,
+        "Read": 4,
+        "Edit": 5,
+        "Bash": 1
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "filesChanged": 4
+      }
+    },
+    {
+      "id": "nh-signature-base-2",
+      "task": "nh-signature",
+      "kind": "signature",
+      "repo": "nh",
+      "cond": "base",
+      "rep": 2,
+      "wallS": 24,
+      "timedOut": false,
+      "costUsd": 0.1121394,
+      "turns": 5,
+      "durationS": 23,
+      "resultSubtype": "success",
+      "inputTokens": 100282,
+      "outputTokens": 1671,
+      "tools": {
+        "Grep": 1,
+        "Read": 1,
+        "Bash": 2
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "filesChanged": 4
+      }
+    },
+    {
+      "id": "nh-signature-sem-1",
+      "task": "nh-signature",
+      "kind": "signature",
+      "repo": "nh",
+      "cond": "sem",
+      "rep": 1,
+      "wallS": 23,
+      "timedOut": false,
+      "costUsd": 0.1913204,
+      "turns": 8,
+      "durationS": 21,
+      "resultSubtype": "success",
+      "inputTokens": 160579,
+      "outputTokens": 1872,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_find": 1,
+        "mcp__sem__sem_impact": 1,
+        "Grep": 1,
+        "Read": 1,
+        "Bash": 2
+      },
+      "semCalls": 2,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "filesChanged": 4
+      }
+    },
+    {
+      "id": "nh-signature-sem-2",
+      "task": "nh-signature",
+      "kind": "signature",
+      "repo": "nh",
+      "cond": "sem",
+      "rep": 2,
+      "wallS": 29,
+      "timedOut": false,
+      "costUsd": 0.147124,
+      "turns": 7,
+      "durationS": 28,
+      "resultSubtype": "success",
+      "inputTokens": 164365,
+      "outputTokens": 2047,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_find": 1,
+        "mcp__sem__sem_impact": 1,
+        "Bash": 3
+      },
+      "semCalls": 2,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "filesChanged": 4
+      }
+    },
+    {
+      "id": "nh-signature-sem-1",
+      "task": "nh-signature",
+      "kind": "signature",
+      "repo": "nh",
+      "cond": "semsoft",
+      "rep": 1,
+      "wallS": 23,
+      "timedOut": false,
+      "costUsd": 0.1506754,
+      "turns": 4,
+      "durationS": 22,
+      "resultSubtype": "success",
+      "inputTokens": 102421,
+      "outputTokens": 1580,
+      "tools": {
+        "Grep": 1,
+        "Bash": 2
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "filesChanged": 4
+      }
+    },
+    {
+      "id": "nh-tests-base-1",
+      "task": "nh-tests",
+      "kind": "tests",
+      "repo": "nh",
+      "cond": "base",
+      "rep": 1,
+      "wallS": 22,
+      "timedOut": false,
+      "costUsd": 0.176819,
+      "turns": 7,
+      "durationS": 21,
+      "resultSubtype": "success",
+      "inputTokens": 173951,
+      "outputTokens": 1677,
+      "tools": {
+        "Grep": 1,
+        "Bash": 5
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "exact": true
+      },
+      "scoreOld": {
+        "success": true,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "nh-tests-base-2",
+      "task": "nh-tests",
+      "kind": "tests",
+      "repo": "nh",
+      "cond": "base",
+      "rep": 2,
+      "wallS": 22,
+      "timedOut": false,
+      "costUsd": 0.14344700000000002,
+      "turns": 7,
+      "durationS": 21,
+      "resultSubtype": "success",
+      "inputTokens": 177077,
+      "outputTokens": 1722,
+      "tools": {
+        "Grep": 1,
+        "Bash": 5
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "exact": true
+      },
+      "scoreOld": {
+        "success": true,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "nh-tests-sem-1",
+      "task": "nh-tests",
+      "kind": "tests",
+      "repo": "nh",
+      "cond": "sem",
+      "rep": 1,
+      "wallS": 27,
+      "timedOut": false,
+      "costUsd": 0.23502080000000003,
+      "turns": 8,
+      "durationS": 26,
+      "resultSubtype": "success",
+      "inputTokens": 202395,
+      "outputTokens": 2105,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_find": 2,
+        "mcp__sem__sem_impact": 1,
+        "Grep": 2,
+        "Bash": 1
+      },
+      "semCalls": 3,
+      "score": {
+        "success": false,
+        "tp": 3,
+        "fp": 1,
+        "fn": 0,
+        "exact": false
+      },
+      "scoreOld": {
+        "success": false,
+        "tp": 3,
+        "fp": 1,
+        "fn": 0,
+        "exact": false,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "nh-tests-sem-2",
+      "task": "nh-tests",
+      "kind": "tests",
+      "repo": "nh",
+      "cond": "sem",
+      "rep": 2,
+      "wallS": 21,
+      "timedOut": false,
+      "costUsd": 0.1505166,
+      "turns": 7,
+      "durationS": 20,
+      "resultSubtype": "success",
+      "inputTokens": 170003,
+      "outputTokens": 1546,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_find": 2,
+        "mcp__sem__sem_impact": 1,
+        "Grep": 1,
+        "Bash": 1
+      },
+      "semCalls": 3,
+      "score": {
+        "success": true,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "exact": true
+      },
+      "scoreOld": {
+        "success": true,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "nh-tests-sem-1",
+      "task": "nh-tests",
+      "kind": "tests",
+      "repo": "nh",
+      "cond": "semdirective",
+      "rep": 1,
+      "wallS": 20,
+      "timedOut": false,
+      "costUsd": 0.19794800000000004,
+      "turns": 7,
+      "durationS": 19,
+      "resultSubtype": "success",
+      "inputTokens": 180316,
+      "outputTokens": 1609,
+      "tools": {
+        "Grep": 1,
+        "Bash": 5
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "exact": true
+      },
+      "scoreOld": {
+        "success": true,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "nh-tests-sem-1",
+      "task": "nh-tests",
+      "kind": "tests",
+      "repo": "nh",
+      "cond": "semsoft",
+      "rep": 1,
+      "wallS": 17,
+      "timedOut": false,
+      "costUsd": 0.1677344,
+      "turns": 6,
+      "durationS": 16,
+      "resultSubtype": "success",
+      "inputTokens": 149037,
+      "outputTokens": 1507,
+      "tools": {
+        "Grep": 1,
+        "Bash": 4
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "exact": true
+      },
+      "scoreOld": {
+        "success": true,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "umami-callers-base-1",
+      "task": "umami-callers",
+      "kind": "callers",
+      "repo": "umami",
+      "cond": "base",
+      "rep": 1,
+      "wallS": 15,
+      "timedOut": false,
+      "costUsd": 0.12040999999999999,
+      "turns": 4,
+      "durationS": 14,
+      "resultSubtype": "success",
+      "inputTokens": 88239,
+      "outputTokens": 1283,
+      "tools": {
+        "Grep": 2,
+        "Bash": 1
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "tp": 11,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "umami-callers-base-2",
+      "task": "umami-callers",
+      "kind": "callers",
+      "repo": "umami",
+      "cond": "base",
+      "rep": 2,
+      "wallS": 15,
+      "timedOut": false,
+      "costUsd": 0.06679579999999999,
+      "turns": 4,
+      "durationS": 13,
+      "resultSubtype": "success",
+      "inputTokens": 88558,
+      "outputTokens": 1255,
+      "tools": {
+        "Grep": 2,
+        "Write": 1
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "tp": 11,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "umami-callers-sem-1",
+      "task": "umami-callers",
+      "kind": "callers",
+      "repo": "umami",
+      "cond": "sem",
+      "rep": 1,
+      "wallS": 13,
+      "timedOut": false,
+      "costUsd": 0.1375864,
+      "turns": 5,
+      "durationS": 11,
+      "resultSubtype": "success",
+      "inputTokens": 94960,
+      "outputTokens": 1139,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_find": 1,
+        "Grep": 1,
+        "Write": 1
+      },
+      "semCalls": 1,
+      "score": {
+        "success": true,
+        "tp": 11,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "umami-callers-sem-2",
+      "task": "umami-callers",
+      "kind": "callers",
+      "repo": "umami",
+      "cond": "sem",
+      "rep": 2,
+      "wallS": 12,
+      "timedOut": false,
+      "costUsd": 0.0634992,
+      "turns": 5,
+      "durationS": 11,
+      "resultSubtype": "success",
+      "inputTokens": 94968,
+      "outputTokens": 1177,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_find": 1,
+        "Grep": 1,
+        "Write": 1
+      },
+      "semCalls": 1,
+      "score": {
+        "success": true,
+        "tp": 11,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "umami-rename-base-1",
+      "task": "umami-rename",
+      "kind": "rename",
+      "repo": "umami",
+      "cond": "base",
+      "rep": 1,
+      "wallS": 83,
+      "timedOut": false,
+      "costUsd": 0.14199960000000003,
+      "turns": 7,
+      "durationS": 82,
+      "resultSubtype": "success",
+      "inputTokens": 137768,
+      "outputTokens": 1969,
+      "tools": {
+        "Grep": 2,
+        "Bash": 4
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "brokenOthers": [],
+        "filesChanged": 5
+      }
+    },
+    {
+      "id": "umami-rename-base-2",
+      "task": "umami-rename",
+      "kind": "rename",
+      "repo": "umami",
+      "cond": "base",
+      "rep": 2,
+      "wallS": 136,
+      "timedOut": false,
+      "costUsd": 0.13482100000000002,
+      "turns": 8,
+      "durationS": 134,
+      "resultSubtype": "success",
+      "inputTokens": 191471,
+      "outputTokens": 2417,
+      "tools": {
+        "Bash": 7
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "brokenOthers": [],
+        "filesChanged": 5
+      }
+    },
+    {
+      "id": "umami-rename-sem-1",
+      "task": "umami-rename",
+      "kind": "rename",
+      "repo": "umami",
+      "cond": "sem",
+      "rep": 1,
+      "wallS": 79,
+      "timedOut": false,
+      "costUsd": 0.216299,
+      "turns": 9,
+      "durationS": 78,
+      "resultSubtype": "success",
+      "inputTokens": 174510,
+      "outputTokens": 1867,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_impact": 1,
+        "Grep": 2,
+        "Read": 2,
+        "Bash": 2
+      },
+      "semCalls": 1,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "brokenOthers": [],
+        "filesChanged": 5
+      }
+    },
+    {
+      "id": "umami-rename-sem-2",
+      "task": "umami-rename",
+      "kind": "rename",
+      "repo": "umami",
+      "cond": "sem",
+      "rep": 2,
+      "wallS": 54,
+      "timedOut": false,
+      "costUsd": 0.13510280000000002,
+      "turns": 7,
+      "durationS": 53,
+      "resultSubtype": "success",
+      "inputTokens": 168832,
+      "outputTokens": 1599,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_impact": 1,
+        "Grep": 1,
+        "Bash": 3
+      },
+      "semCalls": 1,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "brokenOthers": [],
+        "filesChanged": 5
+      }
+    },
+    {
+      "id": "umami-signature-base-1",
+      "task": "umami-signature",
+      "kind": "signature",
+      "repo": "umami",
+      "cond": "base",
+      "rep": 1,
+      "wallS": 73,
+      "timedOut": false,
+      "costUsd": 0.0988164,
+      "turns": 5,
+      "durationS": 72,
+      "resultSubtype": "success",
+      "inputTokens": 86773,
+      "outputTokens": 1200,
+      "tools": {
+        "Read": 1,
+        "Grep": 1,
+        "Bash": 2
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "filesChanged": 5
+      }
+    },
+    {
+      "id": "umami-signature-base-2",
+      "task": "umami-signature",
+      "kind": "signature",
+      "repo": "umami",
+      "cond": "base",
+      "rep": 2,
+      "wallS": 78,
+      "timedOut": false,
+      "costUsd": 0.0616028,
+      "turns": 5,
+      "durationS": 76,
+      "resultSubtype": "success",
+      "inputTokens": 86754,
+      "outputTokens": 1286,
+      "tools": {
+        "Read": 1,
+        "Grep": 1,
+        "Bash": 2
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "filesChanged": 5
+      }
+    },
+    {
+      "id": "umami-signature-sem-1",
+      "task": "umami-signature",
+      "kind": "signature",
+      "repo": "umami",
+      "cond": "sem",
+      "rep": 1,
+      "wallS": 83,
+      "timedOut": false,
+      "costUsd": 0.1359322,
+      "turns": 7,
+      "durationS": 82,
+      "resultSubtype": "success",
+      "inputTokens": 120214,
+      "outputTokens": 1512,
+      "tools": {
+        "ToolSearch": 1,
+        "Read": 1,
+        "mcp__sem__sem_impact": 1,
+        "Grep": 1,
+        "Bash": 2
+      },
+      "semCalls": 1,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "filesChanged": 5
+      }
+    },
+    {
+      "id": "umami-signature-sem-2",
+      "task": "umami-signature",
+      "kind": "signature",
+      "repo": "umami",
+      "cond": "sem",
+      "rep": 2,
+      "wallS": 82,
+      "timedOut": false,
+      "costUsd": 0.078081,
+      "turns": 7,
+      "durationS": 80,
+      "resultSubtype": "success",
+      "inputTokens": 121117,
+      "outputTokens": 1567,
+      "tools": {
+        "ToolSearch": 1,
+        "Read": 1,
+        "mcp__sem__sem_impact": 1,
+        "Grep": 1,
+        "Bash": 2
+      },
+      "semCalls": 1,
+      "score": {
+        "success": true,
+        "newErrors": [],
+        "filesChanged": 5
+      }
+    },
+    {
+      "id": "umami-tests-base-1",
+      "task": "umami-tests",
+      "kind": "tests",
+      "repo": "umami",
+      "cond": "base",
+      "rep": 1,
+      "wallS": 20,
+      "timedOut": false,
+      "costUsd": 0.17560699999999999,
+      "turns": 8,
+      "durationS": 19,
+      "resultSubtype": "success",
+      "inputTokens": 178583,
+      "outputTokens": 1776,
+      "tools": {
+        "Grep": 1,
+        "Glob": 1,
+        "Bash": 5
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "exact": true
+      },
+      "scoreOld": {
+        "success": true,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "umami-tests-base-2",
+      "task": "umami-tests",
+      "kind": "tests",
+      "repo": "umami",
+      "cond": "base",
+      "rep": 2,
+      "wallS": 21,
+      "timedOut": false,
+      "costUsd": 0.15793020000000002,
+      "turns": 7,
+      "durationS": 20,
+      "resultSubtype": "success",
+      "inputTokens": 191895,
+      "outputTokens": 1408,
+      "tools": {
+        "Grep": 1,
+        "Bash": 5
+      },
+      "semCalls": 0,
+      "score": {
+        "success": true,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "exact": true
+      },
+      "scoreOld": {
+        "success": true,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "umami-tests-sem-1",
+      "task": "umami-tests",
+      "kind": "tests",
+      "repo": "umami",
+      "cond": "sem",
+      "rep": 1,
+      "wallS": 26,
+      "timedOut": false,
+      "costUsd": 0.2412832,
+      "turns": 9,
+      "durationS": 24,
+      "resultSubtype": "success",
+      "inputTokens": 229536,
+      "outputTokens": 1621,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_find": 4,
+        "mcp__sem__sem_impact": 1,
+        "Grep": 1,
+        "Write": 1
+      },
+      "semCalls": 5,
+      "score": {
+        "success": true,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "exact": true
+      },
+      "scoreOld": {
+        "success": true,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    },
+    {
+      "id": "umami-tests-sem-2",
+      "task": "umami-tests",
+      "kind": "tests",
+      "repo": "umami",
+      "cond": "sem",
+      "rep": 2,
+      "wallS": 27,
+      "timedOut": false,
+      "costUsd": 0.1868366,
+      "turns": 9,
+      "durationS": 25,
+      "resultSubtype": "success",
+      "inputTokens": 230751,
+      "outputTokens": 1590,
+      "tools": {
+        "ToolSearch": 1,
+        "mcp__sem__sem_find": 4,
+        "mcp__sem__sem_impact": 1,
+        "Grep": 1,
+        "Write": 1
+      },
+      "semCalls": 5,
+      "score": {
+        "success": true,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "exact": true
+      },
+      "scoreOld": {
+        "success": true,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "exact": true,
+        "repoChanged": false
+      }
+    }
+  ]
+}

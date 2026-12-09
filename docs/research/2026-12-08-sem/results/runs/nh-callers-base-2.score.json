@@ -1,0 +1,29 @@
+{
+  "id": "nh-callers-base-2",
+  "task": "nh-callers",
+  "kind": "callers",
+  "repo": "nh",
+  "cond": "base",
+  "rep": 2,
+  "wallS": 11,
+  "timedOut": false,
+  "costUsd": 0.0592424,
+  "turns": 4,
+  "durationS": 10,
+  "resultSubtype": "success",
+  "inputTokens": 88394,
+  "outputTokens": 909,
+  "tools": {
+    "Grep": 2,
+    "Bash": 1
+  },
+  "semCalls": 0,
+  "score": {
+    "success": true,
+    "tp": 6,
+    "fp": 0,
+    "fn": 0,
+    "exact": true,
+    "repoChanged": false
+  }
+}

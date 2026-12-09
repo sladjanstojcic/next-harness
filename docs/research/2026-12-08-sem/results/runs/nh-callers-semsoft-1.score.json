@@ -1,0 +1,29 @@
+{
+  "id": "nh-callers-sem-1",
+  "task": "nh-callers",
+  "kind": "callers",
+  "repo": "nh",
+  "cond": "sem",
+  "rep": 1,
+  "wallS": 11,
+  "timedOut": false,
+  "costUsd": 0.11619680000000002,
+  "turns": 4,
+  "durationS": 9,
+  "resultSubtype": "success",
+  "inputTokens": 90698,
+  "outputTokens": 843,
+  "tools": {
+    "Grep": 2,
+    "Write": 1
+  },
+  "semCalls": 0,
+  "score": {
+    "success": true,
+    "tp": 6,
+    "fp": 0,
+    "fn": 0,
+    "exact": true,
+    "repoChanged": false
+  }
+}

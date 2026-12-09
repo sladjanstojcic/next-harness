@@ -1,0 +1,1183 @@
+{
+  "summary": {
+    "label": "nh",
+    "candidates": 307,
+    "sampled": 50,
+    "errors": 0,
+    "semResolved": {
+      "tp": 153,
+      "fp": 0,
+      "fn": 7,
+      "precision": 1,
+      "recall": 0.956
+    },
+    "semResolvedPlusPossible": {
+      "tp": 160,
+      "fp": 5,
+      "fn": 0,
+      "precision": 0.97,
+      "recall": 1
+    },
+    "gitGrep": {
+      "tp": 160,
+      "fp": 14,
+      "fn": 0,
+      "precision": 0.92,
+      "recall": 1
+    },
+    "semMarkedComplete": 34,
+    "semMedianMs": 13
+  },
+  "rows": [
+    {
+      "name": "unlock",
+      "file": "tooling/harness/core/lock.ts",
+      "truthFiles": 6,
+      "semComplete": false,
+      "semMs": 17,
+      "semResolved": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 1
+      },
+      "semAll": {
+        "tp": 6,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 6,
+        "fp": 9,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "toolLoader",
+      "file": "tooling/harness/presets/load-tool.ts",
+      "truthFiles": 3,
+      "semComplete": true,
+      "semMs": 11,
+      "semResolved": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "typeTests",
+      "file": "tooling/harness/presets/knip/manifest.ts",
+      "truthFiles": 1,
+      "semComplete": true,
+      "semMs": 12,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "agentsSizeNote",
+      "file": "tooling/harness/core/init/agents/agents-block.ts",
+      "truthFiles": 2,
+      "semComplete": false,
+      "semMs": 13,
+      "semResolved": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "fastGate",
+      "file": "tooling/harness/core/gates/fast-gate.ts",
+      "truthFiles": 7,
+      "semComplete": false,
+      "semMs": 13,
+      "semResolved": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 1
+      },
+      "semAll": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "markFalseBlock",
+      "file": "tooling/harness/core/telemetry.ts",
+      "truthFiles": 2,
+      "semComplete": false,
+      "semMs": 12,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 1
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "harnessKnipVite",
+      "file": "tooling/harness/presets/knip.ts",
+      "truthFiles": 1,
+      "semComplete": false,
+      "semMs": 14,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 2,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 2,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "knipStep",
+      "file": "tooling/harness/core/gates/ci-steps.ts",
+      "truthFiles": 1,
+      "semComplete": true,
+      "semMs": 13,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "usesShadcn",
+      "file": "tooling/harness/presets/eslint-rules.ts",
+      "truthFiles": 6,
+      "semComplete": true,
+      "semMs": 13,
+      "semResolved": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "readUpstream",
+      "file": "tooling/harness/core/upstream.ts",
+      "truthFiles": 1,
+      "semComplete": true,
+      "semMs": 14,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "auditPreloadBundles",
+      "file": "tooling/harness/core/audit/preload-bundle.ts",
+      "truthFiles": 3,
+      "semComplete": true,
+      "semMs": 12,
+      "semResolved": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "withHooksFeature",
+      "file": "tooling/harness/core/init/codex-user.ts",
+      "truthFiles": 1,
+      "semComplete": true,
+      "semMs": 11,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "toolConfigStep",
+      "file": "tooling/harness/core/init/tool-configs.ts",
+      "truthFiles": 1,
+      "semComplete": true,
+      "semMs": 12,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "pruneSessionState",
+      "file": "tooling/harness/core/state/state-file.ts",
+      "truthFiles": 2,
+      "semComplete": true,
+      "semMs": 12,
+      "semResolved": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "generatedTypesIn",
+      "file": "tooling/harness/shapes/backend-folder.ts",
+      "truthFiles": 2,
+      "semComplete": true,
+      "semMs": 12,
+      "semResolved": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "cruiserAliases",
+      "file": "tooling/harness/tools/typescript.ts",
+      "truthFiles": 2,
+      "semComplete": true,
+      "semMs": 13,
+      "semResolved": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "agentsStep",
+      "file": "tooling/harness/core/init/agents/agents-block.ts",
+      "truthFiles": 3,
+      "semComplete": false,
+      "semMs": 14,
+      "semResolved": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "fromManifest",
+      "file": "tooling/harness/presets/knip/manifest.ts",
+      "truthFiles": 1,
+      "semComplete": true,
+      "semMs": 12,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "splitLegacy",
+      "file": "tooling/harness/core/classes.ts",
+      "truthFiles": 6,
+      "semComplete": false,
+      "semMs": 13,
+      "semResolved": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "readState",
+      "file": "tooling/harness/core/state/state-file.ts",
+      "truthFiles": 7,
+      "semComplete": true,
+      "semMs": 12,
+      "semResolved": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "presetCall",
+      "file": "tooling/harness/tools/eslint-preset.ts",
+      "truthFiles": 5,
+      "semComplete": true,
+      "semMs": 13,
+      "semResolved": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "remoteDefault",
+      "file": "tooling/harness/core/state/applied-refs.ts",
+      "truthFiles": 1,
+      "semComplete": true,
+      "semMs": 13,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "untouchedLegacy",
+      "file": "tooling/harness/core/legacy.ts",
+      "truthFiles": 1,
+      "semComplete": true,
+      "semMs": 14,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "harnessBlock",
+      "file": "tooling/harness/core/init/agents/agents-block.ts",
+      "truthFiles": 7,
+      "semComplete": false,
+      "semMs": 14,
+      "semResolved": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "checksByProject",
+      "file": "tooling/harness/tools/typescript.ts",
+      "truthFiles": 3,
+      "semComplete": true,
+      "semMs": 14,
+      "semResolved": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "needsTypescriptApi",
+      "file": "tooling/harness/core/init/peers.ts",
+      "truthFiles": 1,
+      "semComplete": true,
+      "semMs": 14,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "importAdvice",
+      "file": "tooling/harness/shapes/node/source-rules.ts",
+      "truthFiles": 1,
+      "semComplete": true,
+      "semMs": 13,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "specifierOf",
+      "file": "tooling/harness/shapes/node/source-rules.ts",
+      "truthFiles": 1,
+      "semComplete": false,
+      "semMs": 12,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "holdsAppliedMigrations",
+      "file": "tooling/harness/core/hooks/migration-guard.ts",
+      "truthFiles": 1,
+      "semComplete": true,
+      "semMs": 12,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "removesOutside",
+      "file": "tooling/harness/core/hooks/shell.ts",
+      "truthFiles": 1,
+      "semComplete": true,
+      "semMs": 13,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "clientServerTodo",
+      "file": "tooling/harness/core/init/client-server/client-server-steps.ts",
+      "truthFiles": 1,
+      "semComplete": false,
+      "semMs": 13,
+      "semResolved": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "preloadBundleProblems",
+      "file": "tooling/harness/core/audit/preload-bundle.ts",
+      "truthFiles": 1,
+      "semComplete": true,
+      "semMs": 12,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "pinAppliedRefs",
+      "file": "tooling/harness/core/state/applied-refs.ts",
+      "truthFiles": 3,
+      "semComplete": true,
+      "semMs": 11,
+      "semResolved": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "harnessKnipPackage",
+      "file": "tooling/harness/presets/knip.ts",
+      "truthFiles": 1,
+      "semComplete": false,
+      "semMs": 12,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 1,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 2,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "auditContent",
+      "file": "tooling/harness/core/audit/content-rules.ts",
+      "truthFiles": 6,
+      "semComplete": false,
+      "semMs": 13,
+      "semResolved": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "isTypeOnlyImport",
+      "file": "tooling/harness/core/audit/content-rules.ts",
+      "truthFiles": 1,
+      "semComplete": true,
+      "semMs": 12,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "managerCommands",
+      "file": "tooling/harness/core/init/bootstrap.ts",
+      "truthFiles": 6,
+      "semComplete": true,
+      "semMs": 13,
+      "semResolved": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "incrementalTypecheck",
+      "file": "tooling/harness/tools/typescript.ts",
+      "truthFiles": 2,
+      "semComplete": false,
+      "semMs": 13,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 1
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "rootIgnored",
+      "file": "tooling/harness/core/init/ignore-files.ts",
+      "truthFiles": 2,
+      "semComplete": true,
+      "semMs": 13,
+      "semResolved": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "sourceProbes",
+      "file": "tooling/harness/shapes/next-probes.ts",
+      "truthFiles": 2,
+      "semComplete": true,
+      "semMs": 12,
+      "semResolved": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "lintConfigReason",
+      "file": "tooling/harness/core/hooks/lint-config-guard.ts",
+      "truthFiles": 2,
+      "semComplete": true,
+      "semMs": 15,
+      "semResolved": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "parseEvent",
+      "file": "tooling/harness/core/hooks/event.ts",
+      "truthFiles": 31,
+      "semComplete": false,
+      "semMs": 14,
+      "semResolved": {
+        "tp": 30,
+        "fp": 0,
+        "fn": 1
+      },
+      "semAll": {
+        "tp": 31,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 31,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "toolWorkspaces",
+      "file": "tooling/harness/tools/index.ts",
+      "truthFiles": 6,
+      "semComplete": true,
+      "semMs": 14,
+      "semResolved": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "readsImportMetaEnv",
+      "file": "tooling/harness/shapes/shape.ts",
+      "truthFiles": 2,
+      "semComplete": true,
+      "semMs": 14,
+      "semResolved": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "analysisOf",
+      "file": "tooling/harness/config.ts",
+      "truthFiles": 6,
+      "semComplete": true,
+      "semMs": 13,
+      "semResolved": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "probeToken",
+      "file": "tooling/harness/tools/eslint-preset.ts",
+      "truthFiles": 1,
+      "semComplete": false,
+      "semMs": 13,
+      "semResolved": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "uiFolder",
+      "file": "tooling/harness/core/design-rules.ts",
+      "truthFiles": 1,
+      "semComplete": true,
+      "semMs": 16,
+      "semResolved": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "isNestedLintConfig",
+      "file": "tooling/harness/core/hooks/lint-config-guard.ts",
+      "truthFiles": 2,
+      "semComplete": true,
+      "semMs": 12,
+      "semResolved": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "codeIndexBuilder",
+      "file": "tooling/harness/shapes/shape.ts",
+      "truthFiles": 2,
+      "semComplete": false,
+      "semMs": 12,
+      "semResolved": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    },
+    {
+      "name": "remoteApplied",
+      "file": "tooling/harness/core/hooks/migration-guard.ts",
+      "truthFiles": 2,
+      "semComplete": true,
+      "semMs": 14,
+      "semResolved": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "semAll": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "grep": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "missedBySem": []
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+// Compares callers found by sem and by git grep with TypeScript's own references, at file level.
+// usage: node accuracy.mjs <repoRoot> <tsconfig relative to repoRoot> <label> [sample=20]
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import path from "node:path";
+import fs from "node:fs";
+
+const [repoRoot, tsconfigRel, label, sampleArg] = process.argv.slice(2);
+const SAMPLE = Number(sampleArg ?? 20);
+const tsconfig = path.resolve(repoRoot, tsconfigRel);
+const ts = createRequire(tsconfig)("typescript");
+
+const parsed = ts.getParsedCommandLineOfConfigFile(tsconfig, {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} });
+const files = parsed.fileNames.filter((f) => !f.includes("/node_modules/"));
+const inProgram = new Set(files.map((f) => path.relative(repoRoot, f)));
+const host = {
+  getScriptFileNames: () => files,
+  getScriptVersion: () => "1",
+  getScriptSnapshot: (f) => (fs.existsSync(f) ? ts.ScriptSnapshot.fromString(fs.readFileSync(f, "utf8")) : undefined),
+  getCurrentDirectory: () => path.dirname(tsconfig),
+  getCompilationSettings: () => parsed.options,
+  getDefaultLibFileName: ts.getDefaultLibFilePath,
+  fileExists: ts.sys.fileExists, readFile: ts.sys.readFile, readDirectory: ts.sys.readDirectory,
+  directoryExists: ts.sys.directoryExists, getDirectories: ts.sys.getDirectories,
+};
+const service = ts.createLanguageService(host, ts.createDocumentRegistry());
+const program = service.getProgram();
+
+const isTest = (f) => /\.(test|spec)\.|__tests__|\/e2e\/|\/testing\//.test(f) || f.endsWith(".d.ts");
+const candidates = [];
+for (const file of files) {
+  if (isTest(file)) continue;
+  const sf = program.getSourceFile(file);
+  if (!sf) continue;
+  for (const st of sf.statements) {
+    const exported = st.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+    if (!exported) continue;
+    if (ts.isFunctionDeclaration(st) && st.name) candidates.push({ file, name: st.name.text, pos: st.name.getStart(sf) });
+    if (ts.isVariableStatement(st))
+      for (const d of st.declarationList.declarations)
+        if (ts.isIdentifier(d.name) && d.initializer && (ts.isArrowFunction(d.initializer) || ts.isFunctionExpression(d.initializer)))
+          candidates.push({ file, name: d.name.text, pos: d.name.getStart(sf) });
+  }
+}
+
+let seed = 42;
+const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+const shuffled = candidates.map((c) => [rand(), c]).sort((a, b) => a[0] - b[0]).map(([, c]) => c);
+
+function truth(c) {
+  const out = new Set();
+  for (const group of service.findReferences(c.file, c.pos) ?? [])
+    for (const ref of group.references) {
+      if (ref.isDefinition) continue;
+      const sf = program.getSourceFile(ref.fileName);
+      const node = sf && findNode(sf, ref.textSpan.start);
+      if (node && isImportExport(node)) continue;
+      const rel = path.relative(repoRoot, ref.fileName);
+      if (!rel.startsWith("..") && !rel.includes("node_modules")) out.add(rel);
+    }
+  return out;
+}
+function findNode(sf, pos) {
+  let found;
+  (function visit(n) { if (pos >= n.getStart(sf) && pos < n.getEnd()) { found = n; ts.forEachChild(n, visit); } })(sf);
+  return found;
+}
+function isImportExport(n) {
+  for (let p = n; p; p = p.parent)
+    if (ts.isImportDeclaration(p) || ts.isExportDeclaration(p) || ts.isImportEqualsDeclaration(p)) return true;
+  return false;
+}
+function sem(c, rel) {
+  const t0 = performance.now();
+  let raw;
+  try { raw = execFileSync("sem", ["find", c.name, "--in", rel, "--callers", "--json", "--limit", "5000"], { cwd: repoRoot, encoding: "utf8", maxBuffer: 64e6, stdio: ["ignore", "pipe", "pipe"] }); }
+  catch (e) { return { error: String(e.stderr || e.message).slice(0, 200), ms: performance.now() - t0 }; }
+  const j = JSON.parse(raw); const o = Array.isArray(j) ? j[0] : j;
+  return { ms: performance.now() - t0, complete: o.complete, resolved: new Set((o.related ?? []).map((r) => r.file)), possible: new Set((o.possible_callers ?? []).map((r) => r.file)) };
+}
+function grep(c) {
+  try { return new Set(execFileSync("git", ["grep", "-lw", c.name, "--", "*.ts", "*.tsx", "*.mts", "*.js", "*.mjs"], { cwd: repoRoot, encoding: "utf8" }).split("\n").filter(Boolean)); }
+  catch { return new Set(); }
+}
+function score(found, gt, own) {
+  const f = new Set([...found].filter((x) => x !== own && inProgram.has(x)));
+  const g = new Set([...gt].filter((x) => x !== own));
+  const tp = [...f].filter((x) => g.has(x)).length;
+  return { tp, fp: f.size - tp, fn: g.size - tp };
+}
+
+const rows = [];
+for (const c of shuffled) {
+  if (rows.length >= SAMPLE) break;
+  const rel = path.relative(repoRoot, c.file);
+  const gt = truth(c);
+  if ([...gt].filter((x) => x !== rel).length === 0) continue; // only functions used from another file
+  const s = sem(c, rel);
+  if (s.error) { rows.push({ name: c.name, file: rel, error: s.error }); continue; }
+  rows.push({
+    name: c.name, file: rel, truthFiles: [...gt].filter((x) => x !== rel).length, semComplete: s.complete, semMs: Math.round(s.ms),
+    semResolved: score(s.resolved, gt, rel), semAll: score(new Set([...s.resolved, ...s.possible]), gt, rel), grep: score(grep(c), gt, rel),
+    missedBySem: [...gt].filter((x) => x !== rel && !s.resolved.has(x) && !s.possible.has(x)),
+  });
+}
+const sum = (k) => rows.filter((r) => !r.error).reduce((a, r) => ({ tp: a.tp + r[k].tp, fp: a.fp + r[k].fp, fn: a.fn + r[k].fn }), { tp: 0, fp: 0, fn: 0 });
+const pr = ({ tp, fp, fn }) => ({ tp, fp, fn, precision: +(tp / (tp + fp || 1)).toFixed(3), recall: +(tp / (tp + fn || 1)).toFixed(3) });
+const summary = { label, candidates: candidates.length, sampled: rows.length, errors: rows.filter((r) => r.error).length,
+  semResolved: pr(sum("semResolved")), semResolvedPlusPossible: pr(sum("semAll")), gitGrep: pr(sum("grep")),
+  semMarkedComplete: rows.filter((r) => r.semComplete).length, semMedianMs: rows.map((r) => r.semMs).filter(Boolean).sort((a, b) => a - b)[Math.floor(rows.length / 2)] };
+fs.writeFileSync(`/home/dev/results/accuracy-${label}.json`, JSON.stringify({ summary, rows }, null, 2));
+console.log(JSON.stringify(summary, null, 2));

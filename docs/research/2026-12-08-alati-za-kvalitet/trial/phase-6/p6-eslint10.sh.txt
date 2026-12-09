@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Probe: does the harness's own repository lint under ESLint 10, which a fresh create-next-app now installs.
+set -u
+BASE=$HOME/probe
+cd "$HOME/next-harness"
+echo "before: eslint $(node -p "require('eslint/package.json').version")"
+pnpm add -D -E eslint@10.16.0 @eslint/js@10.0.1 > "$BASE/log-eslint10-add.txt" 2>&1
+echo "pnpm add exit $?"
+grep -i -E "peer|unmet|ERR" "$BASE/log-eslint10-add.txt" | head -8
+pnpm peers check 2>&1 | grep -i -B1 -A3 "eslint" | head -30
+echo "after: eslint $(node -p "require('eslint/package.json').version")  @eslint/js $(node -p "require('@eslint/js/package.json').version")"
+
+echo "===== eslint . with the repository's own config"
+start=$(date +%s)
+./node_modules/.bin/eslint . -f json > "$BASE/out-eslint10.json" 2> "$BASE/err-eslint10.txt"
+echo "exit $? in $(( $(date +%s) - start )) s"
+head -c 1200 "$BASE/err-eslint10.txt"
+node -e '
+  const fs = require("fs");
+  const text = fs.readFileSync(process.argv[1], "utf8");
+  if (text.trim() === "") { console.log("no JSON output"); process.exit(0); }
+  const counts = {};
+  let files = 0;
+  for (const file of JSON.parse(text)) { files += 1; for (const m of file.messages) counts[m.ruleId ?? "fatal: " + m.message.slice(0, 80)] = (counts[m.ruleId ?? "fatal: " + m.message.slice(0, 80)] ?? 0) + 1; }
+  console.log("files linted", files, "findings by rule", JSON.stringify(counts));
+' "$BASE/out-eslint10.json"
+
+echo "===== the preset's unit tests and the config runner"
+./node_modules/.bin/vitest run tooling/harness/presets/eslint-rules.test.ts tooling/harness/tools/eslint-prettier.test.ts tooling/harness/testing/preset-check.test.ts > "$BASE/log-eslint10-tests.txt" 2>&1
+echo "exit $?"
+sed 's/\x1b\[[0-9;]*m//g' "$BASE/log-eslint10-tests.txt" | grep -E "Test Files|Tests | FAIL |Error" | head -12

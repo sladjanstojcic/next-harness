@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Second oxlint probe: where the matcher message lands, and how to keep the Vitest rules off Playwright tests.
+set -u
+BASE=$HOME/probe/oxlint
+cd "$BASE"
+mkdir -p code/scripts code/apps/e2e/tests/login code/test
+cp code/src/a.test.ts code/scripts/tool.test.ts
+cp code/src/a.test.ts code/apps/e2e/tests/login/login.test.ts
+cp code/src/a.test.ts code/test/unit.test.ts
+
+cat > owned-globs.json <<'EOF'
+{
+  "plugins": ["typescript", "vitest"],
+  "categories": { "correctness": "off" },
+  "rules": {},
+  "overrides": [
+    {
+      "files": ["**/src/**/*.test.ts", "**/src/**/*.test.tsx", "**/{app,modules,shared}/**/*.test.ts", "**/{app,modules,shared}/**/*.test.tsx", "**/scripts/**/*.test.ts"],
+      "rules": {
+        "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expect*", "assert*"] }],
+        "vitest/no-restricted-matchers": ["error", { "toBeDefined": "WEAK", "toBeTruthy": "WEAK", "toBeFalsy": "WEAK" }]
+      }
+    }
+  ]
+}
+EOF
+
+for version in 1.87.0 1.97.0; do
+  bin="$BASE/v$version/node_modules/.bin/oxlint"
+  echo "===== oxlint $version"
+  echo "--- raw diagnostic of no-restricted-matchers (config owned)"
+  (cd code && "$bin" -c ../owned.json -f json src/a.test.ts) | node -e '
+    let text = ""; process.stdin.on("data", (c) => (text += c)).on("end", () => {
+      const d = JSON.parse(text).diagnostics.find((x) => x.code.includes("no-restricted-matchers"));
+      console.log(JSON.stringify({ message: d.message, help: d.help, code: d.code }));
+    });'
+  echo "--- config owned-globs over every folder"
+  (cd code && "$bin" -c ../owned-globs.json -f json src e2e scripts apps test) | node -e '
+    let text = ""; process.stdin.on("data", (c) => (text += c)).on("end", () => {
+      const files = {};
+      for (const d of JSON.parse(text).diagnostics) files[d.filename] = (files[d.filename] ?? 0) + 1;
+      console.log(JSON.stringify(files));
+    });'
+done

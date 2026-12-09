@@ -1,0 +1,111 @@
+// Runs every task with and without the sem MCP server, two times each, and scores each run.
+// Resumable: a run with a score file is skipped. usage: node run.mjs [reps=2]
+import { execSync, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import { REPOS } from "./gen-tasks.mjs";
+
+const REPS = Number(process.argv[2] ?? 2);
+const OUT = "/home/dev/results/runs";
+const ANSWER = "/tmp/bench/answer.json";
+// A directive hint: with a softer one ("prefer it") three runs made no sem call.
+const HINT = "The sem MCP server is connected: its tools are mcp__sem__sem_find, mcp__sem__sem_impact and mcp__sem__sem_grep, loaded with ToolSearch. Use it as your first step to find the callers, the dependents or the tests of a function: sem_find with mode callers, or sem_impact. You may use other tools as well.";
+fs.mkdirSync(OUT, { recursive: true });
+fs.mkdirSync("/tmp/bench", { recursive: true });
+fs.writeFileSync("/home/dev/bench/mcp-sem.json", JSON.stringify({ mcpServers: { sem: { command: "/home/dev/.local/bin/sem", args: ["mcp"], env: { SEM_NO_TELEMETRY: "1", SEM_LOCAL: "1" } } } }));
+fs.writeFileSync("/home/dev/bench/mcp-base.json", JSON.stringify({ mcpServers: {} }));
+
+const tasks = JSON.parse(fs.readFileSync("/home/dev/bench/tasks.json", "utf8"));
+const repoOf = (id) => REPOS.find((r) => r.id === id);
+const sh = (cmd, cwd) => spawnSync("bash", ["-lc", cmd], { cwd, encoding: "utf8", maxBuffer: 256e6 });
+const tscErrors = (repo) => new Set(sh(repo.tsc, repo.root).stdout.split("\n").filter((l) => l.includes("error TS")).map((l) => l.replace(/\(\d+,\d+\)/, "")));
+const reset = (repo) => { execSync("git checkout -q -- . && git clean -fdq", { cwd: repo.root }); fs.rmSync(ANSWER, { force: true }); };
+
+const baseline = {};
+for (const repo of REPOS) { reset(repo); baseline[repo.id] = tscErrors(repo); }
+
+function prompt(t, repo) {
+  const scope = repo.scope ? ` Consider only files under ${repo.scope}.` : "";
+  const answer = `Write the answer as JSON to ${ANSWER} in the form {"files": ["path/relative/to/the/repository/root", ...]}. Do not change any file in the repository.`;
+  const check = `The project must type-check afterwards with: ${repo.tsc}`;
+  return {
+    callers: `List every source file that uses the function \`${t.name}\` defined in \`${t.file}\`: files that call it or pass it as a value. Do not count the file that defines it, and do not count files that only import or re-export it.${scope} ${answer}`,
+    tests: `List every test file (a file whose name contains .test. or .spec.) that exercises the function \`${t.name}\` defined in \`${t.file}\`, either by using it directly or by using a function that itself uses \`${t.name}\` directly (one level of indirection).${scope} ${answer}`,
+    signature: `Add a new required last parameter \`_traceId: string\` to the function \`${t.name}\` defined in \`${t.file}\`, and update every call site to pass the string literal "bench" for it.${scope} Do not change anything else. ${check}`,
+    rename: `Rename the function \`${t.name}\` defined in \`${t.file}\` to \`${t.newName}\` and update every reference to it. Anything else that happens to be called \`${t.name}\` (other functions, methods, properties, strings) must stay unchanged.${scope} ${check}`,
+  }[t.kind];
+}
+
+function score(t, repo) {
+  const prf = (found, truth) => {
+    const f = new Set(found), g = new Set(truth);
+    const tp = [...f].filter((x) => g.has(x)).length;
+    return { tp, fp: f.size - tp, fn: g.size - tp, exact: tp === g.size && f.size === g.size };
+  };
+  if (t.kind === "callers" || t.kind === "tests") {
+    let files = null;
+    try { files = JSON.parse(fs.readFileSync(ANSWER, "utf8")).files.map((f) => f.replace(/^\.\//, "")); } catch { /* no answer */ }
+    const changed = sh("git status --porcelain", repo.root).stdout.trim();
+    if (!files) return { success: false, reason: "no answer" };
+    const s = prf(files, t.kind === "callers" ? t.callers : t.truth);
+    return { success: s.exact && !changed, ...s, repoChanged: Boolean(changed) };
+  }
+  const now = tscErrors(repo);
+  const newErrors = [...now].filter((e) => !baseline[repo.id].has(e));
+  const def = fs.readFileSync(`${repo.root}/${t.file}`, "utf8");
+  const filesChanged = sh("git diff --name-only", repo.root).stdout.split("\n").filter(Boolean).length;
+  if (t.kind === "signature") {
+    const ok = newErrors.length === 0 && def.includes("_traceId");
+    return { success: ok, newErrors: newErrors.slice(0, 5), filesChanged };
+  }
+  const brokenOthers = Object.entries(t.untouched).filter(([f, n]) => {
+    const text = fs.existsSync(`${repo.root}/${f}`) ? fs.readFileSync(`${repo.root}/${f}`, "utf8") : "";
+    return (text.match(new RegExp(`\\b${t.name}\\b`, "g")) ?? []).length !== n;
+  }).map(([f]) => f);
+  const ok = newErrors.length === 0 && brokenOthers.length === 0 && def.includes(t.newName);
+  return { success: ok, newErrors: newErrors.slice(0, 5), brokenOthers, filesChanged };
+}
+
+function metrics(lines) {
+  const tools = {};
+  let result = {};
+  for (const line of lines) {
+    let m; try { m = JSON.parse(line); } catch { continue; }
+    if (m.type === "assistant") for (const c of m.message?.content ?? []) if (c.type === "tool_use") tools[c.name] = (tools[c.name] ?? 0) + 1;
+    if (m.type === "result") result = m;
+  }
+  const u = result.usage ?? {};
+  return {
+    costUsd: result.total_cost_usd, turns: result.num_turns, durationS: Math.round((result.duration_ms ?? 0) / 1000), resultSubtype: result.subtype,
+    inputTokens: (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), outputTokens: u.output_tokens ?? 0,
+    tools, semCalls: Object.entries(tools).filter(([k]) => k.startsWith("mcp__sem")).reduce((a, [, n]) => a + n, 0),
+  };
+}
+
+const plan = [];
+for (let rep = 1; rep <= REPS; rep++)
+  tasks.forEach((t, i) => { const order = (i + rep) % 2 ? ["base", "sem"] : ["sem", "base"]; for (const cond of order) plan.push({ t, cond, rep }); });
+
+for (const { t, cond, rep } of plan.filter((x) => !process.env.ONLY || x.t.id === process.env.ONLY)) {
+  const id = `${t.id}-${cond}-${rep}`;
+  if (fs.existsSync(`${OUT}/${id}.score.json`)) continue;
+  const repo = repoOf(t.repo);
+  reset(repo);
+  const started = Date.now();
+  console.log(new Date().toISOString(), "start", id);
+  // A hint in the system prompt alone led to no sem call in four runs, so the task itself asks for sem.
+  const text = cond === "sem" ? `${prompt(t, repo)} Use the sem MCP server's tools (mcp__sem__sem_find, mcp__sem__sem_impact; load them with ToolSearch) to find the callers and tests.` : prompt(t, repo);
+  const run = spawnSync("claude", ["-p", text, "--output-format", "stream-json", "--verbose", "--model", "opus",
+    "--permission-mode", "acceptEdits", "--allowedTools", "Bash", "Edit", "Write", "Read", "Glob", "Grep", "mcp__sem",
+    "--add-dir", "/tmp/bench", "--setting-sources", "user", "--strict-mcp-config", "--mcp-config", `/home/dev/bench/mcp-${cond}.json`,
+    "--max-budget-usd", "5", "--no-session-persistence", ...(cond === "sem" ? ["--append-system-prompt", HINT] : [])], { cwd: repo.root, encoding: "utf8", maxBuffer: 512e6, timeout: 20 * 60e3 });
+  fs.writeFileSync(`${OUT}/${id}.jsonl`, run.stdout ?? "");
+  fs.writeFileSync(`${OUT}/${id}.stderr`, `${run.stderr ?? ""}\n${run.error ?? ""}\nstatus ${run.status} signal ${run.signal}`);
+  fs.writeFileSync(`${OUT}/${id}.diff`, sh("git diff", repo.root).stdout);
+  if (fs.existsSync(ANSWER)) fs.copyFileSync(ANSWER, `${OUT}/${id}.answer.json`);
+  const result = { id, task: t.id, kind: t.kind, repo: t.repo, cond, rep, wallS: Math.round((Date.now() - started) / 1000), timedOut: run.error?.code === "ETIMEDOUT",
+    ...metrics((run.stdout ?? "").split("\n")), score: score(t, repo) };
+  fs.writeFileSync(`${OUT}/${id}.score.json`, JSON.stringify(result, null, 2));
+  console.log(new Date().toISOString(), "done", id, JSON.stringify({ ok: result.score.success, cost: result.costUsd, turns: result.turns, sem: result.semCalls }));
+}
+for (const repo of REPOS) reset(repo);
+console.log("ALL-RUNS-DONE");

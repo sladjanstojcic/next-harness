@@ -1,0 +1,31 @@
+{
+  "id": "ai-rename-sem-2",
+  "task": "ai-rename",
+  "kind": "rename",
+  "repo": "ai",
+  "cond": "sem",
+  "rep": 2,
+  "wallS": 35,
+  "timedOut": false,
+  "costUsd": 0.101131,
+  "turns": 5,
+  "durationS": 33,
+  "resultSubtype": "success",
+  "inputTokens": 98248,
+  "outputTokens": 2222,
+  "tools": {
+    "ToolSearch": 1,
+    "mcp__sem__sem_impact": 1,
+    "Grep": 1,
+    "Bash": 1
+  },
+  "semCalls": 1,
+  "score": {
+    "success": false,
+    "newErrors": [],
+    "brokenOthers": [
+      "packages/ai/src/generate-text/stream-text-result.ts"
+    ],
+    "filesChanged": 6
+  }
+}

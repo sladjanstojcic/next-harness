@@ -1,0 +1,36 @@
+{
+  "id": "umami-tests-base-2",
+  "task": "umami-tests",
+  "kind": "tests",
+  "repo": "umami",
+  "cond": "base",
+  "rep": 2,
+  "wallS": 21,
+  "timedOut": false,
+  "costUsd": 0.15793020000000002,
+  "turns": 7,
+  "durationS": 20,
+  "resultSubtype": "success",
+  "inputTokens": 191895,
+  "outputTokens": 1408,
+  "tools": {
+    "Grep": 1,
+    "Bash": 5
+  },
+  "semCalls": 0,
+  "score": {
+    "success": true,
+    "tp": 3,
+    "fp": 0,
+    "fn": 0,
+    "exact": true
+  },
+  "scoreOld": {
+    "success": true,
+    "tp": 3,
+    "fp": 0,
+    "fn": 0,
+    "exact": true,
+    "repoChanged": false
+  }
+}

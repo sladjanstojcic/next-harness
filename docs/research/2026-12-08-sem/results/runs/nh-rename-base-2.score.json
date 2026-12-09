@@ -1,0 +1,26 @@
+{
+  "id": "nh-rename-base-2",
+  "task": "nh-rename",
+  "kind": "rename",
+  "repo": "nh",
+  "cond": "base",
+  "rep": 2,
+  "wallS": 25,
+  "timedOut": false,
+  "costUsd": 0.1384684,
+  "turns": 5,
+  "durationS": 24,
+  "resultSubtype": "success",
+  "inputTokens": 131926,
+  "outputTokens": 1845,
+  "tools": {
+    "Bash": 4
+  },
+  "semCalls": 0,
+  "score": {
+    "success": true,
+    "newErrors": [],
+    "brokenOthers": [],
+    "filesChanged": 7
+  }
+}

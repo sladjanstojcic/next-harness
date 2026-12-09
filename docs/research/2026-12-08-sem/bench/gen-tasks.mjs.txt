@@ -1,0 +1,87 @@
+// Picks four tasks per repository with a known answer and writes ~/bench/tasks.json.
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import { openProject } from "./ls.mjs";
+
+export const REPOS = [
+  { id: "nh", root: "/home/dev/repos/next-harness", tsconfig: "tsconfig.json", scope: "", tsc: "node_modules/.bin/tsc --noEmit -p ." },
+  { id: "umami", root: "/home/dev/repos/umami", tsconfig: "tsconfig.json", scope: "", tsc: "node_modules/.bin/tsc --noEmit -p ." },
+  { id: "ai", root: "/home/dev/repos/ai", tsconfig: "packages/ai/tsconfig.json", scope: "packages/ai/", tsc: "cd packages/ai && ../../node_modules/.bin/tsc --noEmit -p ." },
+];
+const isTestFile = (f) => /\.(test|spec)\.[cm]?[jt]sx?$|__tests__\//.test(f);
+const isTestish = (f) => isTestFile(f) || /\/e2e\/|\/testing\/|\/fixtures?\//.test(f);
+const grepFiles = (root, name) => {
+  try { return execFileSync("git", ["grep", "-lw", name, "--", "*.ts", "*.tsx", "*.mts", "*.js", "*.mjs"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean); }
+  catch { return []; }
+};
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const tasks = [];
+  for (const repo of REPOS) {
+    const p = openProject(repo.root, repo.tsconfig);
+    let seed = 7;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+    const pool = p.exportedFunctions(isTestish).map((c) => [rand(), c]).sort((a, b) => a[0] - b[0]).map(([, c]) => c);
+    const used = new Set();
+    const pick = (kind, test) => {
+      for (const c of pool) {
+        if (used.has(c.name)) continue;
+        const own = p.rel(c.file);
+        const refs = p.refs(c.file, c.pos);
+        const callers = [...new Set(refs.map((r) => p.rel(r.file)))].filter((f) => f !== own).sort();
+        const extra = test({ c, own, refs, callers });
+        if (!extra) continue;
+        used.add(c.name);
+        tasks.push({ id: `${repo.id}-${kind}`, repo: repo.id, kind, name: c.name, file: own, callers, ...extra });
+        return;
+      }
+      throw new Error(`no ${kind} task in ${repo.id}`);
+    };
+
+    pick("callers", ({ callers }) => callers.length >= 4 && callers.length <= 12 && {});
+
+    pick("tests", ({ refs }) => {
+      const direct = new Set(refs.map((r) => p.rel(r.file)).filter(isTestFile));
+      const viaOne = new Set();
+      for (const r of refs) {
+        if (isTestFile(p.rel(r.file))) continue;
+        const holder = r.node && p.enclosing(r.node);
+        if (!holder) continue;
+        for (const r2 of p.refs(r.file, holder.getStart(r.sf))) if (isTestFile(p.rel(r2.file))) viaOne.add(p.rel(r2.file));
+      }
+      const all = [...new Set([...direct, ...viaOne])].sort();
+      const onlyIndirect = all.filter((f) => !direct.has(f));
+      return all.length >= 2 && all.length <= 12 && onlyIndirect.length >= 1 && { truth: all, onlyIndirect };
+    });
+
+    pick("signature", ({ c, refs, callers }) => {
+      if (callers.length < 3 || callers.length > 8 || refs.length > 25) return false;
+      if (c.params.some((x) => x.questionToken || x.initializer || x.dotDotDotToken)) return false;
+      const allCalls = refs.every((r) => p.ts.isCallExpression(r.node.parent) && r.node.parent.expression === r.node);
+      return allCalls && { callSites: refs.length };
+    });
+
+    pick("rename", ({ c, own, callers }) => {
+      if (callers.length < 3 || callers.length > 10 || c.name.length < 6) return false;
+      const touched = new Set([own, ...p.refs(c.file, c.pos, true).map((r) => p.rel(r.file))]);
+      const pointsHere = (f) => {
+        const text = fs.readFileSync(`${repo.root}/${f}`, "utf8");
+        for (const m of text.matchAll(new RegExp(`\\b${c.name}\\b`, "g"))) {
+          try { if ((p.service.getDefinitionAtPosition(`${repo.root}/${f}`, m.index) ?? []).some((d) => d.fileName === c.file)) return true; } catch { /* file outside the program */ }
+        }
+        return false;
+      };
+      const named = grepFiles(repo.root, c.name).filter((f) => !touched.has(f) && f.startsWith(repo.scope));
+      for (const f of named) if (pointsHere(f)) touched.add(f);
+      const others = named.filter((f) => !touched.has(f));
+      if (others.length === 0) return false; // the same name lives elsewhere: the trap this task tests
+      const base = own.split("/").pop().replace(/\.[cm]?[jt]sx?$/, "");
+      // A module mock names the function as a key the type checker cannot follow, so the right answer is unclear.
+      if (others.some((f) => /mock\(/.test(fs.readFileSync(`${repo.root}/${f}`, "utf8")) && fs.readFileSync(`${repo.root}/${f}`, "utf8").includes(`/${base}`))) return false;
+      const counts = Object.fromEntries(others.map((f) => [f, (fs.readFileSync(`${repo.root}/${f}`, "utf8").match(new RegExp(`\\b${c.name}\\b`, "g")) ?? []).length]));
+      return { newName: `${c.name}Renamed`, mustChange: [...touched].sort(), untouched: counts };
+    });
+  }
+  fs.writeFileSync("/home/dev/bench/tasks.json", JSON.stringify(tasks, null, 2));
+  for (const t of tasks) console.log(t.id, t.name, t.file, "callers", t.callers.length, t.truth ? `tests ${t.truth.length} (indirect ${t.onlyIndirect.length})` : "", t.untouched ? `others ${Object.keys(t.untouched).length}` : "", t.callSites ?? "");
+}

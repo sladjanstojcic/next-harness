@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# The first ESLint 9 lint of p10 ran on a fresh clone, before the gate had written the generated type files; the
+# ESLint 10 lint ran after. This puts ESLint 9 back and lints again in the same state, so only the version differs.
+# Usage: p12-lint-again-under-9.sh <alias>...
+set -u
+BASE=$HOME/code/nh-e10
+for ALIAS in "$@"; do
+  DIR=$BASE/$ALIAS
+  LOG=$BASE/logs/$ALIAS
+  cd "$DIR" || continue
+  {
+    git checkout --quiet -- .
+    pnpm install --frozen-lockfile > "$LOG/install-9b.txt" 2>&1
+    echo "install exit $?"
+    for config in $(git ls-files | grep -E '(^|/)eslint\.config\.(ts|mts|mjs|js|cjs)$' | grep -v '^tooling/harness/'); do
+      dir=$(dirname "$config")
+      name=$(echo "$dir" | tr '/' '_')
+      bin=$(cd "$dir" && d=$PWD && while [ ! -x "$d/node_modules/.bin/eslint" ] && [ "$d" != / ]; do d=$(dirname "$d"); done && echo "$d/node_modules/.bin/eslint")
+      (cd "$dir" && NODE_OPTIONS=--max-old-space-size=4096 "$bin" . -f json -o "$LOG/eslint-9b-$name.json" > "$LOG/eslint-9b-$name.err" 2>&1)
+      echo "eslint run 9b in $dir: version $("$bin" --version), exit $?"
+    done
+    node - "$LOG" <<'EOF'
+const fs = require("fs");
+const path = require("path");
+const log = process.argv[2];
+const load = (file) => {
+  const keys = new Map();
+  const results = JSON.parse(fs.readFileSync(file, "utf8"));
+  for (const result of results) {
+    for (const message of result.messages) keys.set(`${path.relative(process.cwd(), result.filePath)}:${message.line}:${message.ruleId}`, message.ruleId ?? "fatal");
+  }
+  return { keys, files: results.length };
+};
+const byRule = (keys, other) => {
+  const counts = {};
+  for (const [key, rule] of keys) if (!other.has(key)) counts[rule] = (counts[rule] ?? 0) + 1;
+  return JSON.stringify(counts);
+};
+for (const name of fs.readdirSync(log).filter((file) => /^eslint-9b-.*\.json$/.test(file))) {
+  const ten = path.join(log, name.replace("eslint-9b-", "eslint-10-"));
+  if (!fs.existsSync(ten)) continue;
+  const [a, b] = [load(path.join(log, name)), load(ten)];
+  console.log(`${name.replace(/^eslint-9b-|\.json$/g, "")}: files ${a.files} -> ${b.files}, findings ${a.keys.size} -> ${b.keys.size}`);
+  console.log(`   only under 9:  ${byRule(a.keys, b.keys)}`);
+  console.log(`   only under 10: ${byRule(b.keys, a.keys)}`);
+}
+EOF
+    echo "ALL DONE"
+  } > "$LOG/summary-9b.txt" 2>&1
+done

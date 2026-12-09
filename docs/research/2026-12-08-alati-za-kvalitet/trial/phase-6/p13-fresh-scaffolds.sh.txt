@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Fresh create-vite and electron-vite scaffolds with the harness whose template runs ESLint 10 and whose lowest
+# supported ESLint is 10.0.0: what init asks to install, then the lint under 10.16.0 and under 9.39.5 on the same files.
+# The harness folder is copied from the patched template clone that p11 left, in place of `git subtree add`.
+set -u
+BASE=$HOME/code/nh-e10
+FRESH=$BASE/fresh
+LOG=$BASE/logs/fresh
+mkdir -p "$FRESH" "$LOG"
+exec > "$LOG/summary.txt" 2>&1
+
+adopt() { # $1 = folder, $2 = harness.config.ts body
+  cd "$FRESH/$1" || return 1
+  git init --quiet -b main
+  git add -A
+  git commit --quiet -m "Scaffold"
+  mkdir -p tooling
+  rsync -a --exclude node_modules "$BASE/template/tooling/harness/" tooling/harness/
+  git add -A
+  git commit --quiet -m "Add the harness folder"
+  printf '%s\n' "$2" > harness.config.ts
+  node tooling/harness/cli.ts init > "$LOG/$1-init-1.txt" 2>&1
+  pnpm install > "$LOG/$1-install-1.txt" 2>&1 || {
+    # pnpm 11 and newer stop at ERR_PNPM_IGNORED_BUILDS and leave a placeholder; the guide says to answer false.
+    node -e '
+      const fs = require("fs");
+      const lines = fs.readFileSync("pnpm-workspace.yaml", "utf8").split("\n");
+      let inside = false;
+      const out = lines.map((line) => {
+        if (/^allowBuilds:/.test(line)) { inside = true; return line; }
+        if (inside && /^\S/.test(line)) inside = false;
+        return inside && !/:\s*(true|false)\s*$/.test(line) && /:/.test(line) ? line.replace(/:.*$/, ": false") : line;
+      });
+      fs.writeFileSync("pnpm-workspace.yaml", out.join("\n"));'
+    pnpm install > "$LOG/$1-install-2.txt" 2>&1
+  }
+  echo "install exit $?"
+  node tooling/harness/cli.ts init > "$LOG/$1-init-2.txt" 2>&1
+  line=$(grep -m1 "Install the harness's tools" "$LOG/$1-init-2.txt")
+  echo "init asks: ${line:0:600}"
+  command=${line#*): }
+  eval "$command" > "$LOG/$1-add.txt" 2>&1
+  echo "add exit $?"
+}
+
+lint() { # $1 = folder, $2 = label
+  ./node_modules/.bin/eslint . -f json -o "$LOG/$1-eslint-$2.json" > "$LOG/$1-eslint-$2.err" 2>&1
+  echo "eslint run $2: version $(./node_modules/.bin/eslint --version), exit $?"
+  grep -v "^$" "$LOG/$1-eslint-$2.err" | tail -4 | cut -c1-300
+}
+
+compare() { # $1 = folder
+  node - "$LOG" "$1" <<'EOF'
+const fs = require("fs");
+const path = require("path");
+const [log, name] = process.argv.slice(2);
+const load = (label) => {
+  const file = path.join(log, `${name}-eslint-${label}.json`);
+  if (!fs.existsSync(file)) return undefined;
+  const keys = new Map();
+  const results = JSON.parse(fs.readFileSync(file, "utf8"));
+  for (const result of results) {
+    for (const message of result.messages) keys.set(`${path.relative(process.cwd(), result.filePath)}:${message.line}:${message.ruleId}`, message.ruleId ?? `fatal: ${message.message}`);
+  }
+  return { keys, files: results.length };
+};
+const [ten, nine] = [load("10"), load("9")];
+if (ten === undefined || nine === undefined) { console.log("a report is missing"); process.exit(0); }
+const count = (keys) => { const counts = {}; for (const rule of keys.values()) counts[rule] = (counts[rule] ?? 0) + 1; return JSON.stringify(counts); };
+console.log(`files ${nine.files} -> ${ten.files}, findings ${nine.keys.size} -> ${ten.keys.size}`);
+console.log(`   under 9:  ${count(nine.keys)}`);
+console.log(`   under 10: ${count(ten.keys)}`);
+console.log(`   only under 9:  ${JSON.stringify([...nine.keys.keys()].filter((key) => !ten.keys.has(key)))}`);
+console.log(`   only under 10: ${JSON.stringify([...ten.keys.keys()].filter((key) => !nine.keys.has(key)))}`);
+EOF
+}
+
+echo "===== create-vite 9.3.4, react-ts"
+cd "$FRESH" || exit 1
+pnpm create vite@9.3.4 vite-app --template react-ts --no-interactive > "$LOG/vite-create.txt" 2>&1
+cd vite-app || exit 1
+pnpm install > "$LOG/vite-first-install.txt" 2>&1
+pnpm add react-router@8 >> "$LOG/vite-first-install.txt" 2>&1
+echo "scaffold lint tools: $(node -p "Object.keys(require('./package.json').devDependencies).filter((name) => /lint/.test(name)).join(' ')")"
+adopt vite-app 'import { defineHarness } from "./tooling/harness/config.ts";
+
+export default defineHarness({
+  workspaces: [{ path: ".", shape: "vite-spa" }],
+});'
+lint vite-app 10
+pnpm add -D -E eslint@9.39.5 @eslint/js@9.39.5 > "$LOG/vite-app-back-to-9.txt" 2>&1
+lint vite-app 9
+compare vite-app
+
+echo "===== electron-vite scaffold, react-ts"
+cd "$FRESH" || exit 1
+pnpm create @quick-start/electron electron-app --template react-ts --skip > "$LOG/electron-create.txt" 2>&1
+cd electron-app || exit 1
+echo "scaffold lint tools: $(node -p "Object.entries(require('./package.json').devDependencies).filter(([name]) => /lint/.test(name)).map(([name, version]) => name + '@' + version).join(' ')")"
+adopt electron-app 'import { defineHarness } from "./tooling/harness/config.ts";
+
+export default defineHarness({
+  workspaces: [{ path: ".", shape: "electron-vite" }],
+  legacy: "tooling/harness-legacy.json",
+});'
+echo "--- what init prints for eslint.config.mjs:"
+grep -n "harnessEslint\|eslint.config" "$LOG/electron-app-init-2.txt" | cut -c1-300
+echo "--- the scaffold's eslint.config.mjs:"
+cat eslint.config.mjs
+echo "ALL DONE"

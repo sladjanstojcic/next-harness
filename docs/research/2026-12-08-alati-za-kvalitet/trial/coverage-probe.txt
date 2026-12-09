@@ -1,0 +1,51 @@
+# Probe: Vitest 5.1.0 with @vitest/coverage-v8 5.1.0, run 2026-12-08 in a scratch git repository.
+# vitest.config.ts
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: {
+    include: ["src/**/*.test.ts"],
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.ts"],
+      reporter: ["text", "lcov"],
+      thresholds: { perFile: true, branches: 100, lines: 100 },
+    },
+  },
+});
+
+# src/price.ts after the uncommitted change (the first commit had no 'member' branch); src/old.ts is unchanged and has no test
+export function price(amount: number, member = false): number {
+  if (member) return amount;
+  return amount * 2;
+}
+
+# vitest run --coverage --coverage.changed=HEAD  -> exit 1
+
+ % Coverage report from v8
+----------|---------|----------|---------|---------|-------------------
+File      | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+----------|---------|----------|---------|---------|-------------------
+All files |   66.66 |    66.66 |     100 |     100 |                   
+ price.ts |   66.66 |    66.66 |     100 |     100 | 2                 
+----------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 66.66% ( 2/3 )
+Branches     : 66.66% ( 2/3 )
+Functions    : 100% ( 1/1 )
+Lines        : 100% ( 2/2 )
+================================================================================
+ERROR: Coverage for branches (66.66%) does not meet global threshold (100%) for src/price.ts
+
+# the same command after a test for the member branch was added -> exit 0
+ % Coverage report from v8
+No files with missing coverage.
+1 file fully covered.
+
+=============================== Coverage summary ===============================
+Statements   : 100% ( 3/3 )
+Branches     : 100% ( 3/3 )
+Functions    : 100% ( 1/1 )
+Lines        : 100% ( 2/2 )
+================================================================================

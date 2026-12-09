@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# The full CI gate and the harness's own test suite under ESLint 10, on a fresh clone of main.
+set -u
+DIR=$HOME/code/nh-eslint10
+LOG=$HOME/code/nh-eslint10-logs
+mkdir -p "$LOG"
+exec > >(tee "$LOG/summary.txt") 2>&1
+
+if [ ! -d "$DIR" ]; then git clone --quiet https://github.com/sladjanstojcic/next-harness.git "$DIR"; fi
+cd "$DIR" || exit 1
+git log --oneline -1
+echo "node $(node --version)  pnpm $(pnpm --version)"
+
+pnpm install --frozen-lockfile > "$LOG/install.txt" 2>&1
+echo "install exit $?"
+pnpm add -D -E eslint@10.16.0 @eslint/js@10.0.1 > "$LOG/add.txt" 2>&1
+echo "add exit $?"
+grep -i -E "unmet|peer" "$LOG/add.txt" | head -5
+echo "eslint $(node -p "require('eslint/package.json').version")  @eslint/js $(node -p "require('@eslint/js/package.json').version")"
+
+# ESLint 10's recommended set holds preserve-caught-error; this is the one place the harness breaks it.
+node -e '
+  const fs = require("fs");
+  const file = "tooling/harness/core/init/files.ts";
+  const text = fs.readFileSync(file, "utf8");
+  const before = "String(error)}`);";
+  if (!text.includes(before)) { console.log("cause fix: pattern not found"); process.exit(1); }
+  fs.writeFileSync(file, text.replace(before, "String(error)}`, { cause: error });"));
+  console.log("cause fix: applied");
+'
+./node_modules/.bin/prettier --write tooling/harness/core/init/files.ts > /dev/null
+git diff --stat | tail -5
+
+echo "===== check ci"
+start=$(date +%s)
+node tooling/harness/cli.ts check ci > "$LOG/gate.txt" 2> "$LOG/gate-progress.txt"
+echo "gate exit $? in $(( $(date +%s) - start )) s"
+cat "$LOG/gate-progress.txt" | tail -30
+tail -60 "$LOG/gate.txt"
+
+echo "===== harness suite"
+start=$(date +%s)
+./node_modules/.bin/vitest run tooling/harness > "$LOG/suite.txt" 2>&1
+echo "suite exit $? in $(( $(date +%s) - start )) s"
+sed 's/\x1b\[[0-9;]*m//g' "$LOG/suite.txt" | grep -E "Test Files|Tests | FAIL " | head -40
+echo "ALL DONE"

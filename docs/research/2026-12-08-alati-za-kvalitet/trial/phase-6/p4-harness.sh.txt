@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Probe for Tasks 12 to 14 on the harness's own code: hit counts for the new rules and the time of the coverage step.
+set -u
+BASE=$HOME/probe
+cd "$HOME/next-harness"
+git log --oneline -1
+
+echo "===== pnpm add the two packages"
+pnpm add -D -E @vitest/coverage-v8@5.1.0 @vitest/eslint-plugin@1.6.28 > "$BASE/log-harness-add.txt" 2>&1
+echo "exit $?"
+grep -i -E "peer|unmet|WARN|ERR" "$BASE/log-harness-add.txt" | head -12
+
+cat > probe.eslint.config.ts <<'EOF'
+import vitest from "@vitest/eslint-plugin";
+import base from "./eslint.config.ts";
+
+export default [
+  ...base,
+  { files: ["**/*.{ts,tsx}"], rules: { "preserve-caught-error": "error", "no-nested-ternary": "error" } },
+  { plugins: { "harness-vitest": vitest } },
+  {
+    files: ["**/*.test.{ts,tsx}"],
+    ignores: ["e2e/**"],
+    rules: {
+      "harness-vitest/expect-expect": ["error", { assertFunctionNames: ["expect", "expect*", "assert*"] }],
+      "harness-vitest/no-restricted-matchers": ["error", { toBeDefined: "WEAK", toBeTruthy: "WEAK", toBeFalsy: "WEAK" }],
+    },
+  },
+];
+EOF
+
+echo "===== eslint over the repository with the four rules"
+start=$(date +%s)
+./node_modules/.bin/eslint -c probe.eslint.config.ts . -f json > "$BASE/out-harness.json" 2> "$BASE/err-harness.txt"
+echo "exit $? in $(( $(date +%s) - start )) s"
+head -c 600 "$BASE/err-harness.txt"
+node -e '
+  const out = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+  const wanted = ["preserve-caught-error", "no-nested-ternary", "harness-vitest/expect-expect", "harness-vitest/no-restricted-matchers"];
+  const counts = {};
+  const others = {};
+  for (const file of out) for (const m of file.messages) {
+    if (wanted.includes(m.ruleId)) {
+      counts[m.ruleId] = (counts[m.ruleId] ?? 0) + 1;
+      console.log("  ", m.ruleId, file.filePath.replace(process.cwd() + "/", "") + ":" + m.line);
+    } else others[m.ruleId] = (others[m.ruleId] ?? 0) + 1;
+  }
+  console.log("counts", JSON.stringify(counts), "other rules", JSON.stringify(others));
+' "$BASE/out-harness.json"
+
+echo "===== coverage step on two harness files"
+out="$BASE/harness-coverage-$$"
+start=$(date +%s.%N)
+./node_modules/.bin/vitest related --run --passWithNoTests tooling/harness/core/audit/duplicate-exports.ts tooling/harness/core/audit/list-files.ts \
+  --coverage.enabled --coverage.provider=v8 --coverage.reporter=json-summary "--coverage.reportsDirectory=$out" \
+  --coverage.include=tooling/harness/core/audit/duplicate-exports.ts --coverage.include=tooling/harness/core/audit/list-files.ts > "$BASE/log-harness-coverage.txt" 2>&1
+echo "exit $? in $(node -e "console.log((process.argv[2]-process.argv[1]).toFixed(1))" "$start" "$(date +%s.%N)") s"
+grep -E "Test Files|Tests |Affected" "$BASE/log-harness-coverage.txt" | sed 's/\x1b\[[0-9;]*m//g'
+node -e '
+  const data = JSON.parse(require("fs").readFileSync(process.argv[1] + "/coverage-summary.json", "utf8"));
+  for (const [key, value] of Object.entries(data)) console.log("  ", key.replace(process.cwd() + "/", ""), JSON.stringify(value.branches));
+' "$out"

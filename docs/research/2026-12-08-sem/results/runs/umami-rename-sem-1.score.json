@@ -1,0 +1,30 @@
+{
+  "id": "umami-rename-sem-1",
+  "task": "umami-rename",
+  "kind": "rename",
+  "repo": "umami",
+  "cond": "sem",
+  "rep": 1,
+  "wallS": 79,
+  "timedOut": false,
+  "costUsd": 0.216299,
+  "turns": 9,
+  "durationS": 78,
+  "resultSubtype": "success",
+  "inputTokens": 174510,
+  "outputTokens": 1867,
+  "tools": {
+    "ToolSearch": 1,
+    "mcp__sem__sem_impact": 1,
+    "Grep": 2,
+    "Read": 2,
+    "Bash": 2
+  },
+  "semCalls": 1,
+  "score": {
+    "success": true,
+    "newErrors": [],
+    "brokenOthers": [],
+    "filesChanged": 5
+  }
+}

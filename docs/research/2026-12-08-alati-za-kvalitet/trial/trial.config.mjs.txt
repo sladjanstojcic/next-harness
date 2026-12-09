@@ -1,0 +1,72 @@
+import tseslint from "typescript-eslint";
+import unicorn from "eslint-plugin-unicorn";
+import sonarjs from "eslint-plugin-sonarjs";
+import vitest from "@vitest/eslint-plugin";
+
+const TESTS = ["**/*.test.ts", "**/*.test.tsx", "**/*.test-d.ts"];
+export default [
+  { ignores: ["tools/**", "out/**", "code/src/shared/ui/**", "code/tooling/harness/testing/fixtures/**"] },
+  {
+    files: ["code/**/*.{ts,tsx}"],
+    languageOptions: { parser: tseslint.parser, parserOptions: { ecmaFeatures: { jsx: true } } },
+    linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: "off" },
+    plugins: { unicorn, sonarjs, vitest },
+  },
+  {
+    files: ["code/**/*.{ts,tsx}"],
+    ignores: TESTS,
+    rules: {
+      complexity: ["warn", 20],
+      "max-depth": ["warn", 4],
+      "sonarjs/cognitive-complexity": ["warn", 15],
+      "sonarjs/no-identical-functions": "warn",
+      "sonarjs/no-ignored-exceptions": "warn",
+      "sonarjs/no-nested-conditional": "warn",
+      "no-nested-ternary": "warn",
+      "no-negated-condition": "warn",
+      "no-else-return": "warn",
+      "no-param-reassign": "warn",
+      "max-statements": ["warn", 25],
+      "max-nested-callbacks": ["warn", 3],
+      "id-length": ["warn", { min: 2 }],
+      "no-magic-numbers": ["warn", { ignore: [-1, 0, 1, 2], ignoreArrayIndexes: true }],
+      "no-warning-comments": "warn",
+      "preserve-caught-error": "warn",
+      "unicorn/no-nested-ternary": "warn",
+      "unicorn/no-negated-condition": "warn",
+      "unicorn/prevent-abbreviations": "warn",
+      "unicorn/consistent-function-scoping": "warn",
+      "unicorn/no-useless-undefined": "warn",
+      "unicorn/no-array-reduce": "warn",
+      "unicorn/no-array-for-each": "warn",
+      "unicorn/no-lonely-if": "warn",
+      "unicorn/prefer-ternary": "warn",
+      "unicorn/no-await-expression-member": "warn",
+      "unicorn/catch-error-name": "warn",
+      "unicorn/prefer-optional-catch-binding": "warn",
+      "unicorn/no-null": "warn",
+      "unicorn/explicit-length-check": "warn",
+      "unicorn/no-array-callback-reference": "warn",
+      "unicorn/prefer-switch": "warn",
+      "unicorn/try-complexity": "warn",
+    },
+  },
+  {
+    files: TESTS.map((glob) => `code/${glob}`),
+    rules: {
+      "vitest/expect-expect": "warn",
+      "vitest/no-conditional-expect": "warn",
+      "vitest/no-conditional-in-test": "warn",
+      "vitest/valid-expect": "warn",
+      "vitest/valid-title": "warn",
+      "vitest/no-disabled-tests": "warn",
+      "vitest/no-focused-tests": "warn",
+      "vitest/no-identical-title": "warn",
+      "vitest/no-standalone-expect": "warn",
+      "vitest/no-commented-out-tests": "warn",
+      "vitest/prefer-strict-equal": "warn",
+      "vitest/require-to-throw-message": "warn",
+      "vitest/no-restricted-matchers": ["warn", { toBeDefined: "weak", toBeTruthy: "weak", toBeFalsy: "weak", "not.toBeNull": "weak", "not.toBeUndefined": "weak" }],
+    },
+  },
+];

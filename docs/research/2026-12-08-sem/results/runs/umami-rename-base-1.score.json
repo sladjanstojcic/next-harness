@@ -1,0 +1,27 @@
+{
+  "id": "umami-rename-base-1",
+  "task": "umami-rename",
+  "kind": "rename",
+  "repo": "umami",
+  "cond": "base",
+  "rep": 1,
+  "wallS": 83,
+  "timedOut": false,
+  "costUsd": 0.14199960000000003,
+  "turns": 7,
+  "durationS": 82,
+  "resultSubtype": "success",
+  "inputTokens": 137768,
+  "outputTokens": 1969,
+  "tools": {
+    "Grep": 2,
+    "Bash": 4
+  },
+  "semCalls": 0,
+  "score": {
+    "success": true,
+    "newErrors": [],
+    "brokenOthers": [],
+    "filesChanged": 5
+  }
+}

@@ -1,0 +1,35 @@
+// Recomputes the expected answer of the three tests tasks with the outermost holding function, and rescores the saved answers.
+import fs from "node:fs";
+import { openProject } from "./ls.mjs";
+import { REPOS } from "./gen-tasks.mjs";
+
+const isTestFile = (f) => /\.(test|spec)\.[cm]?[jt]sx?$|__tests__\//.test(f);
+const tasks = JSON.parse(fs.readFileSync("/home/dev/bench/tasks.json", "utf8"));
+const DIR = "/home/dev/results/runs";
+for (const t of tasks.filter((x) => x.kind === "tests")) {
+  const repo = REPOS.find((r) => r.id === t.repo);
+  const p = openProject(repo.root, repo.tsconfig);
+  const c = p.exportedFunctions(() => false).find((x) => p.rel(x.file) === t.file && x.name === t.name);
+  const refs = p.refs(c.file, c.pos);
+  const truth = new Set(refs.map((r) => p.rel(r.file)).filter(isTestFile));
+  for (const r of refs) {
+    if (isTestFile(p.rel(r.file))) continue;
+    const holder = p.enclosing(r.node);
+    if (holder) for (const r2 of p.refs(r.file, holder.getStart(r.sf))) if (isTestFile(p.rel(r2.file))) truth.add(p.rel(r2.file));
+  }
+  const sorted = [...truth].sort();
+  console.log(t.id, "old", t.truth.length, "new", sorted.length, JSON.stringify(sorted));
+  t.truthOld = t.truth; t.truth = sorted;
+  for (const f of fs.readdirSync(DIR).filter((x) => x.startsWith(`${t.id}-`) && x.endsWith(".score.json"))) {
+    const run = JSON.parse(fs.readFileSync(`${DIR}/${f}`, "utf8"));
+    const ans = `${DIR}/${f.replace(".score.json", ".answer.json")}`;
+    const files = fs.existsSync(ans) ? JSON.parse(fs.readFileSync(ans, "utf8")).files.map((x) => x.replace(/^\.\//, "")) : [];
+    const g = new Set(sorted), got = new Set(files);
+    const tp = [...got].filter((x) => g.has(x)).length;
+    run.scoreOld ??= run.score;
+    run.score = { success: tp === g.size && got.size === g.size && !run.scoreOld.repoChanged, tp, fp: got.size - tp, fn: g.size - tp, exact: tp === g.size && got.size === g.size };
+    fs.writeFileSync(`${DIR}/${f}`, JSON.stringify(run, null, 2));
+    console.log("  ", f, JSON.stringify(run.score));
+  }
+}
+fs.writeFileSync("/home/dev/bench/tasks.json", JSON.stringify(tasks, null, 2));

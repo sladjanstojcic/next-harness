@@ -1,0 +1,29 @@
+{
+  "id": "nh-rename-sem-1",
+  "task": "nh-rename",
+  "kind": "rename",
+  "repo": "nh",
+  "cond": "sem",
+  "rep": 1,
+  "wallS": 33,
+  "timedOut": false,
+  "costUsd": 0.23285459999999997,
+  "turns": 7,
+  "durationS": 32,
+  "resultSubtype": "success",
+  "inputTokens": 178412,
+  "outputTokens": 2155,
+  "tools": {
+    "ToolSearch": 1,
+    "mcp__sem__sem_impact": 1,
+    "Grep": 2,
+    "Bash": 2
+  },
+  "semCalls": 1,
+  "score": {
+    "success": true,
+    "newErrors": [],
+    "brokenOthers": [],
+    "filesChanged": 7
+  }
+}

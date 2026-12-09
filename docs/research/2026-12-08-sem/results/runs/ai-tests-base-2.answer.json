@@ -1,0 +1,33 @@
+{
+  "files": [
+    "packages/ai/src/agent/default-stop-condition.test.ts",
+    "packages/ai/src/generate-text/approved-tool-call-concurrency.test.ts",
+    "packages/ai/src/generate-text/array-output-stream.test.ts",
+    "packages/ai/src/generate-text/citations.test.ts",
+    "packages/ai/src/generate-text/empty-text-provider-metadata.test.ts",
+    "packages/ai/src/generate-text/execute-tools-from-stream.test.ts",
+    "packages/ai/src/generate-text/generated-file-download.test.ts",
+    "packages/ai/src/generate-text/google-streamed-tool-order.test.ts",
+    "packages/ai/src/generate-text/invoke-tool-callbacks-from-stream.test.ts",
+    "packages/ai/src/generate-text/on-warning.test.ts",
+    "packages/ai/src/generate-text/openai-additional-tools.test.ts",
+    "packages/ai/src/generate-text/openai-reasoning-effort-update.test.ts",
+    "packages/ai/src/generate-text/openai-text-format-update.test.ts",
+    "packages/ai/src/generate-text/prompt-download-cancellation.test.ts",
+    "packages/ai/src/generate-text/stopped-by.test.ts",
+    "packages/ai/src/generate-text/stream-provider-error.integration.test.ts",
+    "packages/ai/src/generate-text/stream-text-retry-delay.test.ts",
+    "packages/ai/src/generate-text/stream-text-steering-interrupt.test.ts",
+    "packages/ai/src/generate-text/stream-text-steering.test.ts",
+    "packages/ai/src/generate-text/stream-text.test.ts",
+    "packages/ai/src/generate-text/stream-text-timeout.test.ts",
+    "packages/ai/src/generate-text/stream-text-with-minimal-retention.test.ts",
+    "packages/ai/src/generate-text/tool-approval-follow-up.test.ts",
+    "packages/ai/src/middleware/extract-json-middleware.test.ts",
+    "packages/ai/src/middleware/extract-reasoning-middleware.test.ts",
+    "packages/ai/src/middleware/simulate-streaming-middleware.test.ts",
+    "packages/ai/src/telemetry/tracing-channel.test.ts",
+    "packages/ai/src/tool-search/tool-search.test.ts",
+    "packages/ai/src/ui-message-stream/ui-message-stream-cancellation.node.test.ts"
+  ]
+}
