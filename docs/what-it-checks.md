@@ -110,6 +110,17 @@ pasted blocks. `any`, `as never`, `@ts-ignore` and comments that switch off a li
 A type test, named `<name>.test-d.ts` as Vitest's type tests are, may use `@ts-expect-error`, since an
 expected type error is what it checks. `@ts-ignore` and `@ts-nocheck` stay errors there too.
 
+A comment outside a test that cites the work instead of a reason is `process-comment`: a path under
+`docs/superpowers/`, `docs/plans/` or `.superpowers/`, or `spec line 40`, `Task 3:`, `ruling 4`,
+`review round 2` or `finding 5`. A task queue or a review in the product's own words is not one.
+
+```text
+agent writes   // Task 3: keep this, in src/modules/notes/domain/sort-notes.ts
+harness says   src/modules/notes/domain/sort-notes.ts:4 process-comment — Comments say why the
+               code is this way; the history of the work (plan, task, review round) belongs in
+               the commit or the plan.
+```
+
 Copies are how a project ends up with one price formatter in three modules. The copy check runs when
 the agent says it is done. Workarounds are how
 a failing check turns into a passing one without the problem being fixed.

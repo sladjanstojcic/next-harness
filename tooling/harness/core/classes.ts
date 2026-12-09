@@ -45,6 +45,7 @@ export const HARNESS_RULES: ReadonlySet<string> = new Set([
   "test-determinism",
   "duplicate-export",
   "inline-disable",
+  "process-comment",
   "package-boundary",
   "backend-package",
   "node-import",

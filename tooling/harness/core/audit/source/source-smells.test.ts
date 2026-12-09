@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { makeRepo } from "../../../testing/temp-repo.ts";
+import { auditContent } from "../content-rules.ts";
+
+function rules(file: string, source: string): string[] {
+  const repo = makeRepo({ [file]: source });
+  return auditContent(repo.root, [file]).map((finding) => finding.rule);
+}
+
+const FILE = "src/shared/lib/notes.ts";
+
+describe("process-comment", () => {
+  it.each([
+    "// see docs/superpowers/plans/x.md\nexport const a = 1;",
+    "// spec line 40\nexport const a = 1;",
+    "// Task 3: keep this\nexport const a = 1;",
+    "/* review round 2 */\nexport const a = 1;",
+    "// ruling 4\nexport const a = 1;",
+  ])("flags a comment that cites the work's history: %s", (source) => {
+    expect(rules(FILE, source)).toEqual(["process-comment"]);
+  });
+
+  it.each([
+    'export const a = "Task 3: keep this, see docs/superpowers/plans/x.md";',
+    "// the task queue drains first\nexport const a = 1;",
+    "// a review needs an author\nexport const a = 1;",
+    "// retries the task 3 times\nexport const a = 1;",
+    "// phase 2: the build\nexport const a = 1;",
+  ])("leaves a comment about the product alone: %s", (source) => {
+    expect(rules(FILE, source)).toEqual([]);
+  });
+
+  it("skips test files", () => {
+    expect(rules("src/shared/lib/notes.test.ts", "// Task 3: keep this\nexport {};")).toEqual([]);
+  });
+
+  it("names the line and the reason", () => {
+    const repo = makeRepo({ [FILE]: "export const a = 1;\n// ruling 4\nexport const b = 2;" });
+    expect(auditContent(repo.root, [FILE])).toEqual([
+      {
+        rule: "process-comment",
+        file: FILE,
+        line: 2,
+        message: "Comments say why the code is this way; the history of the work (plan, task, review round) belongs in the commit or the plan.",
+      },
+    ]);
+  });
+});
