@@ -77,7 +77,8 @@ function heredocEnd(text: string, from: number, heredocs: Heredoc[]): { end: num
   return { end: at, closed };
 }
 
-const SEPARATOR = /[;&|]/;
+/** `;`, `|` or `&`, but not the `&` of a redirection such as `2>&1` or `&> log`. */
+const SEPARATOR = /;|\||(?<!>)&(?!>)/;
 const commandAt = (out: string): string => out.split(SEPARATOR).at(-1) ?? "";
 
 /** Whether a command starts with one of the prefixes, word by word: "mm exec" takes `mm exec vm`, not `mm execute`. */
@@ -114,11 +115,12 @@ function heredocBody(text: string, at: number, heredocs: Heredoc[], out: string,
 /**
  * The command on one line: a line break outside quotes and heredoc bodies becomes ` ;`, the space so that a flag
  * ending the line still ends a word, and a quoted newline or a heredoc body stays, as spaces, in its segment.
- * Inside a quote or a heredoc body of a `remote` command, `;`, `&` and `|` become spaces too, so the script stays with it.
+ * Inside a quote opened by a `remote` command, or its heredoc body, `;`, `&` and `|` become spaces too, so the script stays with it.
  */
 export function shellLines(text: string, remote: readonly string[] = []): string {
   let out = "";
   let quote = "";
+  let quoteRemote = false;
   let heredocs: Heredoc[] = [];
   for (let at = 0; at < text.length; at++) {
     const char = text.charAt(at);
@@ -141,7 +143,8 @@ export function shellLines(text: string, remote: readonly string[] = []): string
       heredocs = [];
     } else {
       const step = plainStep(text, at, quote);
-      out += quote && SEPARATOR.test(char) && isRemote(commandAt(out), remote) ? " " : step.out;
+      if (!quote && step.quote) quoteRemote = isRemote(commandAt(out), remote);
+      out += quote && quoteRemote && SEPARATOR.test(char) ? " " : step.out;
       quote = step.quote;
       at += step.length - 1;
     }
@@ -155,7 +158,7 @@ export function removesOutside(command: string, cwd: string, repositoryRoot: str
   const gitDir = path.join(root, ".git");
   const resolve = (token: string): string => realPath(path.resolve(cwd, expandHome(token)));
   const reaches = (target: string): boolean => !isInside(root, target) || isInside(gitDir, target);
-  for (const segment of shellLines(command, remote).split(/[;&|]+/)) {
+  for (const segment of shellLines(command, remote).split(SEPARATOR)) {
     if (isRemote(segment, remote) && !LOCAL_EXPANSION.test(segment)) continue;
     const tokens = shellWords(segment);
     if (rmTargets(tokens).some((token) => reaches(resolve(token)) || resolve(token) === root)) return true;

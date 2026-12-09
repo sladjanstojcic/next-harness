@@ -93,6 +93,18 @@ describe("commands that run on another machine", () => {
     expect(guardOf(configured(["mm exec"]), "mm exec vm -- bash -lc 'cd ~/scratch && rm -rf ~/scratch/logs; ls | wc -l'")).toBeNull();
   });
 
+  it("allows a remote heredoc whose line ends in a redirection", () => {
+    expect(guardOf(configured(["mm exec"]), "mm exec vm -- bash -l <<'EOF' 2>&1", "rm -rf ~/scratch/logs", "EOF")).toBeNull();
+    expect(guardOf(configured(["mm exec"]), "mm exec vm -- bash -l <<'EOF' &> log.txt", "rm -rf ~/scratch/logs", "EOF")).toBeNull();
+  });
+
+  it.each([[["bash -lc 'cd /tmp; mm exec vm -- ls; rm -rf ~/x'"]], [['bash -c "true; mm exec vm -- true; rm -rf ~/x"']]])(
+    "judges a local quoted script that holds a remote command: %j",
+    (lines) => {
+      expect(guardOf(configured(["mm exec"]), ...lines)).toBe("rm-outside-repo");
+    },
+  );
+
   it.each([[["mm exec vm -- ls ~/scratch; rm -rf ~/scratch"]], [[...remoteHeredoc, "rm -rf ~/scratch"]]])(
     "denies a local removal after a remote command: %j",
     (lines) => {

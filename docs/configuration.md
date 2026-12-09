@@ -124,7 +124,9 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
   matches whole words at the start of a command, so `mm exec` takes `mm exec vm -- rm -rf ~/x` but not
   `mm execute`. A remote command that holds `$(`, a backtick, `<(` or `>(` is judged, because bash
   runs those on this machine first. A command after it on the same line or the next is local and
-  judged, and the force-push, Prisma and Supabase guards still read the remote command's text. List
+  judged, and the force-push, Prisma and Supabase guards still read the remote command's text. A
+  heredoc body is skipped only when the remote command ends its line, redirections such as `2>&1`
+  aside; after `| tail -20` the body is judged. List
   only commands to disposable machines: a command to a server that matters, such as `ssh`, stays out
   of the list and keeps the guard.
 - **`tools`** picks the tool set: `eslint-prettier` (ESLint, Prettier, tsc and Vitest, as without a
