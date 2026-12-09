@@ -57,7 +57,7 @@ export function removesOutside(command: string, cwd: string, repositoryRoot: str
   const gitDir = path.join(root, ".git");
   const resolve = (token: string): string => realPath(path.resolve(cwd, expandHome(token)));
   const reaches = (target: string): boolean => !isInside(root, target) || isInside(gitDir, target);
-  for (const segment of command.split(/[;&|]+/)) {
+  for (const segment of command.replace(/\\\r?\n/g, " ").split(/[;&|\n]+/)) {
     const tokens = shellWords(segment);
     if (rmTargets(tokens).some((token) => reaches(resolve(token)) || resolve(token) === root)) return true;
     const filtered = tokens.some((token) => ["-name", "-path", "-iname"].includes(token));
