@@ -109,6 +109,16 @@ generation, incremental `tsc`, the build and the browser tests at a time. A dead
 lock is removed. A live Done gate's lock is awaited for up to five minutes; a live CI gate's lock is
 awaited for up to an hour, so a Done gate never takes it over from a push that is still running.
 
+Each session records the files it touches: the paths of its Edit, Write and `apply_patch` calls, and
+the files each of its shell commands changed. The record starts empty at every prompt. The Done gate
+judges only the recorded files that differ from the prompt's snapshot, so another agent's changes in
+the same checkout never block this session, and a session that touched nothing passes without running
+a tool. The limit: a file another agent writes while this session's shell command runs counts as this
+session's, because the hook sees only what changed between the command's start and end. When a shell
+command destroys the task state, the Done gate falls back to the copy taken before that command and
+judges every change since the prompt; with no state at all it judges everything that differs from HEAD
+or its upstream.
+
 A session started in one worktree may write into another worktree of the same repository. An Edit or
 Write call there is judged by the worktree that holds the file: its paths, its lock and its config. In
 a worktree without installed packages every call is denied except the plain install,

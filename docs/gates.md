@@ -28,7 +28,9 @@ the code belongs instead.
 Stop runs the Done gate on the changes since the user's prompt: Next type generation, types, lint, the
 preset check, the audit, imports, unused code, duplicates and related tests.
 
-- Changed files and the files that import them block.
+- It judges only the files this session wrote or its shell commands changed. A file another agent
+  changes in the same checkout is left to that agent; see [parallel agents](reference.md#parallel-agents).
+- Those files and the files that import them block.
 - Findings outside that scope are reported separately and do not block.
 - Scope alone does not prove when a finding was introduced.
 - Task and shell snapshots are kept per agent session. The Done gate takes a lock under

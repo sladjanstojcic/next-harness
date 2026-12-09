@@ -7,6 +7,7 @@ import { resolveHarness } from "../path-check.ts";
 import { git } from "../state/applied-refs.ts";
 import { changedSince, snapshotTree } from "../state/snapshot.ts";
 import { readState, sessionFile, writeState } from "../state/state-file.ts";
+import { readTouched, recordTouched } from "../state/touched.ts";
 import type { HookEvent } from "./event.ts";
 import { checkGuards } from "./guards.ts";
 import { lintConfigFindings } from "./lint-config-guard.ts";
@@ -32,6 +33,7 @@ async function postShell(event: HookEvent, root: string): Promise<Outcome> {
   const shell = readState(root, sessionFile("shell", event.sessionId), shellState);
   if (!shell) return { kind: "allow" };
   const changed = changedSince(root, shell.tree);
+  recordTouched(root, event.sessionId, changed);
   const harness = resolveHarness(root);
   const { config } = harness;
   const findings: Finding[] = [
@@ -53,11 +55,16 @@ async function postShell(event: HookEvent, root: string): Promise<Outcome> {
 async function stop(event: HookEvent, root: string): Promise<Outcome> {
   const task = sessionFile("task", event.sessionId);
   const { doneGate } = await import("../gates/done-gate.ts");
-  // A destroyed task file falls back to the copy the last shell command took: same baseline, pins and budget.
-  let state = readState(root, task, taskState) ?? readState(root, sessionFile("shell", event.sessionId), shellState)?.task ?? null;
+  const own = readState(root, task, taskState);
+  // A destroyed task file falls back to the copy the last shell command took: same baseline, pins and budget. The copy
+  // is judged unfiltered, because the touched list may lack the destroying command's own changes.
+  let state = own ?? readState(root, sessionFile("shell", event.sessionId), shellState)?.task ?? null;
   let result: GateResult;
-  if (state) result = await doneGate(root, changedSince(root, state.tree), taskApplied(root, state));
-  else {
+  if (state) {
+    const changed = changedSince(root, state.tree);
+    const touched = readTouched(root, event.sessionId);
+    result = await doneGate(root, own ? changed.filter((file) => touched.has(file)) : changed, taskApplied(root, state));
+  } else {
     // No task and no copy: the turn is still judged, over everything that differs from HEAD or its upstream.
     const { recoveryScope } = await import("../gates/recover-task.ts");
     const scope = recoveryScope(root);
@@ -90,6 +97,7 @@ export async function handleEvent(event: HookEvent, root: string): Promise<Outco
       return preTool(event, root);
     case "post-tool": {
       if (event.toolName === "Bash") return postShell(event, root);
+      recordTouched(root, event.sessionId, event.paths);
       const { fastGate } = await import("../gates/fast-gate.ts");
       const result = await fastGate(root, event.paths);
       return result.passed ? { kind: "allow" } : { kind: "block", reason: result.report, findings: result.findings };

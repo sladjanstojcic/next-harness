@@ -34,7 +34,7 @@ export function writeState(root: string, name: string, value: unknown): void {
 }
 
 /** Task and shell snapshots are kept per agent session, so parallel agents in one checkout never read each other's state. */
-export function sessionFile(kind: "task" | "shell", sessionId: string): string {
+export function sessionFile(kind: "task" | "shell" | "touched", sessionId: string): string {
   const safe = sessionId.replace(/[^a-zA-Z0-9._-]/g, "-").slice(0, 64);
   return `${kind}-${safe === "" ? "default" : safe}.json`;
 }
@@ -42,7 +42,7 @@ export function sessionFile(kind: "task" | "shell", sessionId: string): string {
 export function pruneSessionState(root: string, now = Date.now(), maxAgeMs = 7 * 86_400_000): void {
   const directory = stateDir(root);
   for (const name of fs.readdirSync(directory)) {
-    if (!/^(?:task|shell)-.*\.json$/.test(name)) continue;
+    if (!/^(?:task|shell|touched)-.*\.json$/.test(name)) continue;
     const file = path.join(directory, name);
     if (now - fs.statSync(file).mtimeMs > maxAgeMs) fs.rmSync(file, { force: true });
   }
