@@ -13,6 +13,68 @@ import { lintConfigFindings } from "./lint-config-guard.ts";
 import { migrationFindings, taskApplied } from "./migration-guard.ts";
 import type { Outcome } from "./respond.ts";
 
+function preTool(event: HookEvent, root: string): Outcome {
+  const denial = checkGuards(event, root);
+  if (denial) return { kind: "deny", reason: denial.reason, guard: denial.guard };
+  if (event.toolName === "Bash") {
+    const task = readState(root, sessionFile("task", event.sessionId), taskState);
+    writeState(root, sessionFile("shell", event.sessionId), {
+      tree: snapshotTree(root),
+      head: git(root, ["rev-parse", "--verify", "-q", "HEAD^{commit}"]),
+      tips: [...new Set((git(root, ["for-each-ref", "--format=%(objectname)"]) ?? "").split("\n").filter(Boolean))],
+      task,
+    } satisfies ShellState);
+  }
+  return { kind: "allow" };
+}
+
+async function postShell(event: HookEvent, root: string): Promise<Outcome> {
+  const shell = readState(root, sessionFile("shell", event.sessionId), shellState);
+  if (!shell) return { kind: "allow" };
+  const changed = changedSince(root, shell.tree);
+  const harness = resolveHarness(root);
+  const { config } = harness;
+  const findings: Finding[] = [
+    ...shellLockFindings(root, changed, config, shell.head === null ? undefined : { head: shell.head, tips: shell.tips }),
+    ...migrationFindings(root, harness, changed, () => taskApplied(root, shell.task)),
+    ...lintConfigFindings(root, harness),
+    ...legacyInvalidFindings(root, config),
+  ];
+  try {
+    const { auditChanged } = await import("../audit/audit.ts");
+    const { dropUnownedHarnessFindings } = await import("../classes.ts");
+    findings.push(...dropUnownedHarnessFindings(root, auditChanged(root, changed)));
+  } catch (error) {
+    findings.push({ rule: "audit-failed", file: "", message: error instanceof Error ? error.message : String(error) });
+  }
+  return findings.length === 0 ? { kind: "allow" } : { kind: "block", reason: formatFindings(findings), findings };
+}
+
+async function stop(event: HookEvent, root: string): Promise<Outcome> {
+  const task = sessionFile("task", event.sessionId);
+  const { doneGate } = await import("../gates/done-gate.ts");
+  // A destroyed task file falls back to the copy the last shell command took: same baseline, pins and budget.
+  let state = readState(root, task, taskState) ?? readState(root, sessionFile("shell", event.sessionId), shellState)?.task ?? null;
+  let result: GateResult;
+  if (state) result = await doneGate(root, changedSince(root, state.tree), taskApplied(root, state));
+  else {
+    // No task and no copy: the turn is still judged, over everything that differs from HEAD or its upstream.
+    const { recoveryScope } = await import("../gates/recover-task.ts");
+    const scope = recoveryScope(root);
+    const recovered = scope.changed.length === 0 ? null : await doneGate(root, scope.changed, scope.applied);
+    startTask(root, event.sessionId);
+    state = readState(root, task, taskState);
+    if (recovered === null || state === null) return { kind: "allow" };
+    result = recovered;
+  }
+  const { verdict, next } = decideStop(state, result);
+  writeState(root, task, next);
+  if (verdict === "block") return { kind: "block", reason: result.report, findings: result.findings };
+  if (verdict === "give-up")
+    return { kind: "allow-unresolved", message: `Checks still failing after 2 repairs:\n${result.report}`, findings: result.findings };
+  return { kind: "allow" };
+}
+
 export async function handleEvent(event: HookEvent, root: string): Promise<Outcome> {
   switch (event.event) {
     case "session-start": {
@@ -25,69 +87,15 @@ export async function handleEvent(event: HookEvent, root: string): Promise<Outco
       startTask(root, event.sessionId);
       return { kind: "allow" };
     }
-    case "pre-tool": {
-      const denial = checkGuards(event, root);
-      if (denial) return { kind: "deny", reason: denial.reason, guard: denial.guard };
-      if (event.toolName === "Bash") {
-        const task = readState(root, sessionFile("task", event.sessionId), taskState);
-        writeState(root, sessionFile("shell", event.sessionId), {
-          tree: snapshotTree(root),
-          head: git(root, ["rev-parse", "--verify", "-q", "HEAD^{commit}"]),
-          tips: [...new Set((git(root, ["for-each-ref", "--format=%(objectname)"]) ?? "").split("\n").filter(Boolean))],
-          task,
-        } satisfies ShellState);
-      }
-      return { kind: "allow" };
-    }
+    case "pre-tool":
+      return preTool(event, root);
     case "post-tool": {
-      if (event.toolName === "Bash") {
-        const shell = readState(root, sessionFile("shell", event.sessionId), shellState);
-        if (!shell) return { kind: "allow" };
-        const changed = changedSince(root, shell.tree);
-        const harness = resolveHarness(root);
-        const { config } = harness;
-        const findings: Finding[] = [
-          ...shellLockFindings(root, changed, config, shell.head === null ? undefined : { head: shell.head, tips: shell.tips }),
-          ...migrationFindings(root, harness, changed, () => taskApplied(root, shell.task)),
-          ...lintConfigFindings(root, harness),
-          ...legacyInvalidFindings(root, config),
-        ];
-        try {
-          const { auditChanged } = await import("../audit/audit.ts");
-          const { dropUnownedHarnessFindings } = await import("../classes.ts");
-          findings.push(...dropUnownedHarnessFindings(root, auditChanged(root, changed)));
-        } catch (error) {
-          findings.push({ rule: "audit-failed", file: "", message: error instanceof Error ? error.message : String(error) });
-        }
-        return findings.length === 0 ? { kind: "allow" } : { kind: "block", reason: formatFindings(findings), findings };
-      }
+      if (event.toolName === "Bash") return postShell(event, root);
       const { fastGate } = await import("../gates/fast-gate.ts");
       const result = await fastGate(root, event.paths);
       return result.passed ? { kind: "allow" } : { kind: "block", reason: result.report, findings: result.findings };
     }
-    case "stop": {
-      const task = sessionFile("task", event.sessionId);
-      const { doneGate } = await import("../gates/done-gate.ts");
-      // A destroyed task file falls back to the copy the last shell command took: same baseline, pins and budget.
-      let state = readState(root, task, taskState) ?? readState(root, sessionFile("shell", event.sessionId), shellState)?.task ?? null;
-      let result: GateResult;
-      if (state) result = await doneGate(root, changedSince(root, state.tree), taskApplied(root, state));
-      else {
-        // No task and no copy: the turn is still judged, over everything that differs from HEAD or its upstream.
-        const { recoveryScope } = await import("../gates/recover-task.ts");
-        const scope = recoveryScope(root);
-        const recovered = scope.changed.length === 0 ? null : await doneGate(root, scope.changed, scope.applied);
-        startTask(root, event.sessionId);
-        state = readState(root, task, taskState);
-        if (recovered === null || state === null) return { kind: "allow" };
-        result = recovered;
-      }
-      const { verdict, next } = decideStop(state, result);
-      writeState(root, task, next);
-      if (verdict === "block") return { kind: "block", reason: result.report, findings: result.findings };
-      if (verdict === "give-up")
-        return { kind: "allow-unresolved", message: `Checks still failing after 2 repairs:\n${result.report}`, findings: result.findings };
-      return { kind: "allow" };
-    }
+    case "stop":
+      return stop(event, root);
   }
 }

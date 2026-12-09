@@ -198,7 +198,9 @@ function missingRules(printed: unknown, expected: Record<string, Setting>, defau
   return config.linterOptions?.noInlineConfig === true ? missing : [...missing, "linterOptions.noInlineConfig"];
 }
 
-function presetFindings(stdout: string, probes: string[], workspace: PresetWorkspace, presetLines: string[], own: string, expected: Expected): Finding[] {
+function presetFindings(stdout: string, probes: string[], workspace: PresetWorkspace, dir: string, expected: Expected): Finding[] {
+  const own = eslintConfigText(dir);
+  const presetLines = eslintPresetLines(workspace, own, dir);
   const exported = exportedName(own);
   const last = exportsCall(own) ? "the second as the last argument of the exported call" : "the second as the last entry of the exported array";
   const rest = exported === undefined ? last : `the other two in place of \`export default ${exported}\``;
@@ -230,9 +232,8 @@ export function eslintPreset(dir: string, workspace: PresetWorkspace, token: () 
     cwd: dir,
     timeoutMs: CHECK_TIMEOUT_MS,
     findings: (stdout) => {
-      const own = eslintConfigText(dir);
       const shadcn = usesShadcn(dir);
-      return presetFindings(stdout, probes, workspace, eslintPresetLines(workspace, own, dir), own, (probe) => expectedRules(probe, layout, aliases, shadcn));
+      return presetFindings(stdout, probes, workspace, dir, (probe) => expectedRules(probe, layout, aliases, shadcn));
     },
   };
 }

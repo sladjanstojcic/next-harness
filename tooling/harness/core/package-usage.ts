@@ -26,26 +26,36 @@ function entryFile(exported: readonly [string, string][], subpath: string): stri
   return undefined;
 }
 
+type Recorder = (specifier: string, name: string) => void;
+
+function recordImport(node: ts.ImportDeclaration, specifier: string, record: Recorder): void {
+  const clause = node.importClause;
+  const bindings = clause?.namedBindings;
+  if (clause?.name !== undefined) record(specifier, "default");
+  if (bindings !== undefined && ts.isNamespaceImport(bindings)) record(specifier, ALL_NAMES);
+  if (bindings !== undefined && ts.isNamedImports(bindings)) for (const element of bindings.elements) record(specifier, (element.propertyName ?? element.name).text);
+}
+
+function recordExport(node: ts.ExportDeclaration, specifier: string, record: Recorder): void {
+  const clause = node.exportClause;
+  if (clause === undefined || !ts.isNamedExports(clause)) record(specifier, ALL_NAMES);
+  else for (const element of clause.elements) record(specifier, (element.propertyName ?? element.name).text);
+}
+
+function recordLoad(node: ts.CallExpression, record: Recorder): void {
+  const callee = node.expression;
+  const [argument] = node.arguments;
+  const loads = callee.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(callee) && callee.text === "require");
+  if (loads && argument !== undefined && ts.isStringLiteral(argument)) record(argument.text, ALL_NAMES);
+}
+
 /** The names one file takes from a module specifier, by statement; a call form takes them all. */
-function importedNames(source: ts.SourceFile, record: (specifier: string, name: string) => void): void {
+function importedNames(source: ts.SourceFile, record: Recorder): void {
   const visit = (node: ts.Node): void => {
-    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-      const clause = node.importClause;
-      const bindings = clause?.namedBindings;
-      if (clause?.name !== undefined) record(node.moduleSpecifier.text, "default");
-      if (bindings !== undefined && ts.isNamespaceImport(bindings)) record(node.moduleSpecifier.text, ALL_NAMES);
-      if (bindings !== undefined && ts.isNamedImports(bindings))
-        for (const element of bindings.elements) record(node.moduleSpecifier.text, (element.propertyName ?? element.name).text);
-    } else if (ts.isExportDeclaration(node) && node.moduleSpecifier !== undefined && ts.isStringLiteral(node.moduleSpecifier)) {
-      const clause = node.exportClause;
-      if (clause === undefined || !ts.isNamedExports(clause)) record(node.moduleSpecifier.text, ALL_NAMES);
-      else for (const element of clause.elements) record(node.moduleSpecifier.text, (element.propertyName ?? element.name).text);
-    } else if (ts.isCallExpression(node)) {
-      const callee = node.expression;
-      const [argument] = node.arguments;
-      const loads = callee.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(callee) && callee.text === "require");
-      if (loads && argument !== undefined && ts.isStringLiteral(argument)) record(argument.text, ALL_NAMES);
-    }
+    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) recordImport(node, node.moduleSpecifier.text, record);
+    else if (ts.isExportDeclaration(node) && node.moduleSpecifier !== undefined && ts.isStringLiteral(node.moduleSpecifier))
+      recordExport(node, node.moduleSpecifier.text, record);
+    else if (ts.isCallExpression(node)) recordLoad(node, record);
     ts.forEachChild(node, visit);
   };
   visit(source);
