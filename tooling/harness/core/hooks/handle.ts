@@ -70,8 +70,7 @@ async function stop(event: HookEvent, root: string): Promise<Outcome> {
   const { verdict, next } = decideStop(state, result);
   writeState(root, task, next);
   if (verdict === "block") return { kind: "block", reason: result.report, findings: result.findings };
-  if (verdict === "give-up")
-    return { kind: "allow-unresolved", message: `Checks still failing after 2 repairs:\n${result.report}`, findings: result.findings };
+  if (verdict === "give-up") return { kind: "allow-unresolved", message: `Checks still failing after 2 repairs:\n${result.report}`, findings: result.findings };
   return { kind: "allow" };
 }
 

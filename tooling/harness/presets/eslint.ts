@@ -112,16 +112,7 @@ export function harnessEslint(options: HarnessEslintOptions): EslintEntry[] {
   ];
   const entries = [
     call(member(eslint, "globalIgnores"), [
-      [
-        ...ignored,
-        ".next/**",
-        "next-env.d.ts",
-        "out/**",
-        "build/**",
-        ...buildOutput(layout),
-        ".superpowers/**",
-        ".serena/**",
-      ],
+      [...ignored, ".next/**", "next-env.d.ts", "out/**", "build/**", ...buildOutput(layout), ".superpowers/**", ".serena/**"],
     ]),
     ...(base ? recommended() : []),
     { plugins: { [HOOKS_PLUGIN]: defaultOf(tool("eslint-plugin-react-hooks")) } },

@@ -33,7 +33,8 @@ function recordImport(node: ts.ImportDeclaration, specifier: string, record: Rec
   const bindings = clause?.namedBindings;
   if (clause?.name !== undefined) record(specifier, "default");
   if (bindings !== undefined && ts.isNamespaceImport(bindings)) record(specifier, ALL_NAMES);
-  if (bindings !== undefined && ts.isNamedImports(bindings)) for (const element of bindings.elements) record(specifier, (element.propertyName ?? element.name).text);
+  if (bindings !== undefined && ts.isNamedImports(bindings))
+    for (const element of bindings.elements) record(specifier, (element.propertyName ?? element.name).text);
 }
 
 function recordExport(node: ts.ExportDeclaration, specifier: string, record: Recorder): void {

@@ -10,12 +10,12 @@ import { legacyAppendFindings } from "../legacy.ts";
 import { lintConfigFindings } from "../hooks/lint-config-guard.ts";
 import { type Applied, migrationFindings, taskApplied } from "../hooks/migration-guard.ts";
 import { lockFindings } from "../lock.ts";
-import { resolveHarness } from "../path-check.ts";
+import { resolveHarness, type Harness } from "../path-check.ts";
 import { withGateLock } from "../state/run-lock.ts";
 import { stateDir } from "../state/state-file.ts";
 import { depcruise, jscpd } from "../../tools/analysis.ts";
 import { ALL_TOOL_CONFIG_NAMES } from "../../shapes/tool-config-names.ts";
-import { toolWorkspaces, workspaceTools } from "../../tools/index.ts";
+import { toolWorkspaces, workspaceTools, type WorkspaceTools } from "../../tools/index.ts";
 import { testScript } from "../../tools/test-script.ts";
 import { relativePath } from "../../tools/tool-set.ts";
 import { typecheckProjects } from "../../tools/typescript.ts";
@@ -60,15 +60,39 @@ async function runDoneGate(directory: string, changed: string[], applied: Applie
   const harness = resolveHarness(directory);
   const legacy = readLegacy(directory, harness.config);
   const groups = workspaceTools(directory, harness.workspaces, [...changedPaths]);
-  const sources = selectedPaths(directory, changed, harness).filter((file) => /\.tsx?$/.test(file));
-  const sourceGroups = workspaceTools(directory, harness.workspaces, sources);
   const affected = new Set(changedPaths);
   const all: Finding[] = [];
   const taskMigrations = (): Applied => applied ?? taskApplied(directory, null);
-  const migration = onAppliedMigration(directory, harness, taskMigrations);
   const run = async (workspacePath: string, step: ToolStep, optional = false): Promise<void> => {
     all.push(...(await runInWorkspace(directory, workspacePath, step, optional)));
   };
+  const gate: GateRun = { directory, harness, legacy, groups, run, skipped: [] };
+  await checkPhase(gate, changed, changedPaths);
+  all.push(
+    ...audit(directory),
+    ...lockFindings(directory, changedPaths, harness.config),
+    ...migrationFindings(directory, harness, changedPaths, taskMigrations),
+    ...lintConfigFindings(directory, harness),
+    ...legacyAppendFindings(directory, harness.config),
+    ...legacyInvalidFindings(directory, harness.config),
+  );
+  await analysisPhase(gate, affected);
+  await testPhase(gate);
+  return verdictOf(gate, all, affected, onAppliedMigration(directory, harness, taskMigrations));
+}
+
+interface GateRun {
+  directory: string;
+  harness: Harness;
+  legacy: ReadonlySet<string>;
+  groups: WorkspaceTools[];
+  run: (workspacePath: string, step: ToolStep, optional?: boolean) => Promise<void>;
+  skipped: string[];
+}
+
+async function checkPhase({ directory, harness, legacy, groups, run }: GateRun, changed: string[], changedPaths: ReadonlySet<string>): Promise<void> {
+  const sources = selectedPaths(directory, changed, harness).filter((file) => /\.tsx?$/.test(file));
+  const sourceGroups = workspaceTools(directory, harness.workspaces, sources);
   for (const { workspace, tools, dir } of groups) {
     for (const step of tools.typecheck.incremental(dir, workspace.next, typecheckProjects(dir, workspace))) await run(workspace.path, step);
     const files = sourceGroups.find((group) => group.workspace === workspace)?.files ?? [];
@@ -79,15 +103,10 @@ async function runDoneGate(directory: string, changed: string[], applied: Applie
   for (const { workspace, tools, dir } of toolWorkspaces(directory, harness.workspaces)) {
     if (tools.lint.preset !== undefined && presetInputChanged(changedPaths, workspace.path)) await run(workspace.path, tools.lint.preset(dir, workspace));
   }
-  all.push(
-    ...audit(directory),
-    ...lockFindings(directory, changedPaths, harness.config),
-    ...migrationFindings(directory, harness, changedPaths, taskMigrations),
-    ...lintConfigFindings(directory, harness),
-    ...legacyAppendFindings(directory, harness.config),
-    ...legacyInvalidFindings(directory, harness.config),
-  );
-  const skipped: string[] = [];
+}
+
+/** Dependency rules, which add the files that import a changed one to `affected`, unused code and duplicates. */
+async function analysisPhase({ directory, harness, groups, run, skipped }: GateRun, affected: Set<string>): Promise<void> {
   for (const group of groups) {
     const { workspace, dir, files } = group;
     const analysis = new Set(analysisOf(harness.config, workspace));
@@ -111,13 +130,23 @@ async function runDoneGate(directory: string, changed: string[], applied: Applie
       }
     }
   }
+}
+
+async function testPhase({ directory, groups, run, skipped }: GateRun): Promise<void> {
   // A workspace's own test script has no notion of related tests: it runs whole.
   for (const { workspace, tools, dir, files } of groups) {
     const noTests = skippedTest(workspace);
     if (noTests !== undefined) skipped.push(skippedLine(noTests.name, workspace.path, noTests.skipped));
     else await run(workspace.path, workspace.test === undefined ? tools.test.related(dir, files) : testScript(directory, dir, workspace.test), true);
   }
-  const blockingPaths = affected;
+}
+
+function verdictOf(
+  { harness, legacy, skipped }: GateRun,
+  all: Finding[],
+  blockingPaths: ReadonlySet<string>,
+  migration: (finding: Finding) => boolean,
+): GateResult {
   const isHarnessRule = (finding: Finding): boolean => HARNESS_RULES.has(finding.rule);
   const classOf = (finding: Finding): PathClass => classify(finding.file, harness, legacy);
   const blocks = (finding: Finding): boolean =>

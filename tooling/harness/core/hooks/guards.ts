@@ -136,8 +136,7 @@ function layoutDenial(relative: string, { root, harness, legacy, writePaths, app
       reason: `add primitives with \`pnpm dlx shadcn add <name>\`; customise in ${sourceRootAt(harness, relative)}shared/components/`,
     };
   }
-  if (isLocked(relative, harness.config, root) && !unlocked(root))
-    return { guard: "harness-lock", reason: lockReason(relative, harness.config) };
+  if (isLocked(relative, harness.config, root) && !unlocked(root)) return { guard: "harness-lock", reason: lockReason(relative, harness.config) };
   if (writePaths.has(relative) && classify(relative, harness, legacy) === "owned") {
     const verdict = checkPath(relative, harness);
     if (!verdict.ok && !isIgnored(root, relative)) return { guard: "structure-write", reason: `${verdict.rule}: ${verdict.reason}` };
