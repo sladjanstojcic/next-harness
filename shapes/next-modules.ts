@@ -163,6 +163,11 @@ function codeIndex(workspaceDir: string, root: SourceRoot): string[] {
     const line = exportLine(base, file);
     if (line !== undefined) lines.push(line);
   };
+  lines.push("", "## shared/lib", "");
+  const shared = join(workspaceDir, `${root}shared/lib`);
+  for (const entry of sortedEntries(shared).filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name) && !TEST_FILE.test(entry.name))) {
+    append(shared, entry.name);
+  }
   const modules = join(workspaceDir, `${root}modules`);
   for (const entry of sortedEntries(modules).filter((entry) => entry.isDirectory())) {
     lines.push("", `## ${entry.name}`, "");
@@ -172,11 +177,6 @@ function codeIndex(workspaceDir: string, root: SourceRoot): string[] {
     for (const action of sortedEntries(join(base, "actions")).filter((entry) => entry.isFile() && entry.name.endsWith("-action.ts"))) {
       append(base, `actions/${action.name}`);
     }
-  }
-  lines.push("", "## shared/lib", "");
-  const shared = join(workspaceDir, `${root}shared/lib`);
-  for (const entry of sortedEntries(shared).filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name) && !TEST_FILE.test(entry.name))) {
-    append(shared, entry.name);
   }
   return lines;
 }

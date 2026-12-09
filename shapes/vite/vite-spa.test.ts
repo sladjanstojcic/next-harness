@@ -132,6 +132,7 @@ describe("the code index of a vite-spa workspace", () => {
     expect(index).toContain("## src/backend\n\n- `client.ts`: `backend`");
     expect(index).toContain("## ads\n\n- `index.ts`: `AdCard`");
     expect(index).toContain("## shared/lib\n\n- `money.ts`: `formatMoney`");
+    expect(index.indexOf("## shared/lib")).toBeLessThan(index.indexOf("## ads"));
     expect(index).not.toContain("hidden");
     expect(index).not.toContain("ignored");
   });

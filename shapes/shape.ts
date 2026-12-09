@@ -212,10 +212,10 @@ export function codeIndexBuilder(workspaceDir: string) {
 export function backendModulesIndex(workspaceDir: string): string[] {
   const { lines, section, sources } = codeIndexBuilder(workspaceDir);
   section("src/backend", "src/backend", sources("src/backend"));
+  section("shared/lib", "src/shared/lib", sources("src/shared/lib"));
   for (const entry of sortedEntries(join(workspaceDir, "src/modules")).filter((entry) => entry.isDirectory())) {
     section(entry.name, `src/modules/${entry.name}`, ["index.ts"]);
   }
-  section("shared/lib", "src/shared/lib", sources("src/shared/lib"));
   return lines;
 }
 

@@ -204,6 +204,7 @@ describe("the code index of an electron-vite workspace", () => {
     expect(index).toContain("## src/shared (the contract between main, preload and renderer)\n\n- `ipc.ts`: `IPC`, `AppInfo`\n- `storage/status.ts`: `Status`");
     expect(index).toContain("## notes\n\n- `index.ts`: `NoteForm`");
     expect(index).toContain("## renderer shared/lib\n\n- `money.ts`: `formatMoney`");
+    expect(index.indexOf("## renderer shared/lib")).toBeLessThan(index.indexOf("## notes"));
     expect(index).not.toContain("hidden");
     expect(index).not.toContain("ignored");
     expect(index).not.toContain("total");
