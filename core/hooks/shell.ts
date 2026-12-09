@@ -51,13 +51,66 @@ function findStarts(tokens: string[]): string[] {
   return starts;
 }
 
+const HEREDOC = /^<<(-?)[ \t]*(["']?)([\w.-]+)\2/;
+
+/** The end of the heredoc bodies that start after `from`: the index of the newline after the last closing word. */
+function heredocEnd(text: string, from: number, heredocs: { word: string; tabs: boolean }[]): number {
+  let at = from;
+  for (const { word, tabs } of heredocs) {
+    while (at < text.length) {
+      const next = text.indexOf("\n", at + 1);
+      const end = next < 0 ? text.length : next;
+      const line = text.slice(at + 1, end).replace(/\r$/, "");
+      at = end;
+      if ((tabs ? line.replace(/^\t+/, "") : line) === word) break;
+    }
+  }
+  return at;
+}
+
+/**
+ * The command on one line: a line break outside quotes and heredoc bodies becomes ` ;`, the space so that a flag
+ * ending the line still ends a word, and a quoted newline or a heredoc body stays, as spaces, in its segment.
+ */
+export function shellLines(text: string): string {
+  let out = "";
+  let quote = "";
+  let heredocs: { word: string; tabs: boolean }[] = [];
+  for (let at = 0; at < text.length; at++) {
+    const char = text.charAt(at);
+    const heredoc = quote || char !== "<" || text[at - 1] === "<" ? null : HEREDOC.exec(text.slice(at));
+    const escapes = char === "\\" && quote !== "'";
+    const continued = escapes ? /^\\\r?\n/.exec(text.slice(at)) : null;
+    if (continued) {
+      at += continued[0].length - 1;
+    } else if (escapes) {
+      out += text.slice(at, at + 2);
+      at++;
+    } else if (heredoc) {
+      heredocs.push({ word: heredoc[3] ?? "", tabs: heredoc[1] === "-" });
+      out += heredoc[0];
+      at += heredoc[0].length - 1;
+    } else if (char === "\n" && !quote && heredocs.length > 0) {
+      const end = heredocEnd(text, at, heredocs);
+      out += text.slice(at, end).replaceAll("\n", " ");
+      at = end - 1;
+      heredocs = [];
+    } else {
+      if (char === quote) quote = "";
+      else if (!quote && (char === "'" || char === '"')) quote = char;
+      out += char === "\n" ? (quote ? " " : " ;") : char;
+    }
+  }
+  return out;
+}
+
 /** Ported target inspection, not a shell interpreter; no command is executed. */
 export function removesOutside(command: string, cwd: string, repositoryRoot: string): boolean {
   const root = realPath(repositoryRoot);
   const gitDir = path.join(root, ".git");
   const resolve = (token: string): string => realPath(path.resolve(cwd, expandHome(token)));
   const reaches = (target: string): boolean => !isInside(root, target) || isInside(gitDir, target);
-  for (const segment of command.replace(/\\\r?\n/g, " ").split(/[;&|\n]+/)) {
+  for (const segment of shellLines(command).split(/[;&|]+/)) {
     const tokens = shellWords(segment);
     if (rmTargets(tokens).some((token) => reaches(resolve(token)) || resolve(token) === root)) return true;
     const filtered = tokens.some((token) => ["-name", "-path", "-iname"].includes(token));
