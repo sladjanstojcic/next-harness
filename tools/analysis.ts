@@ -38,7 +38,7 @@ const dependencyOutput = z.object({
 });
 const duplicateFile = z.object({ name: z.string(), start: z.number() });
 const duplicateOutput = z.object({ duplicates: z.array(z.object({ firstFile: duplicateFile, secondFile: duplicateFile })) });
-const declarations = z.record(z.string(), z.string()).optional();
+const declarations = z.record(z.string(), z.string()).default({});
 const packageOutput = z.object({
   dependencies: declarations,
   devDependencies: declarations,
@@ -50,7 +50,7 @@ function installedPackages(root: string): Set<string> {
   const value: unknown = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
   return new Set(
     Object.values(packageOutput.parse(value))
-      .flatMap((group) => Object.keys(group ?? {}))
+      .flatMap((group) => Object.keys(group))
       .filter((name) => fs.existsSync(path.join(root, "node_modules", name, "package.json"))),
   );
 }
@@ -67,7 +67,10 @@ function dependencyResult(root: string, workspace: WorkspaceEntry, stdout: strin
       if (dependency.coreModule) continue;
       if (dependency.couldNotResolve) {
         const specifier = dependency.resolved;
-        const name = specifier.startsWith("@") ? specifier.split("/").slice(0, 2).join("/") : (specifier.split("/")[0] ?? "");
+        const name = specifier
+          .split("/")
+          .slice(0, specifier.startsWith("@") ? 2 : 1)
+          .join("/");
         if (specifier.startsWith(".") || specifier.startsWith("@/") || !installed.has(name)) affected.add(importer);
         continue;
       }

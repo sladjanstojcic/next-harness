@@ -7,7 +7,7 @@ import { runTool } from "../core/gates/run-tool.ts";
 import { toolScripts } from "../core/init/tool-configs.ts";
 import { makeRepo } from "../testing/temp-repo.ts";
 import { templateRepo } from "../testing/template-repo.ts";
-import { jscpd, JSCPD_CACHE, knip } from "./analysis.ts";
+import { depcruise, jscpd, JSCPD_CACHE, knip } from "./analysis.ts";
 
 const PRESET_ONLY = 'import { harnessKnip } from "./tooling/harness/presets/knip.ts";\n\nexport default harnessKnip();\n';
 
@@ -28,6 +28,73 @@ describe("where jscpd writes its report", () => {
   it("in a Next app, the preset's .next/jscpd/", () => {
     expect(jscpd.check("/repo/apps/web", workspace("next-modules")).command).not.toContain("--output");
     expect(toolScripts(workspace("next-modules")).jscpd).not.toContain("--output");
+  });
+});
+
+describe("the depcruise report the Done gate reads", () => {
+  const dependency = (resolved: string, couldNotResolve = false, coreModule = false) => ({ resolved, couldNotResolve, coreModule });
+  const report = (modules: { source: string; dependencies: ReturnType<typeof dependency>[] }[], summary: object = { violations: [] }) =>
+    JSON.stringify({ modules, summary });
+  const run = (root: string, stdout: string, shape: WorkspaceEntry["shape"] = "next-modules", extra: Partial<WorkspaceEntry> = {}) => {
+    let affected = new Set<string>();
+    const findings = depcruise.report(root, { ...workspace(shape), ...extra }, new Set(["src/a.ts"]), (result) => (affected = result)).findings(stdout, 0);
+    return { findings: findings.map(({ rule, file, message }) => ({ rule, file, message })), affected: [...affected].sort() };
+  };
+
+  it("affects every importer of a changed file, and each file whose import does not resolve to an installed package", () => {
+    const { root } = makeRepo({
+      "package.json": JSON.stringify({ dependencies: { zod: "4.0.0" }, devDependencies: { "@acme/ui": "1.0.0" } }),
+      "node_modules/zod/package.json": "{}",
+    });
+    const stdout = report([
+      { source: "src/a.ts", dependencies: [dependency("src/c.ts")] },
+      { source: "src/b.ts", dependencies: [dependency("src/a.ts")] },
+      { source: "src/c.ts", dependencies: [dependency("src/b.ts"), dependency("fs", false, true)] },
+      { source: "src/d.ts", dependencies: [dependency("src/e.ts")] },
+      { source: "src/f.ts", dependencies: [dependency("./gone", true)] },
+      { source: "src/g.ts", dependencies: [dependency("zod/mini", true)] },
+      { source: "src/h.ts", dependencies: [dependency("@acme/ui/button", true)] },
+      { source: "src/i.ts", dependencies: [dependency("@/shared/lib/gone", true)] },
+    ]);
+    expect(run(root, stdout).affected).toEqual(["src/a.ts", "src/b.ts", "src/c.ts", "src/f.ts", "src/h.ts", "src/i.ts"]);
+  });
+
+  describe("the advice of a violation", () => {
+    const violation = (name: string, comment?: string) => ({ rule: { name, comment }, from: "src/modules/notes/a.ts", to: "src/modules/ads/b.ts" });
+    const summary = {
+      ruleSetUsed: { forbidden: [{ name: "main-not-renderer", comment: "The main process never imports the renderer." }] },
+      violations: [violation("main-not-renderer"), violation("no-deep-import", "Import a module through its index.ts.")],
+    };
+    const advice = (shape: WorkspaceEntry["shape"], extra: Partial<WorkspaceEntry> = {}, used: object = summary) =>
+      run(makeRepo({ "package.json": "{}" }).root, report([], used), shape, extra).findings.map(({ message }) => message.split(". ").slice(1).join(". "));
+
+    it("is the rule's own comment, or the comment the preset gives the rule in an Electron, Vite or Node workspace", () => {
+      const own = "Import a module through its index.ts.";
+      expect(advice("electron-vite")).toEqual(["The main process never imports the renderer.", own]);
+      expect(advice("node-service")).toEqual(["The main process never imports the renderer.", own]);
+    });
+
+    it("is the module advice where the preset's comments do not apply or the report names no rule set", () => {
+      const fallback = "Keep imports within the module or use its public API; cross-cutting code belongs in src/shared/lib/.";
+      expect(advice("next-modules")[0]).toBe(fallback);
+      expect(advice("vite-spa", {}, { violations: summary.violations })[0]).toBe(fallback);
+    });
+
+    it("names paths without src/ in a workspace with app/ at its top", () => {
+      expect(advice("next-modules", { sourceRoot: "" })[0]).toBe(
+        "Keep imports within the module or use its public API; cross-cutting code belongs in shared/lib/.",
+      );
+    });
+
+    it("keeps the violation's own file and rule", () => {
+      const [first] = run(makeRepo({ "package.json": "{}" }).root, report([], summary)).findings;
+      expect(first).toEqual({
+        rule: "main-not-renderer",
+        file: "src/modules/notes/a.ts",
+        message:
+          "src/modules/notes/a.ts → src/modules/ads/b.ts. Keep imports within the module or use its public API; cross-cutting code belongs in src/shared/lib/.",
+      });
+    });
   });
 });
 
