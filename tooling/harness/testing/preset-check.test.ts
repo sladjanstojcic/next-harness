@@ -56,6 +56,7 @@ describe("the preset presence check", () => {
       "src/shared/lib/user-error.ts",
       "src/shared/lib/format.ts",
       "src/shared/lib/log.ts",
+      "src/shared/lib/N/N.ts",
     ]);
     const names = Array.from({ length: 400 }, probeToken);
     expect(names.every((name) => /^[a-z0-9]+(?:-[a-z0-9]+)?$/.test(name) && name.length >= 3 && name.length <= 24)).toBe(true);

@@ -67,7 +67,7 @@ const denied: [string, PathRule][] = [
   ["src/backend/db/client.ts", "nesting"],
   ["src/shared/components/x.ts", "shared-shape"],
   ["src/shared/hooks/use-x.ts", "shared-shape"],
-  ["src/shared/lib/area/x.ts", "nesting"],
+  ["src/shared/lib/area/sub/x.ts", "nesting"],
 ];
 
 describe("the node-service shape's paths", () => {

@@ -1,14 +1,16 @@
 import { join } from "node:path";
 import { BESIDE_APP, SOURCE_AREAS, type SourceRoot } from "../config.ts";
 import { backendProfile, checkBackendFolder, GENERATED_TYPES } from "./backend-folder.ts";
-import { MAX_FILE_LINES, MAX_FOLDER_FILES, MAX_PAGE_LINES } from "./limits.ts";
+import { MAX_FILE_LINES, MAX_FOLDER_FILES, MAX_PAGE_LINES, sharedLibAdvice } from "./limits.ts";
 import {
+  codeIndexBuilder,
   deny,
   exportLine,
   GENERIC_FOLDERS,
   INTERCEPTING_SEGMENT,
   isNextSpecialFile,
   KEBAB,
+  libGenericDenial,
   nameDenial,
   ROUTE_SEGMENT,
   sortedEntries,
@@ -115,15 +117,15 @@ function checkShared(parts: string[], root: SourceRoot): PathVerdict {
   if (!folder || !SHARED_FOLDERS.includes(folder) || parts.length < 2) {
     return deny("shared-shape", `Put shared code in ${root}shared/components/, lib/ or hooks/; generated primitives belong in ${root}shared/ui/.`);
   }
-  if (parts.length > (folder === "components" ? 3 : 2)) {
+  if (parts.length > (folder === "hooks" ? 2 : 3)) {
     return deny(
       "nesting",
-      `Keep ${root}shared/lib/ and hooks/ flat; ${root}shared/components/ permits one area subfolder. Move feature code into ${root}modules/<module>/.`,
+      `Keep ${root}shared/hooks/ flat; ${root}shared/components/ and ${root}shared/lib/ permit one area subfolder. Move feature code into ${root}modules/<module>/.`,
     );
   }
   if (parts.slice(0, -1).some((part) => !KEBAB.test(part))) return nameDenial(root);
-  if (folder === "components" && parts.length === 3 && GENERIC_FOLDERS.includes(parts[1] ?? "")) return genericDenial(root, `${root}shared/components`);
-  return ok;
+  if (parts.length < 3 || !GENERIC_FOLDERS.includes(parts[1] ?? "")) return ok;
+  return folder === "lib" ? libGenericDenial(`${root}shared/lib/`, ".") : genericDenial(root, `${root}shared/components`);
 }
 
 function content(root: SourceRoot): ContentProfile {
@@ -165,9 +167,7 @@ function codeIndex(workspaceDir: string, root: SourceRoot): string[] {
   };
   lines.push("", "## shared/lib", "");
   const shared = join(workspaceDir, `${root}shared/lib`);
-  for (const entry of sortedEntries(shared).filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name) && !TEST_FILE.test(entry.name))) {
-    append(shared, entry.name);
-  }
+  for (const file of codeIndexBuilder(workspaceDir).withAreas(`${root}shared/lib`)) append(shared, file);
   const modules = join(workspaceDir, `${root}modules`);
   for (const entry of sortedEntries(modules).filter((entry) => entry.isDirectory())) {
     lines.push("", `## ${entry.name}`, "");
@@ -229,8 +229,9 @@ function nextModulesShape(root: SourceRoot): Shape {
     jsExceptions: JS_TOOL_CONFIG_NAMES,
     routeRoot: `${root}app/`,
     limits: { fileLines: MAX_FILE_LINES, folderFiles: MAX_FOLDER_FILES, pageLines: MAX_PAGE_LINES },
-    folderGuidance: () =>
-      `Use one area subfolder in components/, server/ or domain/, or split feature code into a new ${root}modules/<module>/; code several modules use goes to ${root}shared/; keep actions/, lib/ and hooks/ flat.`,
+    folderGuidance: (folder) =>
+      sharedLibAdvice(folder, `${root}shared/lib/`) ??
+      `Use one area subfolder in components/, server/ or domain/, or split feature code into a new ${root}modules/<module>/; code several modules use goes to ${root}shared/; keep actions/ and hooks/ flat.`,
     sameNameScope(path) {
       const parts = path.split("/");
       const [area, module] = parts.slice(depth);

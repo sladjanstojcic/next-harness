@@ -18,7 +18,7 @@ src/
       types.ts, schemas.ts
       domain/           pure .ts, a test beside each file; one optional area subfolder
       data/             I/O: the database, files, devices, the network; one optional area subfolder
-    lib/                cross-cutting main helpers, with log.ts and open-external.ts; flat
+    lib/                cross-cutting main helpers, with log.ts and open-external.ts; one optional area subfolder
   preload/              flat .ts files: the bridge only
   renderer/
     index.html
@@ -33,7 +33,7 @@ src/
       shared/
         ui/             generated shadcn primitives
         components/     composed shared UI; one optional area subfolder
-        lib/            renderer helpers; flat
+        lib/            renderer helpers; one optional area subfolder
         hooks/          generic React hooks; flat
   shared/               the contract between the three: pure .ts, flat, one optional area folder
 ```

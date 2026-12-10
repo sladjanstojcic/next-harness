@@ -120,7 +120,7 @@ src/
     index.ts               the entry, and nothing else at this level
     app/                   flat: the window, and the one place that registers each module's handlers
     modules/<module>/      index.ts, handlers.ts, types.ts, schemas.ts; domain/, data/
-    lib/                   cross-cutting main helpers, with log.ts and open-external.ts; flat
+    lib/                   cross-cutting main helpers, with log.ts and open-external.ts; one optional area subfolder
   preload/                 flat .ts files: the bridge only
   renderer/
     index.html
@@ -128,7 +128,7 @@ src/
       main.tsx, app.tsx, *.d.ts, *.css
       assets/              images, fonts and CSS; no code
       modules/<module>/    index.ts, types.ts, schemas.ts; components/, domain/, hooks/
-      shared/              ui/ (generated shadcn), components/, lib/, hooks/
+      shared/              ui/ (generated shadcn); components/ and lib/ with one optional area subfolder; flat hooks/
   shared/                  the contract between the three: pure .ts, flat, one optional area folder
 ```
 

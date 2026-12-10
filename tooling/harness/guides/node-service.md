@@ -21,7 +21,7 @@ src/
     data/               I/O: backend and model calls, rendering, files; one optional area subfolder
   backend/              flat .ts: the backend clients, model providers and their generated types
   shared/
-    lib/                cross-cutting helpers, env.ts and log.ts; flat
+    lib/                cross-cutting helpers, env.ts and log.ts; one optional area subfolder
 ```
 
 - A module has no `components/`, `hooks/`, `server/` or `actions/`: a service renders no UI, and its I/O goes in

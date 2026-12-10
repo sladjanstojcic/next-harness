@@ -1,6 +1,7 @@
 import { checkBackendFolder, GENERATED_TYPES } from "../backend-folder.ts";
 import { checkModuleFiles, TEST_FILE, type ModuleLayout } from "../next-modules.ts";
-import { backendModulesIndex, deny, KEBAB, onlyGitkeepHidden, PLAIN_SHAPE, type PathVerdict, type Shape } from "../shape.ts";
+import { sharedLibAdvice } from "../limits.ts";
+import { backendModulesIndex, deny, GENERIC_FOLDERS, KEBAB, libGenericDenial, onlyGitkeepHidden, PLAIN_SHAPE, type PathVerdict, type Shape } from "../shape.ts";
 import { ALL_TOOL_CONFIG_NAMES, JS_TOOL_CONFIG_NAMES, OWN_VITEST_CONFIG } from "../tool-config-names.ts";
 import { nodeContent } from "./content.ts";
 import { NODE_LAYOUT as LAYOUT } from "./source-rules.ts";
@@ -54,6 +55,7 @@ export const NODE_PROBES: readonly string[] = [
   ),
   ...["data/{name}.ts", "data/{name}.int.test.ts", "data/{name}/{name}.ts"].map((file) => `src/modules/{name}/${file}`),
   "src/shared/lib/{name}.ts",
+  "src/shared/lib/{name}/{name}.ts",
 ];
 
 function checkModule(parts: readonly string[]): PathVerdict {
@@ -88,8 +90,8 @@ function checkSource(path: string): PathVerdict {
   if (area === "backend") return checkBackendFolder([...inside.slice(0, -1), untested(inside.at(-1) ?? "")], "src/backend/", LAYOUT);
   if (area === "shared") {
     if (inside[0] !== "lib" || inside.length < 2) return deny("shared-shape", `Put shared code in src/shared/lib/; a service has no shared UI ${LAYOUT}`);
-    if (inside.length > 2) return deny("nesting", `Keep src/shared/lib/ flat; move feature code into src/modules/<module>/ ${LAYOUT}`);
-    return ok;
+    if (inside.length > 3) return deny("nesting", `src/shared/lib/ permits one area subfolder; move feature code into src/modules/<module>/ ${LAYOUT}`);
+    return inside.length === 3 && GENERIC_FOLDERS.includes(inside[1] ?? "") ? libGenericDenial("src/shared/lib/", ` ${LAYOUT}`) : ok;
   }
   return deny("src-shape", `src/ takes main.ts, worker.ts, app/, modules/, backend/ and shared/: ${WHERE}`);
 }
@@ -118,8 +120,8 @@ export const nodeService: Shape = {
   checkHidden: onlyGitkeepHidden(["src"], () => `Keep visible source files in src/; only .gitkeep may be hidden ${LAYOUT}`),
   checkPath,
   vendoredPattern: new RegExp(`^src/backend/[^/]+${GENERATED_TYPES.source}`),
-  folderGuidance: () =>
-    `Use one area subfolder in a module's domain/ or data/, or split a new src/modules/<module>/; code several modules use goes to src/shared/lib/; keep src/backend/ and src/shared/lib/ flat ${LAYOUT}`,
+  folderGuidance: (folder) =>
+    `${sharedLibAdvice(folder, "src/shared/lib/") ?? "Use one area subfolder in a module's domain/ or data/, or split a new src/modules/<module>/; code several modules use goes to src/shared/lib/; keep src/backend/ flat"} ${LAYOUT}`,
   sameNameScope(path) {
     if (!path.startsWith("src/modules/") || TEST_FILE.test(path)) return undefined;
     const [module, ...inside] = path.slice("src/modules/".length).split("/");

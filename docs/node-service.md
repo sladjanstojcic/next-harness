@@ -154,7 +154,7 @@ src/
     domain/              pure .ts, a test beside each file, one optional area subfolder
     data/                I/O: backend and model calls, rendering, files; one optional area subfolder
   backend/               the clients and their generated types; flat .ts
-  shared/lib/            env.ts, log.ts, cross-cutting helpers; flat
+  shared/lib/            env.ts, log.ts, cross-cutting helpers; one optional area subfolder
 ```
 
 - **Paths.** No `.tsx`, `components/`, `hooks/`, `server/` or `actions/`: a service renders no UI.

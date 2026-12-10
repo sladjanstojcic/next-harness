@@ -19,7 +19,7 @@ backend/                optional and flat: the backend client and its generated 
 shared/
   ui/                   generated shadcn primitives
   components/           composed shared UI; one optional area subfolder
-  lib/                  cross-cutting helpers; flat
+  lib/                  cross-cutting helpers; one optional area subfolder
   hooks/                generic React hooks; flat
 proxy.ts, instrumentation.ts, instrumentation-client.ts
 e2e/                    Playwright browser tests

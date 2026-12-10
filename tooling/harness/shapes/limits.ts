@@ -11,3 +11,18 @@ export const MAX_COMPLEXITY = 20;
 export const MAX_FUNCTION_LINES = 80;
 /** The share of a changed file's branches its own test must run, in percent. */
 export const MIN_BRANCH_COVERAGE = 80;
+
+/**
+ * The way out of a full shared lib/ folder, at the workspace-relative path `lib` ("src/shared/lib/"), or of one of its
+ * area subfolders; undefined for any other folder. A folder path may carry the workspace's own prefix.
+ */
+export function sharedLibAdvice(folder: string, lib: string): string | undefined {
+  const at = `/${folder}/`.lastIndexOf(`/${lib}`);
+  const inside = at === -1 ? undefined : `/${folder}/`.slice(at + lib.length + 1);
+  if (inside === "") {
+    return `Move the helpers of one topic into a subfolder named after it (${lib}dates/); the files the rules name, such as env.ts and log.ts, stay in ${lib}`;
+  }
+  return inside !== undefined && /^[^/]+\/$/.test(inside)
+    ? `Split a second area in ${lib}, or move code that one feature alone uses into its module`
+    : undefined;
+}

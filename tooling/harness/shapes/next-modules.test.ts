@@ -74,7 +74,7 @@ describe("next-modules paths without src/", () => {
     ["modules/billing/domain/a/b/x.ts", "nesting"],
     ["modules/billing/domain/utils/x.ts", "generic-folder"],
     ["shared/x.ts", "shared-shape"],
-    ["shared/lib/money/format.ts", "nesting"],
+    ["shared/lib/money/iso/format.ts", "nesting"],
     ["shared/components/common/x.tsx", "generic-folder"],
     ["app/.secret.ts", "hidden-file"],
     ["modules/billing/x.js", "js-file"],

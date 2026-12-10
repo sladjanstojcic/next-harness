@@ -176,7 +176,7 @@ src/
     hooks/                 flat, use-<name>.ts(x)
     data/                  calls to the backend; .ts, one optional area subfolder
   backend/                 the backend client and the generated types; flat .ts
-  shared/                  ui/ (generated shadcn), components/, lib/, hooks/
+  shared/                  ui/ (generated shadcn); components/ and lib/ with one optional area subfolder; flat hooks/
 ```
 
 - A module has one public entry, `index.ts`, which may export data functions. It has no `server.ts`,

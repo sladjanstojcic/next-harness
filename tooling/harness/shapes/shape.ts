@@ -205,14 +205,23 @@ export function codeIndexBuilder(workspaceDir: string) {
     sortedEntries(join(workspaceDir, folder))
       .filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name) && !TEST_FILE.test(entry.name))
       .map((entry) => entry.name);
-  return { lines, section, sources };
+  const folders = (folder: string): string[] =>
+    sortedEntries(join(workspaceDir, folder))
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
+  /** A folder's source files, then those of each area subfolder as `<area>/<file>`. */
+  const withAreas = (folder: string): string[] => [
+    ...sources(folder),
+    ...folders(folder).flatMap((area) => sources(`${folder}/${area}`).map((file) => `${area}/${file}`)),
+  ];
+  return { lines, section, sources, folders, withAreas };
 }
 
 /** The code index of a layout with src/backend/, src/modules/<module>/index.ts and src/shared/lib/, as the Vite and Node shapes have. */
 export function backendModulesIndex(workspaceDir: string): string[] {
-  const { lines, section, sources } = codeIndexBuilder(workspaceDir);
+  const { lines, section, sources, withAreas } = codeIndexBuilder(workspaceDir);
   section("src/backend", "src/backend", sources("src/backend"));
-  section("shared/lib", "src/shared/lib", sources("src/shared/lib"));
+  section("shared/lib", "src/shared/lib", withAreas("src/shared/lib"));
   for (const entry of sortedEntries(join(workspaceDir, "src/modules")).filter((entry) => entry.isDirectory())) {
     section(entry.name, `src/modules/${entry.name}`, ["index.ts"]);
   }
@@ -237,14 +246,20 @@ export function readsImportMetaEnv(compiler: typeof ts, node: ts.Node): boolean 
 export interface SharedFolderText {
   shape: string;
   nesting: string;
-  generic: PathVerdict;
+  /** The denial of a generic area name in shared/components/ or shared/lib/, given "components" or "lib". */
+  generic(folder: string): PathVerdict;
 }
 
-/** A React app's shared/, relative to that folder: generated primitives in ui/, flat lib/ and hooks/, and components/ with one area subfolder. */
+/** A shared lib/ folder has nowhere else to send code, so its generic-folder denial asks only for the topic. `end` closes the sentence. */
+export function libGenericDenial(lib: string, end: string): PathVerdict {
+  return deny("generic-folder", `Name the ${lib} subfolder after what its helpers are about (dates/, money/)${end}`);
+}
+
+/** A React app's shared/, relative to that folder: generated primitives in ui/, flat hooks/, and components/ and lib/ with one area subfolder. */
 export function checkSharedFolder(parts: readonly string[], text: SharedFolderText): PathVerdict {
   const folder = parts[0] ?? "";
   if (folder === "ui" && parts.length >= 2) return { ok: true };
   if (!["components", "lib", "hooks"].includes(folder) || parts.length < 2) return deny("shared-shape", text.shape);
-  if (parts.length > (folder === "components" ? 3 : 2)) return deny("nesting", text.nesting);
-  return parts.length === 3 && GENERIC_FOLDERS.includes(parts[1] ?? "") ? text.generic : { ok: true };
+  if (parts.length > (folder === "hooks" ? 2 : 3)) return deny("nesting", text.nesting);
+  return parts.length === 3 && GENERIC_FOLDERS.includes(parts[1] ?? "") ? text.generic(folder) : { ok: true };
 }
