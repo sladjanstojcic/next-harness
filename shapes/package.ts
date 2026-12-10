@@ -109,7 +109,8 @@ export const packageShape: Shape = {
   checkPath,
   vendoredPattern: new RegExp(`^src/server/[^/]+${GENERATED_TYPES.source}`),
   vendoredAdvice: `regenerate <file> with the backend's CLI; keep your own types in src/types.ts ${LAYOUT}`,
-  folderGuidance: () => `Use one area subfolder in src/components/, server/ or domain/, or split a second package; keep src/hooks/ and src/lib/ flat ${LAYOUT}`,
+  folderGuidance: () =>
+    `Use one area subfolder in src/components/, server/ or domain/, or split a second package, also for code several packages use; keep src/hooks/ and src/lib/ flat ${LAYOUT}`,
   content,
   codeIndex(workspaceDir) {
     const lines = ["src/index.ts", "src/server.ts"].flatMap((file) => exportLine(workspaceDir, file) ?? []);

@@ -89,7 +89,7 @@ describe("e2e shape", () => {
     const findings = auditChanged(audited.root, Object.keys(files));
     expect(findings.filter((finding) => finding.rule === "folder-size")).toHaveLength(11);
     expect(findings.find((finding) => finding.rule === "folder-size")?.message).toContain(
-      `${E2E}/tests/checkout/ has 11 source files (maximum 10). Group the files in a folder named after what they test, or split the suite in two (e2e layout).`,
+      `${E2E}/tests/checkout/ has 11 source files (maximum 10). Group the files in a folder named after what they test, or split the suite in two; helpers several suites use get a suite folder of their own, such as tests/page-objects/ (e2e layout).`,
     );
     expect(findings.filter((finding) => finding.rule === "inline-disable")).toEqual([
       {

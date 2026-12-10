@@ -63,7 +63,7 @@ export const supabase: Shape = {
   topFolders,
   checkHidden: onlyGitkeepHidden(SQL_FOLDERS, (top) => `Keep visible SQL files in ${top}/; only .gitkeep may be hidden ${LAYOUT}.`),
   checkPath,
-  folderGuidance: () => `Group Edge Function code in a folder per function under functions/ ${LAYOUT}.`,
+  folderGuidance: () => `Group Edge Function code in a folder per function under functions/; code several functions use goes to functions/_shared/ ${LAYOUT}.`,
   content: supabaseContent,
   codeIndex: () => [],
 };
