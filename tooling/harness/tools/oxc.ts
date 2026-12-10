@@ -21,30 +21,31 @@ const lintOutput = z.object({
     z.object({
       message: z.string(),
       code: z.string().optional(),
+      help: z.string().optional(),
       filename: z.string(),
       labels: z.array(z.object({ span: z.object({ line: z.number() }) })).optional(),
     }),
   ),
 });
 
-/** Every oxlint diagnostic, warnings included, with the rule name inside `plugin(rule)` and paths relative to `dir`. */
-function oxlintFindings(dir: string, stdout: string): Finding[] {
+/**
+ * Every oxlint diagnostic, warnings included, with the rule name inside `plugin(rule)` and paths relative to `dir`. A rule
+ * in `withHelp` keeps its `help` after the message, where oxlint puts a restricted matcher's own message.
+ */
+function oxlintFindings(dir: string, stdout: string, withHelp: readonly string[] = []): Finding[] {
   const parsed: unknown = JSON.parse(stdout);
   return lintOutput.parse(parsed).diagnostics.map((diagnostic): Finding => {
     const line = diagnostic.labels?.[0]?.span.line;
-    return {
-      rule: diagnostic.code === undefined ? "oxlint" : (/\(([^()]+)\)$/.exec(diagnostic.code)?.[1] ?? diagnostic.code),
-      file: relativePath(dir, diagnostic.filename),
-      ...(line === undefined ? {} : { line }),
-      message: diagnostic.message,
-    };
+    const rule = diagnostic.code === undefined ? "oxlint" : (/\(([^()]+)\)$/.exec(diagnostic.code)?.[1] ?? diagnostic.code);
+    const help = withHelp.includes(rule) && diagnostic.help !== undefined ? `. ${diagnostic.help}` : "";
+    return { rule, file: relativePath(dir, diagnostic.filename), ...(line === undefined ? {} : { line }), message: `${diagnostic.message}${help}` };
   });
 }
 
-/** The owned pass's line limit: oxlint puts it in `help`, which the finding does not carry. */
+/** The owned pass's line limit and a weak matcher's advice: oxlint puts both in `help`, which the finding does not carry. */
 function ownedFindings(dir: string, stdout: string): Finding[] {
   const limit = ` (maximum ${String(MAX_FILE_LINES)} lines, blank lines count, comments do not)`;
-  return oxlintFindings(dir, stdout)
+  return oxlintFindings(dir, stdout, ["no-restricted-matchers"])
     .map((finding) => (finding.rule === "max-lines" ? { ...finding, message: `${finding.message}${limit}` } : finding))
     .map(withSplitAdvice);
 }

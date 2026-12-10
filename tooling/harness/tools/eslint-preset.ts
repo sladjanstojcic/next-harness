@@ -5,7 +5,14 @@ import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import type { Finding } from "../core/audit/finding.ts";
 import type { ToolStep } from "../core/gates/run-tool.ts";
-import { harnessRuleBlocks, usesShadcn, type ElectronAliases as Aliases, type PresetLayout, type RuleBlock } from "../presets/eslint-rules.ts";
+import {
+  harnessRuleBlocks,
+  usesShadcn,
+  usesVitestPlugin,
+  type ElectronAliases as Aliases,
+  type PresetLayout,
+  type RuleBlock,
+} from "../presets/eslint-rules.ts";
 import { TOOL_CONFIG_NAMES } from "../shapes/tool-config-names.ts";
 import { layoutOf, PRESET_PROBES, type PresetWorkspace } from "./eslint/preset-layout.ts";
 import { bin, CHECK_TIMEOUT_MS } from "./tool-set.ts";
@@ -32,10 +39,11 @@ const LIMIT_RULES = new Set(["max-lines", "max-lines-per-function", "max-depth",
 const selectors = (options: Options): unknown[] => options.map((option) => (isRecord(option) ? option.selector : option));
 
 /** The settings the preset gives a path: every block whose files match it and whose ignores do not, later blocks winning. */
-export function expectedRules(probe: string, layout: PresetLayout = "app", aliases?: Aliases, shadcn = false): Record<string, Setting> {
+export function expectedRules(probe: string, layout: PresetLayout = "app", aliases?: Aliases, shadcn = false, vitest = false): Record<string, Setting> {
   const matches = (globs: readonly string[] = []): boolean => globs.some((glob) => path.posix.matchesGlob(probe, glob));
   const settings: Record<string, Setting> = {};
-  for (const block of harnessRuleBlocks(layout, aliases, shadcn)) if (matches(block.files) && !matches(block.ignores)) Object.assign(settings, block.rules);
+  for (const block of harnessRuleBlocks(layout, aliases, shadcn, vitest))
+    if (matches(block.files) && !matches(block.ignores)) Object.assign(settings, block.rules);
   return settings;
 }
 
@@ -237,8 +245,8 @@ export function eslintPreset(dir: string, workspace: PresetWorkspace, token: () 
     cwd: dir,
     timeoutMs: CHECK_TIMEOUT_MS,
     findings: (stdout) => {
-      const shadcn = usesShadcn(dir);
-      return presetFindings(stdout, probes, workspace, dir, (probe) => expectedRules(probe, layout, aliases, shadcn));
+      const [shadcn, vitest] = [usesShadcn(dir), usesVitestPlugin(dir)];
+      return presetFindings(stdout, probes, workspace, dir, (probe) => expectedRules(probe, layout, aliases, shadcn, vitest));
     },
   };
 }

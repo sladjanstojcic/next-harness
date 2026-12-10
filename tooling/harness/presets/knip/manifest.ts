@@ -14,7 +14,14 @@ const IGNORE_DEPENDENCIES = [
   "@stryker-mutator/vitest-runner", // Loaded by Stryker as a plugin.
 ];
 /** Loaded by the harness's ESLint preset from the workspace, with no import knip can see. */
-const PRESET_DEPENDENCIES = ["@eslint/js", "eslint-config-next", "eslint-config-prettier", "eslint-plugin-react-hooks", "typescript-eslint"];
+const PRESET_DEPENDENCIES = [
+  "@eslint/js",
+  "@vitest/eslint-plugin",
+  "eslint-config-next",
+  "eslint-config-prettier",
+  "eslint-plugin-react-hooks",
+  "typescript-eslint",
+];
 
 /** The package that brings each tool whose config or binary init adds to a workspace. */
 const CONFIG_PACKAGES: readonly [keyof typeof TOOL_CONFIG_NAMES, string][] = [

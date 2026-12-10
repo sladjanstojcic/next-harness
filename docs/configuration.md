@@ -163,6 +163,9 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
   package declares one exact Vitest version as its peer, so init's install line names it at the version
   of the Vitest the workspace resolves, and at the template's version where the workspace has no Vitest
   yet. Without it the step is skipped.
+- The lint preset's rules for Vitest tests come from `@vitest/eslint-plugin`, which init's install line
+  names wherever it names Vitest. Until the workspace has installed it, the preset lints without those
+  two rules.
 - `next build` and the browser tests in `e2e/` run for a Next workspace at the root and for every
   `next-modules` workspace with `next: true`, each in its own folder. A Makerkit app keeps its own build.
 - A failing `test` script is `test-failed` with the end of its output. A failing Vitest run is

@@ -1,6 +1,6 @@
 /** The harness rule options the preset sets and the presence check compares; no ESLint import, so the gates can read them. */
 import fs from "node:fs";
-import { builtinModules } from "node:module";
+import { builtinModules, createRequire } from "node:module";
 import path from "node:path";
 import { MAX_COMPLEXITY, MAX_DEPTH, MAX_FILE_LINES, MAX_FUNCTION_LINES, MAX_PARAMS } from "../shapes/limits.ts";
 import type { ElectronAliases } from "./electron-aliases.ts";
@@ -188,12 +188,43 @@ const hooksIn = (layout: PresetLayout): RuleBlock[] => {
   return [{ files: ["**/*.{ts,tsx}"], ignores: ["e2e/**", "scripts/**", "tooling/**"], rules: HOOK_RULES }];
 };
 
+/** Registered under a name of the harness's own, for the reason HOOKS_PLUGIN has one. */
+export const VITEST_PLUGIN = "harness-vitest";
+const WEAK = "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.";
+export const WEAK_MATCHERS: Readonly<Record<string, string>> = { toBeDefined: WEAK, toBeTruthy: WEAK, toBeFalsy: WEAK };
+
+/** Whether `@vitest/eslint-plugin` resolves from the workspace; the preset and its check set the plugin's rules only then. */
+export function usesVitestPlugin(workspaceDir: string): boolean {
+  try {
+    createRequire(path.join(workspaceDir, "package.json")).resolve("@vitest/eslint-plugin");
+    return true;
+  } catch {
+    // Not installed yet: the preset lints without the plugin's rules until init's install line has run.
+    return false;
+  }
+}
+
+/** Vitest's test files: an e2e workspace's tests are Playwright's and a client-server one's node:test's. */
+const vitestIn = (layout: PresetLayout, vitest: boolean): RuleBlock[] =>
+  !vitest || layout === "e2e" || layout === "client-server"
+    ? []
+    : [
+        {
+          files: ["**/*.test.{ts,tsx}"],
+          ignores: ["e2e/**"],
+          rules: {
+            [`${VITEST_PLUGIN}/expect-expect`]: ["error", { assertFunctionNames: ["expect", "expect*", "assert*"] }],
+            [`${VITEST_PLUGIN}/no-restricted-matchers`]: ["error", WEAK_MATCHERS],
+          },
+        },
+      ];
+
 /**
  * The harness's own rules, block by block in the preset's order: the preset spreads them into its config, and the
  * presence check folds the blocks matching a probe path into the settings that path must have. Each block that sets
  * no-restricted-syntax replaces the earlier one's options, so with `shadcn` every one of them carries the raw controls.
  */
-export function harnessRuleBlocks(layout: PresetLayout = "app", aliases?: ElectronAliases, shadcn = false): RuleBlock[] {
+export function harnessRuleBlocks(layout: PresetLayout = "app", aliases?: ElectronAliases, shadcn = false, vitest = false): RuleBlock[] {
   const [workarounds, neverCast, doubleCast] = [workaroundsIn(layout), neverCastIn(layout), doubleCastIn(layout)];
   const controls = rawControlsIn(layout, shadcn);
   return [
@@ -245,6 +276,7 @@ export function harnessRuleBlocks(layout: PresetLayout = "app", aliases?: Electr
     ...(layout === "package" ? [PACKAGE_DOMAIN] : []),
     ...consoleExemptionIn(layout),
     ...hooksIn(layout),
+    ...vitestIn(layout, vitest),
     ...(layout === "electron" ? [ELECTRON_CONSOLE_BLOCK, ELECTRON_CONSOLE_OUTSIDE_MAIN, ...electronBoundaryBlocks(aliases)] : []),
     ...(layout === "spa" ? viteBoundaryBlocks() : []),
     ...(layout === "service" ? nodeBoundaryBlocks() : []),

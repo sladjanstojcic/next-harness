@@ -213,3 +213,7 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   the change touched, counts against it. A branch that only another file's test runs does not count:
   the step runs each file's own test alone, which took 2.5 s for two harness files where every related
   test took 400 s.
+- A workspace that never installs `@vitest/eslint-plugin` lints without `expect-expect` and
+  `no-restricted-matchers`, and the presence check does not ask for them there. The oxlint pass knows
+  Vitest's test files by folder (`src/`, `app/`, `modules/`, `shared/`, `scripts/`), since oxlint
+  ignores a negated pattern in an override; a Vitest test elsewhere goes without the two rules there.

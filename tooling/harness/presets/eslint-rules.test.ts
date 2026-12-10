@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
+import path from "node:path";
+import vitestPlugin from "@vitest/eslint-plugin";
 import { Linter } from "eslint";
 import { describe, expect, it } from "vitest";
-import { harnessRuleBlocks } from "./eslint-rules.ts";
+import { makeRepo } from "../testing/temp-repo.ts";
+import { harnessRuleBlocks, usesVitestPlugin, VITEST_PLUGIN, WEAK_MATCHERS } from "./eslint-rules.ts";
 
 const LAYOUTS = ["app", "app-root", "package", "electron", "spa", "pocketbase", "e2e", "service", "client-server"] as const;
 const ALIASES = { renderer: ["@/", "@renderer/"], contract: ["@shared/", "@contract/"], paths: {} };
@@ -155,5 +158,58 @@ describe("an error's cause and nested ternaries", () => {
     expect(lint("const v = <div>{a ? b : c ? d : e}</div>;", "src/a.tsx")).toEqual(["no-nested-ternary"]);
     expect(lint("const v = a ? b : c ? d : e;", "src/a.test.ts")).toEqual(["no-nested-ternary"]);
     expect(lint("const v = a ? b : c;", "src/a.ts")).toEqual([]);
+  });
+});
+
+describe("tests that cannot fail", () => {
+  const WEAK = "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.";
+  const lint = (code: string, file: string, layout: (typeof LAYOUTS)[number] = "app"): string[] => {
+    const blocks = harnessRuleBlocks(layout, undefined, false, true).map(({ files, ignores = [], rules }) => ({
+      files,
+      ignores,
+      rules: Object.fromEntries(Object.entries(rules).filter(([rule]) => rule.startsWith(`${VITEST_PLUGIN}/`))),
+    }));
+    const config = [{ files: ["**/*.{ts,tsx}"], plugins: { [VITEST_PLUGIN]: vitestPlugin } }, ...blocks];
+    return new Linter().verify(code, config, file).map((message) => `${message.ruleId ?? "parse"}: ${message.message}`);
+  };
+  const NO_ASSERTION = 'import { it } from "vitest";\nit("runs", () => {\n  run();\n});\n';
+  const HELPER = 'import { it } from "vitest";\nit("finds", () => {\n  expectFindings(result);\n});\n';
+  const DEFINED = 'import { expect, it } from "vitest";\nit("is set", () => {\n  expect(value).toBeDefined();\n});\n';
+
+  it("names the weak matchers with one message", () => {
+    expect(WEAK_MATCHERS).toEqual({ toBeDefined: WEAK, toBeTruthy: WEAK, toBeFalsy: WEAK });
+  });
+
+  it("a test without an assertion fails expect-expect; one that asserts through a helper passes", () => {
+    expect(lint(NO_ASSERTION, "src/a.test.ts")).toEqual(["harness-vitest/expect-expect: Test has no assertions"]);
+    expect(lint(HELPER, "src/a.test.ts")).toEqual([]);
+  });
+
+  it("toBeDefined fails no-restricted-matchers with the message", () => {
+    expect(lint(DEFINED, "src/modules/notes/domain/a.test.ts")).toEqual([`harness-vitest/no-restricted-matchers: ${WEAK}`]);
+    expect(lint(DEFINED.replace("toBeDefined()", "toBe(1)"), "src/a.test.ts")).toEqual([]);
+  });
+
+  it("leaves Playwright tests in e2e/ and the e2e and client-server layouts alone", () => {
+    for (const code of [NO_ASSERTION, DEFINED]) {
+      expect(lint(code, "e2e/login.test.ts")).toEqual([]);
+      expect(lint(code, "tests/login.test.ts", "e2e")).toEqual([]);
+      expect(lint(code, "test/unit.test.ts", "client-server")).toEqual([]);
+    }
+  });
+
+  it("sets no rule of the plugin when the workspace has not installed it", () => {
+    for (const layout of LAYOUTS) {
+      const rules = harnessRuleBlocks(layout).flatMap((block) => Object.keys(block.rules));
+      expect(
+        rules.filter((rule) => rule.startsWith(`${VITEST_PLUGIN}/`)),
+        layout,
+      ).toEqual([]);
+    }
+  });
+
+  it("asks the workspace whether the plugin resolves", () => {
+    expect(usesVitestPlugin(path.resolve(import.meta.dirname, "../../.."))).toBe(true);
+    expect(usesVitestPlugin(makeRepo().root)).toBe(false);
   });
 });

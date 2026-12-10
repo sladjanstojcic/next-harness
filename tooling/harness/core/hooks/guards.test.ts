@@ -72,7 +72,7 @@ describe("command guards (commands are inspected, never executed)", () => {
     const { root } = makeRepo();
     const denial = checkGuards(shell(root, command), root);
     expect(denial?.guard).toBe(guard);
-    expect(denial?.reason).toBeTruthy();
+    expect(denial?.reason).toMatch(/^[A-Z].*\.$/);
   });
 
   it.each([

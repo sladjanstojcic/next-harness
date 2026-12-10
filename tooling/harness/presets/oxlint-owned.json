@@ -1,5 +1,5 @@
 {
-  "plugins": ["typescript"],
+  "plugins": ["typescript", "vitest"],
   "categories": { "correctness": "off" },
   "rules": {
     "typescript/ban-ts-comment": ["error", { "ts-check": true, "ts-ignore": true, "ts-expect-error": true, "ts-nocheck": true }],
@@ -27,6 +27,26 @@
         "max-params": "off",
         "complexity": "off",
         "max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "**/src/**/*.test.ts",
+        "**/src/**/*.test.tsx",
+        "**/{app,modules,shared}/**/*.test.ts",
+        "**/{app,modules,shared}/**/*.test.tsx",
+        "**/scripts/**/*.test.ts"
+      ],
+      "rules": {
+        "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expect*", "assert*"] }],
+        "vitest/no-restricted-matchers": [
+          "error",
+          {
+            "toBeDefined": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "toBeTruthy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "toBeFalsy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value."
+          }
+        ]
       }
     }
   ]
