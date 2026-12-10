@@ -72,13 +72,16 @@ have no mutants, such as files that hold only types, `skipped (no mutants in cha
 changed domain file with mutants that no test imports is one `stryker` finding, and failing unit tests
 are one `stryker-failed` line that points at the vitest step. The Done gate does not run it.
 
-Next, the step `branch-coverage` measures how many branches of each changed file its own test runs. It
-takes the workspace's `.ts` files, not `.tsx`, tests or vendored files, that differ between HEAD and the
+Next, the step `branch-coverage` runs the tests beside the changed files in one Vitest run and measures
+how many branches of each changed file they run, so a branch that another changed file's test runs counts
+too. It takes the workspace's `.ts` files, not `.tsx`, tests or vendored files, that differ between HEAD and the
 same merge base and have `<name>.test.ts` beside them. Of those it judges only the files whose test the
 workspace's own Vitest config includes: it asks Vitest with `vitest list --filesOnly`. In a project, the
 harness's own files and a helper in `e2e/` beside a Playwright test are therefore not judged. When that
-call fails, the step fails with Vitest's output under the line "Vitest could not list the workspace's
-test files:". It runs only the included tests under Vitest's V8 coverage, with `@vitest/coverage-v8`. A
+call fails, the step runs it once more and fails with Vitest's output under the line "Vitest could not
+list the workspace's test files:". When only the second call succeeds, the step still fails, with the
+first call's output under "Vitest listed the workspace's test files only on a second try, so no branch
+coverage was measured. The first try:". It runs only the included tests under Vitest's V8 coverage, with `@vitest/coverage-v8`. A
 file with branches whose test runs less than 80 % of them is a `branch-coverage` finding: "This file's
 own test runs 50 % of its branches; at least 80 % is required. Add a test for each branch without one;
 `vitest run --coverage` lists the lines." A file that its test
