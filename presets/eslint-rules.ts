@@ -109,12 +109,12 @@ const testFilesIn = (layout: PresetLayout): string[] =>
 const structureIn = (layout: PresetLayout): RuleBlock[] => [
   {
     files: ["**/*.{ts,tsx}"],
-    ignores: testFilesIn(layout),
+    ignores: [...testFilesIn(layout), "**/*.test-d.{ts,tsx}"],
     rules: { "max-depth": ["error", { max: MAX_DEPTH }], "max-params": ["error", { max: MAX_PARAMS }], complexity: ["error", { max: MAX_COMPLEXITY }] },
   },
   {
     files: ["**/*.ts"],
-    ignores: testFilesIn(layout),
+    ignores: [...testFilesIn(layout), "**/*.test-d.{ts,tsx}"],
     rules: { "max-lines-per-function": ["error", { max: MAX_FUNCTION_LINES, skipBlankLines: true, skipComments: true }] },
   },
 ];

@@ -13,28 +13,29 @@ const ALIASES = { renderer: ["@/", "@renderer/"], contract: ["@shared/", "@contr
  * layout, and client-server as that layout was added, re-hashed when no-console was limited to src/client/ and src/shared/,
  * again when its test exemptions moved to test/** and node:test's calls became known safe, and again when it lost its
  * folder for adapter casts, and every layout re-hashed when max-lines stopped counting comments and again when the
- * function limits came, and again when no-unnecessary-type-assertion joined the typed rules
+ * function limits came, again when no-unnecessary-type-assertion joined the typed rules, and again when type tests left
+ * the function limits
  */
 const BEFORE: Record<string, string> = {
-  app: "cc6cefe81e181bf7eae110ce628d26c2161b82bf0f2384f4248d7039baff90c7",
-  "app with shadcn": "8959f3d046581d712100ef9e1c7ece52df9118d86898323b6691cc2a5421d354",
-  "app-root": "4417e16428816fba6be056195f8b5b0bae26acdf26c00cf7038671886a86cc5f",
-  "app-root with shadcn": "0710b396b19e854a7484f0cc3c719edb21ca325d8fe09b9645d207e1c6929074",
-  package: "5508894d0f43da4f180ff18102cf98a59d8bb0ae8c28d2cd39389ea7f1ae824d",
-  "package with shadcn": "5508894d0f43da4f180ff18102cf98a59d8bb0ae8c28d2cd39389ea7f1ae824d",
-  electron: "f74f76c58500229be9e2bcbcd2b1d6c0384f5e3892317d8fdbaf64c32c8f6519",
-  "electron with shadcn": "d40e3937dff115cddfd07907cb31f1adbaff517037b7cbb015927f4254f8584a",
-  spa: "78b33b009c8ac5db59ca52a7baceaa7e63b27fec3a523e1e9734d3201b47884f",
-  "spa with shadcn": "390e47785d36c146e0e89e37c94cf32272a5d86477a76f2fc2505ddeaa70518f",
-  pocketbase: "ea9bd54887a535979063d9d3ad533d7d732fe679de2b0fdf3de136b739adb48f",
-  "pocketbase with shadcn": "ea9bd54887a535979063d9d3ad533d7d732fe679de2b0fdf3de136b739adb48f",
-  e2e: "f43c194644110c03b898029b7ad644eb510606a44405affbd05ad7d73aa1d317",
-  "e2e with shadcn": "f43c194644110c03b898029b7ad644eb510606a44405affbd05ad7d73aa1d317",
-  "electron with aliases": "5b3aeb74b5866e463f9a8866558ef824c0498aaf14e41fe0099d2707e8f15724",
-  service: "24be0da42fbe2eb92b9746d99a80caa0aeeac070d65f297d2a9ba0f47474bb36",
-  "service with shadcn": "24be0da42fbe2eb92b9746d99a80caa0aeeac070d65f297d2a9ba0f47474bb36",
-  "client-server": "15d0fb7cfebfb440735a0d0af82101fc7592d17c9ce5c9f9c2314b07797a11b3",
-  "client-server with shadcn": "15d0fb7cfebfb440735a0d0af82101fc7592d17c9ce5c9f9c2314b07797a11b3",
+  app: "4a6fe15fc1b4369a1345ed693451bc7f11132553760624e70f0143b3f73879b2",
+  "app with shadcn": "7f20b95b18eac91243863d63f7c9c414024922beb4068df173fa6921de79f33a",
+  "app-root": "a984b2053b67ce1867738fc9ccb25649dc1683089f0277e029ad65f4fb833d73",
+  "app-root with shadcn": "b4cf18d6e601292de7732e95879fdd7d4b69861c408b919e89677ce020650971",
+  package: "e17b8b57c20837d33b01bcedf56b9db911a386ff274a0e9a40f41090f334f885",
+  "package with shadcn": "e17b8b57c20837d33b01bcedf56b9db911a386ff274a0e9a40f41090f334f885",
+  electron: "5391311507050640ec2c3aa9874486af6f51b7348927912d42152ad8615f1770",
+  "electron with shadcn": "36b7b8fdae78c6265ff012465b0afa8255b1ab6f97c09e6baff2adc4c86a40b0",
+  spa: "cccc7ad0d6682e289ec968899e4935f426ed683bb8b75436c8c8e3254fbd34b5",
+  "spa with shadcn": "3a8c5645404470fc67a34080c801faafae6ed42a4ad2e815fb4558461ab142cb",
+  pocketbase: "5ce07dd8f5fbf34e0043c8cfd5e4a3f53d701261a63c22dbb9cbbddedb1366d7",
+  "pocketbase with shadcn": "5ce07dd8f5fbf34e0043c8cfd5e4a3f53d701261a63c22dbb9cbbddedb1366d7",
+  e2e: "e21833a6be3337fd82af3aed89b865c026cf312809927cb40528f7235ef4c54d",
+  "e2e with shadcn": "e21833a6be3337fd82af3aed89b865c026cf312809927cb40528f7235ef4c54d",
+  "electron with aliases": "06f146e232d78e7f9850c48bfc9540fbea330a40e9e38d3586067f16109eb5db",
+  service: "4794f76fa24b1329b689ac36946f2ad32a748214a356b842f6e0e48727095eed",
+  "service with shadcn": "4794f76fa24b1329b689ac36946f2ad32a748214a356b842f6e0e48727095eed",
+  "client-server": "d5d96f975b24d21c818bd722b0a6d37579d7bdec59430418c46a73120fc072f3",
+  "client-server with shadcn": "d5d96f975b24d21c818bd722b0a6d37579d7bdec59430418c46a73120fc072f3",
 };
 
 const sha = (value: unknown): string => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -114,6 +115,9 @@ describe("function size and nesting", () => {
     expect(lint(long(81), "src/a.test.ts")).toEqual([]);
     expect(lint([nested(5), params(6), branches(21)].join("\n"), "src/a.test.tsx")).toEqual([]);
     expect(lint(nested(5), "test/a.ts", "client-server")).toEqual([]);
+    expect(lint(nested(5), "src/a.test-d.ts")).toEqual([]);
+    expect(lint(nested(5), "tests/a.spec.ts", "e2e")).toEqual([]);
+    expect(lint(nested(5), "tests/a.setup.ts", "e2e")).toEqual([]);
   });
 });
 
