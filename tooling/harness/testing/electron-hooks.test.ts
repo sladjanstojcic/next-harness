@@ -125,7 +125,18 @@ describe("the hooks in an electron-vite project (Desk App)", () => {
 
     steps.length = 0;
     await ciGate(repo.root);
-    expect(steps.map((step) => step.split(":")[0])).toEqual(["prettier", "eslint", "eslint-preset", "tsc", "depcruise", "knip", "jscpd", "vitest", "build"]);
+    expect(steps.map((step) => step.split(":")[0])).toEqual([
+      "prettier",
+      "eslint",
+      "eslint-preset",
+      "tsc",
+      "depcruise",
+      "knip",
+      "jscpd",
+      "knip-production",
+      "vitest",
+      "build",
+    ]);
     expect(steps).toContain("tsc: tsconfig.node.json tsconfig.web.json");
     expect(steps.at(-1)).toMatch(/^build: .*\/repo\/node_modules\/\.bin\/electron-vite build$/);
   });
