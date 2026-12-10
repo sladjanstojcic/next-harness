@@ -24,7 +24,7 @@ const castAdviceIn = (layout: PresetLayout, adapter: (folder: string) => string)
 /** no-console has one fixed message, so in an Electron app the same ban is a rule that says where logging belongs. */
 const ELECTRON_CONSOLE = {
   object: "console",
-  message: "Log through a file named log.ts in a src/main/ area folder (src/main/logging/log.ts), the one place console is allowed (Electron layout).",
+  message: "Log through src/main/lib/log.ts, the one place console is allowed (Electron layout).",
 };
 
 const namedExports = {
@@ -159,7 +159,7 @@ const ELECTRON_CONSOLE_OUTSIDE_MAIN: RuleBlock = {
       {
         object: "console",
         message:
-          "Do not log here: let the error throw, or send it to the main process over a channel; console is allowed only in a file named log.ts in a src/main/ area folder (Electron layout).",
+          "Do not log here: let the error throw, or send it to the main process over a channel; console is allowed only in src/main/lib/log.ts (Electron layout).",
       },
     ],
   },

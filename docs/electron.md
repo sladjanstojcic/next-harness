@@ -118,7 +118,9 @@ build/ and resources/ (packaging assets), e2e/
 src/
   main/                    the Node main process
     index.ts               the entry, and nothing else at this level
-    <area>/                one level of area folders (storage/, db/, ipc/): .ts files, tests beside them
+    app/                   flat: the window, and the one place that registers each module's handlers
+    modules/<module>/      index.ts, handlers.ts, types.ts, schemas.ts; domain/, data/
+    lib/                   cross-cutting main helpers, with log.ts and open-external.ts; flat
   preload/                 flat .ts files: the bridge only
   renderer/
     index.html
@@ -130,6 +132,9 @@ src/
   shared/                  the contract between the three: pure .ts, flat, one optional area folder
 ```
 
+- A main module is laid out as a Node service's, with its channel handlers in `handlers.ts` where a
+  service has `routes.ts`: pure rules in `domain/`, and the database, files, devices and the network in
+  `data/`, each with one optional area subfolder. `index.ts` is its public entry.
 - A renderer module follows the rules of a Next module without the server: no `server.ts`, `server/` or
   `actions/`, and flat `hooks/` named `use-<name>.ts(x)`. The aliases are the project's own: whatever
   its tsconfig projects map to `src/renderer/src/` (`@/` or `@renderer/`) and to `src/shared/`
@@ -147,9 +152,8 @@ src/
   and `src/shared/`, as an object property or as an assignment (`prefs.sandbox = false`); a `<webview>`
   element in the renderer; an import of `@electron/remote` in any file; and `shell.openExternal` with an
   address that is not a plain string, which lets page content start any program registered for a
-  protocol. That call belongs in one file that checks the address first, named `open-external.ts` in a
-  `src/main/` area folder (`src/main/links/open-external.ts`). Test files are not read, but for the
-  import. `electron-bridge` reports
+  protocol. That call belongs in one file that checks the address first,
+  `src/main/lib/open-external.ts`. Test files are not read, but for the import. `electron-bridge` reports
   `ipcRenderer` or `contextBridge` outside `src/preload/`. `ipc-channel` reports a channel written where
   it is used: a string, a template or a concatenation, or a constant of the same file that holds one, as
   the first argument of `ipcMain.handle/handleOnce/on/once`, `ipcRenderer.invoke/send/sendSync/on/once`
@@ -186,60 +190,32 @@ src/
   writes `knip.config.ts` and `.dependency-cruiser.json`, and takes `tooling/harness`,
   `harness.config.ts` and the configs that import a preset out of the project that reads the
   workspace's top (`tsconfig.node.json`). There are no starter files.
-- Console output is allowed in a file named `log.ts` in a `src/main/` area folder, such as
-  `src/main/logging/log.ts`, and nowhere else in the app. The lint message says so.
+- Console output is allowed in `src/main/lib/log.ts` and nowhere else in the app.
 - jscpd writes its report to `node_modules/.cache/jscpd` here, so nothing new needs ignoring.
 - **Backend packages.** A database or backend SDK such as `pg` or `@supabase/supabase-js` is imported in
   `src/main/` only; elsewhere the audit reports it as `backend-package`, unless the import is
   `import type`. The list and how to extend it are in [the reference](reference.md#shapes-and-backend-packages).
 
-## The first feature with a channel
+## Moving an older main process
 
-Run on the same project: a `notes` module in the renderer that asks the main process for a list. On
-the scaffold this is more work than one channel. It touches five files of the legacy list, and a
-legacy file you touch must clear its old lint, type and import findings. Three of them have such
-findings: `src/main/index.ts`, `src/preload/index.ts` and `src/preload/index.d.ts`. Findings of the
-harness's own rules on those files, such as the file name `App.tsx` or `sandbox: false`, stay listed
-as pre-existing and do not block.
+A project from before this layout keeps its main-process code in area folders such as
+`src/main/notes/`. A write to such a path is denied with a message that names
+`src/main/modules/<module>/`, and the audit reports each file still there as `src-shape`. Move each
+file with `git mv`, straight to its new place:
 
-1. **Write the contract** in `src/shared/`: the channel name as a constant, and the types both sides
-   use. The scaffold maps no `@shared/` alias; a relative import of `src/shared/` is allowed. Export
-   only what another file imports, also for a type that only another type of the same file uses: knip
-   reports it as `knip-types`, and the fix is to drop the word `export`.
-2. **Write the handler** in a main area folder, such as `src/main/notes/register-notes-ipc.ts`, with
-   `ipcMain.handle(NOTES_LIST_CHANNEL, ...)`. A test beside it is allowed, not required.
-3. **Write the module** in `src/renderer/src/modules/notes/`: `index.ts`, the component in
-   `components/`, and pure logic in `domain/` with a test beside each file.
-4. **Clean `src/main/index.ts`**, which you touch to register the handler. Mark its four floating
-   promises with `void`, and move its `console.log` into `src/main/logging/log.ts`. Its
-   `sandbox: false` and `shell.openExternal` findings stay as legacy; clearing them is a separate
-   change.
-5. **Replace the scaffold's bridge.** `src/preload/index.ts` imports `@electron-toolkit/preload`, and
-   a preload script may import only `electron` and `src/shared/`. Expose one `api` object of your own,
-   typed in `src/shared/`, update `index.d.ts`, read `window.api` in `App.tsx` and `Versions.tsx`, and
-   run `pnpm remove @electron-toolkit/preload`. `Versions.tsx` read the versions from that package:
-   add a `versions` field to `api`, filled from `process.versions` in the preload. Drop the
-   `process.contextIsolated` branch with its `@ts-ignore` lines and expose with `contextBridge` only.
-   Neither the preload nor the renderer logs: let an error throw, or send it to main over a channel,
-   as the lint message says.
-   `ipcRenderer.invoke` returns `any`, and a cast is refused (`no-unsafe-type-assertion`): check the
-   value with a guard function kept in `src/shared/`. For the
-   scaffold's `'ping'`, either delete the button and its handler, or name the channel in `src/shared/`
-   and add a `ping()` to your `api` object.
-6. `pnpm run check`, then commit.
-7. `node tooling/harness/cli.ts legacy prune`, in your own terminal, then commit the list. It takes the
-   files you cleaned off the legacy list; in this run `src/preload/index.ts` and `index.d.ts`, two
-   of eleven. From then on they are held to every rule.
+- An area that holds a feature becomes `src/main/modules/<area>/`, with an `index.ts` that exports
+  what the rest of the main process uses.
+- Its `ipcMain.handle` calls go to the module's `handlers.ts`.
+- A pure rule goes to `domain/`, with its test beside it.
+- Code that touches the database, files, a device or the network goes to `data/`.
+- The window and the registration of handlers go to `src/main/app/`.
+- `log.ts` and `open-external.ts` go to `src/main/lib/`.
 
-If you run the check after steps 1 to 3, it fails on knip, because nothing imports the handler and
-the module yet, and on tsc, because `window.api` is still `unknown`. Once you edit
-`src/preload/index.ts` and keep its import, the message names the rule and the fix:
+An area whose files all do I/O moves in one command, as
+`git mv src/main/notes src/main/modules/notes/data`. A move to `src/main/modules/notes/` alone leaves
+its files outside `domain/` and `data/`, and the check after the command blocks it.
 
-```text
-src/preload/index.ts:2 no-restricted-imports — '@electron-toolkit/preload' import is restricted from
-being used by a pattern. A preload script is the bridge and nothing more: it imports electron and the
-contract in src/shared/ (Electron layout)
-```
+## The first feature
 
-Not checked in this run: the app window was never opened, because the test machine has no screen.
-The build passed and the built preload exposes the new channel.
+Adding the first feature with a channel to the scaffold is on its own page,
+[the first feature](electron-feature.md).

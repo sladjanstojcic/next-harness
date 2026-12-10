@@ -150,13 +150,13 @@ describe("Desk App, an electron-vite project in the shape's layout, adopted with
       expect(DESK_APP["tsconfig.json"]).not.toContain("paths");
       const files: Record<string, string> = {
         [`${TASKS}/components/bad-view.tsx`]:
-          'import { readFileSync } from "node:fs";\nimport { ipcRenderer } from "electron";\nimport { store } from "../../../../../main/storage/client";\nimport { countLabel } from "@renderer/modules/notes/domain/count";\n\nexport const view = [readFileSync, ipcRenderer, store, countLabel];\n',
-        "src/main/storage/client.ts":
-          'import { createElement } from "react";\nimport { App } from "../../renderer/src/app";\nimport { format } from "@renderer/shared/lib/format";\n\nexport const store = [createElement, App, format];\n',
+          'import { readFileSync } from "node:fs";\nimport { ipcRenderer } from "electron";\nimport { store } from "../../../../../main/modules/notes/data/client";\nimport { countLabel } from "@renderer/modules/notes/domain/count";\n\nexport const view = [readFileSync, ipcRenderer, store, countLabel];\n',
+        "src/main/modules/notes/data/client.ts":
+          'import { createElement } from "react";\nimport { App } from "../../../../renderer/src/app";\nimport { format } from "@renderer/shared/lib/format";\n\nexport const store = [createElement, App, format];\n',
         "src/shared/bad.ts":
           'import { join } from "node:path";\nimport { app } from "electron";\nimport { App } from "../renderer/src/app";\nimport { format } from "@renderer/shared/lib/format";\n\nexport const bad = [join, app, App, format];\n',
         "src/preload/bad.ts":
-          'import { join } from "node:path";\nimport { store } from "../main/storage/client";\nimport { format } from "@renderer/shared/lib/format";\n\nexport const bad = [join, store, format];\n',
+          'import { join } from "node:path";\nimport { store } from "../main/modules/notes/data/client";\nimport { format } from "@renderer/shared/lib/format";\n\nexport const bad = [join, store, format];\n',
         [`${R}/app.tsx`]: 'import { countLabel } from "@renderer/modules/notes/domain/count";\n\nexport const App = countLabel;\n',
         [`${R}/shared/lib/format.ts`]: format,
         [`${R}/shared/lib/bad.ts`]: 'import { total } from "@renderer/modules/tasks";\n\nexport const bad = total;\n',
@@ -176,7 +176,7 @@ describe("Desk App, an electron-vite project in the shape's layout, adopted with
         "contract-pure-path src/shared/bad.ts": 3,
         [`domain-pure-path ${TASKS}/domain/second.ts`]: 1,
         // React, the renderer by a relative path and through its alias; from preload, through the alias.
-        "main-no-renderer src/main/storage/client.ts": 3,
+        "main-no-renderer src/main/modules/notes/data/client.ts": 3,
         "main-no-renderer src/preload/bad.ts": 1,
         // A module's internals through the alias, from another module and from app.tsx.
         [`module-public-api ${TASKS}/components/bad-view.tsx`]: 1,
@@ -199,7 +199,7 @@ describe("Desk App, an electron-vite project in the shape's layout, adopted with
       );
       expect(restricted).toEqual({
         [`${TASKS}/components/bad-view.tsx`]: ["node:fs", "electron"],
-        "src/main/storage/client.ts": ["react", "@renderer/shared/lib/format"],
+        "src/main/modules/notes/data/client.ts": ["react", "@renderer/shared/lib/format"],
         "src/shared/bad.ts": ["node:path", "electron", "@renderer/shared/lib/format"],
         "src/preload/bad.ts": ["node:path", "@renderer/shared/lib/format"],
         [`${R}/app.tsx`]: [],
