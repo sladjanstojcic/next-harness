@@ -33,23 +33,29 @@ export async function runInWorkspace(root: string, workspacePath: string, step: 
   return runTool(root, placed);
 }
 
-/** `budgetMs` bounds all tool steps together: each one gets the time left as its timeout, and an overrun is a `*-failed` finding. */
+/**
+ * `budgetMs` bounds all tool steps together: each one gets the time left as its timeout, an overrun is a `*-failed`
+ * finding, and no step starts once the budget is spent.
+ */
 export async function fastGate(root: string, paths: string[], budgetMs?: number): Promise<GateResult> {
   const deadline = budgetMs === undefined ? undefined : Date.now() + budgetMs;
-  const bounded = (step: ToolStep): ToolStep => (deadline === undefined ? step : { ...step, timeoutMs: Math.max(1, deadline - Date.now()) });
   const directory = realPath(path.resolve(root));
+  const run = async (workspacePath: string, step: ToolStep): Promise<Finding[]> => {
+    if (deadline === undefined) return runInWorkspace(directory, workspacePath, step);
+    const left = deadline - Date.now();
+    return left <= 0 ? [] : runInWorkspace(directory, workspacePath, { ...step, timeoutMs: left });
+  };
   const harness = resolveHarness(directory);
   const files = selectedPaths(directory, paths, harness);
   const findings: Finding[] = [];
   if (files.length > 0) {
     const legacy = readLegacy(directory, harness.config);
     for (const { workspace, tools, dir, files: local } of workspaceTools(directory, harness.workspaces, files)) {
-      findings.push(...(await runInWorkspace(directory, workspace.path, bounded(tools.format.write(dir, local)))));
+      findings.push(...(await run(workspace.path, tools.format.write(dir, local))));
       const sources = local.filter((file) => /\.tsx?$/.test(file));
-      if (sources.length > 0) findings.push(...(await runInWorkspace(directory, workspace.path, bounded(tools.lint.files(dir, sources, true)))));
+      if (sources.length > 0) findings.push(...(await run(workspace.path, tools.lint.files(dir, sources, true))));
       const owned = harnessLinted(harness, legacy, workspace.path, sources);
-      if (tools.lint.owned !== undefined && owned.length > 0)
-        findings.push(...(await runInWorkspace(directory, workspace.path, bounded(tools.lint.owned(dir, owned)))));
+      if (tools.lint.owned !== undefined && owned.length > 0) findings.push(...(await run(workspace.path, tools.lint.owned(dir, owned))));
     }
     findings.push(...auditChanged(directory, files));
   }
