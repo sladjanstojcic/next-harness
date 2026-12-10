@@ -165,10 +165,16 @@ function checkPath(path: string): PathVerdict {
 /** The files of src/shared/ and its area folders with their exports, then each side's entries. */
 function clientServerIndex(workspaceDir: string): string[] {
   const { lines, section, sources } = codeIndexBuilder(workspaceDir);
-  const areas = sortedEntries(join(workspaceDir, "src/shared"))
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name);
-  section("src/shared", "src/shared", [...sources("src/shared"), ...areas.flatMap((area) => sources(`src/shared/${area}`).map((file) => `${area}/${file}`))]);
+  const folders = (folder: string): string[] =>
+    sortedEntries(join(workspaceDir, folder))
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
+  section("src/shared", "src/shared", [
+    ...sources("src/shared"),
+    ...folders("src/shared").flatMap((area) => sources(`src/shared/${area}`).map((file) => `${area}/${file}`)),
+  ]);
+  for (const side of ["client", "server"])
+    for (const feature of folders(`src/${side}/modules`)) section(`${side} ${feature}`, `src/${side}/modules/${feature}`, ["index.ts"]);
   for (const folder of ["src/client", "src/server"]) section(folder, folder, sources(folder));
   return lines;
 }

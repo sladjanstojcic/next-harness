@@ -68,6 +68,8 @@ export const HARNESS_RULES: ReadonlySet<string> = new Set([
   "main-lib-not-modules",
   "main-domain-no-node",
   "main-domain-pure",
+  "lib-not-modules",
+  "domain-pure",
 ]);
 
 export const ALWAYS_BLOCKS = (finding: Finding): boolean =>

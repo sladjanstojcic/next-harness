@@ -43,7 +43,7 @@ src/
       types.ts, schemas.ts
       domain/         pure .ts; one optional area subfolder
       data/           I/O: ssh, files, processes, the network; one optional area subfolder
-    lib/              helpers every module uses; one optional area subfolder
+    lib/              helpers every module uses, log.ts and env.ts among them; one optional area subfolder
   server/
     <program>.ts      each program's entry (the service, its own CLI), and nothing else at this level
     app/              the listeners and the one place that registers each module's handlers; one optional area subfolder
@@ -58,13 +58,13 @@ test/
   support/            flat: stand-ins and fixtures the tests share
 ```
 
-An entry reads `process.env` and the arguments and passes the values down; it imports its own side and
-`src/shared/`, never the other side and no other entry. An entry that `package.json` `bin` names starts with the
-line `#!/usr/bin/env node`; without it, the installed command hands the TypeScript to the shell, which fails.
-The command's entries print its output, and below them
-`src/client/` and `src/shared/` print nothing. A message between the two programs is a type and its parser in
-`src/shared/`, which takes no package and no Node built-in but `node:crypto`. Every rule, with the line the harness
-prints for it, is in [the rules](node-client-server-rules.md).
+An entry starts its program: it imports its own side and `src/shared/`, never the other side and no other entry.
+An entry that `package.json` `bin` names starts with the line `#!/usr/bin/env node`; without it, the installed
+command hands the TypeScript to the shell, which fails. Each side reads `process.env` in its `lib/env.ts` and
+prints in its `lib/log.ts`, and nowhere else. Code outside a module uses it through the module's `index.ts`. A
+message between the two programs is a type and its parser in `src/shared/`, which imports neither side and no Node
+built-in that does I/O. Every rule, with the line the harness prints for it, is in
+[the rules](node-client-server-rules.md).
 
 The run below used this tree: a to-do command `src/client/todo.ts` and a service `src/server/todod.ts` that
 listens on a Unix socket. The command's `app/cli.ts` reads the arguments and calls the `todo` module's

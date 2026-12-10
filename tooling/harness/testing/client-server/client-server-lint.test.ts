@@ -37,6 +37,7 @@ const importing = (specifier: string): string => `import { value } from "${speci
 const builtin = (name: string): string => `import * as module from "${name}";\n\nexport const used = module;\n`;
 const RESTRICTED = ["no-restricted-imports"];
 const FLOATING = ["@typescript-eslint/no-floating-promises"];
+const CONSOLE = ["no-restricted-properties"];
 const NODE_TESTS =
   'import { describe, it, suite, test } from "node:test";\n\ntest("x", () => {});\ntest.skip("y", () => {});\ndescribe("z", () => {\n  it("w", () => {});\n});\nsuite("v", () => {});\n';
 const WORK = "export const work = async (): Promise<void> => {};\n\n";
@@ -74,14 +75,24 @@ const ROWS: [file: string, code: string, expected: string[]][] = [
   ["src/shared/to-shared.ts", importing("./b.ts"), []],
   ["src/shared/files.ts", builtin("node:fs"), RESTRICTED],
   ["src/shared/hash.ts", builtin("node:crypto"), []],
+  ...["util", "buffer", "path", "url", "path/posix"].map((name): [string, string, string[]] => [
+    `src/shared/${name.replace("/", "-")}.ts`,
+    builtin(`node:${name}`),
+    [],
+  ]),
+  ["src/shared/streams.ts", builtin("node:stream"), RESTRICTED],
   ["src/server/serve.ts", importing("./lib/b.ts"), []],
-  ["src/client/app/log.ts", "console.log(1);\n", ["no-console"]],
-  ["src/shared/log.ts", "console.log(1);\n", ["no-console"]],
-  ["src/server/log.ts", "console.log(1);\n", []],
-  ["src/client/notes.ts", "console.log(1);\n", []],
-  ["test/log.test.ts", "console.log(1);\n", []],
+  ["src/client/app/log.ts", "console.log(1);\n", CONSOLE],
+  ["src/shared/log.ts", "console.log(1);\n", CONSOLE],
+  ["src/server/log.ts", "console.log(1);\n", CONSOLE],
+  ["src/client/notes.ts", "console.log(1);\n", CONSOLE],
+  ["src/server/modules/notebook/data/log.ts", "console.log(1);\n", CONSOLE],
+  ["src/server/lib/time/log.ts", "console.log(1);\n", CONSOLE],
+  ["src/server/lib/log.ts", "console.log(1);\n", []],
+  ["src/client/lib/log.ts", "console.log(1);\n", []],
+  ["test/log.test.ts", "console.log(1);\n", CONSOLE],
   ["scripts/install.ts", "console.log(1);\n", []],
-  ["vitest.config.ts", "console.log(1);\n", []],
+  ["vitest.config.ts", "console.log(1);\n", CONSOLE],
   ["test/calls.test.ts", NODE_TESTS, []],
   ["test/floats.test.ts", `import { test } from "node:test";\n\n${WORK}test("x", () => {\n  work();\n});\n`, FLOATING],
   ["src/server/floats.ts", `${WORK}work();\n`, FLOATING],
@@ -104,15 +115,15 @@ interface Result {
 const project = (config = THIN) => consumerRepo({ ...TARGETS, ...Object.fromEntries(ROWS.map(([file, code]) => [file, code])), "eslint.config.ts": config });
 
 describe("the ESLint boundaries of a node-client-server workspace", () => {
-  it("keep the two sides apart, src/shared/ to itself and node:crypto, src/ off the entries and test/, console out of the command's code, and casts out of all code", () => {
+  it("keep the two sides apart, src/shared/ to itself and Node built-ins without I/O, src/ off the entries and test/, console in src/<side>/lib/log.ts alone, and casts out of all code", () => {
     const { root } = project();
     const results = JSON.parse(run(root, "eslint", ["-f", "json", ...ROWS.map(([file]) => file)]).output) as Result[];
     const found = (file: string) => results.find(({ filePath }) => filePath.endsWith(file))?.messages ?? [{ ruleId: "not linted", message: "" }];
     expect(ROWS.map(([file]) => [file, [...new Set(found(file).map(({ ruleId }) => ruleId))]])).toEqual(ROWS.map(([file, , expected]) => [file, expected]));
     for (const [file] of ROWS)
       for (const { ruleId, message } of found(file))
-        if (ruleId === "no-restricted-imports" || ruleId === "no-restricted-syntax") {
-          expect(message.endsWith("(client-server layout)"), message).toBe(true);
+        if (ruleId?.startsWith("no-restricted-") === true) {
+          expect(message, message).toMatch(/\(client-server layout\)\.?$/);
           expect(message, message).not.toContain("adapter");
         }
   }, 120_000);
@@ -126,4 +137,20 @@ describe("the preset presence check of a node-client-server workspace", () => {
     const { root } = project();
     expect(await runTool(root, eslintPreset(root, WORKSPACE))).toEqual([]);
   }, 240_000);
+});
+
+describe("the console messages of a node-client-server workspace", () => {
+  it("send a side to its log helper and src/shared/ back to its caller", () => {
+    const { root } = project();
+    const results = JSON.parse(run(root, "eslint", ["-f", "json", "src/server/log.ts", "src/shared/log.ts"]).output) as Result[];
+    const messages = (file: string) => results.find(({ filePath }) => filePath.endsWith(file))?.messages.map(({ message }) => message);
+    expect([messages("src/server/log.ts"), messages("src/shared/log.ts")]).toEqual([
+      [
+        "'console.log' is restricted from being used. Log through src/client/lib/log.ts or src/server/lib/log.ts, its side's one place console is allowed (client-server layout).",
+      ],
+      [
+        "'console.log' is restricted from being used. Do not log here: return or throw the error so its caller can log it; console is allowed only in src/client/lib/log.ts and src/server/lib/log.ts (client-server layout).",
+      ],
+    ]);
+  }, 120_000);
 });

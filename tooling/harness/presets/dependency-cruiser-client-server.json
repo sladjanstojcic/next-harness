@@ -23,24 +23,40 @@
     },
     {
       "name": "shared-alone",
-      "comment": "Code in src/shared/ is plain TypeScript both sides use: it imports only src/shared/ and node:crypto; code that needs a side, a package or another Node built-in belongs in that side's folder (client-server layout).",
+      "comment": "Code in src/shared/ is the contract both sides use: it imports neither side, and of Node's built-ins only node:crypto, node:util, node:buffer, node:path and node:url, which do no I/O; code that needs a side or I/O belongs in that side's folder (client-server layout).",
       "severity": "error",
       "from": { "path": "^src/shared/" },
-      "to": { "pathNot": ["^src/shared/", "^crypto$"] }
+      "to": {
+        "pathNot": ["^src/shared/", "^(?:crypto|util|buffer|path|url)(?:/|$)"],
+        "dependencyTypesNot": ["npm", "npm-dev", "npm-optional", "npm-peer", "npm-bundled", "npm-no-pkg", "npm-unknown", "unknown"]
+      }
     },
     {
-      "name": "shared-both-sides-client",
-      "comment": "Every file of src/shared/ is reached from src/client/ and from src/server/; this one is not reached from src/client/, so it belongs in src/server/ or is removed (client-server layout).",
+      "name": "module-public-api",
+      "comment": "Import a module through its index.ts; keep internal imports inside their own module (client-server layout).",
       "severity": "error",
-      "from": { "path": "^src/client/" },
-      "to": { "path": "^src/shared/", "reachable": false }
+      "from": { "path": "^src/(client|server)/(?:modules/([^/]+)/|app/|[^/]+\\.ts$)" },
+      "to": {
+        "path": "^src/(?:client|server)/modules/[^/]+/",
+        "pathNot": ["^src/$1/modules/$2/", "^src/(?:client|server)/modules/[^/]+/index\\.ts$"]
+      }
     },
     {
-      "name": "shared-both-sides-server",
-      "comment": "Every file of src/shared/ is reached from src/client/ and from src/server/; this one is not reached from src/server/, so it belongs in src/client/ or is removed (client-server layout).",
+      "name": "lib-not-modules",
+      "comment": "src/<side>/lib/ holds the helpers every module of its side uses and imports no module and nothing from that side's app/; the code that needs a module belongs in src/<side>/modules/<module>/ (client-server layout).",
       "severity": "error",
-      "from": { "path": "^src/server/" },
-      "to": { "path": "^src/shared/", "reachable": false }
+      "from": { "path": "^src/(client|server)/lib/" },
+      "to": { "path": "^src/$1/(?:modules|app)/" }
+    },
+    {
+      "name": "domain-pure",
+      "comment": "A module's domain/ rule is plain TypeScript: Node's built-ins and the module's data/ belong in data/, handlers.ts or commands.ts (client-server layout).",
+      "severity": "error",
+      "from": { "path": "^src/(?:client|server)/modules/[^/]+/domain/", "pathNot": "\\.test(?:-d)?\\.ts$" },
+      "to": {
+        "pathNot": "^(?!src/(?:client|server)/modules/[^/]+/data/)(?:src|test)/",
+        "dependencyTypesNot": ["npm", "npm-dev", "npm-optional", "npm-peer", "npm-bundled", "npm-no-pkg", "npm-unknown", "unknown"]
+      }
     },
     {
       "name": "src-not-entry",
