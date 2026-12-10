@@ -101,12 +101,9 @@ interface CiRun {
 /** The shape's advice when every finding (or the step's workspace) has one shape; none when they span shapes. */
 function shapeAdvice(harness: Harness, result: Finding[], workspacePath: string | undefined): string[] {
   const files = result.map((finding) => finding.file).filter((file) => file !== "");
-  const entries =
-    workspacePath !== undefined
-      ? harness.workspaces.filter((entry) => entry.path === workspacePath)
-      : files.length > 0
-        ? files.map((file) => workspaceOf(harness.workspaces, file)?.entry)
-        : harness.workspaces;
+  let entries: (Harness["workspaces"][number] | undefined)[] = harness.workspaces;
+  if (workspacePath !== undefined) entries = harness.workspaces.filter((entry) => entry.path === workspacePath);
+  else if (files.length > 0) entries = files.map((file) => workspaceOf(harness.workspaces, file)?.entry);
   const texts = new Set(entries.map((entry) => entry?.shapeImpl.ciAdvice));
   const [text] = texts;
   return texts.size === 1 && text !== undefined ? [text] : [];

@@ -12,12 +12,19 @@ function patchBody(patch: string): string[] {
   return lines.slice(1, -1);
 }
 
+const OPERATIONS = new Map<string, PatchPath["op"]>([
+  ["Add", "add"],
+  ["Update", "update"],
+  ["Delete", "delete"],
+]);
+
 function fileOperation(line: string): PatchPath | undefined {
   const operation = /^\*\*\* (Add|Update|Delete) File: (.+)$/.exec(line);
-  if (!operation?.[1] || !operation[2]) return undefined;
+  const op = OPERATIONS.get(operation?.[1] ?? "");
+  if (!op || !operation?.[2]) return undefined;
   const file = operation[2];
   if (!file.trim() || file.includes("\0")) throw new Error("Invalid patch path");
-  return { path: file, op: operation[1] === "Add" ? "add" : operation[1] === "Update" ? "update" : "delete" };
+  return { path: file, op };
 }
 
 export function patchPaths(patch: string): PatchPath[] {

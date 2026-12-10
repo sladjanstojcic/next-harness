@@ -10,7 +10,9 @@
     "max-lines": ["error", { "max": 250, "skipBlankLines": false, "skipComments": true }],
     "max-depth": ["error", { "max": 4 }],
     "max-params": ["error", { "max": 5 }],
-    "complexity": ["error", { "max": 20 }]
+    "complexity": ["error", { "max": 20 }],
+    "preserve-caught-error": "error",
+    "no-nested-ternary": "error"
   },
   "overrides": [
     {

@@ -33,13 +33,19 @@ function keyOf(ts: Compiler, node: ts.Node): string | undefined {
   return ts.isElementAccessExpression(node) && ts.isStringLiteral(node.argumentExpression) ? node.argumentExpression.text : undefined;
 }
 
+/** The key and value of a property in an object literal, or the target and value of an assignment to a member. */
+function keyAndValue(ts: Compiler, node: ts.Node): [ts.Node, ts.Node] | [] {
+  if (ts.isPropertyAssignment(node)) return [node.name, node.initializer];
+  const assigned = ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken && !ts.isIdentifier(node.left);
+  return assigned ? [node.left, node.right] : [];
+}
+
 /**
  * `sandbox: false` in an object literal, and `x.sandbox = false` or `x["sandbox"] = false`. A shorthand `{ sandbox }`
  * and a value that is not a literal are not followed.
  */
 function insecureOption(ts: Compiler, node: ts.Node): string | undefined {
-  const assigned = ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken && !ts.isIdentifier(node.left);
-  const [key, value] = ts.isPropertyAssignment(node) ? [node.name, node.initializer] : assigned ? [node.left, node.right] : [];
+  const [key, value] = keyAndValue(ts, node);
   const name = key === undefined ? undefined : keyOf(ts, key);
   const wanted = name === undefined ? undefined : INSECURE.get(name);
   if (name === undefined || wanted === undefined || value === undefined) return undefined;
@@ -48,8 +54,9 @@ function insecureOption(ts: Compiler, node: ts.Node): string | undefined {
 
 /** The module a declaration or a dynamic `import()` loads, when it is written as a string. */
 function importedModule(ts: Compiler, node: ts.Node): string | undefined {
-  const dynamic = ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword;
-  const specifier = ts.isImportDeclaration(node) || ts.isExportDeclaration(node) ? node.moduleSpecifier : dynamic ? node.arguments[0] : undefined;
+  let specifier: ts.Expression | undefined;
+  if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) specifier = node.moduleSpecifier;
+  else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) specifier = node.arguments[0];
   return specifier !== undefined && ts.isStringLiteral(specifier) ? specifier.text : undefined;
 }
 

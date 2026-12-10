@@ -14,28 +14,28 @@ const ALIASES = { renderer: ["@/", "@renderer/"], contract: ["@shared/", "@contr
  * again when its test exemptions moved to test/** and node:test's calls became known safe, and again when it lost its
  * folder for adapter casts, and every layout re-hashed when max-lines stopped counting comments and again when the
  * function limits came, again when no-unnecessary-type-assertion joined the typed rules, and again when type tests left
- * the function limits
+ * the function limits, and again when preserve-caught-error and no-nested-ternary joined the first block
  */
 const BEFORE: Record<string, string> = {
-  app: "4a6fe15fc1b4369a1345ed693451bc7f11132553760624e70f0143b3f73879b2",
-  "app with shadcn": "7f20b95b18eac91243863d63f7c9c414024922beb4068df173fa6921de79f33a",
-  "app-root": "a984b2053b67ce1867738fc9ccb25649dc1683089f0277e029ad65f4fb833d73",
-  "app-root with shadcn": "b4cf18d6e601292de7732e95879fdd7d4b69861c408b919e89677ce020650971",
-  package: "e17b8b57c20837d33b01bcedf56b9db911a386ff274a0e9a40f41090f334f885",
-  "package with shadcn": "e17b8b57c20837d33b01bcedf56b9db911a386ff274a0e9a40f41090f334f885",
-  electron: "5391311507050640ec2c3aa9874486af6f51b7348927912d42152ad8615f1770",
-  "electron with shadcn": "36b7b8fdae78c6265ff012465b0afa8255b1ab6f97c09e6baff2adc4c86a40b0",
-  spa: "cccc7ad0d6682e289ec968899e4935f426ed683bb8b75436c8c8e3254fbd34b5",
-  "spa with shadcn": "3a8c5645404470fc67a34080c801faafae6ed42a4ad2e815fb4558461ab142cb",
-  pocketbase: "5ce07dd8f5fbf34e0043c8cfd5e4a3f53d701261a63c22dbb9cbbddedb1366d7",
-  "pocketbase with shadcn": "5ce07dd8f5fbf34e0043c8cfd5e4a3f53d701261a63c22dbb9cbbddedb1366d7",
-  e2e: "e21833a6be3337fd82af3aed89b865c026cf312809927cb40528f7235ef4c54d",
-  "e2e with shadcn": "e21833a6be3337fd82af3aed89b865c026cf312809927cb40528f7235ef4c54d",
-  "electron with aliases": "06f146e232d78e7f9850c48bfc9540fbea330a40e9e38d3586067f16109eb5db",
-  service: "4794f76fa24b1329b689ac36946f2ad32a748214a356b842f6e0e48727095eed",
-  "service with shadcn": "4794f76fa24b1329b689ac36946f2ad32a748214a356b842f6e0e48727095eed",
-  "client-server": "d5d96f975b24d21c818bd722b0a6d37579d7bdec59430418c46a73120fc072f3",
-  "client-server with shadcn": "d5d96f975b24d21c818bd722b0a6d37579d7bdec59430418c46a73120fc072f3",
+  app: "2802c5017f8df307b567808f84c63b028e1bb1c5b7586fa1a128a3d6db0bacb1",
+  "app with shadcn": "47d8830b18bc34c1db84a074082b8fb90675193ab3cfa486fee0c8c53241bfff",
+  "app-root": "9846fbe9fc749fc388b6fc93ac9d93f2be37a28c2081dd3660178971685bad7e",
+  "app-root with shadcn": "5fd225dd3622b5574d437fa6c898cfc3f1e9a9ae6e4e6122b27db3adc176f529",
+  package: "abb32575786220a00816cee46ce13392a6275b4e8d26de6f0cf31a578eac6ca2",
+  "package with shadcn": "abb32575786220a00816cee46ce13392a6275b4e8d26de6f0cf31a578eac6ca2",
+  electron: "ef8af42f6a51f31729807478283d77326363fbd67a4043bd2cbca7140646adaf",
+  "electron with shadcn": "f71949e60b11a158412cb8287d5b16d3e4c8a6dffe75d9e0fe76f76d68de5fe0",
+  spa: "acc51f2cba0addbdc4147630e770af32a9a1f76e1606f550cb1429bbf2242201",
+  "spa with shadcn": "2c2b9f0faaad9103376692b2864fa4038cc74bef44ddb7218fad88ac766bba66",
+  pocketbase: "96cfc1cfc3c705867a66955e45627c7be08c76f79bbca5f09c92cd68b7043d46",
+  "pocketbase with shadcn": "96cfc1cfc3c705867a66955e45627c7be08c76f79bbca5f09c92cd68b7043d46",
+  e2e: "ae361d856f1d60c8940bd99d77fbf8728f7f6a5db6518088207c00a225bcc470",
+  "e2e with shadcn": "ae361d856f1d60c8940bd99d77fbf8728f7f6a5db6518088207c00a225bcc470",
+  "electron with aliases": "8b02e134c61f1d15625d4904054b1c0d243007a8e7a9bc297ac72b2bfd9ee9fc",
+  service: "b3d5e0a9ba4e69a4ae3256a61162396ce57b26e3d7b3165a809d141a6c320422",
+  "service with shadcn": "b3d5e0a9ba4e69a4ae3256a61162396ce57b26e3d7b3165a809d141a6c320422",
+  "client-server": "0b0df08b3fbd25f07c82d9d2eceacd71d766616a06b37bd09daa42aff847f26a",
+  "client-server with shadcn": "0b0df08b3fbd25f07c82d9d2eceacd71d766616a06b37bd09daa42aff847f26a",
 };
 
 const sha = (value: unknown): string => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -128,5 +128,32 @@ describe("no-unnecessary-type-assertion", () => {
       expect(typed?.rules["@typescript-eslint/no-floating-promises"], layout).toBe("error");
       expect(typed?.rules["@typescript-eslint/no-unnecessary-type-assertion"], layout).toBe("error");
     }
+  });
+});
+
+describe("an error's cause and nested ternaries", () => {
+  const OWN = ["preserve-caught-error", "no-nested-ternary"];
+  const lint = (code: string, file: string, layout: (typeof LAYOUTS)[number] = "app"): string[] => {
+    const blocks = harnessRuleBlocks(layout).map(({ files, ignores = [], rules }) => ({
+      files,
+      ignores,
+      rules: Object.fromEntries(Object.entries(rules).filter(([rule]) => OWN.includes(rule))),
+    }));
+    const jsx = { files: ["**/*.{ts,tsx}"], languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } } };
+    return new Linter().verify(code, [jsx, ...blocks], file).map((message) => message.ruleId ?? message.message);
+  };
+  const rethrow = (options: string): string => `try {\n  run();\n} catch (error) {\n  throw new Error("x"${options});\n}`;
+
+  it("a rethrow without the caught error fails preserve-caught-error, in every layout and in tests", () => {
+    for (const layout of LAYOUTS) expect(lint(rethrow(""), "src/a.ts", layout), layout).toEqual(["preserve-caught-error"]);
+    expect(lint(rethrow(""), "src/a.test.ts")).toEqual(["preserve-caught-error"]);
+    expect(lint(rethrow(", { cause: error }"), "src/a.ts")).toEqual([]);
+  });
+
+  it("a nested ternary fails no-nested-ternary, in .ts, inside JSX and in tests", () => {
+    expect(lint("const v = a ? b : c ? d : e;", "src/a.ts")).toEqual(["no-nested-ternary"]);
+    expect(lint("const v = <div>{a ? b : c ? d : e}</div>;", "src/a.tsx")).toEqual(["no-nested-ternary"]);
+    expect(lint("const v = a ? b : c ? d : e;", "src/a.test.ts")).toEqual(["no-nested-ternary"]);
+    expect(lint("const v = a ? b : c;", "src/a.ts")).toEqual([]);
   });
 });
