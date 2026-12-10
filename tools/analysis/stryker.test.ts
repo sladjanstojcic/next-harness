@@ -2,11 +2,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import type { Finding } from "../../core/audit/finding.ts";
 import { runTool, type SkippedStep, type ToolStep } from "../../core/gates/run-tool.ts";
 import { resolveHarness } from "../../core/path-check.ts";
 import { makeRepo, type RepoFixture } from "../../testing/temp-repo.ts";
 import { templateRepo } from "../../testing/template-repo.ts";
-import { toolWorkspaces } from "../index.ts";
+import { toolWorkspaces, type WorkspaceTools } from "../index.ts";
 import { mutationStep } from "./stryker.ts";
 
 const PRICE = "src/modules/pricing/domain/price.ts";
@@ -16,10 +17,16 @@ const isAbove = "export const isAbove = (price: number, limit: number): boolean 
 const priceTest = (cases: string): string =>
   `import { expect, it } from "vitest";\nimport { isAbove } from "./price";\n\nit("compares a price with the limit", () => {\n${cases}});\n`;
 
-const step = (root: string, notes: string[] = []): ToolStep | SkippedStep => {
+const step = (root: string, notes: string[] = [], change = (group: WorkspaceTools) => group): ToolStep | SkippedStep => {
   const [group] = toolWorkspaces(root, resolveHarness(root).workspaces);
   if (group === undefined) throw new Error("the fixture has no workspace");
-  return mutationStep(root, group, (line) => notes.push(line));
+  return mutationStep(root, change(group), (line) => notes.push(line));
+};
+
+const run = async (root: string): Promise<Finding[]> => {
+  const mutation = step(root);
+  if ("skipped" in mutation) throw new Error(mutation.skipped);
+  return runTool(root, mutation);
 };
 
 /** A remote whose main is the fixture's first commit, and a feature branch on top that holds `files`. */
@@ -48,6 +55,15 @@ describe("mutation testing of changed domain files", () => {
     expect(step(repo.root)).toEqual({ name: "stryker", skipped: "stryker not installed" });
   });
 
+  it("skips a workspace with its own test script", () => {
+    const repo = templateRepo();
+    onFeature(repo, { [PRICE]: isAbove });
+    expect(step(repo.root, [], (group) => ({ ...group, workspace: { ...group.workspace, test: "test" } }))).toEqual({
+      name: "stryker",
+      skipped: "own test script",
+    });
+  });
+
   it("skips in a shallow checkout", () => {
     const repo = templateRepo();
     repo.git("checkout", "-q", "-b", "feature");
@@ -74,6 +90,25 @@ describe("mutation testing of changed domain files", () => {
     expect(found.map(({ rule, file, line }) => ({ rule, file, line }))).toContainEqual({ rule: "stryker", file: PRICE, line: 1 });
     expect(found.map(({ message }) => message).join("\n")).toContain("EqualityOperator");
     expect(found.map(({ file }) => file)).not.toContain(PRICE_TEST);
+  }, 180_000);
+
+  it("reports a changed domain file that no test runs", async () => {
+    const repo = templateRepo({ "vitest.config.ts": VITEST });
+    onFeature(repo, { [PRICE]: isAbove });
+    const found = await run(repo.root);
+    expect(found.map(({ rule, file }) => ({ rule, file }))).toContainEqual({ rule: "stryker", file: PRICE });
+    expect(found.map(({ message }) => message).join("\n")).toContain("runs in no test");
+  }, 180_000);
+
+  it("names failing unit tests in one plain line", async () => {
+    const repo = templateRepo({ "vitest.config.ts": VITEST });
+    onFeature(repo, { [PRICE]: isAbove, [PRICE_TEST]: priceTest("  expect(isAbove(1, 5)).toBe(true);\n") });
+    const found = await run(repo.root);
+    expect(found).toHaveLength(1);
+    expect(found[0]?.rule).toBe("stryker-failed");
+    expect(found[0]?.message).toContain("unit tests fail");
+    expect(found[0]?.message).not.toMatch(/\n/);
+    expect(found[0]?.message).not.toContain("\u001b");
   }, 180_000);
 
   it("passes when every mutant is killed", async () => {
@@ -105,5 +140,23 @@ describe("mutation testing of changed domain files", () => {
     expect(notes).toEqual([
       `stryker: 1 surviving mutant, at or above 80 % killed:\n${PRICE}:1 stryker — EqualityOperator mutant \`price >= limit\` survived: no test fails when this line changes. Add a test that checks the case.`,
     ]);
+  });
+
+  it("names git-root paths in a nested workspace's note", () => {
+    const repo = templateRepo();
+    onFeature(repo, { [`apps/web/${PRICE}`]: isAbove });
+    const notes: string[] = [];
+    const nested = (group: WorkspaceTools): WorkspaceTools => ({
+      ...group,
+      dir: path.join(repo.root, "apps/web"),
+      workspace: { ...group.workspace, path: "apps/web" },
+    });
+    const mutation = step(repo.root, notes, nested);
+    if ("skipped" in mutation) throw new Error(mutation.skipped);
+    const mutant = { mutatorName: "EqualityOperator", status: "Survived", location: { start: { line: 1 } } };
+    const report = { files: { [PRICE]: { mutants: [mutant, ...[1, 2, 3, 4].map(() => ({ ...mutant, status: "Killed" }))] } } };
+    fs.writeFileSync(path.join(path.dirname(mutation.command[2] ?? ""), "mutation.json"), JSON.stringify(report));
+    expect(mutation.findings("", 0)).toEqual([]);
+    expect(notes.join("\n")).toContain(`\napps/web/${PRICE}:1 stryker`);
   });
 });
