@@ -150,20 +150,20 @@ const ELECTRON_CONSOLE_BLOCK: RuleBlock = {
   ignores: CONSOLE.electron,
   rules: { "no-console": "off", "no-restricted-properties": ["error", ELECTRON_CONSOLE] },
 };
-/** Preload and renderer may not import the main process's log helper, so their message does not send them there. */
-const ELECTRON_CONSOLE_OUTSIDE_MAIN: RuleBlock = {
-  files: ["src/{preload,renderer}/**/*.{ts,tsx}"],
+/** Preload, renderer and the contract may not import the main process's log helper, so their message does not send them there. */
+const electronConsoleIn = (files: string[], advice: string): RuleBlock => ({
+  files,
   rules: {
     "no-restricted-properties": [
       "error",
-      {
-        object: "console",
-        message:
-          "Do not log here: let the error throw, or send it to the main process over a channel; console is allowed only in src/main/lib/log.ts (Electron layout).",
-      },
+      { object: "console", message: `Do not log here: ${advice}; console is allowed only in src/main/lib/log.ts (Electron layout).` },
     ],
   },
-};
+});
+const ELECTRON_CONSOLE_OUTSIDE_MAIN = [
+  electronConsoleIn(["src/{preload,renderer}/**/*.{ts,tsx}"], "let the error throw, or send it to the main process over a channel"),
+  electronConsoleIn(["src/shared/**/*.ts"], "return or throw the error so its caller can log it"),
+];
 
 /**
  * The preset registers eslint-plugin-react-hooks under a name of its own. ESLint refuses two different plugin objects
@@ -284,7 +284,7 @@ export function harnessRuleBlocks(layout: PresetLayout = "app", aliases?: Electr
     ...consoleExemptionIn(layout),
     ...hooksIn(layout),
     ...vitestIn(layout, vitest),
-    ...(layout === "electron" ? [ELECTRON_CONSOLE_BLOCK, ELECTRON_CONSOLE_OUTSIDE_MAIN, ...electronBoundaryBlocks(aliases)] : []),
+    ...(layout === "electron" ? [ELECTRON_CONSOLE_BLOCK, ...ELECTRON_CONSOLE_OUTSIDE_MAIN, ...electronBoundaryBlocks(aliases)] : []),
     ...(layout === "spa" ? viteBoundaryBlocks() : []),
     ...(layout === "service" ? nodeBoundaryBlocks() : []),
     ...(layout === "client-server" ? clientServerBoundaryBlocks() : []),
