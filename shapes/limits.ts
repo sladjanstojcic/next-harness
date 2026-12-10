@@ -7,3 +7,5 @@ export const MAX_DEPTH = 4;
 export const MAX_PARAMS = 5;
 export const MAX_COMPLEXITY = 20;
 export const MAX_FUNCTION_LINES = 80;
+/** The share of a changed file's branches its own test must run, in percent. */
+export const MIN_BRANCH_COVERAGE = 80;

@@ -166,6 +166,17 @@ describe("tools the project's own lint config already brings", () => {
     expect(peerInstall(repo.root, loadConfig(repo.root), workspace)).not.toContain(" eslint@");
   });
 
+  it("asks for the coverage package at the workspace's Vitest version", () => {
+    const repo = project();
+    const [workspace] = expandWorkspaces(repo.root, loadConfig(repo.root));
+    if (workspace === undefined) throw new Error("no workspace");
+    expect(peerInstall(repo.root, loadConfig(repo.root), workspace)).toContain(" @vitest/coverage-v8@5.1.0");
+    const dir = path.join(repo.dir, "node_modules/vitest");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "vitest", version: "5.1.2" }));
+    expect(peerInstall(repo.root, loadConfig(repo.root), workspace)).toContain(" @vitest/coverage-v8@5.1.2");
+  });
+
   it("keeps a workspace's TypeScript 7 under a second name only when no folder above holds a typescript that brings `tsc`", () => {
     const repo = project();
     const [workspace] = expandWorkspaces(repo.root, loadConfig(repo.root));

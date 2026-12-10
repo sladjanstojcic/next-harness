@@ -91,6 +91,7 @@ describe("the official electron-vite scaffold (react-ts), adopted with a legacy 
     expect(steps, result.report).toEqual([
       ...["prettier", "eslint", "eslint-preset", "tsc", "audit", "depcruise", "knip", "jscpd", "knip-production", "vitest"].map((step) => `${step}: passed`),
       "stryker: skipped (no merge base)",
+      "branch-coverage: skipped (no merge base)",
       "build: passed",
     ]);
     expect(result.passed).toBe(true);

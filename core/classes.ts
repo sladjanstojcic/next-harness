@@ -47,6 +47,7 @@ export const HARNESS_RULES: ReadonlySet<string> = new Set([
   "inline-disable",
   "process-comment",
   "swallowed-error",
+  "branch-coverage",
   "package-boundary",
   "backend-package",
   "node-import",

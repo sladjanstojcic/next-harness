@@ -5,6 +5,7 @@
   "@stryker-mutator/core": { "version": "10.1.1", "minimum": "10.0.0", "when": "vitest" },
   "@stryker-mutator/vitest-runner": { "version": "10.1.1", "minimum": "10.0.0", "when": "vitest" },
   "@types/node": { "version": "24.19.2", "minimum": "22.0.0", "when": "vitest" },
+  "@vitest/coverage-v8": { "version": "5.1.0", "minimum": "5.0.0", "when": "vitest" },
   "dependency-cruiser": { "version": "18.7.2", "minimum": "18.0.0", "when": "depcruise" },
   "eslint": { "version": "9.39.5", "minimum": "9.37.0" },
   "eslint-config-next": { "version": "16.4.5", "minimum": "16.0.0", "when": "eslint-config-next" },
