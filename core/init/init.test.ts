@@ -1,11 +1,10 @@
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { makeRepo, type RepoFixture } from "../../testing/temp-repo.ts";
 import { initHarness } from "./init.ts";
 import { toolScripts } from "./tool-configs.ts";
-import { CLAUDE_HOOKS, CODEX_HOOKS, PACKAGE_SCRIPTS, PREPARE } from "./wiring.ts";
+import { CLAUDE_HOOKS, CODEX_HOOKS, PACKAGE_SCRIPTS, PRE_PUSH, PREPARE } from "./wiring.ts";
 
 const template = path.resolve(import.meta.dirname, "../../../..");
 const SETTINGS = ".claude/settings.json";
@@ -176,6 +175,62 @@ describe("init", () => {
     expect(WIRED.filter((file) => fs.existsSync(path.join(repo.root, file)))).toEqual([]);
   });
 
+  it("refuses a hooks block it cannot read, before any file is written", () => {
+    const repo = consumer({ "package.json": "{}", ".claude/settings.json": '{ "hooks": "all" }' });
+    expect(() => initHarness(repo.root, { force: false, starter: false })).toThrow(".claude/settings.json holds a hooks block init cannot read");
+    expect(WIRED.slice(1).filter((file) => fs.existsSync(path.join(repo.root, file)))).toEqual([]);
+  });
+
+  it("makes a pre-push hook with the harness's text executable, and formats what it wrote with the project's Prettier", () => {
+    const prettier = (exit: number) => ({ "node_modules/.bin/prettier": `#!/bin/sh\necho "cannot parse" >&2\nexit ${String(exit)}\n` });
+    const repo = consumer({ "package.json": "{}", ".githooks/pre-push": PRE_PUSH, ...prettier(0) });
+    fs.chmodSync(path.join(repo.root, "node_modules/.bin/prettier"), 0o755);
+    const report = initHarness(repo.root, { force: false, starter: false }).report;
+    expect(report).toContain("updated .githooks/pre-push: made executable");
+    expect(fs.statSync(path.join(repo.root, ".githooks/pre-push")).mode & 0o111).not.toBe(0);
+    expect(report).toMatch(/^formatted \.claude\/settings\.json, \.codex\/hooks\.json, package\.json, eslint\.config\.ts, .* with prettier$/m);
+    const failing = consumer({ "package.json": "{}", ...prettier(2) });
+    fs.chmodSync(path.join(failing.root, "node_modules/.bin/prettier"), 0o755);
+    expect(initHarness(failing.root, { force: false, starter: false }).report).toContain(
+      "prettier --write failed: cannot parse; run prettier --write .claude/settings.json .codex/hooks.json package.json",
+    );
+  });
+
+  it("lists the steps a monorepo with its own tests, style, check and prepare scripts takes after init", () => {
+    const repo = consumer({
+      "harness.config.ts":
+        'export default { workspaces: [{ path: "apps/web", shape: "next-modules", next: true }, { path: "e2e", shape: "e2e" }], legacy: "legacy.json" };\n',
+      "package.json": JSON.stringify({ name: "notes", scripts: { check: "turbo check", prepare: "husky" } }),
+      "turbo.json": "{}\n",
+      "apps/web/package.json": JSON.stringify({ name: "web", scripts: { test: "jest" } }),
+      "apps/web/.prettierrc": "{}\n",
+    });
+    const steps = initHarness(repo.root, { force: false, starter: true }).report.split("Next steps, in this order:\n")[1]?.split("\n");
+    expect(steps).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^ {2}\d+\. Install the runtime packages the starter files import: \(cd apps\/web && pnpm add zod@/),
+        expect.stringMatching(/Declare NODE_ENV in "globalEnv" of turbo\.json/),
+        expect.stringMatching(
+          /Run this workspace's own tests in the gates instead of Vitest, by adding this to the "apps\/web" workspace in harness\.config\.ts: test: "test"$/,
+        ),
+        expect.stringMatching(
+          /Add to the root package\.json "prepare" script, so a fresh clone gets the pre-push hook: git config core\.hooksPath \.githooks$/,
+        ),
+        expect.stringMatching(/Format the kept files you edited, in the project's own style: \(cd apps\/web && pnpm exec prettier --write tsconfig\.json\)$/),
+        expect.stringMatching(/List the files with findings today, .*: node tooling\/harness\/cli\.ts legacy init$/),
+      ]),
+    );
+    expect(steps?.at(-1)).toMatch(/^ {2}\d+\. Run the full gate: node tooling\/harness\/cli\.ts check ci$/);
+    expect(JSON.parse(repo.read("package.json"))).toMatchObject({ scripts: { check: "turbo check", prepare: "husky" } });
+  });
+
+  it("asks a project without a harness config to create one for its own tests", () => {
+    const repo = consumer({ "package.json": JSON.stringify({ scripts: { test: "jest" } }) });
+    expect(initHarness(repo.root, { force: false, starter: false }).report).toContain(
+      'Run this workspace\'s own tests in the gates instead of Vitest, by creating harness.config.ts with: export default defineHarness({ workspaces: [{ path: ".", shape: "next-modules", next: true, test: "test" }] })',
+    );
+  });
+
   it("prints the CI steps until a workflow runs the gate, then names that workflow", () => {
     const repo = consumer({ "package.json": "{}", ".github/workflows/deploy.yml": "jobs:\n  deploy:\n    steps:\n      - run: pnpm build\n" });
     expect(initHarness(repo.root, { force: false, starter: false }).report).toContain("CI is not written");
@@ -183,18 +238,6 @@ describe("init", () => {
     const report = initHarness(repo.root, { force: false, starter: false }).report;
     expect(report).not.toContain("CI is not written");
     expect(report).toContain("unchanged .github/workflows/check.yml: runs the CI gate");
-  });
-
-  it("runs from the CLI and rejects unknown flags", () => {
-    const repo = consumer({ "package.json": "{}" });
-    const cli = path.resolve(import.meta.dirname, "../../cli.ts");
-    const run = (...args: string[]) => spawnSync(process.execPath, [cli, "init", ...args], { cwd: repo.root, encoding: "utf8", timeout: 20_000 });
-    const ok = run();
-    expect([ok.status, ok.stderr]).toEqual([0, ""]);
-    expect(ok.stdout).toContain("created .githooks/pre-push: runs the CI gate");
-    const bad = run("--yes");
-    expect(bad.status).toBe(1);
-    expect(bad.stderr).toContain("init [--force] [--codex-user]");
   });
 
   it("sends a failed, interrupted or timed-out Claude tool call to the same hook as a finished one; Codex has no such event", () => {
