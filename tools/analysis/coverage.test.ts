@@ -63,6 +63,15 @@ describe("branch coverage of changed files", () => {
     expect(step(repo.root)).toEqual({ name: "branch-coverage", skipped: "no @vitest/coverage-v8" });
   });
 
+  it("skips a workspace whose coverage package sits only above the git root, as init still asks for it there", () => {
+    const repo = makeRepo({ "package.json": '{ "name": "notes" }\n' });
+    const above = path.join(path.dirname(repo.root), "node_modules/@vitest/coverage-v8");
+    fs.mkdirSync(above, { recursive: true });
+    fs.writeFileSync(path.join(above, "package.json"), '{ "name": "@vitest/coverage-v8", "version": "5.1.0" }\n');
+    onFeature(repo, { [PRICE]: price, [PRICE_TEST]: priceTest("  expect(price(10, false)).toBe(10);\n") });
+    expect(step(repo.root)).toEqual({ name: "branch-coverage", skipped: "no @vitest/coverage-v8" });
+  });
+
   it("skips a workspace with its own test script", () => {
     const repo = templateRepo();
     onFeature(repo, { [PRICE]: price, [PRICE_TEST]: priceTest("  expect(price(10, false)).toBe(10);\n") });
@@ -118,10 +127,19 @@ describe("branch coverage of changed files", () => {
     expect(await run(repo.root)).toEqual([{ rule: "branch-coverage-failed", file: "", message: FAILED }]);
   }, 120_000);
 
+  it("keeps the cause of a failure that is not a failing test", async () => {
+    const repo = templateRepo({ "vitest.config.ts": 'throw new Error("broken notes config");\n' });
+    onFeature(repo, { [PRICE]: price, [PRICE_TEST]: priceTest("  expect(price(10, false)).toBe(10);\n") });
+    const [failed] = await run(repo.root);
+    expect(failed?.rule).toBe("branch-coverage-failed");
+    expect(failed?.message).toContain("Cannot parse branch-coverage output");
+    expect(failed?.message).not.toContain(FAILED);
+  }, 120_000);
+
   it("leaves out the report's total entry", () => {
     const repo = templateRepo();
     const output = path.join(repo.root, "coverage-output");
-    const measured = coverage.changed(repo.root, [PRICE], output);
+    const measured = coverage.changed(repo.root, repo.root, [PRICE], output);
     if ("skipped" in measured) throw new Error(measured.skipped);
     const branches = (pct: number) => ({ branches: { total: 10, covered: pct / 10, skipped: 0, pct } });
     fs.mkdirSync(output, { recursive: true });

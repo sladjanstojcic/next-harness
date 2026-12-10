@@ -113,11 +113,15 @@ export function peerInstall(root: string, config: HarnessConfig, workspace: Work
       (peer.when === undefined || needed.has(peer.when)) && !brought.includes(name) && !atLeast(reachableVersion(root, workspace, name) ?? "", peer.minimum),
   );
   const native = nativeTypescript(root, workspace);
+  // A tool pinned to one the same line installs takes the version that line installs, the template's.
+  const pinnedVersion = (name: string): string | undefined => {
+    const pinned = PINNED_TO[name];
+    if (pinned === undefined || missing.some(([other]) => other === pinned)) return undefined;
+    const version = reachableVersion(root, workspace, pinned);
+    return version === "" ? undefined : version;
+  };
   const packages = [
-    ...missing.map(([name, peer]) => {
-      const pinned = PINNED_TO[name];
-      return `${name}@${(pinned === undefined ? undefined : reachableVersion(root, workspace, pinned)) ?? peer.version}`;
-    }),
+    ...missing.map(([name, peer]) => `${name}@${pinnedVersion(name) ?? peer.version}`),
     ...(needsTypescriptApi(root, workspace) ? [`"${TYPESCRIPT_API}"`] : []),
     ...(native === undefined ? [] : [typescriptNative(native)]),
   ];
