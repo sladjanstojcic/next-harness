@@ -34,6 +34,7 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   counts as Electron's, not a destructuring from `electron` itself. A constant as the address is reported,
   though it may hold a literal. `ipc-channel` does not see a literal passed through a generic bridge such
   as `window.api.invoke("…")`.
+- The console rule reads the identifier `console`, so `globalThis.console.log` passes in every shape.
 - In an Electron main process, no rule reports an `ipcMain.handle` outside a module's `handlers.ts`, and
   a backend package such as `pg` stays allowed anywhere in `src/main/`, not only in a module's `data/`.
 - `ui-stack` checks presence only: a `components.json` at an app's top. A bare `components.json` clears

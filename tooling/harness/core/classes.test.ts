@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadConfig } from "../config.ts";
 import { makeRepo } from "../testing/temp-repo.ts";
 import { auditChanged } from "./audit/audit.ts";
-import { classify, legacyInvalidFindings, PRE_EXISTING_HEADING, readLegacy } from "./classes.ts";
+import { classify, legacyInvalidFindings, PRE_EXISTING_HEADING, readLegacy, splitLegacy } from "./classes.ts";
 import { ciGate } from "./gates/ci-gate.ts";
 import { doneGate } from "./gates/done-gate.ts";
 import * as runner from "./gates/run-tool.ts";
@@ -176,6 +176,15 @@ describe("whole-repository audits", () => {
     const failing = await ciGate(repo.root);
     expect(failing.passed).toBe(false);
     expect(failing.findings.map(({ rule, file }) => `${file} ${rule}`)).toEqual(["apps/web/src/utils/y.ts src-shape"]);
+  });
+
+  it("reports the main-process module rules on a legacy file as pre-existing and blocks them on an owned file", () => {
+    const repo = configuredRepo({ [LEGACY]: list(["src/utils/x.ts"]) });
+    const rules = ["main-module-public-api", "main-lib-not-modules", "main-domain-no-node", "main-domain-pure"];
+    const findings = rules.flatMap((rule) => ["src/utils/x.ts", "src/modules/mine/x.ts"].map((file) => ({ rule, file, message: "" })));
+    const { blocking, preExisting } = splitLegacy(repo.root, findings);
+    expect(preExisting.map(({ rule, file }) => `${file} ${rule}`)).toEqual(rules.map((rule) => `src/utils/x.ts ${rule}`));
+    expect(blocking.map(({ rule, file }) => `${file} ${rule}`)).toEqual(rules.map((rule) => `src/modules/mine/x.ts ${rule}`));
   });
 
   it("exits 0 from the audit command when only legacy findings remain", () => {

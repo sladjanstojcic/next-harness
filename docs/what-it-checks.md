@@ -80,7 +80,7 @@ Generated code is exempt: the shadcn components in `src/shared/ui/` are not your
 
 Another module, or a route, uses a module only through `index.ts`, `server.ts` or an action file.
 `shared/` never imports a module. Modules do not import each other in a circle. Code in `domain/` is
-pure: no React, no I/O, and a test beside every file.
+pure: no React, no I/O, and a test beside every file. Electron: [its module rules](electron.md#the-shape).
 
 Boundaries are what let you change the inside of a module without reading the rest of the project.
 An agent reaching into another module's internals removes that, one import at a time. Boundaries are

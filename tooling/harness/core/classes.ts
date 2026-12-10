@@ -64,6 +64,10 @@ export const HARNESS_RULES: ReadonlySet<string> = new Set([
   "pb-require-scope",
   "pb-shared-pure",
   "pb-boundary",
+  "main-module-public-api",
+  "main-lib-not-modules",
+  "main-domain-no-node",
+  "main-domain-pure",
 ]);
 
 export const ALWAYS_BLOCKS = (finding: Finding): boolean =>

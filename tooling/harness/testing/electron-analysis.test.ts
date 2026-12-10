@@ -7,7 +7,13 @@ const ELECTRON = { path: "", shape: "electron-vite", tools: "eslint-prettier", n
 const NOTES = "src/main/modules/notes";
 const CRUISER = { ".dependency-cruiser.json": '{\n  "extends": "./tooling/harness/presets/dependency-cruiser-electron.json"\n}\n' };
 
-/** One file per main-process boundary, and what each breaks. */
+const DATA_MODULE: Record<string, string> = {
+  "src/main/modules/data/domain/size.ts": "export const size = (text: string): number => text.length;\n",
+  "src/main/modules/data/domain/count.ts": 'import { size } from "./size";\n\nexport const count = size;\n',
+  "src/main/modules/data/index.ts": 'export { count } from "./domain/count";\n',
+  [`${NOTES}/domain/length.ts`]: 'import { count } from "../../data";\n\nexport const length = count;\n',
+};
+
 const BREAKING: Record<string, string> = {
   "src/main/app/register.ts": 'import { allNotes } from "../modules/notes/data/store";\n\nexport const register = allNotes;\n',
   "src/main/modules/tags/domain/tag.ts": "export const tag = (text: string): string => `#${text}`;\n",
@@ -16,6 +22,7 @@ const BREAKING: Record<string, string> = {
   "src/main/lib/size.ts": 'import { createWindow } from "../app/window";\n\nexport const size = createWindow;\n',
   [`${NOTES}/domain/total.ts`]:
     'import { readFileSync } from "node:fs";\nimport { app } from "electron";\nimport { allNotes } from "../data/store";\n\nexport const total = [readFileSync, app, allNotes];\n',
+  [`${NOTES}/domain/total.test-d.ts`]: 'import type { Stats } from "node:fs";\n\nexport type Probe = Stats;\n',
   [`${NOTES}/index.ts`]: 'export { registerNotesHandlers } from "./handlers";\nexport { tags } from "../tags";\n',
   "src/main/modules/tags/index.ts": 'import { registerNotesHandlers } from "../notes";\n\nexport const tags = registerNotesHandlers;\n',
 };
@@ -31,8 +38,8 @@ const cruise = async (files: Record<string, string>): Promise<string[]> => {
 };
 
 describe("dependency-cruiser for the main process of an electron-vite workspace", () => {
-  it("passes a main process whose app/ reaches a module through its index.ts", async () => {
-    expect(await cruise({})).toEqual([]);
+  it("passes a main process whose app/ reaches a module through its index.ts, and a module named data", async () => {
+    expect(await cruise(DATA_MODULE)).toEqual([]);
   }, 120_000);
 
   it("finds each main-process boundary: the module's entry, lib/ below the modules, a pure domain/ and cycles between modules", async () => {
