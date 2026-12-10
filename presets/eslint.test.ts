@@ -1,8 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeRepo } from "../testing/temp-repo.ts";
-import { harnessEslint } from "./eslint.ts";
+import { PLAYWRIGHT_OUTPUT } from "./e2e.ts";
+import { harnessEslint, type EslintEntry } from "./eslint.ts";
+import type { PresetLayout } from "./eslint-rules.ts";
+import { isRecord } from "./load-tool.ts";
+
+afterEach(() => vi.unstubAllEnvs());
 
 /** A workspace with the template's tools and no React of its own; `react` gives it one at that version. */
 function workspace(react?: string): string {
@@ -25,5 +30,54 @@ describe("the React version in the ESLint preset", () => {
 
   it("states none in a workspace without React", () => {
     expect(harnessEslint({ root: workspace() }).some((entry) => "settings" in entry)).toBe(false);
+  });
+});
+
+const DISABLE_TYPE_CHECKED = "typescript-eslint/disable-type-checked";
+const ignoresOf = (entries: EslintEntry[]): unknown => entries.find((entry) => entry.files === undefined && Array.isArray(entry.ignores))?.ignores;
+const parsers = (entries: EslintEntry[]): number =>
+  entries.filter((entry) => isRecord(entry.languageOptions) && entry.languageOptions.parser !== undefined).length;
+
+describe("the ESLint preset's options", () => {
+  it.each([
+    ["app", [], ["dist/**", "pb_data/**"]],
+    ["spa", ["dist/**"], ["pb_data/**"]],
+    ["pocketbase", ["dist/**", "pb_data/**"], []],
+    ["e2e", PLAYWRIGHT_OUTPUT.map((folder) => `${folder}/**`), ["dist/**"]],
+  ] as const)("ignores the build output of the %s layout", (layout, ignored, linted) => {
+    const root = workspace();
+    const ignores = ignoresOf(harnessEslint({ root, layout }));
+    expect(ignores).toEqual(expect.arrayContaining([...ignored]));
+    for (const folder of linted) expect(ignores).not.toContain(folder);
+  });
+
+  it("lints harness.config.ts without types where the tsconfig projects leave it out", () => {
+    const root = workspace();
+    const untyped = (layout: PresetLayout): unknown => harnessEslint({ root, layout }).find((entry) => entry.name === DISABLE_TYPE_CHECKED)?.files;
+    expect(untyped("spa")).toContain("harness.config.ts");
+    expect(untyped("app")).not.toContain("harness.config.ts");
+  });
+
+  it("adds no parser of its own when the project's config brings its base", () => {
+    const root = workspace();
+    expect(parsers(harnessEslint({ root }))).toBeGreaterThan(0);
+    expect(parsers(harnessEslint({ root, base: false }))).toBe(0);
+    expect(harnessEslint({ root, base: false }).some((entry) => entry.name === "@eslint/js/recommended")).toBe(false);
+  });
+
+  it("lints the harness with types in its own repository", () => {
+    const root = workspace();
+    const entries = harnessEslint({ root, harness: "lint" });
+    expect(ignoresOf(entries)).not.toContain("tooling/harness/**");
+    expect(entries.some((entry) => entry.name === DISABLE_TYPE_CHECKED)).toBe(false);
+    expect(ignoresOf(harnessEslint({ root }))).toContain("tooling/harness/**");
+  });
+
+  it("turns the typed rules off for every file in a fast lint", () => {
+    const root = workspace();
+    const everywhere = (entries: EslintEntry[]): boolean => entries.some((entry) => entry.name === DISABLE_TYPE_CHECKED && entry.files === undefined);
+    expect(everywhere(harnessEslint({ root }))).toBe(false);
+    vi.stubEnv("HARNESS_FAST_LINT", "1");
+    expect(everywhere(harnessEslint({ root }))).toBe(true);
   });
 });
