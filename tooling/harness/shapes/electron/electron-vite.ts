@@ -41,7 +41,7 @@ const WHERE = `main-process features belong in src/main/modules/<module>/, the b
 const name = (): PathVerdict => deny("file-name", `Use kebab-case file and folder names in src/ and e2e/ ${LAYOUT}`);
 const generic = (folder: string, shared: string): PathVerdict =>
   deny("generic-folder", `Name the ${folder} subfolder after its area (e.g. storage/, notes/); code used across areas belongs in ${shared} ${LAYOUT}`);
-const untested = (file: string): string => file.replace(/\.test(\.tsx?)$/, "$1");
+const untested = (file: string): string => file.replace(/\.test(?:-d)?(\.tsx?)$/, "$1");
 
 /** A renderer module is a next-modules module without the server: no server.ts, server/ or actions/, and flat hooks/. */
 const MODULE: ModuleLayout = {
@@ -116,8 +116,9 @@ function checkMain(inside: readonly string[]): PathVerdict {
       `Keep src/main/app/ and lib/ flat: app/ holds the window and the registration of handlers, lib/ the helpers every module uses; a feature belongs in src/main/modules/<module>/ ${LAYOUT}`,
     );
   }
-  if (folder !== "modules") return deny("src-shape", MAIN_SHAPE);
-  const files = rest.slice(1);
+  if (folder !== "modules" || rest.length === 1) return deny("src-shape", MAIN_SHAPE);
+  const [module = "", ...files] = rest;
+  if (!KEBAB.test(module)) return name();
   if (files.length === 1 && file === "handlers.ts") return ok;
   if (files.length === 1 && file === "server.ts") return deny("module-shape", MAIN_MODULE.shapeAdvice);
   return checkModuleFiles(files, MAIN_MODULE);
@@ -208,8 +209,11 @@ export const electronVite: Shape = {
   limits: { ...PLAIN_SHAPE.limits, pageLines: Number.POSITIVE_INFINITY },
   folderGuidance(folder) {
     const sharing = "code several main modules use goes to src/main/lib/, and code the renderer needs too to src/shared/";
-    if (/(?:^|\/)src\/main\/modules\/[^/]+\/(?:domain|data)(?:\/[^/]+)?$/.test(folder))
+    if (/(?:^|\/)src\/main\/modules\/[^/]+\/(?:domain|data)$/.test(folder))
       return `Use one area subfolder, or split a new src/main/modules/<module>/; ${sharing} ${LAYOUT}`;
+    const area = /(?:^|\/)src\/main\/modules\/[^/]+\/(domain|data)\/[^/]+$/.exec(folder);
+    if (area)
+      return `An area permits no subfolder: move part of it into a second area beside it in ${area[1]}/, or split a new src/main/modules/<module>/; ${sharing} ${LAYOUT}`;
     if (/(?:^|\/)src\/main\/(?:app|lib)$/.test(folder)) return `Move feature code into src/main/modules/<module>/; ${sharing} ${LAYOUT}`;
     return `Use one area subfolder (in src/shared/, or a module's components/ or domain/), or split a new ${RENDERER}modules/<module>/; code several renderer modules use goes to ${RENDERER}shared/, and code the main process needs too to src/shared/; keep src/preload/, hooks/ and shared/lib/ flat ${LAYOUT}`;
   },
