@@ -109,3 +109,9 @@ passed and what was not run. The limits of the rules themselves are in [Known li
 - The numbered steps in the guides were run by agents on one Linux server, each on a fresh scaffold. The
   Electron app's window was never opened there, and the browser for the smoke test was already
   downloaded. The Makerkit guide has not been run this way.
+- The main-process modules of the `electron-vite` shape were run on 2026-12-10 on a fresh electron-vite
+  scaffold on the same server: the thirteen adoption steps with the harness of that commit, then the
+  seven steps of [the first feature](electron-feature.md), whose handler sits in
+  `src/main/modules/notes/handlers.ts` and is registered in `src/main/app/`. The check passed after the
+  adoption and after the feature, and `legacy prune` took two of eleven files off the list. Not run on
+  a real project: moving an older main process into modules, which only the hook tests cover.
