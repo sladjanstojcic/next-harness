@@ -130,9 +130,10 @@ describe("agentsStep", () => {
   it("moves the block above the user's text with CRLF kept", () => {
     const repo = makeRepo();
     const block = harnessBlock(repo.root).replaceAll("\n", "\r\n");
-    repo.write("AGENTS.md", `# Project\r\n\r\nOwn rules.\r\n\r\n${block}\r\n`);
+    repo.write("AGENTS.md", `# Project\r\n\r\nOwn rules.\r\n\r\n${block}\r\n\r\n## Own section\r\nText.\r\n`);
     expect(run(repo).detail).toBe("harness rules moved to the top, your text kept");
-    expect(repo.read("AGENTS.md")).toBe(`${block}\r\n\r\n# Project\r\n\r\nOwn rules.\r\n`);
+    expect(repo.read("AGENTS.md")).toBe(`${block}\r\n\r\n# Project\r\n\r\nOwn rules.\r\n\r\n## Own section\r\nText.\r\n`);
+    expect(run(repo).status).toBe("unchanged");
   });
 
   it("adds the block at the top when the only markers sit inside a code fence", () => {
