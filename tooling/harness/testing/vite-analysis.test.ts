@@ -160,7 +160,7 @@ describe("the knip preset for a vite-spa workspace", () => {
   it("names the entries that exist and ignores the generated code", () => {
     const backend = { "src/backend/client.ts": "", "src/shared/lib/utils.ts": "" };
     expect(harnessKnipVite(makeRepo({ ...app, ...backend }).root)).toEqual({
-      entry: ["index.html", "src/main.tsx", "vite.config.ts"],
+      entry: ["index.html!", "src/main.tsx!", "vite.config.ts"],
       ignore: ["src/shared/ui/**", "src/shared/lib/utils.ts", "src/backend/*.types.ts", "src/backend/*-types.ts", "harness.config.ts", "tooling/harness/**"],
       ignoreDependencies: [],
     });
@@ -169,6 +169,6 @@ describe("the knip preset for a vite-spa workspace", () => {
   it("leaves out an entry the project does not have", () => {
     const rest = Object.fromEntries(Object.entries(app).filter(([file]) => file !== "index.html"));
     const preset = harnessKnipVite(makeRepo(rest).root);
-    expect("entry" in preset ? preset.entry : []).toEqual(["src/main.tsx", "vite.config.ts"]);
+    expect("entry" in preset ? preset.entry : []).toEqual(["src/main.tsx!", "vite.config.ts"]);
   });
 });

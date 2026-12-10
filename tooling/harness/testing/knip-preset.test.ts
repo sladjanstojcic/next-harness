@@ -10,7 +10,7 @@ describe("the knip preset", () => {
     const repo = makeRepo({ "package.json": PACKAGE, "src/shared/lib/env.ts": "export const env = {};\n" });
     expect(harnessKnip(repo.root)).toEqual({
       next: true,
-      entry: ["src/shared/lib/env.ts"],
+      entry: ["src/shared/lib/env.ts!"],
       ignore: ["tooling/harness/**"],
       ignoreDependencies: ["server-only", "@eslint/js"],
     });
@@ -81,7 +81,7 @@ describe("the knip preset", () => {
     };
     const repo = makeRepo({ ...files, "packages/billing/package.json": JSON.stringify(manifest) });
     expect(harnessKnipPackage(`${repo.root}/packages/billing`)).toEqual({
-      entry: ["src/index.ts", "src/server.ts", "src/ui/*.tsx"],
+      entry: ["src/index.ts!", "src/server.ts!", "src/ui/*.tsx!"],
       includeEntryExports: true,
       ignore: ["prettier.config.ts"],
       ignoreDependencies: ["server-only"],

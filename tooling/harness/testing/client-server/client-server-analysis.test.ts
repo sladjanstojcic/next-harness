@@ -101,8 +101,8 @@ describe("the knip preset for a node-client-server workspace", () => {
   it("starts from the entries, the tests and their support files, and judges bin/, src/ and test/, so it ignores no harness.config.ts", () => {
     const files = { "bin/tool.ts": "", "src/client/run.ts": "", "test/run.test.ts": "", "test/support/fake.ts": "", "harness.config.ts": "" };
     expect(harnessKnipClientServer(makeRepo(files).root)).toMatchObject({
-      entry: ["bin/*.ts", "test/*.test.ts", "test/support/*.ts"],
-      project: ["bin/**/*.ts", "src/**/*.ts", "test/**/*.ts"],
+      entry: ["bin/*.ts!", "test/*.test.ts", "test/support/*.ts"],
+      project: ["bin/**/*.ts!", "src/**/*.ts!", "test/**/*.ts"],
       ignore: ["tooling/harness/**"],
     });
   });
