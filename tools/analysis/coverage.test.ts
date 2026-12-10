@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Finding } from "../../core/audit/finding.ts";
 import { runTool, type SkippedStep, type ToolStep } from "../../core/gates/run-tool.ts";
 import { resolveHarness } from "../../core/path-check.ts";
@@ -162,6 +162,30 @@ describe("branch coverage of changed files", () => {
     expect(failed?.message).toContain("Vitest could not list the workspace's test files");
     expect(failed?.message).toContain("broken notes config");
     expect(failed?.message).not.toContain(FAILED);
+  }, 120_000);
+
+  it("fails when Vitest lists the test files only on the second try, and shows the first try's cause", async () => {
+    const config = `import fs from "node:fs";\n${VITEST.split("\n")[0]}\n\nif (!fs.existsSync("listed-once")) {\n  fs.writeFileSync("listed-once", "");\n  throw new Error("first notes list");\n}\n\nexport default harnessVitest();\n`;
+    const repo = templateRepo({ "vitest.config.ts": config });
+    onFeature(repo, { [PRICE]: price, [PRICE_TEST]: priceTest("  expect(price(10, false)).toBe(10);\n") });
+    const [failed, ...rest] = await run(repo.root);
+    expect(rest).toEqual([]);
+    expect(failed?.rule).toBe("branch-coverage-failed");
+    expect(failed?.message).toContain("only on a second try, so no branch coverage was measured");
+    expect(failed?.message).toContain("first notes list");
+  }, 120_000);
+
+  it("lists the test files in the environment the coverage run gets", async () => {
+    const config = `${VITEST.split("\n")[0]}\n\nif (process.env.ACME_NOTES_SHELL !== undefined) throw new Error("a shell variable reached the list");\n\nexport default harnessVitest();\n`;
+    const repo = templateRepo({ "vitest.config.ts": config });
+    onFeature(repo, { [PRICE]: price, [PRICE_TEST]: priceTest("  expect(price(10, false)).toBe(10);\n") });
+    vi.stubEnv("ACME_NOTES_SHELL", "1");
+    try {
+      const found = await run(repo.root);
+      expect(found.map(({ rule, file }) => ({ rule, file }))).toEqual([{ rule: "branch-coverage", file: PRICE }]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   }, 120_000);
 
   it("leaves out the report's total entry", () => {

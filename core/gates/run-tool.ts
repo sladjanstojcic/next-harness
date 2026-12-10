@@ -35,7 +35,8 @@ interface Execution {
   timedOut: boolean;
 }
 
-function childEnvironment(root: string): NodeJS.ProcessEnv {
+/** The environment a tool runs in: the process's own, cut to an allowlist and the names `.env.example` declares. */
+export function childEnvironment(root: string): NodeJS.ProcessEnv {
   const example = join(root, ".env.example");
   const declared = existsSync(example) ? Object.keys(parseEnv(readFileSync(example, "utf8"))) : [];
   const keys = new Set([
