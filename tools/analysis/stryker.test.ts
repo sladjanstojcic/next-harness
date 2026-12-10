@@ -14,19 +14,24 @@ const PRICE = "src/modules/pricing/domain/price.ts";
 const PRICE_TEST = "src/modules/pricing/domain/price.test.ts";
 const VITEST = 'import { harnessVitest } from "./tooling/harness/presets/vitest.ts";\n\nexport default harnessVitest();\n';
 const isAbove = "export const isAbove = (price: number, limit: number): boolean => price > limit;\n";
+const MONEY = {
+  "src/modules/pricing/domain/money.ts": "export type Money = { amount: number };\n",
+  "src/modules/pricing/domain/money.test.ts":
+    'import { expect, it } from "vitest";\nimport type { Money } from "./money";\n\nit("holds an amount", () => {\n  const money: Money = { amount: 5 };\n  expect(money.amount).toBe(5);\n});\n',
+};
 const priceTest = (cases: string): string =>
   `import { expect, it } from "vitest";\nimport { isAbove } from "./price";\n\nit("compares a price with the limit", () => {\n${cases}});\n`;
 
-const step = (root: string, notes: string[] = [], change = (group: WorkspaceTools) => group): ToolStep | SkippedStep => {
+const step = async (root: string, notes: string[] = [], change = (group: WorkspaceTools) => group): Promise<ToolStep | SkippedStep> => {
   const [group] = toolWorkspaces(root, resolveHarness(root).workspaces);
   if (group === undefined) throw new Error("the fixture has no workspace");
-  const [first] = mutationStep(root, change(group), (line) => notes.push(line));
+  const [first] = await mutationStep(root, change(group), (line) => notes.push(line));
   if (first === undefined) throw new Error("the shape has no mutation step");
   return first;
 };
 
 const run = async (root: string): Promise<Finding[]> => {
-  const mutation = step(root);
+  const mutation = await step(root);
   if ("skipped" in mutation) throw new Error(mutation.skipped);
   return runTool(root, mutation);
 };
@@ -45,28 +50,42 @@ function onFeature(repo: RepoFixture, files: Record<string, string>): void {
 }
 
 describe("mutation testing of changed domain files", () => {
-  it("skips without changed domain files", () => {
+  it("skips without changed domain files", async () => {
     const repo = templateRepo();
     onFeature(repo, { "src/app/about/page.tsx": "export default function About() { return <main>Acme</main>; }\n" });
-    expect(step(repo.root)).toEqual({ name: "stryker", skipped: "no changed domain files" });
+    expect(await step(repo.root)).toEqual({ name: "stryker", skipped: "no changed domain files" });
   });
 
-  it("skips a workspace without stryker", () => {
+  it("skips a workspace without stryker", async () => {
     const repo = makeRepo({ "package.json": '{ "name": "notes" }\n' });
     onFeature(repo, { [PRICE]: isAbove });
-    expect(step(repo.root)).toEqual({ name: "stryker", skipped: "stryker not installed" });
+    expect(await step(repo.root)).toEqual({ name: "stryker", skipped: "stryker not installed" });
   });
 
-  it("skips a workspace with its own test script", () => {
+  it("gives Stryker every changed domain file when its instrumenter cannot load", async () => {
+    const instrumenter = "node_modules/@stryker-mutator/instrumenter";
+    const repo = makeRepo({
+      "package.json": '{ "name": "notes" }\n',
+      "node_modules/.bin/stryker": "",
+      [`${instrumenter}/package.json`]: '{ "name": "@stryker-mutator/instrumenter", "main": "index.js" }\n',
+      [`${instrumenter}/index.js`]: 'throw new Error("broken install");\n',
+    });
+    onFeature(repo, { [PRICE]: isAbove });
+    const mutation = await step(repo.root);
+    if ("skipped" in mutation) throw new Error(mutation.skipped);
+    expect(JSON.parse(fs.readFileSync(mutation.command[2] ?? "", "utf8"))).toMatchObject({ mutate: [PRICE] });
+  });
+
+  it("skips a workspace with its own test script", async () => {
     const repo = templateRepo();
     onFeature(repo, { [PRICE]: isAbove });
-    expect(step(repo.root, [], (group) => ({ ...group, workspace: { ...group.workspace, test: "test" } }))).toEqual({
+    expect(await step(repo.root, [], (group) => ({ ...group, workspace: { ...group.workspace, test: "test" } }))).toEqual({
       name: "stryker",
       skipped: "own test script",
     });
   });
 
-  it("skips in a shallow checkout", () => {
+  it("skips in a shallow checkout", async () => {
     const repo = templateRepo();
     repo.git("checkout", "-q", "-b", "feature");
     repo.write(PRICE, isAbove);
@@ -77,7 +96,7 @@ describe("mutation testing of changed domain files", () => {
     try {
       repo.git("clone", "-q", "--depth", "1", "--branch", "feature", `file://${fs.realpathSync(repo.root)}`, clone);
       fs.symlinkSync(fs.realpathSync(path.join(repo.root, "node_modules")), path.join(clone, "node_modules"), "dir");
-      expect(step(clone)).toEqual({ name: "stryker", skipped: "no merge base" });
+      expect(await step(clone)).toEqual({ name: "stryker", skipped: "no merge base" });
     } finally {
       fs.rmSync(path.dirname(clone), { recursive: true, force: true });
     }
@@ -86,7 +105,7 @@ describe("mutation testing of changed domain files", () => {
   it("reports survived mutants below the threshold", async () => {
     const repo = templateRepo({ "vitest.config.ts": VITEST });
     onFeature(repo, { [PRICE]: isAbove, [PRICE_TEST]: priceTest("  expect(isAbove(10, 5)).toBe(true);\n") });
-    const mutation = step(repo.root);
+    const mutation = await step(repo.root);
     if ("skipped" in mutation) throw new Error(mutation.skipped);
     const found = await runTool(repo.root, mutation);
     expect(found.map(({ rule, file, line }) => ({ rule, file, line }))).toContainEqual({ rule: "stryker", file: PRICE, line: 1 });
@@ -102,19 +121,22 @@ describe("mutation testing of changed domain files", () => {
     expect(found.map(({ message }) => message).join("\n")).toContain("runs in no test");
   }, 180_000);
 
-  it("gives no finding for a domain file that holds only types", async () => {
+  it("skips a change whose domain files hold only types", async () => {
     const repo = templateRepo({ "vitest.config.ts": VITEST });
-    const money = "src/modules/pricing/domain/money.ts";
-    const moneyTest =
-      'import { expect, it } from "vitest";\nimport type { Money } from "./money";\n\nit("holds an amount", () => {\n  const money: Money = { amount: 5 };\n  expect(money.amount).toBe(5);\n});\n';
-    onFeature(repo, { [money]: "export type Money = { amount: number };\n", [money.replace(".ts", ".test.ts")]: moneyTest });
-    expect(await run(repo.root)).toEqual([]);
+    onFeature(repo, MONEY);
+    expect(await step(repo.root)).toEqual({ name: "stryker", skipped: "no mutants in changed domain files" });
+  });
+
+  it("flags only the untested file beside a types-only file", async () => {
+    const repo = templateRepo({ "vitest.config.ts": VITEST });
+    onFeature(repo, { ...MONEY, [PRICE]: isAbove });
+    expect([...new Set((await run(repo.root)).map(({ rule, file }) => `${rule} ${file}`))]).toEqual([`stryker ${PRICE}`]);
   }, 180_000);
 
   it("names failing unit tests in one plain line", async () => {
     const repo = templateRepo({ "vitest.config.ts": VITEST });
     onFeature(repo, { [PRICE]: isAbove, [PRICE_TEST]: priceTest("  expect(isAbove(1, 5)).toBe(true);\n") });
-    const mutation = step(repo.root);
+    const mutation = await step(repo.root);
     if ("skipped" in mutation) throw new Error(mutation.skipped);
     expect(JSON.parse(fs.readFileSync(mutation.command[2] ?? "", "utf8"))).toMatchObject({ allowConsoleColors: false });
     const found = await runTool(repo.root, mutation);
@@ -130,17 +152,17 @@ describe("mutation testing of changed domain files", () => {
     const cases = "  expect(isAbove(10, 5)).toBe(true);\n  expect(isAbove(1, 5)).toBe(false);\n  expect(isAbove(5, 5)).toBe(false);\n";
     onFeature(repo, { [PRICE]: isAbove, [PRICE_TEST]: priceTest(cases) });
     const notes: string[] = [];
-    const mutation = step(repo.root, notes);
+    const mutation = await step(repo.root, notes);
     if ("skipped" in mutation) throw new Error(mutation.skipped);
     expect(await runTool(repo.root, mutation)).toEqual([]);
     expect(notes).toEqual([]);
   }, 180_000);
 
-  it("passes at the threshold and names the survivors in a note", () => {
+  it("passes at the threshold and names the survivors in a note", async () => {
     const repo = templateRepo();
     onFeature(repo, { [PRICE]: isAbove });
     const notes: string[] = [];
-    const mutation = step(repo.root, notes);
+    const mutation = await step(repo.root, notes);
     if ("skipped" in mutation) throw new Error(mutation.skipped);
     const mutant = (status: string) => ({
       mutatorName: "EqualityOperator",
@@ -156,7 +178,7 @@ describe("mutation testing of changed domain files", () => {
     ]);
   });
 
-  it("names git-root paths in a nested workspace's note", () => {
+  it("names git-root paths in a nested workspace's note", async () => {
     const repo = templateRepo();
     onFeature(repo, { [`apps/web/${PRICE}`]: isAbove });
     const notes: string[] = [];
@@ -165,7 +187,7 @@ describe("mutation testing of changed domain files", () => {
       dir: path.join(repo.root, "apps/web"),
       workspace: { ...group.workspace, path: "apps/web" },
     });
-    const mutation = step(repo.root, notes, nested);
+    const mutation = await step(repo.root, notes, nested);
     if ("skipped" in mutation) throw new Error(mutation.skipped);
     const mutant = { mutatorName: "EqualityOperator", status: "Survived", location: { start: { line: 1 } } };
     const report = { files: { [PRICE]: { mutants: [mutant, ...[1, 2, 3, 4].map(() => ({ ...mutant, status: "Killed" }))] } } };
