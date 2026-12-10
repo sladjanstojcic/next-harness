@@ -40,7 +40,7 @@ describe("CI gate", () => {
       "depcruise src --config .dependency-cruiser.json",
       "knip",
       "jscpd src tooling --config ./tooling/harness/presets/jscpd.json",
-      "knip --production --include exports --reporter json",
+      "knip --production --include exports,files --reporter json",
       "vitest run",
       "next build",
       "playwright test",

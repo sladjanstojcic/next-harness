@@ -91,7 +91,7 @@ describe("checkSteps", () => {
 });
 
 describe("productionKnip", () => {
-  const PRODUCTION = ["--production", "--include", "exports", "--reporter", "json"];
+  const PRODUCTION = ["--production", "--include", "exports,files", "--reporter", "json"];
   const workspaces = (config: string) =>
     makeRepo({
       "harness.config.ts": `export default { workspaces: [${config}], root: { entries: ["apps", "packages"] } };\n`,

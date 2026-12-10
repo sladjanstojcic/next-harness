@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WorkspaceEntry } from "../config.ts";
+import type { Finding } from "../core/audit/finding.ts";
 import { runTool } from "../core/gates/run-tool.ts";
 import { toolScripts } from "../core/init/tool-configs.ts";
 import { makeRepo } from "../testing/temp-repo.ts";
@@ -46,22 +47,48 @@ describe("the advice of a jscpd finding", () => {
 });
 
 describe("knip in production mode", () => {
-  const helper = 'export const title = "Acme";\nexport const sample = (): string => "notes";\n';
   const test = 'import { expect, it } from "vitest";\nimport { sample } from "./x";\n\nit("samples", () => {\n  expect(sample()).toBe("notes");\n});\n';
   const page = (names: string) =>
     `import { ${names} } from "../shared/lib/x";\n\nexport default function Page() {\n  return <main>{[${names}].join()}</main>;\n}\n`;
-  const findings = async (names: string) => {
-    const repo = templateRepo({ "src/shared/lib/x.ts": helper, "src/shared/lib/x.test.ts": test, "src/app/page.tsx": page(names) });
+  const production = async (files: Record<string, string>) => {
+    const repo = templateRepo({ "src/shared/lib/x.test.ts": test, ...files });
     return runTool(repo.root, knip.production(repo.root));
   };
+  const placed = (found: Finding[]) => found.map(({ rule, file, line }) => ({ rule, file, line }));
 
-  it("reports an export that only a test imports", async () => {
-    const found = await findings("title");
-    expect(found.map(({ rule, file, line }) => ({ rule, file, line }))).toEqual([{ rule: "knip-production", file: "src/shared/lib/x.ts", line: 2 }]);
-    expect(found[0]?.message).toBe("unused export sample. Only tests import it, if anything does: give it its first production caller or remove the export.");
+  it("reports a file that only its test imports", async () => {
+    const found = await production({ "src/shared/lib/x.ts": 'export const sample = (): string => "notes";\n' });
+    expect(placed(found)).toEqual([{ rule: "knip-production", file: "src/shared/lib/x.ts", line: undefined }]);
+    expect(found[0]?.message).toBe("unused file src/shared/lib/x.ts. Only tests import it: give it its first production caller or remove the file.");
+  }, 60_000);
+
+  const helper = 'export const title = "Acme";\nexport const sample = (): string => "notes";\n';
+
+  it("reports an export that only a test imports, in a file production code imports", async () => {
+    const found = await production({ "src/shared/lib/x.ts": helper, "src/app/page.tsx": page("title") });
+    expect(placed(found)).toEqual([{ rule: "knip-production", file: "src/shared/lib/x.ts", line: 2 }]);
+    expect(found[0]?.message).toBe("unused export sample. No production code imports it: give it its first production caller or remove the export.");
   }, 60_000);
 
   it("passes once production code imports it", async () => {
-    expect(await findings("title, sample")).toEqual([]);
+    expect(await production({ "src/shared/lib/x.ts": helper, "src/app/page.tsx": page("title, sample") })).toEqual([]);
+  }, 60_000);
+
+  it("leaves scripts/ to the package.json scripts that run it, where the project's knip config is the preset alone", async () => {
+    const repo = templateRepo({
+      "knip.config.ts": 'import { harnessKnip } from "./tooling/harness/presets/knip.ts";\n\nexport default harnessKnip();\n',
+      "scripts/rename.ts": 'console.log("notes");\n',
+    });
+    expect(await runTool(repo.root, knip.production(repo.root))).toEqual([]);
+    const inScripts = (found: Finding[]) => found.filter(({ file }) => file.startsWith("scripts/"));
+    expect(inScripts(await runTool(repo.root, knip.report(repo.root)))).toEqual([]);
+  }, 60_000);
+});
+
+describe("knip in this repository's default mode", () => {
+  it("still sees every extension knip knows by default", async () => {
+    const repo = templateRepo({ "src/shared/lib/orphan.mts": "export const orphan = 1;\n" });
+    const found = await runTool(repo.root, knip.report(repo.root));
+    expect(found.filter(({ file }) => file === "src/shared/lib/orphan.mts").map(({ rule }) => rule)).toEqual(["knip-files"]);
   }, 60_000);
 });
