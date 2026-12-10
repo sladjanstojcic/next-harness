@@ -73,7 +73,7 @@ async function runCiGate(directory: string, harness: Harness, ratchet: boolean, 
     await run(group.workspace.path, [...analysisSteps(directory, harness, group, ratchet, output), ...productionKnip(directory, harness, group)]);
   }
   for (const group of groups) await run(group.workspace.path, [testStep(directory, group)], true);
-  for (const group of groups) await run(group.workspace.path, [mutationStep(directory, group, skip)]);
+  for (const group of groups) await run(group.workspace.path, mutationStep(directory, group, skip));
   await nextBuildPhase(ci, groups);
   for (const { workspace, dir } of groups) {
     if (workspace.shape === "electron-vite") await run(workspace.path, [electronBuild(dir)]);

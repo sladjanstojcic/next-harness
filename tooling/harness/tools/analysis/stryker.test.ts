@@ -20,7 +20,9 @@ const priceTest = (cases: string): string =>
 const step = (root: string, notes: string[] = [], change = (group: WorkspaceTools) => group): ToolStep | SkippedStep => {
   const [group] = toolWorkspaces(root, resolveHarness(root).workspaces);
   if (group === undefined) throw new Error("the fixture has no workspace");
-  return mutationStep(root, change(group), (line) => notes.push(line));
+  const [first] = mutationStep(root, change(group), (line) => notes.push(line));
+  if (first === undefined) throw new Error("the shape has no mutation step");
+  return first;
 };
 
 const run = async (root: string): Promise<Finding[]> => {
