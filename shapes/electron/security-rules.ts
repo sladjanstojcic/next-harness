@@ -16,7 +16,7 @@ const INSECURE: ReadonlyMap<string, boolean> = new Map([
 const SAFE = "contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity on, and webviewTag and enableRemoteModule off";
 const REMOTE = /^@electron\/remote(?:\/|$)/;
 /** The one file that may open an address it did not write: it checks the address first. */
-const OPENER = /^src\/main\/[^/]+\/open-external\.ts$/;
+const OPENER = /^src\/main\/lib\/open-external\.ts$/;
 const OPENER_ADVICE =
   "Call it from src/main/lib/open-external.ts, which checks the protocol before it opens the address; a plain string literal passes anywhere";
 

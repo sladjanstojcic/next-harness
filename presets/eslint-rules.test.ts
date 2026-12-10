@@ -18,6 +18,7 @@ const ALIASES = { renderer: ["@/", "@renderer/"], contract: ["@shared/", "@contr
  * folder for adapter casts, and every layout re-hashed when max-lines stopped counting comments and again when the
  * function limits came, again when no-unnecessary-type-assertion joined the typed rules, and again when type tests left
  * the function limits, and again when preserve-caught-error and no-nested-ternary joined the first block; electron
+ * again when console output was allowed in src/main/lib/log.ts alone, and electron
  * again when the contract in src/shared/ got a console message of its own; client-server again when its entries moved
  * from bin/ to the top of src/client/ and src/server/
  */
@@ -28,15 +29,15 @@ const BEFORE: Record<string, string> = {
   "app-root with shadcn": "5fd225dd3622b5574d437fa6c898cfc3f1e9a9ae6e4e6122b27db3adc176f529",
   package: "abb32575786220a00816cee46ce13392a6275b4e8d26de6f0cf31a578eac6ca2",
   "package with shadcn": "abb32575786220a00816cee46ce13392a6275b4e8d26de6f0cf31a578eac6ca2",
-  electron: "3df9bfe85c8cd93c341b6569b4a573ece405c12f8e4df0f3bdf10a530ce2b0c2",
-  "electron with shadcn": "a6a9ebafef9f41f927edbb9d56daacd8d2c095db29bf47667a2b118a29c6a107",
+  electron: "1832ad6d62756d6c60df0e6568d1243143cbd044566139fa94aa50aa9086af62",
+  "electron with shadcn": "174034b5b9c362c32eb416ec64e39e801125ec6c98fe329d379220a0b746d0d1",
   spa: "acc51f2cba0addbdc4147630e770af32a9a1f76e1606f550cb1429bbf2242201",
   "spa with shadcn": "2c2b9f0faaad9103376692b2864fa4038cc74bef44ddb7218fad88ac766bba66",
   pocketbase: "96cfc1cfc3c705867a66955e45627c7be08c76f79bbca5f09c92cd68b7043d46",
   "pocketbase with shadcn": "96cfc1cfc3c705867a66955e45627c7be08c76f79bbca5f09c92cd68b7043d46",
   e2e: "ae361d856f1d60c8940bd99d77fbf8728f7f6a5db6518088207c00a225bcc470",
   "e2e with shadcn": "ae361d856f1d60c8940bd99d77fbf8728f7f6a5db6518088207c00a225bcc470",
-  "electron with aliases": "b18a87f9ca4eb1d1bfa3f808824fd831042980ab64651eae6cdb065d011ae93b",
+  "electron with aliases": "6b84d68f683688698875902d67a8e5a22eb6e5ba679c564723758690ecea0cb6",
   service: "b3d5e0a9ba4e69a4ae3256a61162396ce57b26e3d7b3165a809d141a6c320422",
   "service with shadcn": "b3d5e0a9ba4e69a4ae3256a61162396ce57b26e3d7b3165a809d141a6c320422",
   "client-server": "3cdce64c5405be1252c7ebb26d4cada22cb746f6d685b1505b57e853b1bb256a",

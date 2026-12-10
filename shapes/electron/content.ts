@@ -6,7 +6,7 @@ const NOT_NEXT = `is a Next.js directive and this is an Electron app: renderer c
 
 /**
  * Electron has no server and no Server Actions: every "use server" and "use client" is misplaced, `process.env` is read
- * in the main process only, and a renderer module's domain/ rule has its test beside it.
+ * in the main process only, and a domain/ rule of a renderer or main-process module has its test beside it.
  */
 export const electronContent: ContentProfile = {
   noActions: true,
@@ -17,7 +17,7 @@ export const electronContent: ContentProfile = {
   envScope: /^src\//,
   envAllowed: /^src\/main\//,
   backend: backendProfile(/^src\//, /^src\/main\//, "src/main/", LAYOUT),
-  domainFile: /^src\/renderer\/src\/modules\/[^/]+\/domain\/(?:[^/]+\/)?[^/]+\.ts$/,
+  domainFile: /^src\/(?:renderer\/src|main)\/modules\/[^/]+\/domain\/(?:[^/]+\/)?[^/]+\.ts$/,
   sourceRules: electronSourceRules,
   messages: {
     serverOnly: `Remove "server-only": it is a Next.js package; Node code belongs in src/main/ ${LAYOUT}`,

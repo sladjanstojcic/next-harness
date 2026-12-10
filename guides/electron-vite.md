@@ -41,8 +41,9 @@ src/
 - The renderer imports no `electron`, no Node built-in and nothing from `src/main/` or `src/preload/`.
 - `src/shared/` imports no Electron, Node or React and none of the other three. Main and preload import no renderer
   code and no React. Preload imports only `electron` and `src/shared/`.
-- A renderer module has no `server.ts`, `server/` or `actions/`, and is used from outside only through its `index.ts`.
-  Renderer `shared/` imports no module. No cycles.
+- A main or renderer module is used from outside only through its `index.ts`. A renderer module has no `server.ts`,
+  `server/` or `actions/`. A main module's `domain/` imports no Node built-in, no `electron` and no `data/`.
+  `src/main/lib/` imports no module and nothing from `app/`; renderer `shared/` imports no module. No cycles.
 - The aliases are the project's own `paths`: `@/` or `@renderer/` to `src/renderer/src/`, and `@shared/` to
   `src/shared/`. A relative import of `src/shared/` is allowed.
 - Area folders are named after their area. `utils`, `helpers`, `common`, `misc`, `shared`, `lib`, `core`, `base`,
