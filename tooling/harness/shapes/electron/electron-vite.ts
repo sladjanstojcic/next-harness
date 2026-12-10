@@ -207,10 +207,11 @@ export const electronVite: Shape = {
   // No routes here: a file named page.tsx is a component like any other.
   limits: { ...PLAIN_SHAPE.limits, pageLines: Number.POSITIVE_INFINITY },
   folderGuidance(folder) {
+    const sharing = "code several main modules use goes to src/main/lib/, and code the renderer needs too to src/shared/";
     if (/(?:^|\/)src\/main\/modules\/[^/]+\/(?:domain|data)(?:\/[^/]+)?$/.test(folder))
-      return `Use one area subfolder, or split a new src/main/modules/<module>/ ${LAYOUT}`;
-    if (/(?:^|\/)src\/main\/(?:app|lib)$/.test(folder)) return `Move feature code into src/main/modules/<module>/ ${LAYOUT}`;
-    return `Use one area subfolder (in src/shared/, or a module's components/ or domain/), or split a new ${RENDERER}modules/<module>/; keep src/preload/, hooks/ and shared/lib/ flat ${LAYOUT}`;
+      return `Use one area subfolder, or split a new src/main/modules/<module>/; ${sharing} ${LAYOUT}`;
+    if (/(?:^|\/)src\/main\/(?:app|lib)$/.test(folder)) return `Move feature code into src/main/modules/<module>/; ${sharing} ${LAYOUT}`;
+    return `Use one area subfolder (in src/shared/, or a module's components/ or domain/), or split a new ${RENDERER}modules/<module>/; code several renderer modules use goes to ${RENDERER}shared/, and code the main process needs too to src/shared/; keep src/preload/, hooks/ and shared/lib/ flat ${LAYOUT}`;
   },
   sameNameScope(path) {
     if (!path.startsWith(`${RENDERER}modules/`) || TEST_FILE.test(path)) return undefined;

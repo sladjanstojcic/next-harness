@@ -132,12 +132,15 @@ describe("electron-vite paths", () => {
     for (const probe of ELECTRON_PROBES) expect(checkPath(probe.replaceAll("{name}", "a-1"), harness), probe).toEqual({ ok: true });
   });
 
-  it("tells a full folder of the main process where its files go", () => {
+  it("tells a full folder of the main process where its files go, and where shared code goes", () => {
+    const sharing = "code several main modules use goes to src/main/lib/, and code the renderer needs too to src/shared/";
     for (const folder of ["src/main/modules/notes/data", "apps/desk/src/main/modules/notes/domain"])
-      expect(electronVite.folderGuidance(folder), folder).toBe(`Use one area subfolder, or split a new src/main/modules/<module>/ ${LAYOUT}`);
+      expect(electronVite.folderGuidance(folder), folder).toBe(`Use one area subfolder, or split a new src/main/modules/<module>/; ${sharing} ${LAYOUT}`);
     for (const folder of ["src/main/app", "src/main/lib"])
-      expect(electronVite.folderGuidance(folder), folder).toBe(`Move feature code into src/main/modules/<module>/ ${LAYOUT}`);
-    expect(electronVite.folderGuidance(`${R}/modules/notes/components`)).not.toContain("src/main/");
+      expect(electronVite.folderGuidance(folder), folder).toBe(`Move feature code into src/main/modules/<module>/; ${sharing} ${LAYOUT}`);
+    const renderer = electronVite.folderGuidance(`${R}/modules/notes/components`);
+    expect(renderer).toContain(`code several renderer modules use goes to ${R}/shared/, and code the main process needs too to src/shared/`);
+    expect(renderer).not.toContain("src/main/");
   });
 
   it("applies under a workspace folder, where the app keeps its own README and .gitignore", () => {
