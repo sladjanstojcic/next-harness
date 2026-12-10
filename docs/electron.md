@@ -182,9 +182,10 @@ src/
   `defineConfig(a, b)`, it prints the spread to add as the last argument:
   `...harnessEslint({ root: import.meta.dirname, layout: "electron", base: false })`; for the scaffold it
   adds `toolsFrom`, as in step 7 above. The preset states the version of the React the app installs:
-  the scaffold sets `version: "detect"`, on which `eslint-plugin-react` throws under ESLint 10. It writes `knip.config.ts` and `.dependency-cruiser.json`, and
-  takes `tooling/harness`, `harness.config.ts` and the configs that import a preset out of the project
-  that reads the workspace's top (`tsconfig.node.json`). There are no starter files.
+  the scaffold sets `version: "detect"`, on which `eslint-plugin-react` throws under ESLint 10. It
+  writes `knip.config.ts` and `.dependency-cruiser.json`, and takes `tooling/harness`,
+  `harness.config.ts` and the configs that import a preset out of the project that reads the
+  workspace's top (`tsconfig.node.json`). There are no starter files.
 - Console output is allowed in a file named `log.ts` in a `src/main/` area folder, such as
   `src/main/logging/log.ts`, and nowhere else in the app. The lint message says so.
 - jscpd writes its report to `node_modules/.cache/jscpd` here, so nothing new needs ignoring.

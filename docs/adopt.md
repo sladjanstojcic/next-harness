@@ -102,7 +102,8 @@ legacy list an export or a file that only tests import is reported in CI unless 
 the list.
 
 A version that needs ESLint 10 reports `eslint-version` on the `package.json` of each workspace whose
-installed ESLint is older than 10.0.0, with the command that installs the harness's version. Init's
+installed ESLint is older than 10.0.0, with the command that installs the harness's version. A package
+that holds only configuration runs no tool and is not looked at. Init's
 install line names it too. A lint config of your own that pins a plugin which fails under ESLint 10
 needs that plugin updated as well.
 
