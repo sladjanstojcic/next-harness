@@ -12,13 +12,19 @@ const harness = () => resolveHarness(makeRepo({ "harness.config.ts": CONFIG }).r
 const verdictOf = (file: string) => checkPath(`${TOOL}/${file}`, harness());
 
 const allowed = [
-  "bin/tool.ts",
-  "bin/tool-server.ts",
-  "src/client/cli.ts",
-  "src/client/setup/keys.ts",
-  "src/server/service.ts",
-  "src/server/listeners/socket.ts",
+  "src/server/notesd.ts",
+  "src/server/app/listeners/socket.ts",
+  "src/server/lib/log.ts",
+  "src/server/lib/time/clock.ts",
+  ...["index.ts", "handlers.ts", "types.ts", "schemas.ts", "domain/order.ts", "domain/search/rank.ts", "data/store.ts", "data/files/reader.ts"].map(
+    (file) => `src/server/modules/notebook/${file}`,
+  ),
+  "src/client/notes.ts",
+  "src/client/app/cli.ts",
+  "src/client/modules/notes/commands.ts",
+  "src/client/modules/notes/data/request.ts",
   "src/shared/names.ts",
+  "src/shared/notes/note.ts",
   "test/names.test.ts",
   "test/socket.int.test.ts",
   "test/support/fake-program.ts",
@@ -30,22 +36,36 @@ const allowed = [
 ];
 
 const denied: [string, PathRule][] = [
+  ["bin/notes.ts", "src-shape"],
+  ["src/server/notes.json", "src-shape"],
+  ["src/server/notebook/x.ts", "src-shape"],
+  ["src/server/store/notes.ts", "src-shape"],
+  ["src/server/app/listeners/http/x.ts", "nesting"],
+  ["src/client/lib/utils/x.ts", "generic-folder"],
+  ["src/server/modules/notebook/store.ts", "module-shape"],
+  ["src/server/modules/notebook/commands.ts", "module-shape"],
+  ["src/server/modules/notebook/server.ts", "module-shape"],
+  ["src/client/modules/notes/handlers.ts", "module-shape"],
+  ["src/server/modules/notebook/data/helpers/x.ts", "generic-folder"],
+  ["src/server/modules/notebook/domain/a/b/c.ts", "nesting"],
+  ["src/shared/notes/v1/note.ts", "nesting"],
+  ["src/shared/utils/x.ts", "generic-folder"],
   ["src/index.ts", "src-shape"],
   ["src/lib/a.ts", "src-shape"],
-  ["src/client/a/b/c.ts", "nesting"],
-  ["src/server/utils/x.ts", "generic-folder"],
-  ["src/shared/a/b.ts", "nesting"],
   ["src/client/a.tsx", "file-name"],
   ["src/client/a.test.ts", "test-place"],
-  ["bin/a.test.ts", "test-place"],
-  ["bin/sub/a.ts", "nesting"],
-  ["bin/a.mjs", "js-file"],
   ["test/a.ts", "test-place"],
   ["test/support/x/y.ts", "nesting"],
   ["test/support/a.test.ts", "test-place"],
   ["test/unit/a.test.ts", "nesting"],
+  ["src/client/a.mjs", "js-file"],
   ["public/x.svg", "unknown-root"],
 ];
+
+const reasonOf = (file: string): string => {
+  const verdict = verdictOf(file);
+  return verdict.ok ? "" : verdict.reason;
+};
 
 describe("the node-client-server shape's paths", () => {
   it.each(allowed)("allows %s", (file) => {
@@ -59,7 +79,50 @@ describe("the node-client-server shape's paths", () => {
   });
 
   it("denies JavaScript with the shape's own advice", () => {
-    expect(verdictOf("bin/a.mjs")).toEqual({ ok: false, rule: "js-file", reason: nodeClientServer.jsAdvice });
+    expect(verdictOf("src/client/a.mjs")).toEqual({ ok: false, rule: "js-file", reason: nodeClientServer.jsAdvice });
+  });
+
+  it("sends an entry in bin/ to the top of its side", () => {
+    expect(reasonOf("bin/notes.ts")).toMatch(
+      /^bin\/ is gone: each program's entry belongs at the top of its side, src\/client\/<program>\.ts or src\/server\/<program>\.ts/,
+    );
+  });
+
+  it("sends code in a side's area folder to a module, in that side's words", () => {
+    expect(reasonOf("src/server/store/notes.ts")).toBe(
+      "src/server/ takes its entries, app/, modules/<module>/ and lib/: a feature and its request handlers belong in src/server/modules/<module>/ (handlers.ts, domain/, data/), the listeners and the registration of handlers in src/server/app/, and helpers every module uses in src/server/lib/ (client-server layout)",
+    );
+    expect(reasonOf("src/client/setup/keys.ts")).toBe(
+      "src/client/ takes its entries, app/, modules/<module>/ and lib/: a feature and its commands belong in src/client/modules/<module>/ (commands.ts, domain/, data/), the reading of arguments in src/client/app/, and helpers every module uses in src/client/lib/ (client-server layout)",
+    );
+  });
+
+  it("sends code used across areas of lib/ to lib/ itself, and of app/ to lib/", () => {
+    expect(reasonOf("src/client/lib/utils/x.ts")).toMatch(/code used across areas belongs in src\/client\/lib\/ itself \(client-server layout\)$/);
+    expect(reasonOf("src/server/app/misc/x.ts")).toMatch(/code used across areas belongs in src\/server\/lib\/ \(client-server layout\)$/);
+  });
+
+  it("sends a side's own module file to that side", () => {
+    expect(reasonOf("src/client/modules/notes/handlers.ts")).toBe(
+      "A command module has no handlers.ts: the service's handlers belong in src/server/modules/<module>/handlers.ts (client-server layout)",
+    );
+    expect(reasonOf("src/server/modules/notebook/commands.ts")).toBe(
+      "A service module has no commands.ts: the command's code belongs in src/client/modules/<module>/commands.ts (client-server layout)",
+    );
+  });
+
+  it.each([
+    ["src/server/modules/notebook/domain", "Use one area subfolder, or split a new src/server/modules/<module>/"],
+    ["tools/kit/src/client/modules/notes/data/files", "Use one area subfolder, or split a new src/client/modules/<module>/"],
+    ["src/server/app", "Move feature code into src/server/modules/<module>/"],
+    ["src/client/lib", "Move feature code into src/client/modules/<module>/"],
+  ])("tells a full %s how to split, and where shared code goes", (folder, start) => {
+    const guidance = nodeClientServer.folderGuidance(folder);
+    expect(guidance.startsWith(start), guidance).toBe(true);
+    const side = /src\/(client|server)\//.exec(folder)?.[1] ?? "";
+    expect(guidance).toContain(`src/${side}/lib/`);
+    expect(guidance).toContain("src/shared/");
+    expect(guidance.endsWith(CLIENT_SERVER_LAYOUT)).toBe(true);
   });
 
   it("sends a file at the top of test/ that is not a test to test/support/", () => {
@@ -70,6 +133,20 @@ describe("the node-client-server shape's paths", () => {
   it("sends a test in test/support/ to the top of test/", () => {
     const verdict = verdictOf("test/support/a.test.ts");
     expect(verdict.ok ? "" : verdict.reason).toMatch(/^Put the test at the top of test\/ as <name>\.test\.ts/);
+  });
+
+  it("lists the contract's area folders and each side's entries in the code index", () => {
+    const files = {
+      "src/shared/protocol.ts": "export const encode = 1;\n",
+      "src/shared/notes/note.ts": "export const isNote = 1;\n",
+      "src/client/notes.ts": "export const notes = 1;\n",
+      "src/server/notesd.ts": "export const notesd = 1;\n",
+    };
+    const index = nodeClientServer.codeIndex?.(makeRepo(files).root).join("\n") ?? "";
+    expect(index).toContain("- `notes/note.ts`: `isNote`");
+    expect(index).toContain("- `protocol.ts`: `encode`");
+    expect(index).toContain("## src/client\n\n- `notes.ts`: `notes`");
+    expect(index).toContain("## src/server\n\n- `notesd.ts`: `notesd`");
   });
 
   it("is the shape the config names, with probes the shape allows", () => {

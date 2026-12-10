@@ -1,14 +1,20 @@
+import { join } from "node:path";
+import { checkModuleFiles, type ModuleLayout } from "../next-modules.ts";
 import { NODE_CONFIGS } from "../node/node-service.ts";
-import { codeIndexBuilder, deny, GENERIC_FOLDERS, onlyGitkeepHidden, PLAIN_SHAPE, TEST_FILE, type PathVerdict, type Shape } from "../shape.ts";
+import { codeIndexBuilder, deny, GENERIC_FOLDERS, onlyGitkeepHidden, PLAIN_SHAPE, sortedEntries, TEST_FILE, type PathVerdict, type Shape } from "../shape.ts";
 import { ALL_TOOL_CONFIG_NAMES, JS_TOOL_CONFIG_NAMES } from "../tool-config-names.ts";
 import { clientServerContent } from "./content.ts";
 import { CLIENT_SERVER_LAYOUT as LAYOUT } from "./source-rules.ts";
 
 const ok: PathVerdict = { ok: true };
-const FOLDERS = ["bin", "src", "test"];
-const SIDES = ["client", "server"];
+const FOLDERS = ["src", "test"];
+const SIDES = ["client", "server"] as const;
+type Side = (typeof SIDES)[number];
+/** bin/ is gone; it stays a top entry only so an older project's path there is answered with the entries' new place. */
+const OLD_BIN = "bin";
 const topEntries = [
   ...FOLDERS,
+  OLD_BIN,
   "package.json",
   "pnpm-lock.yaml",
   ...ALL_TOOL_CONFIG_NAMES,
@@ -22,14 +28,64 @@ const topEntries = [
   "CLAUDE.md",
 ];
 
-const WHERE = `each program's entry belongs in bin/, the command's code in src/client/, the service's code in src/server/, pure code both use in src/shared/ and tests in test/ ${LAYOUT}`;
+const WHERE = `each program's entry belongs at the top of its side, the command's code in src/client/, the service's code in src/server/, the contract both use in src/shared/ and tests in test/ ${LAYOUT}`;
+const BIN_GONE = `bin/ is gone: each program's entry belongs at the top of its side, src/client/<program>.ts or src/server/<program>.ts, and package.json bin names it there ${LAYOUT}`;
+
+/** Each side's words: what its modules hold, the one file beside index.ts, and what app/ holds. */
+const SIDE_TEXT: Record<Side, { feature: string; own: string; other: string; app: string; denyOther: string }> = {
+  client: {
+    feature: "a feature and its commands",
+    own: "commands.ts",
+    other: "handlers.ts",
+    app: "the reading of arguments",
+    denyOther: `A command module has no handlers.ts: the service's handlers belong in src/server/modules/<module>/handlers.ts ${LAYOUT}`,
+  },
+  server: {
+    feature: "a feature and its request handlers",
+    own: "handlers.ts",
+    other: "commands.ts",
+    app: "the listeners and the registration of handlers",
+    denyOther: `A service module has no commands.ts: the command's code belongs in src/client/modules/<module>/commands.ts ${LAYOUT}`,
+  },
+};
+
+const sideShape = (side: Side): string => {
+  const { feature, own, app } = SIDE_TEXT[side];
+  return `src/${side}/ takes its entries, app/, modules/<module>/ and lib/: ${feature} belong in src/${side}/modules/<module>/ (${own}, domain/, data/), ${app} in src/${side}/app/, and helpers every module uses in src/${side}/lib/ ${LAYOUT}`;
+};
+
+const generic = (folder: string, shared: string): PathVerdict =>
+  deny("generic-folder", `Name the ${folder} subfolder after its area (e.g. setup/, listeners/); code used across areas belongs in ${shared} ${LAYOUT}`);
+
+/** A module of either side is a node-service module: its own file beside index.ts, and domain/ and data/ with one area subfolder. */
+const moduleLayout = (side: Side): ModuleLayout => ({
+  areaFolders: ["domain", "data"],
+  flatFolders: [],
+  shapeAdvice: `Place module code in domain/ or data/; expose it through index.ts, beside ${SIDE_TEXT[side].own}, types.ts and schemas.ts ${LAYOUT}`,
+  nestingAdvice: `domain/ and data/ permit one area subfolder. Split a new src/${side}/modules/<module>/ for more depth ${LAYOUT}`,
+  name: () => deny("file-name", `Use kebab-case file and folder names in src/ and test/ ${LAYOUT}`),
+  generic: (folder) => generic(`${folder}/`, `src/${side}/lib/`),
+});
 const TEST_TOP = `Put only <name>.test.ts files at the top of test/; code the tests share belongs in test/support/ ${LAYOUT}`;
 
 /** One source path per folder the shape allows code in; `{name}` takes a fresh token on each use. */
 export const CLIENT_SERVER_PROBES: readonly string[] = [
-  "bin/{name}.ts",
-  ...SIDES.flatMap((side) => [`src/${side}/{name}.ts`, `src/${side}/{name}/{name}.ts`]),
+  ...SIDES.flatMap((side) => [
+    `src/${side}/{name}.ts`,
+    ...["app/{name}.ts", "app/{name}/{name}.ts", "lib/{name}.ts", "lib/{name}/{name}.ts"].map((file) => `src/${side}/${file}`),
+    ...[
+      "index.ts",
+      SIDE_TEXT[side].own,
+      "types.ts",
+      "schemas.ts",
+      "domain/{name}.ts",
+      "domain/{name}/{name}.ts",
+      "data/{name}.ts",
+      "data/{name}/{name}.ts",
+    ].map((file) => `src/${side}/modules/{name}/${file}`),
+  ]),
   "src/shared/{name}.ts",
+  "src/shared/{name}/{name}.ts",
   "test/{name}.test.ts",
   "test/{name}.int.test.ts",
   "test/support/{name}.ts",
@@ -46,32 +102,39 @@ function checkTest(inside: readonly string[]): PathVerdict {
   return deny("nesting", `Keep test/ flat: <name>.test.ts files at its top, and the code they share flat in test/support/ ${LAYOUT}`);
 }
 
-function checkSide(side: string, inside: readonly string[]): PathVerdict {
-  if (side === "shared") {
-    return inside.length === 1 ? ok : deny("nesting", `Keep src/shared/ flat; code one side uses belongs in that side's folder ${LAYOUT}`);
-  }
-  if (inside.length > 2) return deny("nesting", `src/${side}/ permits one area subfolder; keep the code of an area together there ${LAYOUT}`);
-  if (inside.length === 2 && GENERIC_FOLDERS.includes(inside[0] ?? "")) {
-    return deny(
-      "generic-folder",
-      `Name the src/${side}/ subfolder after its area (e.g. setup/, listeners/); code both sides use belongs in src/shared/ ${LAYOUT}`,
-    );
-  }
-  return ok;
+/** One level of area folders, as in src/shared/, app/ and lib/. */
+function checkArea(folder: string, inside: readonly string[], shared: string): PathVerdict {
+  if (inside.length > 2) return deny("nesting", `${folder} permits one area subfolder; split a second area for more depth ${LAYOUT}`);
+  return inside.length === 2 && GENERIC_FOLDERS.includes(inside[0] ?? "") ? generic(folder, shared) : ok;
+}
+
+function checkSide(side: Side, inside: readonly string[]): PathVerdict {
+  const [folder = "", ...rest] = inside;
+  const file = inside.at(-1) ?? "";
+  if (rest.length === 0) return /\.tsx?$/.test(file) ? ok : deny("src-shape", sideShape(side));
+  if (folder === "app" || folder === "lib") return checkArea(`src/${side}/${folder}/`, rest, `src/${side}/lib/${folder === "lib" ? " itself" : ""}`);
+  if (folder !== "modules") return deny("src-shape", sideShape(side));
+  const files = rest.slice(1);
+  const { own, other, denyOther } = SIDE_TEXT[side];
+  if (files.length === 1 && file === own) return ok;
+  if (files.length === 1 && file === other) return deny("module-shape", denyOther);
+  if (files.length === 1 && file === "server.ts") return deny("module-shape", moduleLayout(side).shapeAdvice);
+  return checkModuleFiles(files, moduleLayout(side));
 }
 
 function checkSource(path: string): PathVerdict {
   const parts = path.split("/");
   const [top = "", ...inside] = parts;
   const file = parts.at(-1) ?? "";
+  if (top === OLD_BIN) return deny("src-shape", BIN_GONE);
   if (file === ".gitkeep" || !FOLDERS.includes(top)) return ok;
   if (top === "test") return checkTest(inside);
   if (TEST_FILE.test(file)) {
-    return deny("test-place", `Put the test in test/ as <name>.test.ts: bin/ and src/ are delivered as they are, so they hold no tests ${LAYOUT}`);
+    return deny("test-place", `Put the test in test/ as <name>.test.ts: src/ is delivered as it is, so it holds no tests ${LAYOUT}`);
   }
-  if (top === "bin") return inside.length === 1 ? ok : deny("nesting", `Keep bin/ flat, one entry per program; ${WHERE}`);
   const [side = "", ...rest] = inside;
-  if (rest.length === 0 || ![...SIDES, "shared"].includes(side)) return deny("src-shape", `src/ takes client/, server/ and shared/ only: ${WHERE}`);
+  if (side === "shared" && rest.length > 0) return checkArea("src/shared/", rest, "src/shared/ itself");
+  if (rest.length === 0 || (side !== "client" && side !== "server")) return deny("src-shape", `src/ takes client/, server/ and shared/ only: ${WHERE}`);
   return checkSide(side, rest);
 }
 
@@ -82,10 +145,14 @@ function checkPath(path: string): PathVerdict {
   return deny("file-name", `Neither program renders UI: use .ts files; ${WHERE}`);
 }
 
-/** The files of src/shared/ with their exports, then the entries in bin/. */
+/** The files of src/shared/ and its area folders with their exports, then each side's entries. */
 function clientServerIndex(workspaceDir: string): string[] {
   const { lines, section, sources } = codeIndexBuilder(workspaceDir);
-  for (const folder of ["src/shared", "bin"]) section(folder, folder, sources(folder));
+  const areas = sortedEntries(join(workspaceDir, "src/shared"))
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  section("src/shared", "src/shared", [...sources("src/shared"), ...areas.flatMap((area) => sources(`src/shared/${area}`).map((file) => `${area}/${file}`))]);
+  for (const folder of ["src/client", "src/server"]) section(folder, folder, sources(folder));
   return lines;
 }
 
@@ -96,17 +163,24 @@ export const nodeClientServer: Shape = {
   ciAdvice: `Fix the code where it belongs: ${WHERE}`,
   topEntries,
   topEntryPattern: NODE_CONFIGS,
-  topFolders: FOLDERS,
-  topAdvice: `Use an approved entry: code belongs in bin/, src/ and test/; the top takes package.json, the tsconfig files and the tool configs ${LAYOUT}`,
+  topFolders: [...FOLDERS, OLD_BIN],
+  topAdvice: `Use an approved entry: code belongs in src/ and test/; the top takes package.json, the tsconfig files and the tool configs ${LAYOUT}`,
   jsAdvice: `Use TypeScript (.ts); only a tool config that cannot be TypeScript may be JavaScript ${LAYOUT}`,
-  nameAdvice: `Use kebab-case file and folder names in bin/, src/ and test/ ${LAYOUT}`,
+  nameAdvice: `Use kebab-case file and folder names in src/ and test/ ${LAYOUT}`,
   kebabFolders: FOLDERS,
   isNameExempt: (parts, index) => parts[index] === ".gitkeep",
   jsExceptions: JS_TOOL_CONFIG_NAMES,
-  checkHidden: onlyGitkeepHidden(FOLDERS, () => `Keep visible files in bin/, src/ and test/; only .gitkeep may be hidden ${LAYOUT}`),
+  checkHidden: onlyGitkeepHidden(FOLDERS, () => `Keep visible files in src/ and test/; only .gitkeep may be hidden ${LAYOUT}`),
   checkPath,
-  folderGuidance: () =>
-    `Use one area subfolder in src/client/ or src/server/; code both sides use goes to src/shared/; keep bin/, src/shared/ and test/support/ flat ${LAYOUT}`,
+  folderGuidance(folder) {
+    const side = /(?:^|\/)src\/(client|server)\//.exec(`${folder}/`)?.[1];
+    const lib = side === undefined ? "that side's lib/" : `src/${side}/lib/`;
+    const sharing = `code several modules of one side use goes to ${lib}, and the contract both sides use to src/shared/`;
+    if (side !== undefined && /\/modules\/[^/]+\/(?:domain|data)(?:\/[^/]+)?$/.test(folder))
+      return `Use one area subfolder, or split a new src/${side}/modules/<module>/; ${sharing} ${LAYOUT}`;
+    if (side !== undefined && /\/(?:app|lib)(?:\/[^/]+)?$/.test(folder)) return `Move feature code into src/${side}/modules/<module>/; ${sharing} ${LAYOUT}`;
+    return `Use one area subfolder, or split a new src/client/modules/<module>/ or src/server/modules/<module>/; ${sharing}; keep test/support/ flat ${LAYOUT}`;
+  },
   content: clientServerContent,
   codeIndex: clientServerIndex,
 };

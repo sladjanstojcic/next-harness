@@ -116,9 +116,9 @@ export function harnessKnipNode(dir = process.cwd()): KnipAppPreset {
   );
 }
 
-/** Knip for a node-client-server workspace: each program in bin/, and the tests, which start a stand-in program by its path. */
+/** Knip for a node-client-server workspace: each program at the top of its side, and the tests, which start a stand-in program by its path. */
 export function harnessKnipClientServer(dir = process.cwd()): KnipAppPreset {
-  return appKnip(dir, ["bin/*.ts!", "test/*.test.ts", "test/support/*.ts"], [], ["bin/**/*.ts!", "src/**/*.ts!", "test/**/*.ts"]);
+  return appKnip(dir, ["src/client/*.ts!", "src/server/*.ts!", "test/*.test.ts", "test/support/*.ts"], [], ["src/**/*.ts!", "test/**/*.ts"]);
 }
 
 /** The Knip settings for a package: no Next plugin, and the exports of its entry files are judged too. */

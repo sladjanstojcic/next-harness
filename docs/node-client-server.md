@@ -8,9 +8,10 @@ parent: Adopt it
 
 One package can ship two programs that Node 24 runs from their TypeScript source, with no build step: a
 command for the user's computer and a service for a server. Such a package has its own shape,
-`node-client-server`. `bin/` and `src/` are delivered as they are, without `node_modules`, so the
-command's side never holds the service's code, and neither side loads a package at run time. The layout
-is closed: code sits only in `bin/`, `src/` and `test/`. The config file is required, and it names the
+`node-client-server`. `src/` is delivered as it is, without `node_modules`, so the command's side never holds
+the service's code, and neither side loads a package at run time. Each side is laid out as an Electron process
+is: its entries, `app/`, `modules/<module>/` and `lib/`, with `src/shared/` as the contract between the two.
+The layout is closed: code sits only in `src/` and `test/`. The config file is required, and it names the
 package script that runs the tests:
 
 ```ts
@@ -30,125 +31,49 @@ harness.config.ts: workspaces.0.test must name the package script that runs node
 ## The layout
 
 ```text
-package.json          "type": "module"; its test script runs node --test
+package.json          "type": "module"; its test script runs node --test; bin names the entries
 tsconfig.json         the options Node runs TypeScript with; locked, like every tsconfig*.json
-bin/
-  <name>.ts           one entry per program; it starts one side
 src/
-  client/             the command's code; one optional area subfolder
-  server/             the service's code; one optional area subfolder
-  shared/             flat: plain code both sides use
+  client/
+    <program>.ts      the command's entry, one file per program, and nothing else at this level
+    app/              reads the arguments and calls each module's commands; one optional area subfolder
+    modules/<module>/
+      index.ts        the public entry
+      commands.ts     the module's commands
+      types.ts, schemas.ts
+      domain/         pure .ts; one optional area subfolder
+      data/           I/O: ssh, files, processes, the network; one optional area subfolder
+    lib/              helpers every module uses; one optional area subfolder
+  server/
+    <program>.ts      each program's entry (the service, its own CLI), and nothing else at this level
+    app/              the listeners and the one place that registers each module's handlers; one optional area subfolder
+    modules/<module>/
+      index.ts, handlers.ts, types.ts, schemas.ts
+      domain/, data/  as on the client
+    lib/              as on the client
+  shared/             the contract between the two: pure .ts, flat, one optional area folder
 test/
   <name>.test.ts      a deterministic test
   <name>.int.test.ts  starts a program or opens a socket
   support/            flat: stand-ins and fixtures the tests share
 ```
 
-The run below used this tree: a to-do command `bin/todo.ts` and a service `bin/todod.ts` that listens on
-a Unix socket. `src/client/` held `args.ts`, `cli.ts`, `format.ts` and `send.ts`, `src/server/` held
-`service.ts` and the area subfolder `store/`, and `src/shared/` held `todo.ts` and `protocol.ts`.
+An entry reads `process.env` and the arguments and passes the values down; it imports its own side and
+`src/shared/`, never the other side and no other entry. The command's entries print its output, and below them
+`src/client/` and `src/shared/` print nothing. A message between the two programs is a type and its parser in
+`src/shared/`, which takes no package and no Node built-in but `node:crypto`. Every rule, with the line the harness
+prints for it, is in [the rules](node-client-server-rules.md).
 
-## The rules and who reports them
-
-The shape's own messages end with "(client-server layout)"; ESLint's built-in rules and dependency-cruiser's
-summary lines do not. Each rule here was broken once on the run's project, and the harness reported it as shown.
-
-**Paths.** The hook denies the write before the file exists, and the audit reports a file that is
-already there. The hook's lines, for `src/main.ts`, `src/client/format.test.ts`, `src/server/store/disk/file.ts`,
-`src/client/utils/text.ts`, `bin/a.mjs` and `src/client/view.tsx`:
-
-```text
-src-shape: src/ takes client/, server/ and shared/ only: each program's entry belongs in bin/, the command's code in src/client/, the service's code in src/server/, pure code both use in src/shared/ and tests in test/ (client-server layout)
-test-place: Put the test in test/ as <name>.test.ts: bin/ and src/ are delivered as they are, so they hold no tests (client-server layout)
-nesting: src/server/ permits one area subfolder; keep the code of an area together there (client-server layout)
-generic-folder: Name the src/client/ subfolder after its area (e.g. setup/, listeners/); code both sides use belongs in src/shared/ (client-server layout)
-js-file: Use TypeScript (.ts); only a tool config that cannot be TypeScript may be JavaScript (client-server layout)
-file-name: Neither program renders UI: use .ts files; each program's entry belongs in bin/, the command's code in src/client/, the service's code in src/server/, pure code both use in src/shared/ and tests in test/ (client-server layout)
-```
-
-The audit alone counts files. It reported an eleventh file in `src/server/` once for each file there:
-
-```text
-src/server/service.ts:1 folder-size — src/server/ has 11 source files (maximum 10). Use one area subfolder in src/client/ or src/server/; code both sides use goes to src/shared/; keep bin/, src/shared/ and test/support/ flat (client-server layout). Split by topic, not by count: move the files of one topic into a folder named after it, never a folder that repeats this one's name with a suffix (printer-routes/ beside printer/). Code that several modules use gets a module of its own or goes where this layout keeps shared code. Read tooling/harness/guides/full-folder.md before you move files.
-```
-
-**Boundaries.** ESLint and dependency-cruiser hold the import boundaries. ESLint reports a boundary it knows as
-`no-restricted-imports` with the shape's sentence; dependency-cruiser names its own rule:
-
-```text
-src/client/cli.ts
-  1:1  error  '../server/store/todo-list.ts' import is restricted from being used by a pattern. The command's code in src/client/ runs on the user's computer, which gets no file of the service; code both sides use belongs in src/shared/ (client-server layout)  no-restricted-imports
-  error client-not-server: src/client/cli.ts → src/server/store/todo-list.ts
-```
-
-| Import                                     | ESLint                  | dependency-cruiser         |
-| ------------------------------------------ | ----------------------- | -------------------------- |
-| `src/client/` imports `src/server/`        | `no-restricted-imports` | `client-not-server`        |
-| `src/server/` imports `src/client/`        | `no-restricted-imports` | `server-not-client`        |
-| `src/shared/` imports `node:fs`            | `no-restricted-imports` | `shared-alone`             |
-| `src/` imports `test/support/`             | `no-restricted-imports` | `src-not-entry`            |
-| `bin/` imports `test/support/`             | passes                  | `src-not-entry`            |
-| a `src/shared/` file only the client uses  | passes                  | `shared-both-sides-server` |
-| a `src/shared/` file only the server uses  | passes                  | `shared-both-sides-client` |
-| `test/support/` imports a test file        | passes                  | `not-to-test`              |
-| two server files import each other's types | passes                  | `no-circular`              |
-
-`src/shared/` may import `src/shared/` and `node:crypto` only. A cycle counts even when both of its imports
-are `import type`.
-
-**Entries and packages.** The audit reports these, in `check ci` and in `audit`:
-
-```text
-bin/todo-all.ts:2 entry-side — An entry in bin/ runs one program: import src/client/ or src/server/, not both, and move what both use into src/shared/ (client-server layout)
-bin/todod-dev.ts:2 entry-side — An entry in bin/ imports no other entry: move the start-up code they share into src/client/ or src/server/ (client-server layout)
-src/server/store/schema.ts:1 runtime-package — Import only relative .ts files and node: built-ins here: bin/ and src/ are delivered without node_modules; a package's types may come in with import type (client-server layout)
-src/client/cli.ts:1 node-import — Name the file with its .ts extension (./args.ts): Node runs the TypeScript source and resolves the path exactly as written (client-server layout)
-```
-
-The second `entry-side` line was reported both for `import "./todod.ts"` and for
-`await import("./todod.ts")`. An entry that imports `test/` is reported as `entry-side` too: `test/` is not delivered. `runtime-package` was reported for `import { z } from "zod"` and for
-`import { type ZodType } from "zod"`, with zod in `devDependencies`. `import type { ZodType } from "zod"`
-passed. A `#server/*` entry in `package.json` `imports`, used from `src/client/`, was reported as
-`runtime-package`, and dependency-cruiser reported it as `client-not-server`.
-
-**Content.** In `src/client/`, `process.env`, console output and `"use client"` were reported, and a file of
-251 lines in `src/server/`; `check ci` now prints the split advice after ESLint's report:
-
-```text
-src/client/cli.ts:5 env-access — Read process.env in the entry in bin/ and pass the values down as arguments (client-server layout)
-src/client/cli.ts  6:3  error  Unexpected console statement  no-console
-src/client/format.ts:1 use-client-placement — Remove "use client": it is a Next.js directive, and neither program has a client bundle or Server Actions (client-server layout)
-src/server/store/todo-list.ts  251:1  error  File has too many lines (251). Maximum allowed is 250  max-lines
-```
-
-A test in `test/` is deterministic. `Date.now()` in `test/protocol.test.ts` is reported:
-
-```text
-test/protocol.test.ts:7 test-determinism — Date.now() needs a fixed clock or seed; a test that starts a program or opens a socket is test/<name>.int.test.ts (client-server layout)
-```
-
-**tsconfig.** `tsconfig-node` holds `tsconfig.json`, with what it extends, to `"module": "nodenext"` or
-`"node20"`, `"noEmit"`, `"allowImportingTsExtensions"`, `"erasableSyntaxOnly"`, `"verbatimModuleSyntax"`
-and no `paths`. Without `erasableSyntaxOnly`:
-
-```text
-tsconfig.json:1 tsconfig-node — compilerOptions.erasableSyntaxOnly is not as Node runs TypeScript in the options in force for this tsconfig.json: set "erasableSyntaxOnly": true, since tsc then reports enums and the other syntax Node cannot strip (client-server layout)
-```
-
-**Tests.** The gates run the script that `test` names, never Vitest. `test()` from `node:test` returns a
-promise the runner awaits, so a test file calls `test()`, `it()`, `describe()` and `suite()` bare at its
-top. The preset's `@typescript-eslint/no-floating-promises` reports any other unawaited promise, in a test
-too.
-
-**Casts.** No folder allows a cast. In `bin/` and `src/`, `consistent-type-assertions` reports `{} as T`,
-the double-cast ban reports `x as unknown as T`, and `no-unsafe-type-assertion` reports both; the message
-says to narrow the value with a type guard or a parser. In `test/` an unchecked cast passes, and the first
-two rules still report those two forms.
+The run below used this tree: a to-do command `src/client/todo.ts` and a service `src/server/todod.ts` that
+listens on a Unix socket. The command's `app/cli.ts` reads the arguments and calls the `todo` module's
+`commands.ts`, which formats in `domain/format.ts` and sends in `data/send.ts`. The service's `app/service.ts`
+listens and registers the `todo` module's `handlers.ts`, whose list rules are in `domain/todo-list.ts`.
+`src/shared/` held `todo.ts` and `protocol.ts`.
 
 ## Adopt it, step by step
 
-Run with Node 24.22.2 and pnpm 12.4.2 on one package at the root of its git repository: the to-do tool
-above, with no dependencies, `typescript` and `@types/node` as its only dev packages, and
+Run on 2026-12-10 with Node 24.22.2 and pnpm 12.4.2 on one package at the root of its git repository: the
+to-do tool above, with no dependencies, `typescript` and `@types/node` as its only dev packages, and
 `"test": "node --test test/*.test.ts"`. It reached a passing check in eight steps, without a legacy list.
 
 **Before you start.** `package.json` has `"type": "module"`, and `tsconfig.json` these options:
@@ -165,7 +90,7 @@ above, with no dependencies, `typescript` and `@types/node` as its only dev pack
     "verbatimModuleSyntax": true,
     "types": ["node"]
   },
-  "include": ["bin", "src", "test"]
+  "include": ["src", "test"]
 }
 ```
 
@@ -201,7 +126,7 @@ Commit, so the tree is clean.
    created .prettierignore: pnpm-lock.yaml, tooling/harness, harness.config.ts
    ```
 
-   The `depcruise` script it writes is `depcruise src bin test --config .dependency-cruiser.json`. It then
+   The `depcruise` script it writes is `depcruise src test --config .dependency-cruiser.json`. It then
    prints the CI steps and four numbered steps, which are steps 5 to 8 here.
 
 5. Run the printed `pnpm add -D` line. Copy it from your terminal; it names exact versions. With
@@ -209,8 +134,9 @@ Commit, so the tree is clean.
    as `typescript-native`, whose `tsc` stays the project's own.
 6. Format once in the preset's style, as printed: `pnpm exec prettier --write .`
 7. `git add -A && git commit -m "Add the harness"`
-8. `pnpm run check`. Nine steps, each ending in `passed`: prettier, eslint, eslint-preset, tsc, audit,
-   depcruise, knip, jscpd and test. There is no build step.
+8. `pnpm run check`. Ten steps end in `passed`: prettier, eslint, eslint-preset, tsc, audit, depcruise,
+   knip, jscpd, knip-production and test. `branch-coverage` says `skipped (own test script)`. There is no
+   build step.
 
 Init prints more steps for a package that is not set up this way. It asks to move a package listed in
 `dependencies`, `optionalDependencies` or `peerDependencies` to `devDependencies`, and to set each
@@ -222,28 +148,50 @@ needed neither, so these steps were not run.
 After the check passed, the service ran under Node and the command talked to it over the socket:
 
 ```text
-$ TODO_SOCKET=/tmp/todod.sock node bin/todod.ts &
+$ TODO_SOCKET=/tmp/todod.sock node src/server/todod.ts &
 todod listens on /tmp/todod.sock
-$ node bin/todo.ts add water the plants
+$ TODO_SOCKET=/tmp/todod.sock node src/client/todo.ts add water the plants
 1. [ ] water the plants
-$ node bin/todo.ts done 1
+$ TODO_SOCKET=/tmp/todod.sock node src/client/todo.ts done 1
 1. [x] water the plants
 ```
 
-`bin/todod.ts` reads `process.env` and passes the socket path down; it closes the server on `SIGTERM`,
-and the process exited with 0.
+`src/server/todod.ts` reads `process.env` and passes the socket path down; it closes the server on
+`SIGTERM`, and the process exited with 0.
+
+## Moving an older client-server project
+
+A project laid out before 2026-12-10 has its entries in `bin/` and its code in area folders of `src/client/` and
+`src/server/`. The hook denies each old path with the place it belongs in (`src-shape`), and a `git mv` into
+`modules/` is not blocked on the way. Each file goes to its place:
+
+- Each `bin/` entry goes to the top of its side, `src/client/<program>.ts` or `src/server/<program>.ts`, and
+  `package.json` `bin` follows it.
+- An area that holds a feature becomes `src/<side>/modules/<area>/`, with an `index.ts` that exports what the rest
+  of the side uses.
+- The calls that answer a request go to the module's `handlers.ts`, and the code of a command to its `commands.ts`.
+- A pure rule goes to the module's `domain/`. Code that touches files, processes, a device or the network goes to
+  its `data/`.
+- Listeners, the server's own CLI and the registration of handlers go to `src/server/app/`; the reading of the
+  command's arguments goes to `src/client/app/`.
+- A helper every module of a side uses goes to that side's `lib/`.
+- A type both sides use stays in `src/shared/`.
+
+Update the imports as each file moves: `tsc` and the `node-import` rule name each path that no longer resolves.
 
 ## Limits
 
 - ESLint does not report a path that goes up and back down (`../client/../server/store/todo-list.ts`), a
   path that starts with `./../` (`./../server/store/todo-list.ts`) or a literal `import()` of the other
   side. dependency-cruiser reports all three as `client-not-server`.
-- The `depcruise` script init writes names `bin` and `test` only when they exist when init runs. The
-  gates work out the list on every run.
+- The `depcruise` script init writes names `test` only when it exists when init runs. The gates work out the
+  list on every run.
+- Every `.ts` file at the top of a side is an entry. A feature file left there is reported once something
+  imports it (`entry-side`, `src-not-entry`); one that nothing imports passes as one more program.
 - Nothing judges `package.json` `imports` itself.
 - An unawaited subtest, `t.test()` inside a test, is not reported: the preset marks the `node:test` calls
   as safe by name, and the subtest carries the same name.
-- Not run: an agent session, a `.int.test.ts` file, this shape as one workspace of a monorepo, and a
-  delivery of `bin/` and `src/` to another machine.
+- Not run: an agent session, a `.int.test.ts` file, this shape as one workspace of a monorepo, a delivery
+  of `src/` to another machine, and the move of an older project by the section above.
 
 More in [Known limitations](limitations.md) and [What was run](what-was-run.md).

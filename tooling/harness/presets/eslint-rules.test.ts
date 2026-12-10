@@ -18,7 +18,8 @@ const ALIASES = { renderer: ["@/", "@renderer/"], contract: ["@shared/", "@contr
  * folder for adapter casts, and every layout re-hashed when max-lines stopped counting comments and again when the
  * function limits came, again when no-unnecessary-type-assertion joined the typed rules, and again when type tests left
  * the function limits, and again when preserve-caught-error and no-nested-ternary joined the first block; electron
- * again when the contract in src/shared/ got a console message of its own
+ * again when the contract in src/shared/ got a console message of its own; client-server again when its entries moved
+ * from bin/ to the top of src/client/ and src/server/
  */
 const BEFORE: Record<string, string> = {
   app: "2802c5017f8df307b567808f84c63b028e1bb1c5b7586fa1a128a3d6db0bacb1",
@@ -38,8 +39,8 @@ const BEFORE: Record<string, string> = {
   "electron with aliases": "b18a87f9ca4eb1d1bfa3f808824fd831042980ab64651eae6cdb065d011ae93b",
   service: "b3d5e0a9ba4e69a4ae3256a61162396ce57b26e3d7b3165a809d141a6c320422",
   "service with shadcn": "b3d5e0a9ba4e69a4ae3256a61162396ce57b26e3d7b3165a809d141a6c320422",
-  "client-server": "0b0df08b3fbd25f07c82d9d2eceacd71d766616a06b37bd09daa42aff847f26a",
-  "client-server with shadcn": "0b0df08b3fbd25f07c82d9d2eceacd71d766616a06b37bd09daa42aff847f26a",
+  "client-server": "3cdce64c5405be1252c7ebb26d4cada22cb746f6d685b1505b57e853b1bb256a",
+  "client-server with shadcn": "3cdce64c5405be1252c7ebb26d4cada22cb746f6d685b1505b57e853b1bb256a",
 };
 
 const sha = (value: unknown): string => createHash("sha256").update(JSON.stringify(value)).digest("hex");

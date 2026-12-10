@@ -137,8 +137,8 @@ export interface RuleBlock {
   rules: Record<string, Setting>;
 }
 
-/** A client-server workspace keeps the rule in src/client/ and src/shared/ only: the rest is the command's or the project's own. */
-const CLIENT_SERVER_CONSOLE: RuleBlock = { files: ["**/*.{ts,tsx}"], ignores: ["src/client/**", "src/shared/**"], rules: { "no-console": "off" } };
+/** A client-server workspace keeps the rule in src/client/ below its entries and in src/shared/: the entries print the command's output, the rest is the project's own. */
+const CLIENT_SERVER_CONSOLE: RuleBlock = { files: ["**/*.{ts,tsx}"], ignores: ["src/client/*/**", "src/shared/**"], rules: { "no-console": "off" } };
 
 const consoleExemptionIn = (layout: PresetLayout): RuleBlock[] => {
   if (layout === "client-server") return [CLIENT_SERVER_CONSOLE];

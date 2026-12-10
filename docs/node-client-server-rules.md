@@ -1,0 +1,125 @@
+---
+title: "A Node command and service: the rules"
+nav_order: 8
+parent: Adopt it
+---
+
+# A Node command and service: the rules
+
+The rules of the [`node-client-server` shape](node-client-server.md), with the lines the harness printed. The
+shape's own messages end with "(client-server layout)"; ESLint's built-in rules and dependency-cruiser's summary
+lines do not. The lines below were printed on 2026-12-10 by the to-do tool of
+[the adoption steps](node-client-server.md#adopt-it-step-by-step), with each rule broken once; `tsconfig-node` and
+`test-determinism` are from the shape's first run, and their messages have not changed since.
+
+## Paths
+
+The hook denies the write before the file exists, and the audit reports a file that is already there. The hook's
+lines, for `bin/todo.ts`, `src/main.ts`, `src/server/store/todo-list.ts`, `src/client/setup/args.ts`,
+`src/server/modules/todo/store.ts`, `src/client/modules/todo/handlers.ts`,
+`src/server/modules/todo/data/disk/file/x.ts`, `src/client/lib/utils/text.ts`, `src/client/format.test.ts`,
+`src/client/a.mjs` and `src/client/view.tsx`:
+
+```text
+src-shape: bin/ is gone: each program's entry belongs at the top of its side, src/client/<program>.ts or src/server/<program>.ts, and package.json bin names it there (client-server layout)
+src-shape: src/ takes client/, server/ and shared/ only: each program's entry belongs at the top of its side, the command's code in src/client/, the service's code in src/server/, the contract both use in src/shared/ and tests in test/ (client-server layout)
+src-shape: src/server/ takes its entries, app/, modules/<module>/ and lib/: a feature and its request handlers belong in src/server/modules/<module>/ (handlers.ts, domain/, data/), the listeners and the registration of handlers in src/server/app/, and helpers every module uses in src/server/lib/ (client-server layout)
+src-shape: src/client/ takes its entries, app/, modules/<module>/ and lib/: a feature and its commands belong in src/client/modules/<module>/ (commands.ts, domain/, data/), the reading of arguments in src/client/app/, and helpers every module uses in src/client/lib/ (client-server layout)
+module-shape: Place module code in domain/ or data/; expose it through index.ts, beside handlers.ts, types.ts and schemas.ts (client-server layout)
+module-shape: A command module has no handlers.ts: the service's handlers belong in src/server/modules/<module>/handlers.ts (client-server layout)
+nesting: domain/ and data/ permit one area subfolder. Split a new src/server/modules/<module>/ for more depth (client-server layout)
+generic-folder: Name the src/client/lib/ subfolder after its area (e.g. setup/, listeners/); code used across areas belongs in src/client/lib/ itself (client-server layout)
+test-place: Put the test in test/ as <name>.test.ts: src/ is delivered as it is, so it holds no tests (client-server layout)
+js-file: Use TypeScript (.ts); only a tool config that cannot be TypeScript may be JavaScript (client-server layout)
+file-name: Neither program renders UI: use .ts files; each program's entry belongs at the top of its side, the command's code in src/client/, the service's code in src/server/, the contract both use in src/shared/ and tests in test/ (client-server layout)
+```
+
+A server module has no `commands.ts`, with the mirror of the second `module-shape` line. Any `.ts` file at the top
+of a side is taken as an entry; the path rules cannot tell a feature file there from a program.
+
+The audit alone counts files. It reported an eleventh file in a module's `domain/` once for each file there:
+
+```text
+src/server/modules/todo/domain/rule-1.ts:1 folder-size — src/server/modules/todo/domain/ has 11 source files (maximum 10). Use one area subfolder, or split a new src/server/modules/<module>/; code several modules of one side use goes to src/server/lib/, and the contract both sides use to src/shared/ (client-server layout). Split by topic, not by count: move the files of one topic into a folder named after it, never a folder that repeats this one's name with a suffix (printer-routes/ beside printer/). Code that several modules use gets a module of its own or goes where this layout keeps shared code. Read tooling/harness/guides/full-folder.md before you move files.
+```
+
+## Boundaries
+
+ESLint and dependency-cruiser hold the import boundaries. ESLint reports a boundary it knows as
+`no-restricted-imports` with the shape's sentence; dependency-cruiser names its own rule:
+
+```text
+src/client/app/both.ts
+  1:1  error  '../../server/app/service.ts' import is restricted from being used by a pattern. The command's code in src/client/ runs on the user's computer, which gets no file of the service; code both sides use belongs in src/shared/ (client-server layout)  no-restricted-imports
+src/server/app/entry.ts
+  1:1  error  '../todod.ts' import is restricted from being used by a pattern. Code in src/ imports no entry and no test code: an entry at the top of src/client/ or src/server/ starts its program and imports the rest, test/ is not delivered, and code tests share belongs in test/support/ (client-server layout)  no-restricted-imports
+  error client-not-server: src/client/app/both.ts → src/server/app/service.ts
+  error src-not-entry: src/server/app/entry.ts → src/server/todod.ts
+```
+
+| Import                                     | ESLint                  | dependency-cruiser         |
+| ------------------------------------------ | ----------------------- | -------------------------- |
+| `src/client/` imports `src/server/`        | `no-restricted-imports` | `client-not-server`        |
+| `src/server/` imports `src/client/`        | `no-restricted-imports` | `server-not-client`        |
+| `src/shared/` imports `node:fs`            | `no-restricted-imports` | `shared-alone`             |
+| `src/` imports `test/support/`             | `no-restricted-imports` | `src-not-entry`            |
+| `src/` imports an entry of its own side    | `no-restricted-imports` | `src-not-entry`            |
+| an entry imports another entry             | `no-restricted-imports` | `src-not-entry`            |
+| a `src/shared/` file only the client uses  | passes                  | `shared-both-sides-server` |
+| a `src/shared/` file only the server uses  | passes                  | `shared-both-sides-client` |
+| `test/support/` imports a test file        | passes                  | `not-to-test`              |
+| two server files import each other's types | passes                  | `no-circular`              |
+
+`src/shared/` may import `src/shared/` and `node:crypto` only. A cycle counts even when both of its imports are
+`import type`. ESLint holds these boundaries for a file up to five folders below `src/`, the depth of a module's
+area folder.
+
+## Entries and packages
+
+The audit reports these, in `check ci` and in `audit`:
+
+```text
+src/client/todo-all.ts:1 entry-side — An entry runs one program: import src/client/ and src/shared/, not src/server/; move what both sides use into src/shared/ (client-server layout)
+src/client/todo-test.ts:1 entry-side — An entry imports no test code: test/ is not delivered, so move the code the entry needs into src/client/ (client-server layout)
+src/server/todod-dev.ts:1 entry-side — An entry imports no other entry: move the start-up code they share into src/server/app/ (client-server layout)
+src/server/modules/todo/data/schema.ts:1 runtime-package — Import only relative .ts files and node: built-ins here: src/ is delivered without node_modules; a package's types may come in with import type (client-server layout)
+src/client/app/env.ts:1 node-import — Name the file with its .ts extension (./cli.ts): Node runs the TypeScript source and resolves the path exactly as written (client-server layout)
+```
+
+`runtime-package` reports `import { type ZodType } from "zod"` too, which Node still loads; `import type` passes.
+
+## Content
+
+Below the entries, `src/client/` and `src/shared/` read no `process.env` and print nothing, and no file holds
+`"use client"`. A file of more than 250 lines is reported by ESLint:
+
+```text
+src/client/app/env.ts:3 env-access — Read process.env in the program's entry at the top of src/client/ and pass the values down as arguments (client-server layout)
+src/client/app/env.ts  4:1  error  Unexpected console statement  no-console
+src/client/modules/todo/domain/view.ts:1 use-client-placement — Remove "use client": it is a Next.js directive, and neither program has a client bundle or Server Actions (client-server layout)
+src/server/modules/todo/domain/todo-list-long.ts  251:1  error  File has too many lines (252). Maximum allowed is 250  max-lines
+```
+
+A test in `test/` is deterministic. `Date.now()` in `test/protocol.test.ts` is reported:
+
+```text
+test/protocol.test.ts:7 test-determinism — Date.now() needs a fixed clock or seed; a test that starts a program or opens a socket is test/<name>.int.test.ts (client-server layout)
+```
+
+## tsconfig, tests and casts
+
+`tsconfig-node` holds `tsconfig.json`, with what it extends, to `"module": "nodenext"` or `"node20"`, `"noEmit"`,
+`"allowImportingTsExtensions"`, `"erasableSyntaxOnly"`, `"verbatimModuleSyntax"` and no `paths`. Without
+`erasableSyntaxOnly`:
+
+```text
+tsconfig.json:1 tsconfig-node — compilerOptions.erasableSyntaxOnly is not as Node runs TypeScript in the options in force for this tsconfig.json: set "erasableSyntaxOnly": true, since tsc then reports enums and the other syntax Node cannot strip (client-server layout)
+```
+
+The gates run the script that `test` names, never Vitest. `test()` from `node:test` returns a promise the runner
+awaits, so a test file calls `test()`, `it()`, `describe()` and `suite()` bare at its top. The preset's
+`@typescript-eslint/no-floating-promises` reports any other unawaited promise, in a test too.
+
+No folder allows a cast. In `src/`, `consistent-type-assertions` reports `{} as T`, the double-cast ban reports
+`x as unknown as T`, and `no-unsafe-type-assertion` reports both; the message says to narrow the value with a type
+guard or a parser. In `test/` an unchecked cast passes, and the first two rules still report those two forms.

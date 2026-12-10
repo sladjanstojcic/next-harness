@@ -230,9 +230,9 @@ through the real API.
 
 Knip starts from these entries, and the session-start code index lists these files' exports.
 
-| Shape                | Knip entries                                                                                                                   | Code index                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| `electron-vite`      | `electron.vite.config.ts`, `src/main/index.ts`, `src/preload/index.ts`, `src/renderer/index.html`, `src/renderer/src/main.tsx` | `src/shared/`, the renderer's `shared/lib/`, each renderer module's `index.ts` |
-| `vite-spa`           | `index.html`, `src/main.tsx`, `vite.config.ts`                                                                                 | `src/backend/`, `shared/lib/`, each module's `index.ts`                        |
-| `node-service`       | `src/main.ts`, `src/worker.ts`                                                                                                 | `src/backend/`, `shared/lib/`, each module's `index.ts`                        |
-| `node-client-server` | `bin/*.ts`, `test/*.test.ts`, `test/support/*.ts`                                                                              | `src/shared/`, `bin/`                                                          |
+| Shape                | Knip entries                                                                                                                   | Code index                                                                                    |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `electron-vite`      | `electron.vite.config.ts`, `src/main/index.ts`, `src/preload/index.ts`, `src/renderer/index.html`, `src/renderer/src/main.tsx` | `src/shared/`, the renderer's `shared/lib/`, each renderer module's `index.ts`                |
+| `vite-spa`           | `index.html`, `src/main.tsx`, `vite.config.ts`                                                                                 | `src/backend/`, `shared/lib/`, each module's `index.ts`                                       |
+| `node-service`       | `src/main.ts`, `src/worker.ts`                                                                                                 | `src/backend/`, `shared/lib/`, each module's `index.ts`                                       |
+| `node-client-server` | `src/client/*.ts`, `src/server/*.ts`, `test/*.test.ts`, `test/support/*.ts`                                                    | `src/shared/` and its area folders, the entries at the top of `src/client/` and `src/server/` |

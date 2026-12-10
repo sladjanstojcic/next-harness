@@ -124,17 +124,17 @@ const check = (dir: string, name: string, tool: string, args: string[], timeoutM
   findings: () => [],
 });
 
-/** In a node-client-server workspace src/shared/ is flat and holds only what both sides use. */
+/** In a node-client-server workspace each side has modules and lib/, and src/shared/ holds only what both sides use. */
 const duplicateAdvice = (workspace: WorkspaceEntry): string =>
   workspace.shape === "node-client-server"
-    ? `share the implementation within the side, or in src/shared/ when both sides use it ${CLIENT_SERVER_LAYOUT}`
+    ? `share the implementation within the module, in the side's lib/ when several of its modules use it, or in src/shared/ when both sides use it ${CLIENT_SERVER_LAYOUT}`
     : `share the implementation within the module or in ${shapeOf(workspace.shape, sourceRootOf(workspace)).moduleRoot ?? sourceRootOf(workspace)}shared/lib/.`;
 /** What depcruise and jscpd read: src/, or the areas and the files beside app/ that exist at the top of a workspace without src/. */
 const sources = (dir: string, workspace: WorkspaceEntry): string[] => (sourceRootOf(workspace) === "" ? sourcePaths(dir, "") : ["src"]);
 
 /** depcruise judges only what it reads, and fails on a folder that does not exist; jscpd leaves these out. */
 export const cruisedBeside = (dir: string, workspace: WorkspaceEntry): string[] =>
-  workspace.shape === "node-client-server" ? ["bin", "test"].filter((folder) => fs.existsSync(path.join(dir, folder))) : [];
+  workspace.shape === "node-client-server" && fs.existsSync(path.join(dir, "test")) ? ["test"] : [];
 const cruised = (dir: string, workspace: WorkspaceEntry): string[] => [
   ...sources(dir, workspace),
   ...cruisedBeside(dir, workspace),

@@ -3,7 +3,7 @@ import type { WorkspaceEntry } from "../../../config.ts";
 import { isObject, readJson } from "../files.ts";
 import { nodeTsconfigTodo } from "../node/node-steps.ts";
 
-/** The package.json fields whose packages Node loads at run time, which bin/ and src/ are delivered without. */
+/** The package.json fields whose packages Node loads at run time, which src/ is delivered without. */
 const RUNTIME_FIELDS = ["dependencies", "optionalDependencies", "peerDependencies"];
 
 /** The hand steps of a node-client-server workspace: no package at run time, and the options Node runs TypeScript with. */
@@ -25,7 +25,7 @@ function workspaceTodo(root: string, workspace: WorkspaceEntry): string[] {
     ...(packages.length === 0
       ? []
       : [
-          `Move ${packages.join(", ")} to devDependencies (init does not edit ${label("package.json")}): bin/ and src/ are delivered without node_modules, so they take a package's types with import type and nothing else`,
+          `Move ${packages.join(", ")} to devDependencies (init does not edit ${label("package.json")}): src/ is delivered without node_modules, so it takes a package's types with import type and nothing else`,
         ]),
     ...(options.length === 0
       ? []

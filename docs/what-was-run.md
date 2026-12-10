@@ -55,6 +55,13 @@ passed and what was not run. The limits of the rules themselves are in [Known li
   steps, a `.int.test.ts` file, the shape in a monorepo, a delivery to another machine and an agent session.
   ESLint misses an import that goes up and back down (`../client/../server/b.ts`), a path that starts with
   `./../` (`./../server/b.ts`) and a literal `import()`; dependency-cruiser reports all three. Nothing judges `package.json` `imports` itself.
+- On 2026-12-10 the `node-client-server` shape was run again after its sides took Electron's layout: a to-do
+  command and service with their entries at the top of `src/client/` and `src/server/`, one `todo` module on each
+  side and the contract in `src/shared/`, under Node 24.22.2. The eight steps of
+  [the adoption](node-client-server.md#adopt-it-step-by-step) ran as written, and ten gate steps passed. The
+  service and the command talked over the socket. Each rule the move touched was broken once, and the lines on
+  [the rules page](node-client-server-rules.md) are copied from that run. Not run: the move of an older project
+  outside the harness's own tests, and an agent session.
 - The `node-client-server` shape was also run on a real project, measured on 2026-12-07: one package with
   three entries in `bin/`, 66 files in `src/client/`, `src/server/` and `src/shared/`, and 46 tests and 6
   stand-ins in `test/`. It has no run-time dependency and runs its tests on Node's own runner. It needed
