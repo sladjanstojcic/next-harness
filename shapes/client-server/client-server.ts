@@ -1,7 +1,18 @@
 import { join } from "node:path";
 import { checkModuleFiles, type ModuleLayout } from "../next-modules.ts";
 import { NODE_CONFIGS } from "../node/node-service.ts";
-import { codeIndexBuilder, deny, GENERIC_FOLDERS, onlyGitkeepHidden, PLAIN_SHAPE, sortedEntries, TEST_FILE, type PathVerdict, type Shape } from "../shape.ts";
+import {
+  codeIndexBuilder,
+  deny,
+  GENERIC_FOLDERS,
+  KEBAB,
+  onlyGitkeepHidden,
+  PLAIN_SHAPE,
+  sortedEntries,
+  TEST_FILE,
+  type PathVerdict,
+  type Shape,
+} from "../shape.ts";
 import { ALL_TOOL_CONFIG_NAMES, JS_TOOL_CONFIG_NAMES } from "../tool-config-names.ts";
 import { clientServerContent } from "./content.ts";
 import { CLIENT_SERVER_LAYOUT as LAYOUT } from "./source-rules.ts";
@@ -63,9 +74,12 @@ const moduleLayout = (side: Side): ModuleLayout => ({
   flatFolders: [],
   shapeAdvice: `Place module code in domain/ or data/; expose it through index.ts, beside ${SIDE_TEXT[side].own}, types.ts and schemas.ts ${LAYOUT}`,
   nestingAdvice: `domain/ and data/ permit one area subfolder. Split a new src/${side}/modules/<module>/ for more depth ${LAYOUT}`,
-  name: () => deny("file-name", `Use kebab-case file and folder names in src/ and test/ ${LAYOUT}`),
+  name: kebab,
   generic: (folder) => generic(`${folder}/`, `src/${side}/lib/`),
 });
+const kebab = (): PathVerdict => deny("file-name", `Use kebab-case file and folder names in src/ and test/ ${LAYOUT}`);
+const tsOnly = (folder: string): PathVerdict =>
+  deny("file-name", `Keep ${folder} for pure TypeScript (.ts); a data file belongs in a module's data/ ${LAYOUT}`);
 const TEST_TOP = `Put only <name>.test.ts files at the top of test/; code the tests share belongs in test/support/ ${LAYOUT}`;
 
 /** One source path per folder the shape allows code in; `{name}` takes a fresh token on each use. */
@@ -105,6 +119,7 @@ function checkTest(inside: readonly string[]): PathVerdict {
 /** One level of area folders, as in src/shared/, app/ and lib/. */
 function checkArea(folder: string, inside: readonly string[], shared: string): PathVerdict {
   if (inside.length > 2) return deny("nesting", `${folder} permits one area subfolder; split a second area for more depth ${LAYOUT}`);
+  if (inside.length === 2 && !KEBAB.test(inside[0] ?? "")) return kebab();
   return inside.length === 2 && GENERIC_FOLDERS.includes(inside[0] ?? "") ? generic(folder, shared) : ok;
 }
 
@@ -113,8 +128,10 @@ function checkSide(side: Side, inside: readonly string[]): PathVerdict {
   const file = inside.at(-1) ?? "";
   if (rest.length === 0) return /\.tsx?$/.test(file) ? ok : deny("src-shape", sideShape(side));
   if (folder === "app" || folder === "lib") return checkArea(`src/${side}/${folder}/`, rest, `src/${side}/lib/${folder === "lib" ? " itself" : ""}`);
-  if (folder !== "modules") return deny("src-shape", sideShape(side));
-  const files = rest.slice(1);
+  if (folder !== "modules" || rest.length === 1) return deny("src-shape", sideShape(side));
+  const [module = "", ...files] = rest;
+  if (!KEBAB.test(module)) return kebab();
+  if (files[0] === "domain" && !file.endsWith(".ts")) return tsOnly("domain/");
   const { own, other, denyOther } = SIDE_TEXT[side];
   if (files.length === 1 && file === own) return ok;
   if (files.length === 1 && file === other) return deny("module-shape", denyOther);
@@ -133,7 +150,7 @@ function checkSource(path: string): PathVerdict {
     return deny("test-place", `Put the test in test/ as <name>.test.ts: src/ is delivered as it is, so it holds no tests ${LAYOUT}`);
   }
   const [side = "", ...rest] = inside;
-  if (side === "shared" && rest.length > 0) return checkArea("src/shared/", rest, "src/shared/ itself");
+  if (side === "shared" && rest.length > 0) return file.endsWith(".ts") ? checkArea("src/shared/", rest, "src/shared/ itself") : tsOnly("src/shared/");
   if (rest.length === 0 || (side !== "client" && side !== "server")) return deny("src-shape", `src/ takes client/, server/ and shared/ only: ${WHERE}`);
   return checkSide(side, rest);
 }
@@ -176,9 +193,16 @@ export const nodeClientServer: Shape = {
     const side = /(?:^|\/)src\/(client|server)\//.exec(`${folder}/`)?.[1];
     const lib = side === undefined ? "that side's lib/" : `src/${side}/lib/`;
     const sharing = `code several modules of one side use goes to ${lib}, and the contract both sides use to src/shared/`;
-    if (side !== undefined && /\/modules\/[^/]+\/(?:domain|data)(?:\/[^/]+)?$/.test(folder))
+    const area = /\/modules\/[^/]+\/(domain|data)\/[^/]+$/.exec(folder)?.[1];
+    if (side !== undefined && area !== undefined)
+      return `An area permits no subfolder: move part of it into a second area beside it in ${area}/, or split a new src/${side}/modules/<module>/; ${sharing} ${LAYOUT}`;
+    if (side !== undefined && /\/modules\/[^/]+\/(?:domain|data)$/.test(folder))
       return `Use one area subfolder, or split a new src/${side}/modules/<module>/; ${sharing} ${LAYOUT}`;
     if (side !== undefined && /\/(?:app|lib)(?:\/[^/]+)?$/.test(folder)) return `Move feature code into src/${side}/modules/<module>/; ${sharing} ${LAYOUT}`;
+    if (side !== undefined && /(?:^|\/)src\/(?:client|server)$/.test(folder))
+      return `src/${side}/ holds only the entries: move start-up code into src/${side}/app/ and a feature into src/${side}/modules/<module>/; ${sharing} ${LAYOUT}`;
+    if (/(?:^|\/)src\/shared\/[^/]+$/.test(folder))
+      return `An area permits no subfolder: move part of it into a second area beside it in src/shared/, and code one side alone uses into that side's folder ${LAYOUT}`;
     return `Use one area subfolder, or split a new src/client/modules/<module>/ or src/server/modules/<module>/; ${sharing}; keep test/support/ flat ${LAYOUT}`;
   },
   content: clientServerContent,

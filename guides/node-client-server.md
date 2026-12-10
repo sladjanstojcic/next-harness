@@ -45,8 +45,8 @@ test/
 - `tsconfig.json` and every `tsconfig*.json` are locked with the harness. Its options in force are those Node runs
   TypeScript with: `"module": "nodenext"`, `"noEmit"`, `"allowImportingTsExtensions"`, `"erasableSyntaxOnly"`,
   `"verbatimModuleSyntax"` and no `paths` (`tsconfig-node`).
-- An entry imports its own side and `src/shared/`, never the other side, no other entry and nothing in `test/`
-  (`entry-side`). Code both entries of one side need belongs in that side's `app/`.
+- An entry imports its own side and `src/shared/` only: never the other side, no other entry and nothing outside
+  `src/`, `test/` included (`entry-side`). Code both entries of one side need belongs in that side's `app/`.
 - `src/client/` does not import `src/server/`, and `src/server/` does not import `src/client/`. Code both sides use
   belongs in `src/shared/`.
 - `src/shared/` imports only `src/shared/` and `node:crypto` (`shared-alone`). Every file there is reached from
