@@ -211,6 +211,10 @@ The lock is what protects a project's lint config. The second line is a check, i
 tool config, the workspace's `package.json` or `harness.config.ts` changed, that the preset is still
 active. One Node process asks the workspace's own ESLint for the config of one freshly named path in
 every folder and extension the shape allows code in. Every rule the preset sets on that path must hold as
-an error with the harness's options. Otherwise a `preset-missing` finding names the rule and the path.
+an error with the harness's options; for the five size rules a stricter limit holds too. Otherwise a
+`preset-missing` finding names the rule and the path.
 Two gaps no probe closes: the config file is code and can read the check's arguments, and a rule turned
 off only for `.mts` or `.cts` files goes unseen while the shape denies those extensions.
+The check reads a size rule's `max` only. ESLint's `maximum`, which wins over `max` in `max-depth`,
+`max-params` and `complexity`, passes unseen, and so does `complexity`'s `variant`. A bare
+`"max-params": "error"` gives a `preset-missing` finding although its default of 3 is stricter.
