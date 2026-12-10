@@ -65,6 +65,15 @@ passed and what was not run. The limits of the rules themselves are in [Known li
   harness's notes tool: adopted with the harness before the change, its three entries in `bin/` and seven other files
   moved with `git mv`, and its imports updated. The old `depcruise` script failed once `bin/` was gone, passed
   without `bin`, and ten gate steps passed. Not run: the move of a real older project, and an agent session.
+- On 2026-12-11 the adoption was run again after the module rules came: the to-do tool of the 2026-12-10 run read
+  `process.env` and printed in its entries and service, and its test imported files inside the modules, which the new
+  rules report. In the tool that was run, each side reads the socket path in its `lib/env.ts` and prints through its
+  `lib/log.ts`, and the test reaches the server's module through its `index.ts`. The eight steps ran as written and
+  ten gate steps passed under Node 24.22.2; the command and the service talked over the socket, and the service
+  exited with 0 on `SIGTERM`. A first attempt failed `knip-production`: the client module exported a formatter that
+  only the test used. The new lines on [the rules page](node-client-server-rules.md) are copied from the passing
+  run. The move of an older project was not run again after its directions gained the steps for `lib/env.ts`,
+  `lib/log.ts` and the tests.
 - The `node-client-server` shape was also run on a real project, measured on 2026-12-07: one package with
   three entries in `bin/`, 66 files in `src/client/`, `src/server/` and `src/shared/`, and 46 tests and 6
   stand-ins in `test/`. It has no run-time dependency and runs its tests on Node's own runner. It needed

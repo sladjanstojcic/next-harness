@@ -62,19 +62,20 @@ An entry starts its program: it imports its own side and `src/shared/`, never th
 An entry that `package.json` `bin` names starts with the line `#!/usr/bin/env node`; without it, the installed
 command hands the TypeScript to the shell, which fails. Each side reads `process.env` in its `lib/env.ts` and
 prints in its `lib/log.ts`, and nowhere else. Code outside a module uses it through the module's `index.ts`. A
-message between the two programs is a type and its parser in `src/shared/`, which imports neither side and no Node
-built-in that does I/O. Every rule, with the line the harness prints for it, is in
+message between the two programs is a type and its parser in `src/shared/`, which imports neither side and of
+Node's built-ins only five listed ones. Every rule, with the line the harness prints for it, is in
 [the rules](node-client-server-rules.md).
 
 The run below used this tree: a to-do command `src/client/todo.ts` and a service `src/server/todod.ts` that
 listens on a Unix socket. The command's `app/cli.ts` reads the arguments and calls the `todo` module's
 `commands.ts`, which formats in `domain/format.ts` and sends in `data/send.ts`. The service's `app/service.ts`
-listens and registers the `todo` module's `handlers.ts`, whose list rules are in `domain/todo-list.ts`.
-`src/shared/` held `todo.ts` and `protocol.ts`.
+listens and registers the `todo` module's `handlers.ts`, whose list rules are in `domain/todo-list.ts`. Each side
+reads the socket path in its `lib/env.ts` and prints through its `lib/log.ts`. `src/shared/` held `todo.ts` and
+`protocol.ts`. The tests in `test/` import each module through its `index.ts`.
 
 ## Adopt it, step by step
 
-Run on 2026-12-10 with Node 24.22.2 and pnpm 12.4.2 on one package at the root of its git repository: the
+Run on 2026-12-11 with Node 24.22.2 and pnpm 12.4.2 on one package at the root of its git repository: the
 to-do tool above, with no dependencies, `typescript` and `@types/node` as its only dev packages, and
 `"test": "node --test test/*.test.ts"`. It reached a passing check in eight steps, without a legacy list.
 
@@ -158,8 +159,9 @@ $ TODO_SOCKET=/tmp/todod.sock node src/client/todo.ts done 1
 1. [x] water the plants
 ```
 
-`src/server/todod.ts` reads `process.env` and passes the socket path down; it closes the server on
-`SIGTERM`, and the process exited with 0.
+`src/server/todod.ts` takes the socket path from `src/server/lib/env.ts` and passes it down, and
+`app/service.ts` prints its line through `src/server/lib/log.ts`. The entry closes the server on `SIGTERM`, and
+the process exited with 0.
 
 ## Moving an older client-server project
 
@@ -177,6 +179,9 @@ A project laid out before 2026-12-10 has its entries in `bin/` and its code in a
 - Listeners, the server's own CLI and the registration of handlers go to `src/server/app/`; the reading of the
   command's arguments goes to `src/client/app/`.
 - A helper every module of a side uses goes to that side's `lib/`.
+- A read of `process.env` goes to the side's `lib/env.ts`, and a `console` call to its `lib/log.ts`; the entries and
+  `app/` import them from there. Code in `src/shared/` takes such a value as an argument.
+- A test in `test/` imports a module through its `index.ts`, not a file inside the module.
 - A type both sides use stays in `src/shared/`.
 - `git mv` leaves `bin/` behind empty; remove it with `rmdir bin`. In `package.json`, take `bin` out of the
   `depcruise` script. The older init wrote `depcruise src bin test --config .dependency-cruiser.json`, and init

@@ -66,6 +66,18 @@ src/server/app/entry.ts
   error src-not-entry: src/server/app/entry.ts → src/server/todod.ts
 ```
 
+A shared file that imports `node:fs`, a test that imports a module's private file and a module's `domain/` that
+imports `node:fs` or its `data/`, from the run of 2026-12-11:
+
+```text
+src/shared/clock.ts
+  1:1  error  'node:fs' import is restricted from being used by a pattern. Code in src/shared/ is the contract both sides use: it imports neither side, and of Node's built-ins only node:crypto, node:util, node:buffer, node:path and node:url; code that needs a side or another built-in belongs in that side's folder (client-server layout)  no-restricted-imports
+  error shared-alone: src/shared/clock.ts → fs
+  error module-public-api: test/send.test.ts → src/client/modules/todo/domain/format.ts
+  error domain-pure: src/server/modules/todo/domain/stored.ts → src/server/modules/todo/data/store.ts
+  error domain-no-node: src/server/modules/todo/domain/disk.ts → fs
+```
+
 | Import                                      | ESLint                  | dependency-cruiser  |
 | ------------------------------------------- | ----------------------- | ------------------- |
 | `src/client/` imports `src/server/`         | `no-restricted-imports` | `client-not-server` |
@@ -76,19 +88,21 @@ src/server/app/entry.ts
 | an entry imports another entry              | `no-restricted-imports` | `src-not-entry`     |
 | `app/` imports a module's `data/store.ts`   | passes                  | `module-public-api` |
 | a module imports another module's `domain/` | passes                  | `module-public-api` |
+| `test/` imports a module's `domain/`        | passes                  | `module-public-api` |
 | `src/server/lib/` imports a module          | passes                  | `lib-not-modules`   |
-| a module's `domain/` imports `node:fs`      | passes                  | `domain-pure`       |
+| a module's `domain/` imports `node:fs`      | passes                  | `domain-no-node`    |
 | a module's `domain/` imports its `data/`    | passes                  | `domain-pure`       |
 | `test/support/` imports a test file         | passes                  | `not-to-test`       |
 | two server files import each other's types  | passes                  | `no-circular`       |
 
 `src/shared/` is the contract: it imports neither side, and of Node's built-ins only `node:crypto`, `node:util`,
-`node:buffer`, `node:path` and `node:url`, which do no I/O. Both programs run on Node, so the rule bars I/O, not
-Node. A side's code reaches a module of that side through its `index.ts`; inside a module, any import is free. A
-side's `lib/` imports no module and nothing from that side's `app/`. A module's `domain/` imports no Node built-in
-and nothing from a `data/` folder. A cycle counts even when both of its
-imports are `import type`, and it closes through any file an entry reaches: two modules whose `index.ts` files
-import each other form one. ESLint holds the side and entry boundaries for a file up to five folders below
+`node:buffer`, `node:path` and `node:url`. The rule is a list of allowed imports and does not judge what a call
+does: `debuglog` from `node:util` writes to standard error when `NODE_DEBUG` names its section. A side's code and
+`test/` reach a module through its `index.ts`; inside a module, any import is free. A side's `lib/` imports no module
+and nothing from that side's `app/`. A module's `domain/` imports no Node built-in (`domain-no-node`) and nothing
+from a module's `data/` folder (`domain-pure`); a JSON file such as `package.json` passes. A cycle counts even when
+both of its imports are `import type`, and it closes through any file an entry reaches: two modules whose `index.ts`
+files import each other form one. ESLint holds the side and entry boundaries for a file up to five folders below
 `src/`, the depth of a module's area folder; dependency-cruiser alone holds the module rules.
 
 ## Entries and packages
@@ -113,7 +127,8 @@ Each side reads `process.env` in `src/<side>/lib/env.ts` alone and prints in `sr
 `src/shared/` does neither, and no file holds `"use client"`. A file of more than 250 lines is reported by ESLint:
 
 ```text
-src/client/app/env.ts:2 env-access — Read process.env in src/client/lib/env.ts or src/server/lib/env.ts, its side's one place for it, and import the values from there (client-server layout)
+src/client/app/env.ts:3 env-access — Read process.env in your side's src/client/lib/env.ts or src/server/lib/env.ts and import the value from there; src/shared/ imports neither side, so its function takes the value as an argument from the side that calls it (client-server layout)
+src/shared/socket.ts:1 env-access — Read process.env in your side's src/client/lib/env.ts or src/server/lib/env.ts and import the value from there; src/shared/ imports neither side, so its function takes the value as an argument from the side that calls it (client-server layout)
 src/client/app/env.ts  5:1  error  'console.log' is restricted from being used. Log through src/client/lib/log.ts or src/server/lib/log.ts, its side's one place console is allowed (client-server layout)  no-restricted-properties
 src/shared/todo/parse.ts  2:3  error  'console.error' is restricted from being used. Do not log here: return or throw the error so its caller can log it; console is allowed only in src/client/lib/log.ts and src/server/lib/log.ts (client-server layout)  no-restricted-properties
 src/client/modules/todo/domain/view.ts:1 use-client-placement — Remove "use client": it is a Next.js directive, and neither program has a client bundle or Server Actions (client-server layout)

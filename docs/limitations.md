@@ -35,6 +35,7 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   though it may hold a literal. `ipc-channel` does not see a literal passed through a generic bridge such
   as `window.api.invoke("…")`.
 - The console rule reads the identifier `console`, so `globalThis.console.log` passes in every shape.
+- The environment check reads `process.env` as a property access, so `const { env } = process` passes in every shape.
 - In an Electron main process, no rule reports an `ipcMain.handle` outside a module's `handlers.ts`, and
   a backend package such as `pg` stays allowed anywhere in `src/main/`, not only in a module's `data/`.
 - In a client-server workspace, no rule reports request handling outside a module's `handlers.ts` or the reading
