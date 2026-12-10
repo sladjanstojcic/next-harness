@@ -112,7 +112,7 @@ passed. A `#server/*` entry in `package.json` `imports`, used from `src/client/`
 `runtime-package`, and dependency-cruiser reported it as `client-not-server`.
 
 **Content.** In `src/client/`, `process.env`, console output and `"use client"` were reported, and a file of
-251 lines in `src/server/`:
+251 lines in `src/server/`; `check ci` now prints the split advice after ESLint's report:
 
 ```text
 src/client/cli.ts:5 env-access — Read process.env in the entry in bin/ and pass the values down as arguments (client-server layout)
