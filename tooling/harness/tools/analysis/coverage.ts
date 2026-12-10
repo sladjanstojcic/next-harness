@@ -1,11 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import { z } from "zod";
 import type { Finding } from "../../core/audit/finding.ts";
 import type { SkippedStep, ToolStep } from "../../core/gates/run-tool.ts";
 import { isVendoredIn, resolveHarness } from "../../core/path-check.ts";
 import { changedSinceMergeBase } from "../../core/state/merge-base.ts";
 import { stateDir } from "../../core/state/state-file.ts";
+import { packageFolder } from "../../presets/load-tool.ts";
 import { MIN_BRANCH_COVERAGE } from "../../shapes/limits.ts";
 import { TEST_FILE } from "../../shapes/shape.ts";
 import type { WorkspaceTools } from "../index.ts";
@@ -37,19 +39,12 @@ export function changedTestedSources(root: string, dir: string): string[] | null
   );
 }
 
-/** Whether a node_modules folder from the workspace up holds the provider; not Node's resolver, which also reads NODE_PATH. */
-function installed(dir: string): boolean {
-  for (let current = path.resolve(dir); ; current = path.dirname(current)) {
-    if (fs.existsSync(path.join(current, "node_modules", PROVIDER, "package.json"))) return true;
-    if (current === path.dirname(current)) return false;
-  }
-}
-
 export const coverage = {
   /** Each file's own test under V8 coverage, its JSON summary written to `output`; one finding per file below the limit. */
-  changed: (dir: string, files: string[], output: string): ToolStep | SkippedStep => {
-    // Vitest exits 1 with "MISSING DEPENDENCY" without the provider: that is a skip, not a failed step.
-    if (!installed(dir)) return { name: NAME, skipped: `no ${PROVIDER}` };
+  changed: (root: string, dir: string, files: string[], output: string): ToolStep | SkippedStep => {
+    // Vitest exits 1 with "MISSING DEPENDENCY" without the provider: that is a skip, not a failed step. The lookup stops at
+    // the git root, where init's install line stops, so the step runs exactly where init no longer asks for the provider.
+    if (packageFolder(dir, PROVIDER, root) === undefined) return { name: NAME, skipped: `no ${PROVIDER}` };
     const report = path.join(output, "coverage-summary.json");
     fs.rmSync(report, { force: true });
     return {
@@ -77,8 +72,10 @@ export const coverage = {
             message: `This file's own test runs ${String(branches.pct)} % of its branches; at least ${String(MIN_BRANCH_COVERAGE)} % is required. Add a test for each branch without one; \`vitest run --coverage\` lists the lines.`,
           }));
       },
-      // The test step has already listed the failing test; its output a second time would only repeat it.
-      explain: () => "A test of a changed file failed; the test step lists it.",
+      // The test step has already listed the failing test; its output a second time would only repeat it. Any other
+      // failure, such as a timeout or a config error, keeps its own cause.
+      explain: (output) =>
+        /Tests\s+\d+ failed/.test(stripVTControlCharacters(output)) ? "A test of a changed file failed; the test step lists it." : undefined,
     };
   },
 };
@@ -92,5 +89,5 @@ export function coverageStep(root: string, { dir, workspace }: WorkspaceTools): 
   const files = changedTestedSources(root, dir);
   if (files === null) return [{ name: NAME, skipped: "no merge base" }];
   if (files.length === 0) return [{ name: NAME, skipped: "no changed files with a test" }];
-  return [coverage.changed(dir, files, path.join(stateDir(dir), NAME))];
+  return [coverage.changed(root, dir, files, path.join(stateDir(dir), NAME))];
 }

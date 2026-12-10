@@ -4,12 +4,15 @@ import path from "node:path";
 
 export const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 
-/** The real folder of a package the workspace can import, from the nearest node_modules up the tree; undefined when it is not installed. */
-function packageFolder(root: string, name: string): string | undefined {
+/**
+ * The real folder of a package the workspace can import, from the nearest node_modules up the tree to `stop`, else to the
+ * file system root; undefined when it is not installed. Not Node's resolver, which also reads NODE_PATH.
+ */
+export function packageFolder(root: string, name: string, stop?: string): string | undefined {
   for (let current = path.resolve(root); ; current = path.dirname(current)) {
     const folder = path.join(current, "node_modules", name);
     if (fs.existsSync(path.join(folder, "package.json"))) return fs.realpathSync(folder);
-    if (current === path.dirname(current)) return undefined;
+    if (current === path.dirname(current) || (stop !== undefined && current === path.resolve(stop))) return undefined;
   }
 }
 

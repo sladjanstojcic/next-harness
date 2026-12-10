@@ -175,6 +175,10 @@ describe("tools the project's own lint config already brings", () => {
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "vitest", version: "5.1.2" }));
     expect(peerInstall(repo.root, loadConfig(repo.root), workspace)).toContain(" @vitest/coverage-v8@5.1.2");
+    fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "vitest", version: "4.1.0" }));
+    const line = peerInstall(repo.root, loadConfig(repo.root), workspace);
+    expect(line).toContain(" vitest@5.1.0");
+    expect(line).toContain(" @vitest/coverage-v8@5.1.0");
   });
 
   it("asks for the Vitest ESLint plugin where the workspace runs Vitest, and not in a lint-only one", () => {
