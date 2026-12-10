@@ -152,8 +152,9 @@ src/
   `src/main/app/` (`main-lib-not-modules`). A main module's `domain/` imports no Node built-in
   (`main-domain-no-node`), and no `electron` and nothing from a module's `data/` folder
   (`main-domain-pure`); its tests, `<name>.test.ts` and `<name>.test-d.ts`, may. `no-circular` reports a
-  closed chain of file imports, such as two modules' `index.ts` files that import each other; two
-  modules whose other files use each other's entry form no such chain and pass. Every file in a
+  closed chain of file imports, such as two modules' `index.ts` files that import each other, or each
+  reaching a file that imports the other's entry; two modules' tests that import each other's entry
+  form no such chain and pass. Every file in a
   `domain/`, of a main or a renderer module, needs `<name>.test.ts` beside it (`domain-test`).
 - **Content rules.** `electron-security` reports `nodeIntegration: true`, `contextIsolation: false`,
   `sandbox: false`, `webSecurity: false`, `webviewTag: true` and `enableRemoteModule: true` in `src/main/`
