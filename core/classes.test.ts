@@ -178,9 +178,9 @@ describe("whole-repository audits", () => {
     expect(failing.findings.map(({ rule, file }) => `${file} ${rule}`)).toEqual(["apps/web/src/utils/y.ts src-shape"]);
   });
 
-  it("reports the main-process module rules on a legacy file as pre-existing and blocks them on an owned file", () => {
+  it("reports the main-process and client-server module rules on a legacy file as pre-existing and blocks them on an owned file", () => {
     const repo = configuredRepo({ [LEGACY]: list(["src/utils/x.ts"]) });
-    const rules = ["main-module-public-api", "main-lib-not-modules", "main-domain-no-node", "main-domain-pure"];
+    const rules = ["main-module-public-api", "main-lib-not-modules", "main-domain-no-node", "main-domain-pure", "lib-not-modules", "domain-pure"];
     const findings = rules.flatMap((rule) => ["src/utils/x.ts", "src/modules/mine/x.ts"].map((file) => ({ rule, file, message: "" })));
     const { blocking, preExisting } = splitLegacy(repo.root, findings);
     expect(preExisting.map(({ rule, file }) => `${file} ${rule}`)).toEqual(rules.map((rule) => `src/utils/x.ts ${rule}`));

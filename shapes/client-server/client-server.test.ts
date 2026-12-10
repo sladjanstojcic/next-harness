@@ -181,6 +181,20 @@ describe("the node-client-server shape's paths", () => {
     expect(index).toContain("## src/server\n\n- `notesd.ts`: `notesd`");
   });
 
+  it("lists each side's modules by their index.ts after src/shared/ in the code index", () => {
+    const files = {
+      "src/shared/protocol.ts": "export const encode = 1;\n",
+      "src/server/modules/notebook/index.ts": 'export { order } from "./domain/order.ts";\n',
+      "src/server/modules/notebook/domain/order.ts": "export const order = 1;\nexport const hidden = 2;\n",
+      "src/client/modules/notes/index.ts": "export const showNotes = 1;\n",
+    };
+    const index = nodeClientServer.codeIndex?.(makeRepo(files).root).join("\n") ?? "";
+    expect(index).toContain("## server notebook\n\n- `index.ts`: `order`");
+    expect(index).toContain("## client notes\n\n- `index.ts`: `showNotes`");
+    expect(index).not.toContain("hidden");
+    expect(index.indexOf("## src/shared")).toBeLessThan(index.indexOf("## client notes"));
+  });
+
   it("is the shape the config names, with probes the shape allows", () => {
     expect(shapeOf("node-client-server")).toBe(nodeClientServer);
     for (const probe of CLIENT_SERVER_PROBES) expect(verdictOf(probe.replaceAll("{name}", "probe")), probe).toEqual({ ok: true });

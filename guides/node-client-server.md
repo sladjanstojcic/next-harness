@@ -19,7 +19,7 @@ src/
       types.ts, schemas.ts
       domain/         pure .ts; one optional area subfolder
       data/           I/O: ssh, files, processes, the network; one optional area subfolder
-    lib/              helpers every module uses; one optional area subfolder
+    lib/              helpers every module uses, log.ts and env.ts among them; one optional area subfolder
   server/
     <name>.ts         each program's entry (the service, its own CLI), and nothing else at this level
     app/              the listeners and the one place that registers each module's handlers; one optional area subfolder
@@ -49,9 +49,11 @@ test/
   `src/`, `test/` included (`entry-side`). Code both entries of one side need belongs in that side's `app/`.
 - `src/client/` does not import `src/server/`, and `src/server/` does not import `src/client/`. Code both sides use
   belongs in `src/shared/`.
-- `src/shared/` imports only `src/shared/` and `node:crypto` (`shared-alone`). Every file there is reached from
-  `src/client/` and from `src/server/` (`shared-both-sides-client`, `shared-both-sides-server`); a file one side alone
-  uses moves into that side's folder.
+- `src/shared/` imports neither side, and of Node's built-ins only `node:crypto`, `node:util`, `node:buffer`,
+  `node:path` and `node:url`, which do no I/O (`shared-alone`).
+- Code outside a module imports it through its `index.ts` (`module-public-api`). `src/<side>/lib/` imports no module
+  and nothing from that side's `app/` (`lib-not-modules`). A module's `domain/` imports no Node built-in and nothing
+  from a `data/` folder (`domain-pure`).
 - `src/` imports no entry and nothing from `test/`, and no file but a test imports a test file. No cycles, type-only ones included.
 - In `src/`, an import is a relative `.ts` or `.json` file or a `node:` built-in (`runtime-package`). A package's types
   come in only with `import type` or `export type ... from`; `import { type X }` loads the package and is reported.
@@ -64,16 +66,15 @@ test/
 ## Where code goes
 
 - Need a program → add its entry at the top of its side, `src/client/<program>.ts` or `src/server/<program>.ts`, and
-  name it in `package.json` `bin`. It reads `process.env` and passes the values down; the rest of `src/client/` and
-  `src/shared/` do not read `process.env` (`env-access`).
+  name it in `package.json` `bin`.
 - Need a feature → `src/<side>/modules/<module>/`: a command in `commands.ts`, a request's handler in `handlers.ts`,
   a pure rule in `domain/`, files, processes or the network in `data/`, and its public entry in `index.ts`.
 - Need the reading of arguments, a listener or the registration of handlers → `src/<side>/app/`. Need a helper every
   module of a side uses → `src/<side>/lib/`.
 - Need a message between the two programs → its type and its parser in `src/shared/`; the side that receives it parses
-  it there. `src/shared/` is plain TypeScript with no package and no Node built-in but `node:crypto`.
-- Need console output → write it in an entry, `src/server/` or `test/`. The rest of `src/client/` and `src/shared/`
-  have no console (`no-console`).
+  it there.
+- Need console output or `process.env` → each side's `src/<side>/lib/log.ts` and `src/<side>/lib/env.ts`, the only
+  files that may use them (`no-restricted-properties`, `env-access`); `src/shared/` throws an error for its caller.
 - Need a package → `src/` imports none at run time. A package whose types the code needs goes in
   `devDependencies`; init asks to move one listed in `dependencies`, `optionalDependencies` or `peerDependencies`.
 - Need to read unknown data → narrow it with a type guard or a parser. No folder allows a cast: in `src/`,

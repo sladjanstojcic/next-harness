@@ -137,29 +137,30 @@ export interface RuleBlock {
   rules: Record<string, Setting>;
 }
 
-/** A client-server workspace keeps the rule in src/client/ below its entries and in src/shared/: the entries print the command's output, the rest is the project's own. */
-const CLIENT_SERVER_CONSOLE: RuleBlock = { files: ["**/*.{ts,tsx}"], ignores: ["src/client/*/**", "src/shared/**"], rules: { "no-console": "off" } };
+const consoleExemptionIn = (layout: PresetLayout): RuleBlock[] => (hasLog(layout) ? [{ files: CONSOLE[layout], rules: { "no-console": "off" } }] : []);
 
-const consoleExemptionIn = (layout: PresetLayout): RuleBlock[] => {
-  if (layout === "client-server") return [CLIENT_SERVER_CONSOLE];
-  return hasLog(layout) ? [{ files: CONSOLE[layout], rules: { "no-console": "off" } }] : [];
-};
-
-const ELECTRON_CONSOLE_BLOCK: RuleBlock = {
+const banConsole = (message: string): Setting => ["error", { object: "console", message }];
+/** The console ban with a message that names where logging belongs, outside the layout's own log helpers. */
+const consoleBanIn = (layout: "electron" | "client-server", message: string): RuleBlock => ({
   files: ["**/*.{ts,tsx}"],
-  ignores: CONSOLE.electron,
-  rules: { "no-console": "off", "no-restricted-properties": ["error", ELECTRON_CONSOLE] },
-};
-/** Preload, renderer and the contract may not import the main process's log helper, so their message does not send them there. */
-const electronConsoleIn = (files: string[], advice: string): RuleBlock => ({
-  files,
-  rules: {
-    "no-restricted-properties": [
-      "error",
-      { object: "console", message: `Do not log here: ${advice}; console is allowed only in src/main/lib/log.ts (Electron layout).` },
-    ],
-  },
+  ignores: CONSOLE[layout],
+  rules: { "no-console": "off", "no-restricted-properties": banConsole(message) },
 });
+const ELECTRON_CONSOLE_BLOCK = consoleBanIn("electron", ELECTRON_CONSOLE.message);
+/** Code that may not import the layout's log helper gets a message that does not send it there. */
+const noLogIn = (files: string[], advice: string, helpers: string): RuleBlock => ({
+  files,
+  rules: { "no-restricted-properties": banConsole(`Do not log here: ${advice}; console is allowed only in ${helpers}.`) },
+});
+const electronConsoleIn = (files: string[], advice: string): RuleBlock => noLogIn(files, advice, "src/main/lib/log.ts (Electron layout)");
+const CLIENT_SERVER_CONSOLE = [
+  consoleBanIn("client-server", "Log through src/client/lib/log.ts or src/server/lib/log.ts, its side's one place console is allowed (client-server layout)."),
+  noLogIn(
+    ["src/shared/**/*.ts"],
+    "return or throw the error so its caller can log it",
+    "src/client/lib/log.ts and src/server/lib/log.ts (client-server layout)",
+  ),
+];
 const ELECTRON_CONSOLE_OUTSIDE_MAIN = [
   electronConsoleIn(["src/{preload,renderer}/**/*.{ts,tsx}"], "let the error throw, or send it to the main process over a channel"),
   electronConsoleIn(["src/shared/**/*.ts"], "return or throw the error so its caller can log it"),
@@ -287,6 +288,6 @@ export function harnessRuleBlocks(layout: PresetLayout = "app", aliases?: Electr
     ...(layout === "electron" ? [ELECTRON_CONSOLE_BLOCK, ...ELECTRON_CONSOLE_OUTSIDE_MAIN, ...electronBoundaryBlocks(aliases)] : []),
     ...(layout === "spa" ? viteBoundaryBlocks() : []),
     ...(layout === "service" ? nodeBoundaryBlocks() : []),
-    ...(layout === "client-server" ? clientServerBoundaryBlocks() : []),
+    ...(layout === "client-server" ? [...CLIENT_SERVER_CONSOLE, ...clientServerBoundaryBlocks()] : []),
   ];
 }

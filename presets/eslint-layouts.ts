@@ -38,13 +38,14 @@ export const ADAPTER_GLOBS: Record<Exclude<PresetLayout, WithoutAdapters>, strin
   pocketbase: "types/**",
   service: "src/{modules/*/data,backend}/**",
 };
-/** Where console output is the point: automation, and an app's own log helper. A client-server workspace is the other way round: see CLIENT_SERVER_CONSOLE. */
-export const CONSOLE: Record<Exclude<PresetLayout, WithoutLog | "client-server">, string[]> = {
+/** Where console output is the point: automation, and an app's own log helper, one for each side of a client-server workspace. */
+export const CONSOLE: Record<Exclude<PresetLayout, WithoutLog>, string[]> = {
   app: ["tooling/**", "scripts/**", "src/shared/lib/log.ts"],
   "app-root": ["tooling/**", "scripts/**", "shared/lib/log.ts"],
   electron: ["tooling/**", "scripts/**", "src/main/lib/log.ts"],
   spa: ["tooling/**", "scripts/**", "src/shared/lib/log.ts"],
   service: ["tooling/**", "scripts/**", "src/shared/lib/log.ts"],
+  "client-server": ["tooling/**", "scripts/**", "src/client/lib/log.ts", "src/server/lib/log.ts"],
 };
 /** Where the generated shadcn components live, by layout; a package holds none. */
 export const UI: Record<Exclude<PresetLayout, WithoutUi>, string> = {

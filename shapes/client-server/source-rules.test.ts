@@ -109,11 +109,20 @@ describe("the other source rules", () => {
 });
 
 describe("the core content rules with the client-server profile", () => {
-  it("reads process.env in the entries and src/server/ only", () => {
-    expect(audit("src/client/app/a.ts", "export const x = process.env.X;\n")).toEqual(["env-access"]);
-    expect(audit("src/shared/a.ts", "export const x = process.env.X;\n")).toEqual(["env-access"]);
-    expect(audit("src/client/notes.ts", "export const x = process.env.X;\n")).toEqual([]);
-    expect(audit("src/server/a.ts", "export const x = process.env.X;\n")).toEqual([]);
+  it.each(["src/client/app/cli.ts", "src/shared/a.ts", "src/client/notes.ts", "src/server/notesd.ts", "src/server/modules/notebook/data/env.ts"])(
+    "reports process.env in %s",
+    (path) => {
+      expect(audit(path, "export const x = process.env.X;\n")).toEqual(["env-access"]);
+    },
+  );
+
+  it("reads process.env in each side's lib/env.ts only, and says so", () => {
+    expect(audit("src/client/lib/env.ts", "export const x = process.env.X;\n")).toEqual([]);
+    expect(audit("src/server/lib/env.ts", "export const x = process.env.X;\n")).toEqual([]);
+    const [found] = auditSource("/nowhere", { file: "src/client/app/cli.ts", path: "src/client/app/cli.ts", profile: clientServerContent }, "process.env.X;\n");
+    expect(found?.message).toBe(
+      `Read process.env in src/client/lib/env.ts or src/server/lib/env.ts, its side's one place for it, and import the values from there ${CLIENT_SERVER_LAYOUT}`,
+    );
   });
 
   it("leaves the clock of an integration test alone, not of a unit test", () => {

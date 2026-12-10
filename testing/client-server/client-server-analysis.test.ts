@@ -8,7 +8,10 @@ import { consumerRepo } from "../template-repo.ts";
 
 const WORKSPACE = { path: "", shape: "node-client-server", tools: "eslint-prettier", next: false, test: "test" } as const;
 
-/** A command and a service that share two files, one reached only through the other, with node:crypto in shared code. */
+const NOTEBOOK = "src/server/modules/notebook";
+const NOTES = "src/client/modules/notes";
+
+/** A command and a service that share code, each with a module reached through its index.ts, and a module named data. */
 const PASSING: Record<string, string> = {
   "package.json": '{ "name": "ad-tool", "type": "module" }\n',
   "tsconfig.json":
@@ -24,6 +27,22 @@ const PASSING: Record<string, string> = {
     'import { createHash } from "node:crypto";\nimport { PREFIX } from "./prefix.ts";\n\nexport const hash = (id: string): string => createHash("sha256").update(PREFIX + id).digest("hex");\n',
   "src/shared/prefix.ts": 'export const PREFIX = "ad:";\n',
   "src/shared/ad.ts": "export type Ad = { id: string };\n",
+  "src/shared/text.ts":
+    'import { join } from "node:path";\nimport { format } from "node:util";\nimport { z } from "zod";\n\nexport const text = [join, format, z];\n',
+  "src/server/app/register.ts": 'import { order } from "../modules/notebook/index.ts";\n\nexport const register = order;\n',
+  [`${NOTEBOOK}/index.ts`]: 'export { order } from "./domain/order.ts";\n',
+  [`${NOTEBOOK}/domain/order.ts`]:
+    'import { hash } from "../../../../shared/hash.ts";\nimport { rank } from "./rank.ts";\n\nexport const order = [hash, rank];\n',
+  [`${NOTEBOOK}/domain/rank.ts`]: "export const rank = (text: string): number => text.length;\n",
+  [`${NOTEBOOK}/domain/order.test-d.ts`]: 'import type { Stats } from "node:fs";\n\nexport type Probe = Stats;\n',
+  [`${NOTEBOOK}/data/store.ts`]: "export const store = (): string[] => [];\n",
+  "src/client/app/show.ts": 'import { request } from "../modules/notes/index.ts";\n\nexport const show = request;\n',
+  [`${NOTES}/index.ts`]: 'export { request } from "./data/request.ts";\n',
+  [`${NOTES}/data/request.ts`]: 'export const request = (): string => "notes";\n',
+  "src/server/modules/data/domain/size.ts": "export const size = (text: string): number => text.length;\n",
+  "src/server/modules/data/domain/count.ts": 'import { size } from "./size.ts";\n\nexport const count = size;\n',
+  "src/server/modules/data/index.ts": 'export { count } from "./domain/count.ts";\n',
+  [`${NOTEBOOK}/domain/length.ts`]: 'import { count } from "../../data/index.ts";\n\nexport const length = count;\n',
 };
 
 /** One file per rule, and what each breaks. */
@@ -49,6 +68,19 @@ const BREAKING: Record<string, string> = {
   "src/client/app/right.ts": 'import type { Left } from "./left.ts";\n\nexport type Right = { left?: Left };\n',
   // A path that goes up and back down: the ESLint import rules read the path as written and miss it, depcruise resolves it.
   "src/client/app/around.ts": 'import { serve } from "../../client/../server/app/serve.ts";\n\nexport const around = serve;\n',
+  "src/server/app/to-store.ts": 'import { store } from "../modules/notebook/data/store.ts";\n\nexport const toStore = store;\n',
+  "src/server/modules/tags/domain/tag.ts": "export const tag = (text: string): string => `#${text}`;\n",
+  [`${NOTEBOOK}/data/tagged.ts`]: 'import { tag } from "../../tags/domain/tag.ts";\n\nexport const tagged = tag;\n',
+  "src/client/app/to-request.ts": 'import { request } from "../modules/notes/data/request.ts";\n\nexport const toRequest = request;\n',
+  "src/client/modules/tags/domain/tag.ts": "export const tag = (text: string): string => `#${text}`;\n",
+  [`${NOTES}/data/tagged.ts`]: 'import { tag } from "../../tags/domain/tag.ts";\n\nexport const tagged = tag;\n',
+  "src/server/lib/log.ts": 'import { order } from "../modules/notebook/index.ts";\n\nexport const log = order;\n',
+  "src/client/lib/size.ts": 'import { run } from "../app/run.ts";\n\nexport const size = run;\n',
+  [`${NOTEBOOK}/domain/total.ts`]:
+    'import { readFileSync } from "node:fs";\nimport { store } from "../data/store.ts";\n\nexport const total = [readFileSync, store];\n',
+  "src/shared/logs.ts": 'import { log } from "../server/lib/log.ts";\n\nexport const logs = log;\n',
+  "src/server/modules/books/index.ts": 'import { shelves } from "../shelves/index.ts";\n\nexport const books = shelves;\n',
+  "src/server/modules/shelves/index.ts": 'import { books } from "../books/index.ts";\n\nexport const shelves = books;\n',
 };
 
 const cruise = async (root: string) =>
@@ -59,7 +91,7 @@ const cruise = async (root: string) =>
 const named = async (root: string): Promise<string[]> => (await cruise(root)).map(({ rule, file }) => `${rule} ${file}`);
 
 describe("dependency-cruiser for a node-client-server workspace", () => {
-  it("passes a command and a service that share code, node:crypto and type-only imports included", async () => {
+  it("passes a command and a service that share code, modules reached through their index.ts, a module named data, Node built-ins without I/O and packages in src/shared/", async () => {
     expect(await named(consumerRepo(PASSING).root)).toEqual([]);
   }, 120_000);
 
@@ -68,20 +100,22 @@ describe("dependency-cruiser for a node-client-server workspace", () => {
     const found = await named(repo.root);
     expect(found.filter((entry) => entry.startsWith("no-circular src/shared/")).length).toBeGreaterThan(0);
     expect(found.filter((entry) => entry.startsWith("no-circular src/client/")).length).toBeGreaterThan(0);
+    expect(found.filter((entry) => /^no-circular src\/server\/modules\/(?:books|shelves)\/index\.ts$/.test(entry)).length).toBeGreaterThan(0);
+    expect(found.filter((entry) => entry === `domain-pure ${NOTEBOOK}/domain/total.ts`)).toHaveLength(2);
     expect([...new Set(found.filter((entry) => !entry.startsWith("no-circular")))].sort()).toEqual(
       [
         "client-not-server src/client/app/around.ts",
         "client-not-server src/client/app/calls-server.ts",
         "server-not-client src/server/app/calls-client.ts",
         "shared-alone src/shared/disk.ts",
-        // A shared file one side alone reaches, once for each side, and the cycle's files no side reaches.
-        "shared-both-sides-client src/shared/disk.ts",
-        "shared-both-sides-client src/shared/only-server.ts",
-        "shared-both-sides-server src/shared/only-client.ts",
-        "shared-both-sides-client src/shared/first.ts",
-        "shared-both-sides-client src/shared/second.ts",
-        "shared-both-sides-server src/shared/first.ts",
-        "shared-both-sides-server src/shared/second.ts",
+        "shared-alone src/shared/logs.ts",
+        "module-public-api src/server/app/to-store.ts",
+        `module-public-api ${NOTEBOOK}/data/tagged.ts`,
+        "module-public-api src/client/app/to-request.ts",
+        `module-public-api ${NOTES}/data/tagged.ts`,
+        "lib-not-modules src/server/lib/log.ts",
+        "lib-not-modules src/client/lib/size.ts",
+        `domain-pure ${NOTEBOOK}/domain/total.ts`,
         "src-not-entry src/server/uses-test.ts",
         "src-not-entry src/server/uses-entry.ts",
         "src-not-entry src/client/app/uses-entry.ts",
