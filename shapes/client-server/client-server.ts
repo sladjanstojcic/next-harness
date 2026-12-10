@@ -162,7 +162,7 @@ function checkPath(path: string): PathVerdict {
   return deny("file-name", `Neither program renders UI: use .ts files; ${WHERE}`);
 }
 
-/** The files of src/shared/ and its area folders with their exports, then each side's entries. */
+/** The files of src/shared/ and its area folders with their exports, each module's index.ts, then each side's entries. */
 function clientServerIndex(workspaceDir: string): string[] {
   const { lines, section, sources } = codeIndexBuilder(workspaceDir);
   const folders = (folder: string): string[] =>

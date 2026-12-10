@@ -27,7 +27,7 @@ export const clientServerContent: ContentProfile = {
     indexExports: `Export only what other files use ${LAYOUT}`,
     thinPage: `{count} lines (maximum {max}) ${LAYOUT}`,
     domainTest: `Put the test in test/ as {test} ${LAYOUT}`,
-    envAccess: `Read process.env in src/client/lib/env.ts or src/server/lib/env.ts, its side's one place for it, and import the values from there ${LAYOUT}`,
+    envAccess: `Read process.env in your side's src/client/lib/env.ts or src/server/lib/env.ts and import the value from there; src/shared/ imports neither side, so its function takes the value as an argument from the side that calls it ${LAYOUT}`,
     errorText: `Answer with a message written for the reader ${LAYOUT}`,
     testDeterminism: `needs a fixed clock or seed; a test that starts a program or opens a socket is test/<name>.int.test.ts ${LAYOUT}`,
   },

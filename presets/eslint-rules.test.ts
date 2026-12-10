@@ -21,7 +21,7 @@ const ALIASES = { renderer: ["@/", "@renderer/"], contract: ["@shared/", "@contr
  * again when console output was allowed in src/main/lib/log.ts alone, and electron
  * again when the contract in src/shared/ got a console message of its own; client-server again when its entries moved
  * from bin/ to the top of src/client/ and src/server/, and again when console output was allowed in each side's
- * lib/log.ts alone and src/shared/ took the Node built-ins that do no I/O
+ * lib/log.ts alone and src/shared/ took five Node built-ins, and again when that message stopped promising no I/O
  */
 const BEFORE: Record<string, string> = {
   app: "2802c5017f8df307b567808f84c63b028e1bb1c5b7586fa1a128a3d6db0bacb1",
@@ -41,8 +41,8 @@ const BEFORE: Record<string, string> = {
   "electron with aliases": "6b84d68f683688698875902d67a8e5a22eb6e5ba679c564723758690ecea0cb6",
   service: "b3d5e0a9ba4e69a4ae3256a61162396ce57b26e3d7b3165a809d141a6c320422",
   "service with shadcn": "b3d5e0a9ba4e69a4ae3256a61162396ce57b26e3d7b3165a809d141a6c320422",
-  "client-server": "533ddd78a9370948cd67d0320488b5fd07dca6794fd4086029cb5f2884ec0365",
-  "client-server with shadcn": "533ddd78a9370948cd67d0320488b5fd07dca6794fd4086029cb5f2884ec0365",
+  "client-server": "b0ee673ff4926a44058ca5556290b56d1d340cf540b068db66054c922ec28ddb",
+  "client-server with shadcn": "b0ee673ff4926a44058ca5556290b56d1d340cf540b068db66054c922ec28ddb",
 };
 
 const sha = (value: unknown): string => createHash("sha256").update(JSON.stringify(value)).digest("hex");

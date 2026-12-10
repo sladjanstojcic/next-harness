@@ -50,10 +50,10 @@ test/
 - `src/client/` does not import `src/server/`, and `src/server/` does not import `src/client/`. Code both sides use
   belongs in `src/shared/`.
 - `src/shared/` imports neither side, and of Node's built-ins only `node:crypto`, `node:util`, `node:buffer`,
-  `node:path` and `node:url`, which do no I/O (`shared-alone`).
-- Code outside a module imports it through its `index.ts` (`module-public-api`). `src/<side>/lib/` imports no module
-  and nothing from that side's `app/` (`lib-not-modules`). A module's `domain/` imports no Node built-in and nothing
-  from a `data/` folder (`domain-pure`).
+  `node:path` and `node:url` (`shared-alone`). The rule lists imports; it does not judge what a call does.
+- Code outside a module, `test/` included, imports it through its `index.ts` (`module-public-api`). `src/<side>/lib/`
+  imports no module and nothing from that side's `app/` (`lib-not-modules`). A module's `domain/` imports no Node
+  built-in (`domain-no-node`) and nothing from a module's `data/` folder (`domain-pure`).
 - `src/` imports no entry and nothing from `test/`, and no file but a test imports a test file. No cycles, type-only ones included.
 - In `src/`, an import is a relative `.ts` or `.json` file or a `node:` built-in (`runtime-package`). A package's types
   come in only with `import type` or `export type ... from`; `import { type X }` loads the package and is reported.
@@ -74,7 +74,7 @@ test/
 - Need a message between the two programs → its type and its parser in `src/shared/`; the side that receives it parses
   it there.
 - Need console output or `process.env` → each side's `src/<side>/lib/log.ts` and `src/<side>/lib/env.ts`, the only
-  files that may use them (`no-restricted-properties`, `env-access`); `src/shared/` throws an error for its caller.
+  files that use them (`no-restricted-properties`, `env-access`); `src/shared/` throws and takes values as arguments.
 - Need a package → `src/` imports none at run time. A package whose types the code needs goes in
   `devDependencies`; init asks to move one listed in `dependencies`, `optionalDependencies` or `peerDependencies`.
 - Need to read unknown data → narrow it with a type guard or a parser. No folder allows a cast: in `src/`,
