@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { WorkspaceEntry } from "../config.ts";
 import type { Finding } from "../core/audit/finding.ts";
@@ -6,6 +8,8 @@ import { toolScripts } from "../core/init/tool-configs.ts";
 import { makeRepo } from "../testing/temp-repo.ts";
 import { templateRepo } from "../testing/template-repo.ts";
 import { jscpd, JSCPD_CACHE, knip } from "./analysis.ts";
+
+const PRESET_ONLY = 'import { harnessKnip } from "./tooling/harness/presets/knip.ts";\n\nexport default harnessKnip();\n';
 
 const workspace = (shape: WorkspaceEntry["shape"]): WorkspaceEntry => ({
   path: "packages/billing",
@@ -59,7 +63,7 @@ describe("knip in production mode", () => {
   it("reports a file that only its test imports", async () => {
     const found = await production({ "src/shared/lib/x.ts": 'export const sample = (): string => "notes";\n' });
     expect(placed(found)).toEqual([{ rule: "knip-production", file: "src/shared/lib/x.ts", line: undefined }]);
-    expect(found[0]?.message).toBe("unused file src/shared/lib/x.ts. Only tests import it: give it its first production caller or remove the file.");
+    expect(found[0]?.message).toBe("unused file src/shared/lib/x.ts. No production code imports it: give it its first production caller or remove the file.");
   }, 60_000);
 
   const helper = 'export const title = "Acme";\nexport const sample = (): string => "notes";\n';
@@ -74,15 +78,28 @@ describe("knip in production mode", () => {
     expect(await production({ "src/shared/lib/x.ts": helper, "src/app/page.tsx": page("title, sample") })).toEqual([]);
   }, 60_000);
 
-  it("leaves scripts/ to the package.json scripts that run it, where the project's knip config is the preset alone", async () => {
-    const repo = templateRepo({
-      "knip.config.ts": 'import { harnessKnip } from "./tooling/harness/presets/knip.ts";\n\nexport default harnessKnip();\n',
-      "scripts/rename.ts": 'console.log("notes");\n',
-    });
+  it("judges no script in scripts/ that no production entry imports, where the project's knip config is the preset alone", async () => {
+    const repo = templateRepo({ "knip.config.ts": PRESET_ONLY, "scripts/x.ts": 'export const label = "notes";\nconsole.log(label);\n' });
     expect(await runTool(repo.root, knip.production(repo.root))).toEqual([]);
-    const inScripts = (found: Finding[]) => found.filter(({ file }) => file.startsWith("scripts/"));
-    expect(inScripts(await runTool(repo.root, knip.report(repo.root)))).toEqual([]);
   }, 60_000);
+});
+
+describe("knip in a consumer's default mode, where the knip config is the preset alone", () => {
+  const manifest = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../../../package.json"), "utf8")) as { devDependencies: object };
+  const withSass = JSON.stringify({ ...manifest, devDependencies: { ...manifest.devDependencies, sass: "1.94.2" } });
+
+  it.each([
+    ["without", {}],
+    ["with", { "scripts/x.ts": 'console.log("notes");\n' }],
+  ])(
+    "reports an unused stylesheet a declared compiler reads, %s scripts/",
+    async (_, scripts) => {
+      const repo = templateRepo({ "knip.config.ts": PRESET_ONLY, "package.json": withSass, "src/app/orphan.scss": "main { color: red; }\n", ...scripts });
+      const found = await runTool(repo.root, knip.report(repo.root));
+      expect(found.filter(({ file }) => file === "src/app/orphan.scss").map(({ rule }) => rule)).toEqual(["knip-files"]);
+    },
+    60_000,
+  );
 });
 
 describe("knip in this repository's default mode", () => {
