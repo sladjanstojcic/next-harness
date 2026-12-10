@@ -3,7 +3,7 @@ import { resolveHarness } from "../path-check.ts";
 import { PB, POCKETBASE_PROJECT, pocketbaseRepo } from "../../testing/pocketbase/pocketbase-repo.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
 import { toolWorkspaces } from "../../tools/index.ts";
-import { checkSteps, testStep } from "./ci-steps.ts";
+import { checkSteps, productionKnip, testStep } from "./ci-steps.ts";
 
 const E2E = "apps/e2e";
 
@@ -87,5 +87,33 @@ describe("checkSteps", () => {
       const { format } = checkSteps(groupOf(repo.root, E2E), perFile);
       expect("command" in format ? format.command.slice(1) : format).toEqual(["--list-different", "--no-error-on-unmatched-pattern"]);
     }
+  });
+});
+
+describe("productionKnip", () => {
+  const PRODUCTION = ["--production", "--include", "exports", "--reporter", "json"];
+  const workspaces = (config: string) =>
+    makeRepo({
+      "harness.config.ts": `export default { workspaces: [${config}], root: { entries: ["apps", "packages"] } };\n`,
+      "apps/web/package.json": "{}\n",
+      "packages/ui/src/index.ts": "",
+    });
+  const steps = (root: string, workspacePath: string) => productionKnip(root, resolveHarness(root), groupOf(root, workspacePath));
+
+  it("judges an app's exports without its tests, by the report", () => {
+    const repo = workspaces('{ path: "apps/web", shape: "next-modules", next: true }');
+    expect(steps(repo.root, "apps/web").map(({ name, command }) => [name, command.slice(1)])).toEqual([["knip-production", PRODUCTION]]);
+  });
+
+  it("asks a package's knip for no exit code, since the gate takes out what other workspaces import", () => {
+    const repo = workspaces('{ path: "apps/web", shape: "next-modules", next: true }, { path: "packages/ui", shape: "package" }');
+    expect(steps(repo.root, "packages/ui").map(({ command }) => command.slice(1))).toEqual([[...PRODUCTION, "--no-exit-code"]]);
+  });
+
+  it("runs nowhere knip does not", () => {
+    const repo = makeRepo({
+      "harness.config.ts": 'export default { workspaces: [{ path: ".", shape: "next-modules", next: true }], analysis: ["depcruise"] };\n',
+    });
+    expect(steps(repo.root, "")).toEqual([]);
   });
 });

@@ -40,6 +40,7 @@ describe("CI gate", () => {
       "depcruise src --config .dependency-cruiser.json",
       "knip",
       "jscpd src tooling --config ./tooling/harness/presets/jscpd.json",
+      "knip --production --include exports --reporter json",
       "vitest run",
       "next build",
       "playwright test",
@@ -58,7 +59,7 @@ describe("CI gate", () => {
     const result = await ciGate(makeRepo(SMOKE, { agents: true }).root);
     expect(result.passed).toBe(true);
     expect(result.findings).toEqual([]);
-    expect(result.report.match(/: passed/g)).toHaveLength(12);
+    expect(result.report.match(/: passed/g)).toHaveLength(13);
   });
 
   it("tells progress each step as it ends, with its time, and each minute a long step runs", async () => {
@@ -70,7 +71,7 @@ describe("CI gate", () => {
       });
       const lines: string[] = [];
       await ciGate(makeRepo(SMOKE, { agents: true }).root, (line) => lines.push(line));
-      expect(lines.filter((line) => line.endsWith("passed (0 s)"))).toHaveLength(11);
+      expect(lines.filter((line) => line.endsWith("passed (0 s)"))).toHaveLength(12);
       expect(lines.slice(-3)).toEqual(["playwright: running, 1 min", "playwright: running, 2 min", "playwright: passed (2 min)"]);
     } finally {
       vi.useRealTimers();

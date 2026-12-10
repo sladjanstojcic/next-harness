@@ -192,7 +192,7 @@ describe("the presets without src/", () => {
 
   it("gives knip the helpers and vendored code where they are", () => {
     const repo = rootLayout({ "shared/lib/env.ts": "export const env = {};\n", "shared/ui/button.tsx": "" });
-    expect(harnessKnipWorkspace({ harness: "analyse" }, repo.root)).toMatchObject({ entry: ["shared/lib/env.ts"], ignore: ["shared/ui/**"] });
+    expect(harnessKnipWorkspace({ harness: "analyse" }, repo.root)).toMatchObject({ entry: ["shared/lib/env.ts!"], ignore: ["shared/ui/**"] });
     const withBackend = rootLayout({ "shared/ui/button.tsx": "", "backend/client.ts": "" });
     expect(harnessKnipWorkspace({ harness: "analyse" }, withBackend.root).ignore).toEqual(["shared/ui/**", "backend/*.types.ts", "backend/*-types.ts"]);
   });

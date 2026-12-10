@@ -85,10 +85,10 @@ describe("the knip and Vitest presets for a node-service workspace", () => {
   it("names the entries that exist and ignores the generated types", () => {
     const files = { "src/main.ts": "", "src/backend/client.ts": "", "harness.config.ts": "" };
     expect(harnessKnipNode(makeRepo({ ...files, "src/worker.ts": "" }).root)).toMatchObject({
-      entry: ["src/main.ts", "src/worker.ts"],
+      entry: ["src/main.ts!", "src/worker.ts!"],
       ignore: ["src/backend/*.types.ts", "src/backend/*-types.ts", "harness.config.ts", "tooling/harness/**"],
     });
-    expect(harnessKnipNode(makeRepo(files).root)).toMatchObject({ entry: ["src/main.ts"] });
+    expect(harnessKnipNode(makeRepo(files).root)).toMatchObject({ entry: ["src/main.ts!"] });
   });
 
   it("leaves the integration tests out when asked, and keeps Vitest's own exclusions", () => {

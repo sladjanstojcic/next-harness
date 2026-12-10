@@ -17,7 +17,7 @@ import { build, electronBuild, playwright, viteBuild } from "../../tools/analysi
 import { toolWorkspaces, workspaceTools, type WorkspaceTools } from "../../tools/index.ts";
 import { placeStep } from "../../tools/tool-set.ts";
 import { startE2eDatabase, type E2eDatabase } from "./e2e-database.ts";
-import { analysisSteps, checkSteps, skippedLine, summarizePreExisting, testStep } from "./ci-steps.ts";
+import { analysisSteps, checkSteps, productionKnip, skippedLine, summarizePreExisting, testStep } from "./ci-steps.ts";
 import type { GateResult } from "./gate-result.ts";
 import { onAppliedMigration } from "./judged-findings.ts";
 import { runTool, type SkippedStep, type ToolStep } from "./run-tool.ts";
@@ -68,7 +68,9 @@ async function runCiGate(directory: string, harness: Harness, ratchet: boolean, 
     if (split.preExisting.length > 0) old.set("audit", split.preExisting);
     return [...split.blocking, ...lintConfigFindings(directory, harness)];
   });
-  for (const group of groups) await run(group.workspace.path, analysisSteps(directory, harness, group, ratchet, output));
+  for (const group of groups) {
+    await run(group.workspace.path, [...analysisSteps(directory, harness, group, ratchet, output), ...productionKnip(directory, harness, group)]);
+  }
   for (const group of groups) await run(group.workspace.path, [testStep(directory, group)], true);
   await nextBuildPhase(ci, groups);
   for (const { workspace, dir } of groups) {

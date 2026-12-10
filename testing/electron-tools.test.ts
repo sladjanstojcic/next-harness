@@ -189,7 +189,7 @@ describe("the knip preset for an electron-vite workspace", () => {
   it("names the entries of the three processes and ignores the generated code and harness.config.ts", () => {
     const { root } = project();
     expect(harnessKnipElectron(root)).toEqual({
-      entry: ["electron.vite.config.ts", "src/main/index.ts", "src/preload/index.ts", "src/renderer/index.html", `${R}/main.tsx`],
+      entry: ["electron.vite.config.ts", "src/main/index.ts!", "src/preload/index.ts!", "src/renderer/index.html!", `${R}/main.tsx!`],
       ignore: [`${R}/shared/ui/**`, "harness.config.ts", "tooling/harness/**"],
       ignoreDependencies: [],
     });
@@ -203,7 +203,7 @@ describe("the knip preset for an electron-vite workspace", () => {
     });
     expect(harnessKnipElectron(repo.root)).toEqual({
       ignoreWorkspaces: ["tooling/harness"],
-      workspaces: { ".": { entry: ["src/main/index.ts"], ignore: [], ignoreDependencies: [] } },
+      workspaces: { ".": { entry: ["src/main/index.ts!"], ignore: [], ignoreDependencies: [] } },
     });
   });
 });

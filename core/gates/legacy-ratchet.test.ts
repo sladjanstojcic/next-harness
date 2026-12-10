@@ -51,6 +51,7 @@ describe("CI with a legacy list: tool findings are judged file by file", () => {
     expect(commands).toContain("tsc --noEmit --pretty false");
     expect(commands).toContain("depcruise src --config .dependency-cruiser.json");
     expect(commands).toContain("knip --reporter json");
+    expect(commands).toContain("knip --production --include exports");
     expect(result.findings).toEqual([]);
     expect(result.passed).toBe(true);
     expect(result.report).not.toContain(": failed");

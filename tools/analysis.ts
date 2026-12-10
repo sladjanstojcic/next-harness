@@ -166,6 +166,12 @@ export const knip = {
     findings: (stdout) => knipFindings(dir, stdout, usedElsewhere),
   }),
   check: (dir: string): ToolStep => check(dir, "knip", "knip", []),
+  /** Without the tests and their entries, judged by its report like a package's; CI only, see productionKnip. */
+  production: (dir: string, usedElsewhere?: () => UsedElsewhere): ToolStep => ({
+    name: "knip-production",
+    command: [bin(dir, "knip"), "--production", "--include", "exports", "--reporter", "json", ...(usedElsewhere === undefined ? [] : ["--no-exit-code"])],
+    findings: (stdout) => knipFindings(dir, stdout, usedElsewhere, true),
+  }),
 };
 
 /** Where jscpd's report goes outside a Next app: a folder every project ignores, since it has no .next/ for the preset's. */
