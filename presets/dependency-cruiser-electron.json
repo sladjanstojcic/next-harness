@@ -96,15 +96,15 @@
       "name": "main-domain-no-node",
       "comment": "A main-process module's domain/ rule is plain TypeScript: Node, Electron and the module's data/ belong in data/ or handlers.ts (Electron layout).",
       "severity": "error",
-      "from": { "path": "^src/main/modules/[^/]+/domain/", "pathNot": "\\.test\\.ts$" },
+      "from": { "path": "^src/main/modules/[^/]+/domain/", "pathNot": "\\.test(?:-d)?\\.ts$" },
       "to": { "dependencyTypes": ["core"] }
     },
     {
       "name": "main-domain-pure",
       "comment": "A main-process module's domain/ rule is plain TypeScript: Node, Electron and the module's data/ belong in data/ or handlers.ts (Electron layout).",
       "severity": "error",
-      "from": { "path": "^src/main/modules/[^/]+/domain/", "pathNot": "\\.test\\.ts$" },
-      "to": { "path": ["^electron(/|$)|(^|/)node_modules/electron/", "/data/"] }
+      "from": { "path": "^src/main/modules/[^/]+/domain/", "pathNot": "\\.test(?:-d)?\\.ts$" },
+      "to": { "path": ["^electron(/|$)|(^|/)node_modules/electron/", "^src/main/modules/[^/]+/data/"] }
     },
     {
       "name": "domain-pure-path",

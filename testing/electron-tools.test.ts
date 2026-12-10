@@ -184,7 +184,6 @@ describe("the ESLint preset for the electron layout", () => {
     expect(contract).toContain("Do not log here: return or throw the error so its caller can log it");
     expect(contract).not.toContain("Log through src/main/lib/log.ts");
     for (const file of ["src/main/lib/log.ts", "scripts/release.ts"]) expect(expectedRules(file, "electron")["no-restricted-properties"], file).toBeUndefined();
-    // The one fixed file: a log.ts elsewhere in the main process is no helper of its own.
     for (const file of ["src/main/modules/notes/data/log.ts", "src/main/app/log.ts", "src/main/log.ts"])
       expect(JSON.stringify(expectedRules(file, "electron")["no-restricted-properties"]), file).toContain("Log through src/main/lib/log.ts");
   });

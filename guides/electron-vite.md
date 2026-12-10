@@ -75,7 +75,7 @@ src/
 - Need environment values → read `process.env` in `src/main/` only, and pass the value on through the contract in
   `src/shared/`. Declare the names in `.env.example`.
 - Need logging → console output belongs in `src/main/lib/log.ts`; preload and renderer let the error throw or send it.
-- Need to open a link in the browser → call `shell.openExternal` in `src/main/lib/open-external.ts`, which checks it.
+- Need to open a link → `shell.openExternal` with a non-literal address belongs in `src/main/lib/open-external.ts`.
 - Need a window → keep `nodeIntegration`, `contextIsolation`, `sandbox`, `webSecurity`, `webviewTag` and
   `enableRemoteModule` at their safe defaults. `electron-security` reports each loosened one, a `<webview>` element
   and `@electron/remote`.
