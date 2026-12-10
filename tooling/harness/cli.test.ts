@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { start } from "./cli.ts";
 import { sessionFile, stateDir } from "./core/state/state-file.ts";
 import { makeRepo } from "./testing/temp-repo.ts";
 
@@ -127,5 +128,39 @@ describe("hook CLI", () => {
     expect(audit.status).toBe(1);
     expect(audit.stdout).toContain("src-shape");
     expect(audit.stderr).toBe("");
+  });
+});
+
+describe("cli.ts start", () => {
+  function streams(input = "") {
+    const stderr: string[] = [];
+    return { stderr, io: { readInput: () => input, stdout: () => undefined, stderr: (text: string) => void stderr.push(text) } };
+  }
+  const missing = () => Promise.reject(Object.assign(new Error("Cannot find module cli-main.ts"), { code: "ERR_MODULE_NOT_FOUND" }));
+
+  it.each([
+    ['{"hook_event_name":"PreToolUse"}', 2],
+    ['{"hook_event_name":"PostToolUse"}', 0],
+    ["{not json", 0],
+  ])("judges the hook event %s with cli-main.ts missing as exit %s", async (input, code) => {
+    const { stderr, io } = streams(input);
+    expect(await start(["hook", "claude"], io, missing)).toBe(code);
+    expect(stderr.join("")).toContain("tooling/harness/cli-main.ts is missing");
+  });
+  it("exits 1 for a command other than hook when cli-main.ts is missing", async () => {
+    const { stderr, io } = streams();
+    expect(await start(["audit"], io, missing)).toBe(1);
+    expect(stderr.join("")).toContain("tooling/harness/cli-main.ts is missing");
+  });
+  it("reports another load error by its own message", async () => {
+    const { stderr, io } = streams('{"hook_event_name":"PreToolUse"}');
+    expect(await start(["hook", "claude"], io, () => Promise.reject(new Error("syntax error in cli-main.ts")))).toBe(2);
+    expect(stderr).toEqual(["syntax error in cli-main.ts\n"]);
+  });
+  it("runs runCli with the args and returns its exit code once cli-main.ts loads", async () => {
+    const { io } = streams();
+    const runCli = vi.fn(() => Promise.resolve(7));
+    expect(await start(["check", "fast"], io, () => Promise.resolve({ runCli }))).toBe(7);
+    expect(runCli).toHaveBeenCalledWith(["check", "fast"], process.cwd(), io);
   });
 });
