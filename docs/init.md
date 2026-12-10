@@ -215,6 +215,6 @@ an error with the harness's options; for the five size rules a stricter limit ho
 `preset-missing` finding names the rule and the path.
 Two gaps no probe closes: the config file is code and can read the check's arguments, and a rule turned
 off only for `.mts` or `.cts` files goes unseen while the shape denies those extensions.
-The check reads a size rule's `max` only. ESLint's `maximum`, which wins over `max` in `max-depth`,
-`max-params` and `complexity`, passes unseen, and so does `complexity`'s `variant`. A bare
+The check reads a size rule's `max` only. A `maximum` beside a `max`, which ESLint reads first in
+`max-depth`, `max-params` and `complexity`, passes unseen, and so does `complexity`'s `variant`. A bare
 `"max-params": "error"` gives a `preset-missing` finding although its default of 3 is stricter.

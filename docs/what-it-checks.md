@@ -131,8 +131,8 @@ for this rule: it sees what exists before it writes.
 
 A comment outside a test file (`<name>.test.ts` or `<name>.test-d.ts`) that cites the work instead of
 a reason is `process-comment`: a path under `docs/superpowers/`, `docs/plans/` or `.superpowers/`, or
-`spec line 40`, `Task 3:`, `ruling 4`, `review round 2` or `finding 5`. A number after `task` and a
-colon, after `ruling` or after `finding` reads as a citation, so a product comment such as
+`spec line 40`, `Task 3:`, `ruling 4`, `review round 2` or `finding 5`. `task` with a number and a
+colon, as in `task 1:`, or a number after `ruling` or `finding` reads as a citation, so a product comment such as
 `// skip finding 0` needs other words.
 
 ```text
