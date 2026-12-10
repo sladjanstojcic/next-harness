@@ -81,11 +81,11 @@ harness's own files and a helper in `e2e/` beside a Playwright test are therefor
 call fails, the step runs it once more and fails with Vitest's output under the line "Vitest could not
 list the workspace's test files:". When only the second call succeeds, the step still fails, with the
 first call's output under "Vitest listed the workspace's test files only on a second try, so no branch
-coverage was measured. The first try:". It runs only the included tests under Vitest's V8 coverage, with `@vitest/coverage-v8`. A
-file with branches whose test runs less than 80 % of them is a `branch-coverage` finding: "This file's
-own test runs 50 % of its branches; at least 80 % is required. Add a test for each branch without one;
-`vitest run --coverage` lists the lines." A file that its test
-never imports counts at 0 %. A file without its own test is not judged here: the harness asks for a test
+coverage was measured. The first try:". It runs only the included tests, in one Vitest run under V8
+coverage, with `@vitest/coverage-v8`. A file with branches of which those tests run less than 80 % is a
+`branch-coverage` finding: "The changed files' tests run 50 % of this file's branches; at least 80 % is
+required. Add a test for each branch without one; `vitest run --coverage` lists the lines." A file that
+its test never imports counts at 0 %. A file without its own test is not judged here: the harness asks for a test
 only in `domain/`, where the mutation step already fails on an untested branch. When a test of a changed
 file fails and no file is below 80 %, the step is one `branch-coverage-failed` line: "A test of a changed
 file failed; the test step lists it." Like the mutation step it runs in the pre-push gate and is skipped

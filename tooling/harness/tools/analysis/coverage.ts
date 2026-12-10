@@ -112,7 +112,7 @@ export const coverage = {
           .map(([file, { branches }]): Finding => ({
             rule: NAME,
             file: relativePath(real, file),
-            message: `This file's own test runs ${String(branches.pct)} % of its branches; at least ${String(MIN_BRANCH_COVERAGE)} % is required. Add a test for each branch without one; \`vitest run --coverage\` lists the lines.`,
+            message: `The changed files' tests run ${String(branches.pct)} % of this file's branches; at least ${String(MIN_BRANCH_COVERAGE)} % is required. Add a test for each branch without one; \`vitest run --coverage\` lists the lines.`,
           }));
       },
       // The test step has already listed the failing test; its output a second time would only repeat it. Any other

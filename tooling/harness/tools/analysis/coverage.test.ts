@@ -17,7 +17,7 @@ const priceTest = (cases: string): string =>
   `import { expect, it } from "vitest";\nimport { price } from "./price";\n\nit("prices an order", () => {\n${cases}});\n`;
 const SIGN_IN = "e2e/sign-in.ts";
 const SIGN_IN_TEST = "e2e/sign-in.test.ts";
-const BELOW = "This file's own test runs 50 % of its branches; at least 80 % is required.";
+const BELOW = "The changed files' tests run 50 % of this file's branches; at least 80 % is required.";
 const FAILED = "A test of a changed file failed; the test step lists it.";
 
 const step = (root: string, change = (group: WorkspaceTools) => group): ToolStep | SkippedStep => {
@@ -140,7 +140,7 @@ describe("branch coverage of changed files", () => {
     onFeature(repo, { [PRICE]: price, [PRICE_TEST]: unrelated });
     const found = await run(repo.root);
     expect(found.map(({ rule, file }) => ({ rule, file }))).toEqual([{ rule: "branch-coverage", file: PRICE }]);
-    expect(found[0]?.message).toContain("runs 0 % of its branches");
+    expect(found[0]?.message).toContain("run 0 % of this file's branches");
   }, 120_000);
 
   it("reports coverage and one short line when a test of a changed file fails", async () => {
