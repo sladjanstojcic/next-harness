@@ -14,5 +14,5 @@ export default {
     "tooling/harness/tools/eslint-config-runner.ts",
   ],
   // The harness's exports are a consumer's API and its tests' seams; production mode judges the application only.
-  project: ["**/*.{js,mjs,ts,tsx,css}!", "!tooling/harness/**!"],
+  project: ["**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts,css}!", "!tooling/harness/**!"],
 } satisfies KnipConfig;

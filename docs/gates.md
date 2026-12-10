@@ -46,8 +46,9 @@ preset check, the audit, imports, unused code, duplicates and related tests.
 `pnpm check` runs the CI gate: format check, full typed lint, preset check, Next type generation,
 types, audit, depcruise, knip, jscpd, all unit tests, the production build and the browser smoke test.
 Every step runs, and all failures are reported. Knip runs a second time, as the step `knip-production`,
-with `--production --include exports`: it leaves out the tests, so an export that only a test imports is
-a `knip-production` finding. A task that adds an export adds its first production caller. The Done gate
+with `--production --include exports,files`: it leaves out the tests, so an export or a file that only
+tests import is a `knip-production` finding. The Next preset leaves `scripts/` out of this run, since
+knip then starts only from the `start` script. A task that adds an export adds its first production caller. The Done gate
 runs knip once, with the tests, so a caller that a later task adds does not block a turn, and
 `legacy init` does not record this step. While it runs, the gate writes a line to stderr as
 each step ends, such as `eslint: passed (14 s)`, and each minute a long step runs, such as

@@ -3,7 +3,7 @@ import path from "node:path";
 import { CONFIG_FILE, expandWorkspaces, loadConfig } from "../config.ts";
 import { HARNESS_PACKAGE, harnessIsWorkspace } from "../core/init/bootstrap.ts";
 import { GENERATED_TYPE_GLOBS, generatedTypesIn } from "../shapes/backend-folder.ts";
-import { fromManifest, typeTests } from "./knip/manifest.ts";
+import { defaultProject, fromManifest, typeTests } from "./knip/manifest.ts";
 
 /** Under src/, or at the top of a workspace without it; only the paths that exist are listed. */
 const inSources = (paths: string[]): string[] => ["src/", ""].flatMap((root) => paths.map((file) => `${root}${file}`));
@@ -25,6 +25,7 @@ export interface KnipWorkspace {
   ignore: string[];
   ignoreDependencies: string[];
   ignoreBinaries?: string[];
+  project?: string[];
 }
 
 interface KnipWorkspaces {
@@ -52,6 +53,9 @@ export function harnessKnipWorkspace({ harness = "ignore" }: HarnessKnipOptions 
       ...(harness === "ignore" ? [`${HARNESS_PACKAGE}/**`] : []),
     ],
     ...lists,
+    // Production mode starts from the `start` script alone, so the automation in scripts/ would be unused files there;
+    // `!…!` applies only in production mode.
+    ...(fs.existsSync(path.join(dir, "scripts")) ? { project: [defaultProject(dir), "!scripts/**!"] } : {}),
   };
 }
 

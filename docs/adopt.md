@@ -97,8 +97,9 @@ tools it prints and format the folder once with the printed command.
 A version with the CI step `knip-production` runs knip without the tests, from the entries marked with
 `!` only. The presets mark theirs. An entry your own `knip.config.ts` adds for production code needs
 the mark too, such as `"src/worker.ts!"`; without it that file counts as test or tooling code there,
-and an export only it uses is reported. `legacy init` does not record this step, so with a legacy list
-an export that only tests import is reported in CI unless its file is already on the list.
+and a file or an export only it uses is reported. `legacy init` does not record this step, so with a
+legacy list an export or a file that only tests import is reported in CI unless its file is already on
+the list.
 
 ## Before you commit to it
 

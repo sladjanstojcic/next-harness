@@ -30,9 +30,11 @@ export function knipFindings(root: string, stdout: string, usedElsewhere?: () =>
   const value: unknown = JSON.parse(stdout);
   const unusedDependency = "Remove the unused dependency from package.json or use it in the application.";
   const guidance: Record<string, string> = {
-    files: "Remove the unused file or import it from an entry point.",
+    files: production
+      ? "Only tests import it: give it its first production caller or remove the file."
+      : "Remove the unused file or import it from an entry point.",
     exports: production
-      ? "Only tests import it, if anything does: give it its first production caller or remove the export."
+      ? "No production code imports it: give it its first production caller or remove the export."
       : "Remove the unused export or import it where it is used.",
     dependencies: unusedDependency,
     devDependencies: unusedDependency,
