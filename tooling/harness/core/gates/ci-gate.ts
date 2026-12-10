@@ -14,6 +14,7 @@ import { holdsIgnored } from "../state/git-ignore.ts";
 import { withGateLock } from "../state/run-lock.ts";
 import { stateDir } from "../state/state-file.ts";
 import { build, electronBuild, playwright, viteBuild } from "../../tools/analysis.ts";
+import { coverageStep } from "../../tools/analysis/coverage.ts";
 import { mutationStep } from "../../tools/analysis/stryker.ts";
 import { toolWorkspaces, workspaceTools, type WorkspaceTools } from "../../tools/index.ts";
 import { placeStep } from "../../tools/tool-set.ts";
@@ -74,6 +75,7 @@ async function runCiGate(directory: string, harness: Harness, ratchet: boolean, 
   }
   for (const group of groups) await run(group.workspace.path, [testStep(directory, group)], true);
   for (const group of groups) await run(group.workspace.path, await mutationStep(directory, group, skip));
+  for (const group of groups) await run(group.workspace.path, coverageStep(directory, group));
   await nextBuildPhase(ci, groups);
   for (const { workspace, dir } of groups) {
     if (workspace.shape === "electron-vite") await run(workspace.path, [electronBuild(dir)]);

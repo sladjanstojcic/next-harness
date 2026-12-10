@@ -159,6 +159,10 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
 - The CI step `stryker` runs `@stryker-mutator/core` with its Vitest runner in the workspace's folder,
   on the workspace's changed domain files. Init's install line names both packages wherever it names
   Vitest. Without them the step is skipped; see [the gates](gates.md#before-a-push-and-in-ci).
+- The CI step `branch-coverage` runs Vitest with `@vitest/coverage-v8` in the workspace's folder. That
+  package declares one exact Vitest version as its peer, so init's install line names it at the version
+  of the Vitest the workspace resolves, and at the template's version where the workspace has no Vitest
+  yet. Without it the step is skipped.
 - `next build` and the browser tests in `e2e/` run for a Next workspace at the root and for every
   `next-modules` workspace with `next: true`, each in its own folder. A Makerkit app keeps its own build.
 - A failing `test` script is `test-failed` with the end of its output. A failing Vitest run is

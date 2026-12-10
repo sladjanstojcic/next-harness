@@ -37,6 +37,9 @@ const aliasVersion = (spec: string): string => spec.replace(/^npm:(?:@[^@/]+\/)?
 /** server-only is the starter's other runtime dependency; the harness itself does not import it. */
 const STARTER_RUNTIME: Readonly<Record<string, string>> = { "server-only": "0.0.1" };
 
+/** A tool that declares one exact version of another as its peer: it is asked for at the version the workspace resolves of that one. */
+const PINNED_TO: Readonly<Record<string, string>> = { "@vitest/coverage-v8": "vitest" };
+
 const inWorkspace = (workspace: WorkspaceEntry, command: string): string => (workspace.path === "" ? command : `(cd ${workspace.path} && ${command})`);
 
 /** The version a node_modules folder between the workspace and the git root provides, or undefined. */
@@ -111,7 +114,10 @@ export function peerInstall(root: string, config: HarnessConfig, workspace: Work
   );
   const native = nativeTypescript(root, workspace);
   const packages = [
-    ...missing.map(([name, peer]) => `${name}@${peer.version}`),
+    ...missing.map(([name, peer]) => {
+      const pinned = PINNED_TO[name];
+      return `${name}@${(pinned === undefined ? undefined : reachableVersion(root, workspace, pinned)) ?? peer.version}`;
+    }),
     ...(needsTypescriptApi(root, workspace) ? [`"${TYPESCRIPT_API}"`] : []),
     ...(native === undefined ? [] : [typescriptNative(native)]),
   ];

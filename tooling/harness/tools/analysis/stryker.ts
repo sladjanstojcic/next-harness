@@ -4,8 +4,7 @@ import { z } from "zod";
 import { sourceRootOf } from "../../config.ts";
 import { formatFindings, type Finding } from "../../core/audit/finding.ts";
 import type { SkippedStep, ToolStep } from "../../core/gates/run-tool.ts";
-import { git } from "../../core/state/applied-refs.ts";
-import { mergeBase } from "../../core/state/merge-base.ts";
+import { changedSinceMergeBase } from "../../core/state/merge-base.ts";
 import { stateDir } from "../../core/state/state-file.ts";
 import { toolLoader } from "../../presets/load-tool.ts";
 import { shapeOf } from "../../shapes/index.ts";
@@ -127,16 +126,8 @@ export async function mutationStep(root: string, { dir, workspace }: WorkspaceTo
   if (domain === undefined) return [];
   if (workspace.test !== undefined) return [{ name: NAME, skipped: "own test script" }];
   if (bin(dir, NAME, root) === undefined) return [{ name: NAME, skipped: "stryker not installed" }];
-  const base = mergeBase(root);
-  if (base === null) return [{ name: NAME, skipped: "no merge base" }];
-  const prefix = workspace.path === "" ? "" : `${workspace.path}/`;
-  const changed = (
-    git(root, ["diff", "--name-only", "--no-renames", "--diff-filter=d", "-z", base, "HEAD", "--", workspace.path === "" ? "." : workspace.path]) ?? ""
-  )
-    .split("\0")
-    .filter((file) => file.startsWith(prefix))
-    .map((file) => file.slice(prefix.length))
-    .filter((file) => domain.test(file) && !TEST_FILE.test(file));
+  const changed = changedSinceMergeBase(root, workspace.path)?.filter((file) => domain.test(file) && !TEST_FILE.test(file));
+  if (changed === undefined) return [{ name: NAME, skipped: "no merge base" }];
   if (changed.length === 0) return [{ name: NAME, skipped: "no changed domain files" }];
   const counted = await withMutants(dir, changed);
   if (counted?.length === 0) return [{ name: NAME, skipped: "no mutants in changed domain files" }];

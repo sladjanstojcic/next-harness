@@ -96,6 +96,7 @@ describe("Desk App, an electron-vite project in the shape's layout, adopted with
       expect(result.report.split("\n")).toEqual([
         ...["prettier", "eslint", "eslint-preset", "tsc", "audit", "depcruise", "knip", "jscpd", "knip-production", "vitest"].map((step) => `${step}: passed`),
         "stryker: skipped (no merge base)",
+        "branch-coverage: skipped (no merge base)",
         "build: passed",
       ]);
       expect(result.passed).toBe(true);

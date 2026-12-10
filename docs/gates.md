@@ -46,8 +46,8 @@ preset check, the audit, imports, unused code, duplicates and related tests.
 ## Before a push and in CI
 
 `pnpm check` runs the CI gate: format check, full typed lint, preset check, Next type generation,
-types, audit, depcruise, knip, jscpd, all unit tests, mutation testing of changed domain files, the
-production build and the browser smoke test.
+types, audit, depcruise, knip, jscpd, all unit tests, mutation testing of changed domain files, branch
+coverage of changed files, the production build and the browser smoke test.
 Every step runs, and all failures are reported. Knip runs a second time, as the step `knip-production`,
 with `--production --include exports,files`: it leaves out the tests, so an export or a file that only
 tests or scripts import is a `knip-production` finding. A task that adds an export adds its first
@@ -71,6 +71,20 @@ without changed domain files `skipped (no changed domain files)`, and one whose 
 have no mutants, such as files that hold only types, `skipped (no mutants in changed domain files)`. A
 changed domain file with mutants that no test imports is one `stryker` finding, and failing unit tests
 are one `stryker-failed` line that points at the vitest step. The Done gate does not run it.
+
+Next, the step `branch-coverage` measures how many branches of each changed file its own test runs. It
+takes the workspace's `.ts` files, not `.tsx`, tests or vendored files, that differ between HEAD and the
+same merge base and have `<name>.test.ts` beside them. It runs only those tests under Vitest's V8
+coverage, with `@vitest/coverage-v8`. A file with branches whose test runs less than 80 % of them is a
+`branch-coverage` finding: "This file's own test runs 50 % of its branches; at least 80 % is required.
+Add a test for each branch without one; `vitest run --coverage` lists the lines." A file that its test
+never imports counts at 0 %. A file without its own test is not judged here: the harness asks for a test
+only in `domain/`, where the mutation step already fails on an untested branch. When a test of a changed
+file fails and no file is below 80 %, the step is one `branch-coverage-failed` line: "A test of a changed
+file failed; the test step lists it." Like the mutation step it runs in the pre-push gate and is skipped
+in a shallow CI checkout (`skipped (no merge base)`). It also says `skipped (no changed files with a
+test)`, `skipped (no @vitest/coverage-v8)` and `skipped (own test script)`. The Done gate does not run it.
+
 While it runs, the gate writes a line to stderr as each step ends, such as `eslint: passed (14 s)`,
 and each minute a long step runs, such as `playwright: running, 6 min`. The full report follows on
 stdout at the end. The CI gate takes the same lock as the Done gate, so two pushes from one checkout
