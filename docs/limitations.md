@@ -219,3 +219,6 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   `no-restricted-matchers`, and the presence check does not ask for them there. The oxlint pass knows
   Vitest's test files by folder (`src/`, `app/`, `modules/`, `shared/`, `scripts/`), since oxlint
   ignores a negated pattern in an override; a Vitest test elsewhere goes without the two rules there.
+  A workspace that gets the plugin only through a shared ESLint config, without resolving it itself,
+  also has the two rules off, and init does not ask for the plugin there. `.not.toBeNull()` passes,
+  since it is a common way to narrow a type.

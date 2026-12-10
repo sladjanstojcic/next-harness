@@ -191,7 +191,14 @@ const hooksIn = (layout: PresetLayout): RuleBlock[] => {
 /** Registered under a name of the harness's own, for the reason HOOKS_PLUGIN has one. */
 export const VITEST_PLUGIN = "harness-vitest";
 const WEAK = "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.";
-export const WEAK_MATCHERS: Readonly<Record<string, string>> = { toBeDefined: WEAK, toBeTruthy: WEAK, toBeFalsy: WEAK };
+const NEGATED = ["not.", "resolves.not.", "rejects.not."];
+/** The plugin compares a key with the whole chain, so each modifier chain is a key of its own; not.toBeNull narrows a type and stays. */
+export const WEAK_MATCHERS: Readonly<Record<string, string>> = Object.fromEntries(
+  [
+    ...["toBeDefined", "toBeTruthy", "toBeFalsy"].flatMap((matcher) => ["", "resolves.", "rejects.", ...NEGATED].map((modifier) => modifier + matcher)),
+    ...NEGATED.map((modifier) => `${modifier}toBeUndefined`),
+  ].map((chain) => [chain, WEAK]),
+);
 
 /** Whether `@vitest/eslint-plugin` resolves from the workspace; the preset and its check set the plugin's rules only then. */
 export function usesVitestPlugin(workspaceDir: string): boolean {

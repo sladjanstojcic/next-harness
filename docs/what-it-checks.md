@@ -168,8 +168,9 @@ harness says   src/modules/notes/domain/note-label.ts:2 no-nested-ternary — Do
 ```
 
 A Vitest test without an assertion is `harness-vitest/expect-expect`; a call to an `expect…` or
-`assert…` helper counts as one. `toBeDefined`, `toBeTruthy` and `toBeFalsy` are
-`harness-vitest/no-restricted-matchers`, since they pass for almost any wrong value. Both rules come
+`assert…` helper counts as one. `toBeDefined`, `toBeTruthy` and `toBeFalsy`, also after `.not`,
+`.resolves` or `.rejects`, and `.not.toBeUndefined` are `harness-vitest/no-restricted-matchers`,
+since they pass for almost any wrong value; `.not.toBeNull` passes. Both rules come
 from `@vitest/eslint-plugin` once the workspace has installed it, and skip Playwright tests in `e2e/`;
 the oxlint pass runs them on tests in `src/`, `app/`, `modules/`, `shared/` and `scripts/`.
 
