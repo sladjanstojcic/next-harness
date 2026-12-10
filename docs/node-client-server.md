@@ -176,8 +176,13 @@ A project laid out before 2026-12-10 has its entries in `bin/` and its code in a
   command's arguments goes to `src/client/app/`.
 - A helper every module of a side uses goes to that side's `lib/`.
 - A type both sides use stays in `src/shared/`.
+- In `package.json`, take `bin` out of the `depcruise` script. The older init wrote
+  `depcruise src bin test --config .dependency-cruiser.json`, and init keeps a script that exists, so after the
+  move it fails with `Can't open 'bin' for reading`. The script becomes
+  `depcruise src test --config .dependency-cruiser.json`.
 
-Update the imports as each file moves: `tsc` and the `node-import` rule name each path that no longer resolves.
+Update the imports as each file moves: `tsc` names each path that no longer resolves. The `node-import` rule
+reports only a relative import written without its `.ts` extension.
 
 ## Limits
 
@@ -186,8 +191,8 @@ Update the imports as each file moves: `tsc` and the `node-import` rule name eac
   side. dependency-cruiser reports all three as `client-not-server`.
 - The `depcruise` script init writes names `test` only when it exists when init runs. The gates work out the
   list on every run.
-- Every `.ts` file at the top of a side is an entry. A feature file left there is reported once something
-  imports it (`entry-side`, `src-not-entry`); one that nothing imports passes as one more program.
+- Every `.ts` file at the top of a side is an entry. A feature file left there is reported once a file in `src/`
+  imports it (`entry-side`, `src-not-entry`); one that only tests import, or nothing, passes as one more program.
 - Nothing judges `package.json` `imports` itself.
 - An unawaited subtest, `t.test()` inside a test, is not reported: the preset marks the `node:test` calls
   as safe by name, and the subtest carries the same name.

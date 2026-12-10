@@ -24,13 +24,14 @@ function packageAdvice(specifier: string): string {
   return `Import only relative .ts files and node: built-ins here: src/ is delivered without node_modules; a package's types may come in with import type`;
 }
 
-/** An entry imports its own side and src/shared/: no other entry, no test code and not the other side. */
+/** An entry imports its own side and src/shared/: no other entry, not the other side, and nothing outside src/, such as test code. */
 function entryImport(target: string, side: string, report: (message: string) => void): void {
   if (ENTRY.test(target)) report(`An entry imports no other entry: move the start-up code they share into src/${side}/app/`);
-  if (target.startsWith("test/")) report(`An entry imports no test code: test/ is not delivered, so move the code the entry needs into src/${side}/`);
   const other = /^src\/(client|server)\//.exec(target)?.[1];
   if (other !== undefined && other !== side) {
     report(`An entry runs one program: import src/${side}/ and src/shared/, not src/${other}/; move what both sides use into src/shared/`);
+  } else if (other === undefined && !target.startsWith("src/shared/")) {
+    report(`An entry imports only src/${side}/ and src/shared/, the folders delivered with it: move the code it needs into src/${side}/app/`);
   }
 }
 

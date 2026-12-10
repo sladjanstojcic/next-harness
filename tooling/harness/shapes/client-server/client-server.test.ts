@@ -1,3 +1,4 @@
+import { posix } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkPath, resolveHarness } from "../../core/path-check.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
@@ -25,6 +26,7 @@ const allowed = [
   "src/client/modules/notes/data/request.ts",
   "src/shared/names.ts",
   "src/shared/notes/note.ts",
+  "src/server/modules/notebook/data/notes.json",
   "test/names.test.ts",
   "test/socket.int.test.ts",
   "test/support/fake-program.ts",
@@ -59,6 +61,14 @@ const denied: [string, PathRule][] = [
   ["test/support/a.test.ts", "test-place"],
   ["test/unit/a.test.ts", "nesting"],
   ["src/client/a.mjs", "js-file"],
+  ["src/server/modules/notebook/domain/score.py", "file-name"],
+  ["src/server/modules/notebook/domain/search/rank.mts", "file-name"],
+  ["src/shared/notes/note.mts", "file-name"],
+  ["src/shared/names.json", "file-name"],
+  ["src/server/modules/notes.v2/handlers.ts", "file-name"],
+  ["src/shared/protocol.v1/note.ts", "file-name"],
+  ["src/client/app/set.up/keys.ts", "file-name"],
+  ["src/server/modules/notebook.ts", "src-shape"],
   ["public/x.svg", "unknown-root"],
 ];
 
@@ -112,17 +122,39 @@ describe("the node-client-server shape's paths", () => {
   });
 
   it.each([
-    ["src/server/modules/notebook/domain", "Use one area subfolder, or split a new src/server/modules/<module>/"],
-    ["tools/kit/src/client/modules/notes/data/files", "Use one area subfolder, or split a new src/client/modules/<module>/"],
-    ["src/server/app", "Move feature code into src/server/modules/<module>/"],
-    ["src/client/lib", "Move feature code into src/client/modules/<module>/"],
-  ])("tells a full %s how to split, and where shared code goes", (folder, start) => {
+    ["src/server/modules/notebook/domain", "Use one area subfolder, or split a new src/server/modules/<module>/", "search/rank.ts"],
+    [
+      "src/client/modules/notes/data/files",
+      "An area permits no subfolder: move part of it into a second area beside it in data/, or split a new src/client/modules/<module>/",
+      "../uploads/reader.ts",
+    ],
+    ["src/server/app", "Move feature code into src/server/modules/<module>/", "../modules/notebook/domain/order.ts"],
+    ["src/client/lib/time", "Move feature code into src/client/modules/<module>/", "../../modules/notes/domain/clock.ts"],
+    ["src/client", "src/client/ holds only the entries: move start-up code into src/client/app/", "app/start.ts"],
+  ])("tells a full %s how to split, and where shared code goes", (folder, start, destination) => {
     const guidance = nodeClientServer.folderGuidance(folder);
     expect(guidance.startsWith(start), guidance).toBe(true);
-    const side = /src\/(client|server)\//.exec(folder)?.[1] ?? "";
+    const side = /src\/(client|server)/.exec(folder)?.[1] ?? "";
     expect(guidance).toContain(`src/${side}/lib/`);
     expect(guidance).toContain("src/shared/");
     expect(guidance.endsWith(CLIENT_SERVER_LAYOUT)).toBe(true);
+    expect(verdictOf(posix.join(folder, destination))).toEqual({ ok: true });
+  });
+
+  it.each([
+    ["src/shared", "Use one area subfolder", "notes/note.ts"],
+    ["src/shared/notes", "An area permits no subfolder: move part of it into a second area beside it in src/shared/", "../tags/tag.ts"],
+  ])("tells a full %s how to split", (folder, start, destination) => {
+    const guidance = nodeClientServer.folderGuidance(folder);
+    expect(guidance.startsWith(start), guidance).toBe(true);
+    expect(guidance.endsWith(CLIENT_SERVER_LAYOUT)).toBe(true);
+    expect(verdictOf(posix.join(folder, destination))).toEqual({ ok: true });
+  });
+
+  it("names a full area of a workspace below the root by its side", () => {
+    expect(nodeClientServer.folderGuidance("tools/kit/src/client/modules/notes/data/files")).toBe(
+      nodeClientServer.folderGuidance("src/client/modules/notes/data/files"),
+    );
   });
 
   it("sends a file at the top of test/ that is not a test to test/support/", () => {

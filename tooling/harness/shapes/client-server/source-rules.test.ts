@@ -26,6 +26,12 @@ describe("entry-side", () => {
     expect(findings("src/client/notes.ts", text).map(({ rule, line }) => [rule, line])).toEqual([["entry-side", 2]]);
   });
 
+  it.each(["../../scripts/title.ts", "../../../outside.ts", "../top.ts"])("reports an entry that imports %s, outside what is delivered", (specifier) => {
+    expect(findings("src/client/notes.ts", `import { t } from "${specifier}";`).map(({ message }) => message)).toEqual([
+      `An entry imports only src/client/ and src/shared/, the folders delivered with it: move the code it needs into src/client/app/ ${CLIENT_SERVER_LAYOUT}`,
+    ]);
+  });
+
   it.each([
     ["src/client/notes.ts", 'import { cli } from "./app/cli.ts";\nimport { n } from "../shared/n.ts";\n'],
     ["src/server/notesd.ts", 'import { s } from "./modules/notebook/index.ts";\nimport { n } from "../shared/notes/n.ts";\n'],

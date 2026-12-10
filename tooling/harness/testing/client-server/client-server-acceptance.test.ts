@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { audit } from "../../core/audit/audit.ts";
 import * as runner from "../../core/gates/run-tool.ts";
 import { parseEvent } from "../../core/hooks/event.ts";
@@ -10,6 +11,8 @@ import type { RepoFixture } from "../temp-repo.ts";
 import { clientServerFiles, clientServerProject } from "./client-server-repo.ts";
 
 afterEach(() => vi.restoreAllMocks());
+
+const binOf = (manifest: string): Record<string, string> => z.object({ bin: z.record(z.string(), z.string()) }).parse(JSON.parse(manifest)).bin;
 
 /** The hooks as an agent session meets them. */
 function session(repo: RepoFixture) {
@@ -57,6 +60,13 @@ function recordSteps(runScript = false): string[] {
 }
 
 describe("a notes tool in the node-client-server shape", () => {
+  it("names each program's entry in package.json bin", () => {
+    const files = clientServerFiles();
+    const bin = binOf(files["package.json"] ?? "");
+    expect(bin).toEqual({ notes: "src/client/notes.ts", "notes-server": "src/server/notes-server.ts", notesd: "src/server/notesd.ts" });
+    expect(Object.keys(files)).toEqual(expect.arrayContaining(Object.values(bin)));
+  });
+
   it("passes the audit as written", () => {
     expect(audit(fs.realpathSync(clientServerProject().root))).toEqual([]);
   });
@@ -78,8 +88,10 @@ describe("a notes tool in the node-client-server shape", () => {
   it("lets an older project move its entries out of bin/ and an area into modules/ with git mv", async () => {
     const current = clientServerFiles();
     const older = Object.fromEntries(Object.entries(current).filter(([file]) => !/^src\/server\/(?:notesd\.ts|modules\/)/.test(file)));
+    const manifest = current["package.json"] ?? "";
     const repo = clientServerProject(true, {
       ...older,
+      "package.json": manifest.replace('"src/server/notesd.ts"', '"bin/notesd.ts"'),
       "bin/notesd.ts": current["src/server/notesd.ts"] ?? "",
       "src/server/notebook/index.ts": current["src/server/modules/notebook/index.ts"] ?? "",
       "src/server/notebook/handlers.ts": current["src/server/modules/notebook/handlers.ts"] ?? "",
@@ -99,6 +111,8 @@ describe("a notes tool in the node-client-server shape", () => {
       "R  src/server/notebook/handlers.ts -> src/server/modules/notebook/handlers.ts",
       "R  src/server/notebook/index.ts -> src/server/modules/notebook/index.ts",
     ]);
+    expect(await hooks.write("package.json", manifest)).toMatchObject({ kind: "allow" });
+    for (const entry of Object.values(binOf(manifest))) expect(fs.existsSync(path.join(repo.root, entry)), entry).toBe(true);
   });
 
   it("blocks an entry that starts both sides", async () => {

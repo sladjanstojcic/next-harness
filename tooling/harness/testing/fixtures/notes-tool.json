@@ -1,6 +1,6 @@
 {
   ".gitignore": "node_modules\n*.tsbuildinfo\n",
-  "package.json": "{\n  \"name\": \"notes\",\n  \"private\": true,\n  \"version\": \"0.0.0\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"node --test test/*.test.ts\"\n  }\n}\n",
+  "package.json": "{\n  \"name\": \"notes\",\n  \"private\": true,\n  \"version\": \"0.0.0\",\n  \"type\": \"module\",\n  \"bin\": {\n    \"notes\": \"src/client/notes.ts\",\n    \"notes-server\": \"src/server/notes-server.ts\",\n    \"notesd\": \"src/server/notesd.ts\"\n  },\n  \"scripts\": {\n    \"test\": \"node --test test/*.test.ts\"\n  }\n}\n",
   "tsconfig.json": "{\n  \"compilerOptions\": {\n    \"strict\": true,\n    \"target\": \"esnext\",\n    \"module\": \"nodenext\",\n    \"noEmit\": true,\n    \"allowImportingTsExtensions\": true,\n    \"erasableSyntaxOnly\": true,\n    \"verbatimModuleSyntax\": true\n  },\n  \"include\": [\"src\", \"test\"]\n}\n",
   "harness.config.ts": "export default {\n  workspaces: [{ path: \".\", shape: \"node-client-server\", test: \"test\" }],\n};\n",
   "src/client/app/cli.ts": "import type { Request } from \"../../shared/protocol.ts\";\nimport { runNotesCommand } from \"../modules/notes/index.ts\";\n\nexport async function runCli(args: readonly string[], socketPath: string): Promise<string> {\n  const [command = \"list\", ...words] = args;\n  const request: Request = command === \"add\" ? { kind: \"add\", text: words.join(\" \") } : { kind: \"list\" };\n  return runNotesCommand(request, socketPath);\n}\n",
