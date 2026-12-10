@@ -60,7 +60,7 @@ describe("the ESLint preset's options", () => {
 
   it("adds no parser of its own when the project's config brings its base", () => {
     const root = workspace();
-    expect(parsers(harnessEslint({ root }))).toBeGreaterThan(0);
+    expect(parsers(harnessEslint({ root }))).toBe(2);
     expect(parsers(harnessEslint({ root, base: false }))).toBe(0);
     expect(harnessEslint({ root, base: false }).some((entry) => entry.name === "@eslint/js/recommended")).toBe(false);
   });

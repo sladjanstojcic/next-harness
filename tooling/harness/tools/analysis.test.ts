@@ -72,6 +72,7 @@ describe("the depcruise report the Done gate reads", () => {
       const own = "Import a module through its index.ts.";
       expect(advice("electron-vite")).toEqual(["The main process never imports the renderer.", own]);
       expect(advice("node-service")).toEqual(["The main process never imports the renderer.", own]);
+      expect(advice("vite-spa")).toEqual(["The main process never imports the renderer.", own]);
     });
 
     it("is the module advice where the preset's comments do not apply or the report names no rule set", () => {
