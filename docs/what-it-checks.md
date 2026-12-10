@@ -152,10 +152,11 @@ harness says   src/modules/notes/server/read-notes.ts:7 swallowed-error — This
                Log it, rethrow it, or say in a comment inside the block why dropping it is right.
 ```
 
-A `catch` that throws a new error passes the caught one on as its cause, `{ cause: error }`, so the
-first error's message and stack stay in the report. A ternary inside another ternary is reported too;
-write it as early returns, an `if` chain or a lookup map. ESLint's `preserve-caught-error` and
-`no-nested-ternary` set both rules, in tests as well, and the harness's oxlint pass sets the same two.
+A `catch (error)` that throws a new error passes the caught one on as its cause, `{ cause: error }`,
+so the first error's message and stack stay in the report. A ternary inside another ternary is
+reported too; write it as early returns, an `if` chain or a lookup map. ESLint's rules
+`preserve-caught-error` and `no-nested-ternary` report these, in tests as well; the harness's oxlint
+pass runs the same two.
 
 ```text
 agent writes   } catch (error) { throw new Error("notes.json is not valid JSON"); }

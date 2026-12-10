@@ -97,7 +97,8 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   `React.createElement` , a tag kept in a variable or a namespaced tag such as `<motion.button>` is not seen either.
 - Content rules are mostly regular expressions; the duplicate check is the only syntax-tree rule.
   `process-comment` knows only the plain forms: `Task 3 —`, `(Task 3)`, `per task 3`,
-  `spec lines 40-42` and `ruling #4` pass.
+  `spec lines 40-42` and `ruling #4` pass. `preserve-caught-error` reads only a `catch` that names the
+  error: `catch { throw new Error("x"); }` and `catch ({ message })` drop the cause unseen.
 - The fast gate was measured at about 1.6 s per edit on the empty template, not on a large project.
 - The `oxc` tool set, the default only for the Makerkit shapes, runs oxlint without `--type-aware`,
   because oxlint-tsgolint is not installed where it was measured. Type-aware rules such as
