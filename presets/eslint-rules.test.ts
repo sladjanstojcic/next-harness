@@ -177,13 +177,30 @@ describe("tests that cannot fail", () => {
   const DEFINED = 'import { expect, it } from "vitest";\nit("is set", () => {\n  expect(value).toBeDefined();\n});\n';
 
   it("names the weak matchers and their modifier chains with one message", () => {
-    expect(Object.keys(WEAK_MATCHERS)).toHaveLength(21);
-    expect(new Set(Object.values(WEAK_MATCHERS))).toEqual(new Set([WEAK]));
-    expect(Object.keys(WEAK_MATCHERS).filter((key) => key.endsWith("toBeUndefined"))).toEqual([
+    expect(Object.keys(WEAK_MATCHERS).sort()).toEqual([
+      "not.toBeDefined",
+      "not.toBeFalsy",
+      "not.toBeTruthy",
       "not.toBeUndefined",
-      "resolves.not.toBeUndefined",
+      "rejects.not.toBeDefined",
+      "rejects.not.toBeFalsy",
+      "rejects.not.toBeTruthy",
       "rejects.not.toBeUndefined",
+      "rejects.toBeDefined",
+      "rejects.toBeFalsy",
+      "rejects.toBeTruthy",
+      "resolves.not.toBeDefined",
+      "resolves.not.toBeFalsy",
+      "resolves.not.toBeTruthy",
+      "resolves.not.toBeUndefined",
+      "resolves.toBeDefined",
+      "resolves.toBeFalsy",
+      "resolves.toBeTruthy",
+      "toBeDefined",
+      "toBeFalsy",
+      "toBeTruthy",
     ]);
+    expect(new Set(Object.values(WEAK_MATCHERS))).toEqual(new Set([WEAK]));
   });
 
   it("a test without an assertion fails expect-expect; one that asserts through a helper passes", () => {
