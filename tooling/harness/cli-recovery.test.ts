@@ -6,7 +6,7 @@ import { makeRepo } from "./testing/temp-repo.ts";
 
 const source = path.resolve(import.meta.dirname);
 
-function harnessRepo(broken: false | "dependency" | "harness-file") {
+function harnessRepo(broken: false | "dependency" | "harness-file" | "cli-main") {
   const repo = makeRepo();
   const harness = path.join(repo.root, "tooling/harness");
   fs.cpSync(source, harness, { recursive: true });
@@ -14,6 +14,7 @@ function harnessRepo(broken: false | "dependency" | "harness-file") {
   fs.mkdirSync(path.join(repo.root, "node_modules"));
   if (broken !== "dependency") fs.symlinkSync(path.resolve(source, "../../node_modules/zod"), path.join(repo.root, "node_modules/zod"), "dir");
   if (broken === "harness-file") fs.renameSync(path.join(harness, "core/hooks/handle.ts"), path.join(harness, "core/hooks/handle.ts.missing"));
+  if (broken === "cli-main") fs.renameSync(path.join(harness, "cli-main.ts"), path.join(harness, "cli-main.ts.missing"));
   const run = (input: Record<string, unknown>, cwd = repo.root) =>
     spawnSync(process.execPath, [path.join(harness, "cli.ts"), "hook", "claude"], {
       cwd,
@@ -82,6 +83,16 @@ describe("hook CLI recovery", () => {
     const stop = run({ hook_event_name: "Stop" });
     expect(stop.status).toBe(0);
     expect(stop.stderr).toContain("tooling/harness/core/hooks/handle.ts is missing");
+  }, 20_000);
+
+  it("denies a tool call when the CLI's own main file is missing", () => {
+    const { run } = harnessRepo("cli-main");
+    const shell = run({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "rm -rf src" } });
+    expect(shell.status).toBe(2);
+    expect(shell.stderr).toContain("its file tooling/harness/cli-main.ts is missing");
+    const stop = run({ hook_event_name: "Stop" });
+    expect(stop.status).toBe(0);
+    expect(stop.stderr).toContain("its file tooling/harness/cli-main.ts is missing");
   }, 20_000);
 
   it("resolves the checkout from a cwd inside .git", () => {
