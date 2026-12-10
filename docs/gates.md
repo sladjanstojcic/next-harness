@@ -74,16 +74,21 @@ are one `stryker-failed` line that points at the vitest step. The Done gate does
 
 Next, the step `branch-coverage` measures how many branches of each changed file its own test runs. It
 takes the workspace's `.ts` files, not `.tsx`, tests or vendored files, that differ between HEAD and the
-same merge base and have `<name>.test.ts` beside them. It runs only those tests under Vitest's V8
-coverage, with `@vitest/coverage-v8`. A file with branches whose test runs less than 80 % of them is a
-`branch-coverage` finding: "This file's own test runs 50 % of its branches; at least 80 % is required.
-Add a test for each branch without one; `vitest run --coverage` lists the lines." A file that its test
+same merge base and have `<name>.test.ts` beside them. Of those it judges only the files whose test the
+workspace's own Vitest config includes: it asks Vitest with `vitest list --filesOnly`. In a project, the
+harness's own files and a helper in `e2e/` beside a Playwright test are therefore not judged. When that
+call fails, the step fails with Vitest's output under the line "Vitest could not list the workspace's
+test files:". It runs only the included tests under Vitest's V8 coverage, with `@vitest/coverage-v8`. A
+file with branches whose test runs less than 80 % of them is a `branch-coverage` finding: "This file's
+own test runs 50 % of its branches; at least 80 % is required. Add a test for each branch without one;
+`vitest run --coverage` lists the lines." A file that its test
 never imports counts at 0 %. A file without its own test is not judged here: the harness asks for a test
 only in `domain/`, where the mutation step already fails on an untested branch. When a test of a changed
 file fails and no file is below 80 %, the step is one `branch-coverage-failed` line: "A test of a changed
 file failed; the test step lists it." Like the mutation step it runs in the pre-push gate and is skipped
 in a shallow CI checkout (`skipped (no merge base)`). It also says `skipped (no changed files with a
-test)`, `skipped (no @vitest/coverage-v8)` and `skipped (own test script)`. The Done gate does not run it.
+test)`, `skipped (no @vitest/coverage-v8)`, `skipped (no changed files whose test Vitest includes)` and
+`skipped (own test script)`. The Done gate does not run it.
 
 While it runs, the gate writes a line to stderr as each step ends, such as `eslint: passed (14 s)`,
 and each minute a long step runs, such as `playwright: running, 6 min`. The full report follows on

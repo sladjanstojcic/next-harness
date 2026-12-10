@@ -1,10 +1,11 @@
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { z } from "zod";
 import type { Finding } from "../../core/audit/finding.ts";
 import { skippedTest } from "../../core/gates/ci-steps.ts";
-import type { SkippedStep, ToolStep } from "../../core/gates/run-tool.ts";
+import { firstLines, type SkippedStep, type ToolStep } from "../../core/gates/run-tool.ts";
 import { isVendoredIn, resolveHarness } from "../../core/path-check.ts";
 import { changedSinceMergeBase } from "../../core/state/merge-base.ts";
 import { stateDir } from "../../core/state/state-file.ts";
@@ -20,6 +21,40 @@ const PROVIDER = "@vitest/coverage-v8";
 const summary = z.record(z.string(), z.object({ branches: z.object({ total: z.number(), pct: z.number() }) }));
 
 const testOf = (file: string): string => file.replace(/\.ts$/, ".test.ts");
+
+const listed = z.array(z.object({ file: z.string() }));
+
+/** Vitest's own list of the given test files its config includes; `--json` comes last, as a value after it is its output file. */
+const listCommand = (dir: string, tests: string[]): string[] => [bin(dir, "vitest"), "list", "--filesOnly", ...tests, "--json"];
+
+const listedTests = (dir: string, stdout: string): Set<string> => {
+  const real = fs.realpathSync(dir);
+  return new Set(listed.parse(JSON.parse(stdout)).map(({ file }) => relativePath(real, file)));
+};
+
+/** The tests among `tests` the workspace's Vitest config includes, workspace-relative; undefined when the list call fails. */
+function includedTests(dir: string, tests: string[]): Set<string> | undefined {
+  const [command = "", ...args] = listCommand(dir, tests);
+  const result = spawnSync(command, args, { cwd: dir, encoding: "utf8", env: { ...process.env, CI: "1" } });
+  if (result.status !== 0) return undefined;
+  try {
+    return listedTests(dir, result.stdout);
+  } catch {
+    // The step then runs the call itself, where the parse error and Vitest's output become its failure.
+    return undefined;
+  }
+}
+
+/** A failed list call as the step: it runs the call again in the gate's runner, so the step fails with Vitest's own cause. */
+const listFailure = (dir: string, tests: string[]): ToolStep => ({
+  name: NAME,
+  command: listCommand(dir, tests),
+  findings: (stdout) => {
+    listedTests(dir, stdout);
+    return [];
+  },
+  explain: (output) => `Vitest could not list the workspace's test files:\n${firstLines(output)}`,
+});
 
 /**
  * The workspace's changed `.ts` sources that have `<name>.test.ts` beside them, workspace-relative; null without a merge
@@ -42,10 +77,7 @@ export function changedTestedSources(root: string, dir: string): string[] | null
 
 export const coverage = {
   /** Each file's own test under V8 coverage, its JSON summary written to `output`; one finding per file below the limit. */
-  changed: (root: string, dir: string, files: string[], output: string): ToolStep | SkippedStep => {
-    // Vitest exits 1 with "MISSING DEPENDENCY" without the provider: that is a skip, not a failed step. The lookup stops at
-    // the git root, where init's install line stops, so the step runs exactly where init no longer asks for the provider.
-    if (packageFolder(dir, PROVIDER, root) === undefined) return { name: NAME, skipped: `no ${PROVIDER}` };
+  changed: (dir: string, files: string[], output: string): ToolStep => {
     const report = path.join(output, "coverage-summary.json");
     fs.rmSync(report, { force: true });
     return {
@@ -82,7 +114,8 @@ export const coverage = {
 };
 
 /**
- * The CI step after the unit tests: the branch coverage each changed file with a test of its own gets from that test.
+ * The CI step after the unit tests: the branch coverage each changed file with a test of its own, one the workspace's
+ * Vitest config includes, gets from that test.
  * A checkout without a merge base, a workspace without the provider or with its own test script skips it; a workspace
  * whose unit tests the gate does not run has no step.
  */
@@ -92,5 +125,13 @@ export function coverageStep(root: string, { dir, workspace }: WorkspaceTools): 
   const files = changedTestedSources(root, dir);
   if (files === null) return [{ name: NAME, skipped: "no merge base" }];
   if (files.length === 0) return [{ name: NAME, skipped: "no changed files with a test" }];
-  return [coverage.changed(root, dir, files, path.join(stateDir(dir), NAME))];
+  // Vitest exits 1 with "MISSING DEPENDENCY" without the provider: that is a skip, not a failed step. The lookup stops at
+  // the git root, where init's install line stops, so the step runs exactly where init no longer asks for the provider.
+  if (packageFolder(dir, PROVIDER, root) === undefined) return [{ name: NAME, skipped: `no ${PROVIDER}` }];
+  // A test the workspace's Vitest does not run, such as the harness's own in a project, would put its file at 0 %.
+  const included = includedTests(dir, files.map(testOf));
+  if (included === undefined) return [listFailure(dir, files.map(testOf))];
+  const judged = files.filter((file) => included.has(testOf(file)));
+  if (judged.length === 0) return [{ name: NAME, skipped: "no changed files whose test Vitest includes" }];
+  return [coverage.changed(dir, judged, path.join(stateDir(dir), NAME))];
 }
