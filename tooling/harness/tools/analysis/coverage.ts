@@ -86,7 +86,7 @@ export function changedTestedSources(root: string, dir: string): string[] | null
 }
 
 export const coverage = {
-  /** Each file's own test under V8 coverage, its JSON summary written to `output`; one finding per file below the limit. */
+  /** The changed files' tests in one Vitest run under V8 coverage, its JSON summary written to `output`; one finding per file below the limit. */
   changed: (dir: string, files: string[], output: string): ToolStep => {
     const report = path.join(output, "coverage-summary.json");
     fs.rmSync(report, { force: true });
@@ -125,7 +125,7 @@ export const coverage = {
 
 /**
  * The CI step after the unit tests: the branch coverage each changed file with a test of its own, one the workspace's
- * Vitest config includes, gets from that test.
+ * Vitest config includes, gets from the changed files' tests.
  * A checkout without a merge base, a workspace without the provider or with its own test script skips it; a workspace
  * whose unit tests the gate does not run has no step.
  */
