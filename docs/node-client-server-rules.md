@@ -18,7 +18,7 @@ The hook denies the write before the file exists, and the audit reports a file t
 lines, for `bin/todo.ts`, `src/main.ts`, `src/server/store/todo-list.ts`, `src/client/setup/args.ts`,
 `src/server/modules/todo/store.ts`, `src/client/modules/todo/handlers.ts`,
 `src/server/modules/todo/data/disk/file/x.ts`, `src/client/lib/utils/text.ts`, `src/client/format.test.ts`,
-`src/client/a.mjs` and `src/client/view.tsx`:
+`src/client/a.mjs`, `src/client/view.tsx`, `src/shared/todo.json` and `src/server/modules/todo/domain/rank.mts`:
 
 ```text
 src-shape: bin/ is gone: each program's entry belongs at the top of its side, src/client/<program>.ts or src/server/<program>.ts, and package.json bin names it there (client-server layout)
@@ -32,6 +32,8 @@ generic-folder: Name the src/client/lib/ subfolder after its area (e.g. setup/, 
 test-place: Put the test in test/ as <name>.test.ts: src/ is delivered as it is, so it holds no tests (client-server layout)
 js-file: Use TypeScript (.ts); only a tool config that cannot be TypeScript may be JavaScript (client-server layout)
 file-name: Neither program renders UI: use .ts files; each program's entry belongs at the top of its side, the command's code in src/client/, the service's code in src/server/, the contract both use in src/shared/ and tests in test/ (client-server layout)
+file-name: Keep src/shared/ for pure TypeScript (.ts); a data file belongs in a module's data/ (client-server layout)
+file-name: Keep domain/ for pure TypeScript (.ts); a data file belongs in a module's data/ (client-server layout)
 ```
 
 A server module has no `commands.ts`, with the mirror of the second `module-shape` line. Any `.ts` file at the top
@@ -41,6 +43,13 @@ The audit alone counts files. It reported an eleventh file in a module's `domain
 
 ```text
 src/server/modules/todo/domain/rule-1.ts:1 folder-size — src/server/modules/todo/domain/ has 11 source files (maximum 10). Use one area subfolder, or split a new src/server/modules/<module>/; code several modules of one side use goes to src/server/lib/, and the contract both sides use to src/shared/ (client-server layout). Split by topic, not by count: move the files of one topic into a folder named after it, never a folder that repeats this one's name with a suffix (printer-routes/ beside printer/). Code that several modules use gets a module of its own or goes where this layout keeps shared code. Read tooling/harness/guides/full-folder.md before you move files.
+```
+
+An eleventh file in an area of `data/` gets the advice to start a second area beside it. This line is from the run
+of [the move of an older project](node-client-server.md#moving-an-older-client-server-project) on the notes tool:
+
+```text
+src/server/modules/notebook/data/files/file-0.ts:1 folder-size — src/server/modules/notebook/data/files/ has 11 source files (maximum 10). An area permits no subfolder: move part of it into a second area beside it in data/, or split a new src/server/modules/<module>/; code several modules of one side use goes to src/server/lib/, and the contract both sides use to src/shared/ (client-server layout). Split by topic, not by count: move the files of one topic into a folder named after it, never a folder that repeats this one's name with a suffix (printer-routes/ beside printer/). Code that several modules use gets a module of its own or goes where this layout keeps shared code. Read tooling/harness/guides/full-folder.md before you move files.
 ```
 
 ## Boundaries
@@ -80,13 +89,15 @@ The audit reports these, in `check ci` and in `audit`:
 
 ```text
 src/client/todo-all.ts:1 entry-side — An entry runs one program: import src/client/ and src/shared/, not src/server/; move what both sides use into src/shared/ (client-server layout)
-src/client/todo-test.ts:1 entry-side — An entry imports no test code: test/ is not delivered, so move the code the entry needs into src/client/ (client-server layout)
+src/client/todo-test.ts:1 entry-side — An entry imports only src/client/ and src/shared/, the folders delivered with it: move the code it needs into src/client/app/ (client-server layout)
 src/server/todod-dev.ts:1 entry-side — An entry imports no other entry: move the start-up code they share into src/server/app/ (client-server layout)
 src/server/modules/todo/data/schema.ts:1 runtime-package — Import only relative .ts files and node: built-ins here: src/ is delivered without node_modules; a package's types may come in with import type (client-server layout)
 src/client/app/env.ts:1 node-import — Name the file with its .ts extension (./cli.ts): Node runs the TypeScript source and resolves the path exactly as written (client-server layout)
 ```
 
 `runtime-package` reports `import { type ZodType } from "zod"` too, which Node still loads; `import type` passes.
+The second `entry-side` line is from the run of the move on the notes tool, for an import of
+`../../test/support/counting-ids.ts`; an import of `../../scripts/title.ts` got the same line.
 
 ## Content
 

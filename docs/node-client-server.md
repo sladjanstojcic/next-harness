@@ -176,9 +176,10 @@ A project laid out before 2026-12-10 has its entries in `bin/` and its code in a
   command's arguments goes to `src/client/app/`.
 - A helper every module of a side uses goes to that side's `lib/`.
 - A type both sides use stays in `src/shared/`.
-- In `package.json`, take `bin` out of the `depcruise` script. The older init wrote
-  `depcruise src bin test --config .dependency-cruiser.json`, and init keeps a script that exists, so after the
-  move it fails with `Can't open 'bin' for reading`. The script becomes
+- `git mv` leaves `bin/` behind empty; remove it with `rmdir bin`. In `package.json`, take `bin` out of the
+  `depcruise` script. The older init wrote `depcruise src bin test --config .dependency-cruiser.json`, and init
+  keeps a script that exists. Without `bin/`, as after `rmdir bin` or on a fresh clone, that script printed
+  `ERROR: Can't open 'bin' for reading. Does it exist?` and exited with 1. The script becomes
   `depcruise src test --config .dependency-cruiser.json`.
 
 Update the imports as each file moves: `tsc` names each path that no longer resolves. The `node-import` rule
@@ -196,7 +197,7 @@ reports only a relative import written without its `.ts` extension.
 - Nothing judges `package.json` `imports` itself.
 - An unawaited subtest, `t.test()` inside a test, is not reported: the preset marks the `node:test` calls
   as safe by name, and the subtest carries the same name.
-- Not run: an agent session, a `.int.test.ts` file, this shape as one workspace of a monorepo, a delivery
-  of `src/` to another machine, and the move of an older project by the section above.
+- Not run: an agent session, a `.int.test.ts` file, this shape as one workspace of a monorepo, and a delivery
+  of `src/` to another machine. The section above was run on the harness's own notes tool, not on a real project.
 
 More in [Known limitations](limitations.md) and [What was run](what-was-run.md).
