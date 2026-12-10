@@ -14,13 +14,13 @@ export const MIN_BRANCH_COVERAGE = 80;
 
 /**
  * The way out of a full shared lib/ folder, at the workspace-relative path `lib` ("src/shared/lib/"), or of one of its
- * area subfolders; undefined for any other folder. A folder path may carry the workspace's own prefix.
+ * area subfolders; undefined for any other folder. `folder` is workspace-relative; `fixed` names the files the rules
+ * keep at the root of lib/.
  */
-export function sharedLibAdvice(folder: string, lib: string): string | undefined {
-  const at = `/${folder}/`.lastIndexOf(`/${lib}`);
-  const inside = at === -1 ? undefined : `/${folder}/`.slice(at + lib.length + 1);
+export function sharedLibAdvice(folder: string, lib: string, fixed = "env.ts and log.ts"): string | undefined {
+  const inside = `${folder}/`.startsWith(lib) ? `${folder}/`.slice(lib.length) : undefined;
   if (inside === "") {
-    return `Move the helpers of one topic into a subfolder named after it (${lib}dates/); the files the rules name, such as env.ts and log.ts, stay in ${lib}`;
+    return `Move the helpers of one topic into a subfolder named after it (${lib}dates/); the files the rules name, such as ${fixed}, stay in ${lib}`;
   }
   return inside !== undefined && /^[^/]+\/$/.test(inside)
     ? `Split a second area in ${lib}, or move code that one feature alone uses into its module`

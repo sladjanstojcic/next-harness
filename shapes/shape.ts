@@ -36,6 +36,7 @@ export interface Shape {
   limits: { fileLines: number; folderFiles: number; pageLines: number };
   /** Workspace-relative folders with no folder-size limit. */
   unlimitedFolders?: readonly string[];
+  /** The way out of a full folder, given its workspace-relative path. */
   folderGuidance(folder: string): string;
   sameNameScope(path: string): string | undefined;
   content: ContentProfile;
@@ -246,6 +247,8 @@ export function readsImportMetaEnv(compiler: typeof ts, node: ts.Node): boolean 
 export interface SharedFolderText {
   shape: string;
   nesting: string;
+  /** The denial of an area subfolder whose name is not kebab-case. */
+  name: string;
   /** The denial of a generic area name in shared/components/ or shared/lib/, given "components" or "lib". */
   generic(folder: string): PathVerdict;
 }
@@ -255,11 +258,18 @@ export function libGenericDenial(lib: string, end: string): PathVerdict {
   return deny("generic-folder", `Name the ${lib} subfolder after what its helpers are about (dates/, money/)${end}`);
 }
 
+/** An area subfolder of a lib/ folder: a kebab-case name, the whole name, and never a generic one. */
+export function checkLibArea(area: string, lib: string, name: string, end: string): PathVerdict {
+  if (!KEBAB.test(area)) return deny("file-name", name);
+  return GENERIC_FOLDERS.includes(area) ? libGenericDenial(lib, end) : { ok: true };
+}
+
 /** A React app's shared/, relative to that folder: generated primitives in ui/, flat hooks/, and components/ and lib/ with one area subfolder. */
 export function checkSharedFolder(parts: readonly string[], text: SharedFolderText): PathVerdict {
   const folder = parts[0] ?? "";
   if (folder === "ui" && parts.length >= 2) return { ok: true };
   if (!["components", "lib", "hooks"].includes(folder) || parts.length < 2) return deny("shared-shape", text.shape);
   if (parts.length > (folder === "hooks" ? 2 : 3)) return deny("nesting", text.nesting);
+  if (parts.length === 3 && !KEBAB.test(parts[1] ?? "")) return deny("file-name", text.name);
   return parts.length === 3 && GENERIC_FOLDERS.includes(parts[1] ?? "") ? text.generic(folder) : { ok: true };
 }

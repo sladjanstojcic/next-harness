@@ -1,7 +1,7 @@
 import { checkBackendFolder, GENERATED_TYPES } from "../backend-folder.ts";
 import { checkModuleFiles, TEST_FILE, type ModuleLayout } from "../next-modules.ts";
 import { sharedLibAdvice } from "../limits.ts";
-import { backendModulesIndex, deny, GENERIC_FOLDERS, KEBAB, libGenericDenial, onlyGitkeepHidden, PLAIN_SHAPE, type PathVerdict, type Shape } from "../shape.ts";
+import { backendModulesIndex, checkLibArea, deny, KEBAB, onlyGitkeepHidden, PLAIN_SHAPE, type PathVerdict, type Shape } from "../shape.ts";
 import { ALL_TOOL_CONFIG_NAMES, JS_TOOL_CONFIG_NAMES, OWN_VITEST_CONFIG } from "../tool-config-names.ts";
 import { nodeContent } from "./content.ts";
 import { NODE_LAYOUT as LAYOUT } from "./source-rules.ts";
@@ -27,6 +27,8 @@ const topEntries = [
 ];
 
 const WHERE = `the entry is src/main.ts, the app is built in src/app/app.ts, feature code and its routes.ts belong in src/modules/<module>/, the backend client in src/backend/ and cross-cutting code in src/shared/lib/ ${LAYOUT}`;
+const NAME_ADVICE = `Use kebab-case file and folder names in src/, tooling/ and scripts/ ${LAYOUT}`;
+
 /** A colocated unit or integration test (`<name>.test.ts`, `<name>.int.test.ts`) stands for its source file. */
 const untested = (file: string): string => file.replace(/(?:\.int)?\.test\.ts$/, ".ts");
 const generic = (folder: string): PathVerdict =>
@@ -91,7 +93,7 @@ function checkSource(path: string): PathVerdict {
   if (area === "shared") {
     if (inside[0] !== "lib" || inside.length < 2) return deny("shared-shape", `Put shared code in src/shared/lib/; a service has no shared UI ${LAYOUT}`);
     if (inside.length > 3) return deny("nesting", `src/shared/lib/ permits one area subfolder; move feature code into src/modules/<module>/ ${LAYOUT}`);
-    return inside.length === 3 && GENERIC_FOLDERS.includes(inside[1] ?? "") ? libGenericDenial("src/shared/lib/", ` ${LAYOUT}`) : ok;
+    return inside.length === 3 ? checkLibArea(inside[1] ?? "", "src/shared/lib/", NAME_ADVICE, ` ${LAYOUT}`) : ok;
   }
   return deny("src-shape", `src/ takes main.ts, worker.ts, app/, modules/, backend/ and shared/: ${WHERE}`);
 }
@@ -113,7 +115,7 @@ export const nodeService: Shape = {
   topFolders: ["src"],
   topAdvice: `Use an approved entry: service code belongs in src/; the top takes package.json, the tsconfig files, the tool configs, Dockerfile and Dockerfile.dockerignore ${LAYOUT}`,
   jsAdvice: `Use TypeScript (.ts); only a tool config that cannot be TypeScript may be JavaScript ${LAYOUT}`,
-  nameAdvice: `Use kebab-case file and folder names in src/, tooling/ and scripts/ ${LAYOUT}`,
+  nameAdvice: NAME_ADVICE,
   kebabFolders: ["src"],
   isNameExempt: (parts, index) => parts[index] === ".gitkeep",
   jsExceptions: JS_TOOL_CONFIG_NAMES,

@@ -112,7 +112,7 @@ describe("electron-vite paths", () => {
     [`${R}/modules/notes/hooks/note.ts`, "file-name", "use-<name>.ts(x)"],
     [`${R}/modules/notes/hooks/forms/use-note.ts`, "nesting", "Keep hooks/ flat"],
     [`${R}/shared/utils/x.ts`, "shared-shape", "shared/components/, lib/ or hooks/"],
-    [`${R}/shared/lib/dates/iso/format.ts`, "nesting", "shared/components/ and shared/lib/ permit one area subfolder"],
+    [`${R}/shared/lib/dates/iso/format.ts`, "nesting", `${R}/shared/components/ and ${R}/shared/lib/ permit one area subfolder`],
     ["src/shared/common/x.ts", "generic-folder", "after its area"],
     ["src/shared/storage/status/codes.ts", "nesting", "one level of area folders"],
     ["src/shared/badge.tsx", "file-name", "Keep src/shared/ for TypeScript (.ts)"],
@@ -144,8 +144,7 @@ describe("electron-vite paths", () => {
     expect(electronVite.folderGuidance("src/main/modules/notes/data/files")).toBe(
       `An area permits no subfolder: move part of it into a second area beside it in data/, or split a new src/main/modules/<module>/; ${sharing} ${LAYOUT}`,
     );
-    for (const folder of ["src/main/app", "src/main/lib"])
-      expect(electronVite.folderGuidance(folder), folder).toBe(`Move feature code into src/main/modules/<module>/; ${sharing} ${LAYOUT}`);
+    expect(electronVite.folderGuidance("src/main/app")).toBe(`Move feature code into src/main/modules/<module>/; ${sharing} ${LAYOUT}`);
     const renderer = electronVite.folderGuidance(`${R}/modules/notes/components`);
     expect(renderer).toContain(`code several renderer modules use goes to ${R}/shared/, and code the main process needs too to src/shared/`);
     expect(renderer).not.toContain("src/main/");

@@ -1,18 +1,17 @@
-import { posix } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { PresetLayout } from "../presets/eslint-layouts.ts";
 import { auditSource } from "../core/audit/content-rules.ts";
 import { auditPaths } from "../core/audit/path-rules.ts";
 import { codeIndex } from "../core/code-index.ts";
 import { checkPath, resolveHarness } from "../core/path-check.ts";
-import { makeRepo } from "../testing/temp-repo.ts";
+import { makeRepo } from "./temp-repo.ts";
 import { expectedRules } from "../tools/eslint-preset.ts";
-import { electronVite } from "./electron/electron-vite.ts";
-import { FOLDER_SPLIT_ADVICE } from "./limits.ts";
-import { nextModules, nextModulesAtRoot } from "./next-modules.ts";
-import { nodeService } from "./node/node-service.ts";
-import type { Shape } from "./shape.ts";
-import { viteSpa } from "./vite/vite-spa.ts";
+import { electronVite } from "../shapes/electron/electron-vite.ts";
+import { FOLDER_SPLIT_ADVICE } from "../shapes/limits.ts";
+import { nextModules, nextModulesAtRoot } from "../shapes/next-modules.ts";
+import { nodeService } from "../shapes/node/node-service.ts";
+import type { Shape } from "../shapes/shape.ts";
+import { viteSpa } from "../shapes/vite/vite-spa.ts";
 
 /** Electron bans console with a rule that says where logging belongs, the other layouts with no-console. */
 const reportsConsole = (rules: Record<string, unknown>): boolean =>
@@ -30,10 +29,12 @@ interface SharedLib {
   layout: PresetLayout;
   hooks: boolean;
   env: boolean;
+  /** The files the rules keep at the root of lib/. */
+  fixed: string[];
 }
 
 const SHAPES: SharedLib[] = [
-  { name: "next-modules", shape: nextModules, files: {}, lib: "src/shared/lib/", layout: "app", hooks: true, env: true },
+  { name: "next-modules", shape: nextModules, files: {}, lib: "src/shared/lib/", layout: "app", hooks: true, env: true, fixed: ["env.ts", "log.ts"] },
   {
     name: "next-modules without src/",
     shape: nextModulesAtRoot,
@@ -42,8 +43,9 @@ const SHAPES: SharedLib[] = [
     layout: "app-root",
     hooks: true,
     env: true,
+    fixed: ["env.ts", "log.ts"],
   },
-  { name: "vite-spa", shape: viteSpa, files: config("vite-spa"), lib: "src/shared/lib/", layout: "spa", hooks: true, env: true },
+  { name: "vite-spa", shape: viteSpa, files: config("vite-spa"), lib: "src/shared/lib/", layout: "spa", hooks: true, env: true, fixed: ["env.ts", "log.ts"] },
   {
     name: "electron-vite",
     shape: electronVite,
@@ -52,11 +54,21 @@ const SHAPES: SharedLib[] = [
     layout: "electron",
     hooks: true,
     env: false,
+    fixed: ["utils.ts"],
   },
-  { name: "node-service", shape: nodeService, files: config("node-service"), lib: "src/shared/lib/", layout: "service", hooks: false, env: true },
+  {
+    name: "node-service",
+    shape: nodeService,
+    files: config("node-service"),
+    lib: "src/shared/lib/",
+    layout: "service",
+    hooks: false,
+    env: true,
+    fixed: ["env.ts", "log.ts"],
+  },
 ];
 
-describe.each(SHAPES)("shared/lib/ in $name", ({ shape, files, lib, layout, hooks, env }) => {
+describe.each(SHAPES)("shared/lib/ in $name", ({ shape, files, lib, layout, hooks, env, fixed }) => {
   const verdict = (path: string) => checkPath(path, resolveHarness(makeRepo(files).root));
   const reason = (path: string): string => {
     const found = verdict(path);
@@ -72,6 +84,19 @@ describe.each(SHAPES)("shared/lib/ in $name", ({ shape, files, lib, layout, hook
     expect(reason(`${lib}dates/iso/x.ts`)).toMatch(/shared\/lib\/ permits? one area subfolder/);
   });
 
+  it("names in its nesting denial only shared folders the path check takes an area subfolder of", () => {
+    const named = reason(`${lib}dates/iso/x.ts`).match(/\S*shared\/(?:components|lib)\//g) ?? [];
+    expect(named.length).toBeGreaterThan(0);
+    for (const folder of named) {
+      const file = `${folder}dates/x.${folder.endsWith("components/") ? "tsx" : "ts"}`;
+      expect(verdict(file), file).toEqual({ ok: true });
+    }
+  });
+
+  it("denies an area subfolder whose whole name is not kebab-case", () => {
+    expect(verdict(`${lib}dates.Bad/x.ts`)).toMatchObject({ ok: false, rule: "file-name" });
+  });
+
   it("denies a generic area name and asks for the topic of its helpers", () => {
     expect(verdict(`${lib}helpers/x.ts`)).toMatchObject({ ok: false, rule: "generic-folder" });
     expect(reason(`${lib}helpers/x.ts`).startsWith(`Name the ${lib} subfolder after what its helpers are about (dates/, money/)`)).toBe(true);
@@ -84,9 +109,9 @@ describe.each(SHAPES)("shared/lib/ in $name", ({ shape, files, lib, layout, hook
   it("tells a full lib/ to move one topic into a subfolder, keeping the files the rules name, at places the path check takes", () => {
     const guidance = shape.folderGuidance(lib.slice(0, -1));
     expect(guidance).toContain(`Move the helpers of one topic into a subfolder named after it (${lib}dates/)`);
-    expect(guidance).toContain(`the files the rules name, such as env.ts and log.ts, stay in ${lib}`);
+    expect(guidance).toContain(`the files the rules name, such as ${fixed.join(" and ")}, stay in ${lib}`);
     expect(guidance).not.toMatch(/lib\/ flat/);
-    for (const destination of [`${lib}dates/x.ts`, `${lib}x.ts`]) expect(verdict(destination), destination).toEqual({ ok: true });
+    for (const destination of [`${lib}dates/x.ts`, ...fixed.map((file) => `${lib}${file}`)]) expect(verdict(destination), destination).toEqual({ ok: true });
   });
 
   it("tells a full lib/ area to split a second area, at a place the path check takes", () => {
@@ -96,7 +121,7 @@ describe.each(SHAPES)("shared/lib/ in $name", ({ shape, files, lib, layout, hook
   });
 
   it.each([
-    ["", ["Move the helpers of one topic into a subfolder", "such as env.ts and log.ts, stay in"]],
+    ["", ["Move the helpers of one topic into a subfolder", "the files the rules name, such as"]],
     ["dates/", ["Split a second area in"]],
   ])("reports a full %slib/ folder with its way out in the folder-size finding", (area, advice) => {
     const full = Object.fromEntries(Array.from({ length: 11 }, (_, index) => [`${lib}${area}file-${index}.ts`, "export {};\n"]));
@@ -143,14 +168,45 @@ describe("src/main/lib/ in electron-vite", () => {
     });
   });
 
-  it("tells a full area of src/main/lib/ where feature code goes, at a place the path check takes", () => {
-    const guidance = electronVite.folderGuidance("src/main/lib/dates");
-    expect(guidance.startsWith("Move feature code into src/main/modules/<module>/"), guidance).toBe(true);
-    expect(verdict(posix.join("src/main/lib/dates", "../../modules/notes/domain/clock.ts"))).toEqual({ ok: true });
+  it("denies an area subfolder whose whole name is not kebab-case", () => {
+    expect(verdict("src/main/lib/helpers.v2/x.ts")).toMatchObject({ ok: false, rule: "file-name" });
+  });
+
+  it("tells a full src/main/lib/ to move one topic into a subfolder, keeping log.ts and open-external.ts, at places the path check takes", () => {
+    const guidance = electronVite.folderGuidance("src/main/lib");
+    expect(guidance).toContain("Move the helpers of one topic into a subfolder named after it (src/main/lib/dates/)");
+    expect(guidance).toContain("such as log.ts and open-external.ts, stay in src/main/lib/");
+    for (const file of ["dates/x.ts", "log.ts", "open-external.ts"]) expect(verdict(`src/main/lib/${file}`), file).toEqual({ ok: true });
+  });
+
+  it("tells a full area of src/main/lib/ to split a sibling area, at a place the path check takes", () => {
+    expect(electronVite.folderGuidance("src/main/lib/dates")).toContain("Split a second area in src/main/lib/");
+    expect(verdict("src/main/lib/money/x.ts")).toEqual({ ok: true });
   });
 
   it("still reports console output in a log.ts inside an area subfolder", () => {
     expect(reportsConsole(expectedRules("src/main/lib/logging/log.ts", "electron"))).toBe(true);
     expect(reportsConsole(expectedRules("src/main/lib/log.ts", "electron"))).toBe(false);
+  });
+});
+
+describe("the shared lib/ advice of a full folder", () => {
+  const full = (folder: string): Record<string, string> =>
+    Object.fromEntries(Array.from({ length: 11 }, (_, index) => [`${folder}/file-${index}.ts`, "export {};\n"]));
+
+  it("reaches the library of a workspace below the root", () => {
+    const repo = makeRepo({
+      "harness.config.ts": 'export default { workspaces: [{ path: "apps/api", shape: "node-service" }] };\n',
+      ...full("apps/api/src/shared/lib"),
+    });
+    const [finding] = auditPaths(repo.root, ["apps/api/src/shared/lib/file-0.ts"]);
+    expect(finding?.message).toContain("Move the helpers of one topic into a subfolder named after it (src/shared/lib/dates/)");
+  });
+
+  it("does not reach another folder whose path ends with the library's", () => {
+    const repo = makeRepo({ ...SHAPES[1]?.files, ...full("public/shared/lib") });
+    const [finding] = auditPaths(repo.root, ["public/shared/lib/file-0.ts"]);
+    expect(finding?.rule).toBe("folder-size");
+    expect(finding?.message).not.toContain("Move the helpers of one topic");
   });
 });

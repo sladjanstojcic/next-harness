@@ -95,8 +95,11 @@ const MODULE_TEXT: ClientModuleText = {
   layout: LAYOUT,
 };
 
+const NAME_ADVICE = `Use kebab-case file and folder names in src/, e2e/, tooling/ and scripts/; [param] and (group) folders belong only in src/app/ ${LAYOUT}`;
+
 const SHARED_TEXT: SharedFolderText = {
   shape: `Put shared code in src/shared/components/, lib/ or hooks/; generated primitives belong in src/shared/ui/ ${LAYOUT}`,
+  name: NAME_ADVICE,
   nesting: `Keep src/shared/hooks/ flat; src/shared/components/ and src/shared/lib/ permit one area subfolder. Move feature code into src/modules/<module>/ ${LAYOUT}`,
   generic: (folder) => (folder === "lib" ? libGenericDenial("src/shared/lib/", ` ${LAYOUT}`) : generic("src/shared/components/")),
 };
@@ -128,7 +131,7 @@ export const viteSpa: Shape = {
   topFolders,
   topAdvice: `Use an approved entry: application code belongs in src/, static files in public/, browser tests in e2e/, harness code in tooling/ and automation in scripts/ ${LAYOUT}`,
   jsAdvice: `Use TypeScript (.ts/.tsx); only a tool config that cannot be TypeScript may be JavaScript ${LAYOUT}`,
-  nameAdvice: `Use kebab-case file and folder names in src/, e2e/, tooling/ and scripts/; [param] and (group) folders belong only in src/app/ ${LAYOUT}`,
+  nameAdvice: NAME_ADVICE,
   kebabFolders: ["src", "e2e"],
   isNameExempt(parts, index) {
     const part = parts[index] ?? "";
