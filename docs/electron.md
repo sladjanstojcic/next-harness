@@ -144,16 +144,23 @@ src/
   preload import no renderer code and no React. Preload imports only `electron` and `src/shared/`. Both
   the ESLint preset (`layout: "electron"`) and a dependency-cruiser preset hold these, so a changed
   ESLint config does not remove them. ESLint judges packages and aliases; dependency-cruiser resolves
-  every import, a relative one too, and alone holds cycles and a renderer module used only through its
-  `index.ts`. It gets the aliases of `tsconfig.json` and of every project that file refers to, since
-  the scaffold keeps `paths` in `tsconfig.web.json`.
+  every import, a relative one too, and alone holds cycles and the rules of modules. It gets the aliases
+  of `tsconfig.json` and of every project that file refers to, since the scaffold keeps `paths` in
+  `tsconfig.web.json`.
+- **Modules.** A main or renderer module is used from outside only through its `index.ts`
+  (`main-module-public-api`, `module-public-api`). `src/main/lib/` imports no module and nothing from
+  `src/main/app/` (`main-lib-not-modules`). A main module's `domain/` imports no Node built-in
+  (`main-domain-no-node`), and no `electron` and nothing from a `data/` folder (`main-domain-pure`).
+  Two modules that use each other form a cycle through their `index.ts` files, which `no-circular`
+  reports. Every file in a `domain/`, of a main or a renderer module, needs `<name>.test.ts` beside it
+  (`domain-test`).
 - **Content rules.** `electron-security` reports `nodeIntegration: true`, `contextIsolation: false`,
   `sandbox: false`, `webSecurity: false`, `webviewTag: true` and `enableRemoteModule: true` in `src/main/`
   and `src/shared/`, as an object property or as an assignment (`prefs.sandbox = false`); a `<webview>`
   element in the renderer; an import of `@electron/remote` in any file; and `shell.openExternal` with an
   address that is not a plain string, which lets page content start any program registered for a
   protocol. That call belongs in one file that checks the address first,
-  `src/main/lib/open-external.ts`. Test files are not read, but for the import. `electron-bridge` reports
+  `src/main/lib/open-external.ts`; a file of that name anywhere else is reported. Test files are not read, but for the import. `electron-bridge` reports
   `ipcRenderer` or `contextBridge` outside `src/preload/`. `ipc-channel` reports a channel written where
   it is used: a string, a template or a concatenation, or a constant of the same file that holds one, as
   the first argument of `ipcMain.handle/handleOnce/on/once`, `ipcRenderer.invoke/send/sendSync/on/once`
@@ -190,7 +197,8 @@ src/
   writes `knip.config.ts` and `.dependency-cruiser.json`, and takes `tooling/harness`,
   `harness.config.ts` and the configs that import a preset out of the project that reads the
   workspace's top (`tsconfig.node.json`). There are no starter files.
-- Console output is allowed in `src/main/lib/log.ts` and nowhere else in the app.
+- Console output is allowed in `src/main/lib/log.ts` and nowhere else in the app, also not in a module's
+  own `log.ts`.
 - jscpd writes its report to `node_modules/.cache/jscpd` here, so nothing new needs ignoring.
 - **Backend packages.** A database or backend SDK such as `pg` or `@supabase/supabase-js` is imported in
   `src/main/` only; elsewhere the audit reports it as `backend-package`, unless the import is

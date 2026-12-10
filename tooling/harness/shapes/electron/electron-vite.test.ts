@@ -219,7 +219,7 @@ describe("the lock in an electron-vite workspace", () => {
 });
 
 describe("the code index of an electron-vite workspace", () => {
-  it("lists the contract, each renderer module's index.ts and the renderer's shared/lib", () => {
+  it("lists the contract, each main and renderer module's index.ts and the renderer's shared/lib", () => {
     const repo = makeRepo({
       "harness.config.ts": ELECTRON_CONFIG,
       "src/shared/ipc.ts": 'export const IPC = { appInfo: "app:info" } as const;\nexport interface AppInfo {\n  name: string;\n}\n',
@@ -229,12 +229,17 @@ describe("the code index of an electron-vite workspace", () => {
       [`${R}/modules/notes/domain/total.ts`]: "export const total = 1;\n",
       [`${R}/shared/lib/money.ts`]: "export const formatMoney = (value: number): string => String(value);\n",
       "src/main/index.ts": "export const hidden = 1;\n",
+      "src/main/modules/notes/index.ts": 'export { registerNotesHandlers } from "./handlers";\n',
+      "src/main/modules/notes/domain/count.ts": "export const counted = 1;\n",
     });
     const index = codeIndex(repo.root);
     expect(index).toContain("## src/shared (the contract between main, preload and renderer)\n\n- `ipc.ts`: `IPC`, `AppInfo`\n- `storage/status.ts`: `Status`");
     expect(index).toContain("## notes\n\n- `index.ts`: `NoteForm`");
     expect(index).toContain("## renderer shared/lib\n\n- `money.ts`: `formatMoney`");
     expect(index.indexOf("## renderer shared/lib")).toBeLessThan(index.indexOf("## notes"));
+    expect(index).toContain("## main notes\n\n- `index.ts`: `registerNotesHandlers`");
+    expect(index.indexOf("## src/shared (")).toBeLessThan(index.indexOf("## main notes"));
+    expect(index).not.toContain("counted");
     expect(index).not.toContain("hidden");
     expect(index).not.toContain("ignored");
     expect(index).not.toContain("total");

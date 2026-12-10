@@ -42,7 +42,7 @@ export const ADAPTER_GLOBS: Record<Exclude<PresetLayout, WithoutAdapters>, strin
 export const CONSOLE: Record<Exclude<PresetLayout, WithoutLog | "client-server">, string[]> = {
   app: ["tooling/**", "scripts/**", "src/shared/lib/log.ts"],
   "app-root": ["tooling/**", "scripts/**", "shared/lib/log.ts"],
-  electron: ["tooling/**", "scripts/**", "src/main/**/log.ts"],
+  electron: ["tooling/**", "scripts/**", "src/main/lib/log.ts"],
   spa: ["tooling/**", "scripts/**", "src/shared/lib/log.ts"],
   service: ["tooling/**", "scripts/**", "src/shared/lib/log.ts"],
 };

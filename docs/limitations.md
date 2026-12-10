@@ -34,6 +34,8 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   counts as Electron's, not a destructuring from `electron` itself. A constant as the address is reported,
   though it may hold a literal. `ipc-channel` does not see a literal passed through a generic bridge such
   as `window.api.invoke("…")`.
+- In an Electron main process, no rule reports an `ipcMain.handle` outside a module's `handlers.ts`, and
+  a backend package such as `pg` stays allowed anywhere in `src/main/`, not only in a module's `data/`.
 - `ui-stack` checks presence only: a `components.json` at an app's top. A bare `components.json` clears
   it without the setup; it reads neither what `components.json` says nor whether Tailwind is installed
   or wired into the CSS and the bundler. Tailwind is set up by init's steps and not checked: a

@@ -92,15 +92,20 @@ describe("electron-security, shell.openExternal", () => {
   it("reports openExternal destructured from shell, under its local name", () => {
     expect(rules("src/main/index.ts", `${shell}const { openExternal } = shell;\nvoid openExternal(url);\n`)).toEqual(["electron-security:4"]);
     expect(rules("src/main/index.ts", `${shell}const { openExternal: open } = shell;\nvoid open(url);\n`)).toEqual(["electron-security:4"]);
-    expect(rules("src/main/index.ts", 'import { openExternal } from "./links/open-external";\n\nvoid openExternal(url);\n')).toEqual([]);
+    expect(rules("src/main/index.ts", 'import { openExternal } from "./lib/open-external";\n\nvoid openExternal(url);\n')).toEqual([]);
   });
 
   it("passes a string literal anywhere in src/main/, and any address in the one file that checks it", () => {
     expect(rules("src/main/index.ts", `${shell}void shell.openExternal("https://example.com/help");\n`)).toEqual([]);
-    expect(rules("src/main/menu/help.ts", `${shell}void shell.openExternal(\`https://example.com/help\`);\n`)).toEqual([]);
-    expect(rules("src/main/links/open-external.ts", `${shell}export const open = (url: string) => shell.openExternal(url);\n`)).toEqual([]);
+    expect(rules("src/main/app/help.ts", `${shell}void shell.openExternal(\`https://example.com/help\`);\n`)).toEqual([]);
+    expect(rules("src/main/lib/open-external.ts", `${shell}export const open = (url: string) => shell.openExternal(url);\n`)).toEqual([]);
     expect(rules("src/main/open-external.ts", `${shell}void shell.openExternal(url);\n`)).toEqual(["electron-security:3"]);
-    expect(rules("src/main/links/open-external.test.ts", `${shell}void shell.openExternal(url);\n`)).toEqual([]);
+    expect(rules("src/main/lib/open-external.test.ts", `${shell}void shell.openExternal(url);\n`)).toEqual([]);
+  });
+
+  it("reports a file of the same name elsewhere, such as in a module", () => {
+    expect(rules("src/main/modules/links/data/open-external.ts", `${shell}void shell.openExternal(url);\n`)).toEqual(["electron-security:3"]);
+    expect(rules("src/main/app/open-external.ts", `${shell}void shell.openExternal(url);\n`)).toEqual(["electron-security:3"]);
   });
 
   it("does not follow an alias of the function: a documented limit", () => {

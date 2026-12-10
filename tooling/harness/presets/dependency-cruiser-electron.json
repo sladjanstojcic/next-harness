@@ -76,6 +76,37 @@
       "to": { "path": "^src/renderer/src/modules/" }
     },
     {
+      "name": "main-module-public-api",
+      "comment": "Import a main-process module through its index.ts; keep internal imports inside their own module (Electron layout).",
+      "severity": "error",
+      "from": { "path": "^src/main/(?:modules/([^/]+)/|app/|[^/]+\\.ts$)" },
+      "to": {
+        "path": "^src/main/modules/([^/]+)/",
+        "pathNot": ["^src/main/modules/$1/", "^src/main/modules/[^/]+/index\\.ts$"]
+      }
+    },
+    {
+      "name": "main-lib-not-modules",
+      "comment": "src/main/lib/ holds the helpers every main-process module uses and imports no module and nothing from src/main/app/; the code that needs a module belongs in src/main/modules/<module>/ (Electron layout).",
+      "severity": "error",
+      "from": { "path": "^src/main/lib/" },
+      "to": { "path": "^src/main/(?:modules|app)/" }
+    },
+    {
+      "name": "main-domain-no-node",
+      "comment": "A main-process module's domain/ rule is plain TypeScript: Node, Electron and the module's data/ belong in data/ or handlers.ts (Electron layout).",
+      "severity": "error",
+      "from": { "path": "^src/main/modules/[^/]+/domain/", "pathNot": "\\.test\\.ts$" },
+      "to": { "dependencyTypes": ["core"] }
+    },
+    {
+      "name": "main-domain-pure",
+      "comment": "A main-process module's domain/ rule is plain TypeScript: Node, Electron and the module's data/ belong in data/ or handlers.ts (Electron layout).",
+      "severity": "error",
+      "from": { "path": "^src/main/modules/[^/]+/domain/", "pathNot": "\\.test\\.ts$" },
+      "to": { "path": ["^electron(/|$)|(^|/)node_modules/electron/", "/data/"] }
+    },
+    {
       "name": "domain-pure-path",
       "comment": "A domain/ rule is plain TypeScript; React belongs in the module's components/ or hooks/ (Electron layout).",
       "severity": "error",
