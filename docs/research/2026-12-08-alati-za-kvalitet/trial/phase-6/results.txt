@@ -178,3 +178,10 @@ eslint-config-next           16.4.5 ">=9.0.0"; its eslint-plugin-react 7.37.5, e
 @vitest/eslint-plugin        1.6.28 ">=8.57.0"
 The five real projects that lint with ESLint ran with typescript-eslint 8.72.1 or 8.72.2, eslint-plugin-react-hooks 7.1.1,
 eslint-plugin-react 7.37.5 and eslint-config-next 16.4.5 or 16.4.6 (from their lock files). Nothing older ran under ESLint 10.
+
+== Task 15 Step 6, 2026-12-10: the lowest eslint-config-next under ESLint 10 ==
+dev-vps, Node 24.22.2, pnpm 12.4.2, a clone of feat/code-quality-rules at e38ee2b (Steps 1 to 5), pnpm install --frozen-lockfile.
+pnpm add -D -E eslint-config-next@16.0.0 (installed 16.0.0), then ./node_modules/.bin/eslint . under ESLint 10.16.0:
+   exit 0, no findings, no error. The lowest stays 16.0.0.
+   pnpm peers check names the same unmet eslint peer as with 16.4.5: eslint-plugin-import 2.32.0,
+   eslint-plugin-jsx-a11y 6.10.2 and eslint-plugin-react 7.37.5 declare up to 9.
