@@ -98,14 +98,16 @@ const stryker = {
 
 /**
  * The CI step after the unit tests: Stryker on the workspace's domain files that differ between the merge base with
- * the remote default branch and HEAD. A workspace without Stryker, or a checkout without that merge base, skips it.
+ * the remote default branch and HEAD. A workspace without Stryker, or a checkout without that merge base, skips it; a
+ * shape without domain files has no step.
  */
-export function mutationStep(root: string, { dir, workspace }: WorkspaceTools, note: (line: string) => void): ToolStep | SkippedStep {
-  if (workspace.test !== undefined) return { name: NAME, skipped: "own test script" };
-  if (bin(dir, NAME, root) === undefined) return { name: NAME, skipped: "stryker not installed" };
-  const base = mergeBase(root);
-  if (base === null) return { name: NAME, skipped: "no merge base" };
+export function mutationStep(root: string, { dir, workspace }: WorkspaceTools, note: (line: string) => void): (ToolStep | SkippedStep)[] {
   const domain = shapeOf(workspace.shape, sourceRootOf(workspace)).content.domainFile;
+  if (domain === undefined) return [];
+  if (workspace.test !== undefined) return [{ name: NAME, skipped: "own test script" }];
+  if (bin(dir, NAME, root) === undefined) return [{ name: NAME, skipped: "stryker not installed" }];
+  const base = mergeBase(root);
+  if (base === null) return [{ name: NAME, skipped: "no merge base" }];
   const prefix = workspace.path === "" ? "" : `${workspace.path}/`;
   const changed = (
     git(root, ["diff", "--name-only", "--no-renames", "--diff-filter=d", "-z", base, "HEAD", "--", workspace.path === "" ? "." : workspace.path]) ?? ""
@@ -113,11 +115,13 @@ export function mutationStep(root: string, { dir, workspace }: WorkspaceTools, n
     .split("\0")
     .filter((file) => file.startsWith(prefix))
     .map((file) => file.slice(prefix.length))
-    .filter((file) => domain?.test(file) === true && !TEST_FILE.test(file));
+    .filter((file) => domain.test(file) && !TEST_FILE.test(file));
   const name = workspace.path === "" ? NAME : `${NAME} (${workspace.path})`;
-  return stryker.changed(dir, changed, (survived) =>
-    note(
-      `${name}: ${String(survived.length)} surviving mutant${survived.length === 1 ? "" : "s"}, at or above ${String(THRESHOLD)} % killed:\n${formatFindings(survived.map((finding) => ({ ...finding, file: path.posix.join(workspace.path, finding.file) })))}`,
+  return [
+    stryker.changed(dir, changed, (survived) =>
+      note(
+        `${name}: ${String(survived.length)} surviving mutant${survived.length === 1 ? "" : "s"}, at or above ${String(THRESHOLD)} % killed:\n${formatFindings(survived.map((finding) => ({ ...finding, file: path.posix.join(workspace.path, finding.file) })))}`,
+      ),
     ),
-  );
+  ];
 }
