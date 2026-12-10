@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { makeRepo } from "../testing/temp-repo.ts";
 import { oxc } from "./oxc.ts";
 import type { ToolStep } from "../core/gates/run-tool.ts";
+import { WEAK_MATCHERS } from "../presets/eslint-rules.ts";
 import { SPLIT_ADVICE } from "../shapes/limits.ts";
 import { placeStep } from "./tool-set.ts";
 
@@ -86,6 +87,13 @@ describe("oxlint findings", () => {
         line: 1,
         message: `The function \`long\` has too many lines (81). Maximum allowed is 80. ${SPLIT_ADVICE}`,
       },
+    ]);
+  });
+
+  it("the owned pass ends a restricted matcher's finding with the matcher's message, which oxlint 1.97.0 leaves in help", () => {
+    const weak = `{ "diagnostics": [{"message": "Use of \`toBeDefined\` is disallowed","code": "vitest(no-restricted-matchers)","severity": "error","help": "${WEAK_MATCHERS.toBeDefined}","filename": "src/a.test.ts","labels": [{"span": {"offset": 72,"length": 11,"line": 2,"column": 36}}]}] }`;
+    expect(oxc.lint.owned?.(DIR, ["src/a.test.ts"]).findings(weak, 1)).toEqual([
+      { rule: "no-restricted-matchers", file: "src/a.test.ts", line: 2, message: `Use of \`toBeDefined\` is disallowed. ${WEAK_MATCHERS.toBeDefined}` },
     ]);
   });
 

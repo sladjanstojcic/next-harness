@@ -7,6 +7,7 @@ import { doneGate } from "../core/gates/done-gate.ts";
 import { fastGate } from "../core/gates/fast-gate.ts";
 import * as runner from "../core/gates/run-tool.ts";
 import { MAX_COMPLEXITY, MAX_DEPTH, MAX_FILE_LINES, MAX_FUNCTION_LINES, MAX_PARAMS, SPLIT_ADVICE } from "../shapes/limits.ts";
+import { VITEST_PLUGIN, WEAK_MATCHERS } from "../presets/eslint-rules.ts";
 import { expectedRules } from "../tools/eslint-preset.ts";
 import { oxc, OXLINT_OWNED } from "../tools/oxc.ts";
 import { MAKERKIT_KIT_ROUTE, MAKERKIT_ROUTE, makerkitConfig, makerkitRepo } from "./makerkit-repo.ts";
@@ -27,15 +28,24 @@ const PLAN_RULES = [
   "no-nested-ternary",
 ];
 const TEST_FILES = ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.setup.ts"];
+/** The test files the harness's Vitest preset runs; oxlint ignores a `!e2e/**` pattern in an override's files. */
+const VITEST_FILES = [
+  "**/src/**/*.test.ts",
+  "**/src/**/*.test.tsx",
+  "**/{app,modules,shared}/**/*.test.ts",
+  "**/{app,modules,shared}/**/*.test.tsx",
+  "**/scripts/**/*.test.ts",
+];
 
 const oxlintConfig = z.object({
+  plugins: z.array(z.string()),
   rules: z.record(z.string(), z.unknown()),
   overrides: z.array(z.object({ files: z.array(z.string()), rules: z.record(z.string(), z.unknown()) })),
 });
 
 const preset = () => oxlintConfig.parse(JSON.parse(fs.readFileSync(OXLINT_OWNED, "utf8")));
 
-const eslintName = (rule: string): string => rule.replace(/^typescript\//, "@typescript-eslint/");
+const eslintName = (rule: string): string => rule.replace(/^typescript\//, "@typescript-eslint/").replace(/^vitest\//, `${VITEST_PLUGIN}/`);
 
 describe("the owned oxlint preset", () => {
   it("sets the plan's rules and nothing else", () => {
@@ -59,14 +69,27 @@ describe("the owned oxlint preset", () => {
   it("takes every setting from the ESLint preset's table, so both projects get the same rules", () => {
     const [source, typescript, test] = ["src/a.tsx", "src/a.ts", "src/a.test.ts"].map((probe) => expectedRules(probe));
     for (const [rule, setting] of Object.entries(preset().rules)) expect(setting, rule).toEqual(source?.[eslintName(rule)]);
-    // .ts files only, then Vitest test files and the spec and setup files of Playwright in an e2e workspace.
-    expect(preset().overrides.map((override) => override.files)).toEqual([["**/*.ts"], TEST_FILES]);
+    // .ts files only, then Vitest test files and the spec and setup files of Playwright in an e2e workspace, then Vitest's alone.
+    expect(preset().overrides.map((override) => override.files)).toEqual([["**/*.ts"], TEST_FILES, VITEST_FILES]);
     const [tsOnly, tests] = preset().overrides;
     expect(tsOnly?.rules).toEqual({ "max-lines-per-function": typescript?.["max-lines-per-function"] });
     const owned = [...Object.keys(preset().rules), ...Object.keys(tsOnly?.rules ?? {})];
     const offInTests = owned.filter((rule) => (test?.[eslintName(rule)] ?? "off") === "off");
     expect(tests?.rules).toEqual(Object.fromEntries(offInTests.map((rule) => [rule, "off"])));
     expect(offInTests).toEqual(["typescript/no-non-null-assertion", "max-depth", "max-params", "complexity", "max-lines-per-function"]);
+  });
+
+  it("flags tests without an assertion and weak matchers in the files Vitest runs, as the ESLint preset does", () => {
+    const vitest = preset().overrides[2];
+    expect(preset().plugins).toEqual(["typescript", "vitest"]);
+    const eslint = expectedRules("src/a.test.ts", "app", undefined, false, true);
+    for (const [rule, setting] of Object.entries(vitest?.rules ?? {})) expect(setting, rule).toEqual(eslint[eslintName(rule)]);
+    expect(Object.keys(vitest?.rules ?? {})).toEqual(["vitest/expect-expect", "vitest/no-restricted-matchers"]);
+    expect(vitest?.rules["vitest/no-restricted-matchers"]).toEqual(["error", WEAK_MATCHERS]);
+    const matched = (file: string): boolean => VITEST_FILES.some((glob) => path.posix.matchesGlob(file, glob));
+    const flagged = ["src/a.test.ts", "scripts/a.test.ts", "apps/web/src/a.test.tsx", "src/modules/notes/domain/a.test.ts", "modules/notes/a.test.ts"];
+    expect(flagged.filter(matched)).toEqual(flagged);
+    expect(["e2e/login.test.ts", "apps/e2e/tests/login/login.test.ts", "test/unit.test.ts"].filter(matched)).toEqual([]);
   });
 
   it("lints with the harness's config, ignoring ignore files, as its own step", () => {

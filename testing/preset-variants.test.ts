@@ -1,7 +1,13 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { harnessEslint } from "../presets/eslint.ts";
+import { isRecord } from "../presets/load-tool.ts";
+import { VITEST_PLUGIN } from "../presets/eslint-rules.ts";
 import { SOURCE_PROBES } from "../shapes/next-probes.ts";
 import { expectedRules } from "../tools/eslint-preset.ts";
 import { APP, initialised, presetFindings } from "./preset-fixture.ts";
+import { makeRepo } from "./temp-repo.ts";
 
 const IMPORT = 'import { harnessEslint } from "./tooling/harness/presets/eslint.ts";';
 const withPreset = (after: string): string =>
@@ -40,7 +46,7 @@ const except = (...left: (string | undefined)[]): string[] => ALL.filter((probe)
 const everyRule = (probes: (string | undefined)[]): string[] =>
   probes
     .flatMap((probe) => {
-      const rules = Object.entries(expectedRules(probe ?? "")).filter(([, setting]) => setting !== "off");
+      const rules = Object.entries(expectedRules(probe ?? "", "app", undefined, false, true)).filter(([, setting]) => setting !== "off");
       return [...rules.map(([rule]) => rule), "linterOptions.noInlineConfig"].map((rule) => `preset-missing ${rule} ${probe ?? ""}`);
     })
     .sort();
@@ -149,6 +155,11 @@ describe("the presence check after the preset", () => {
       '{ rules: { "preserve-caught-error": "off", "no-nested-ternary": "off" } }',
       expected(["preserve-caught-error", "no-nested-ternary"], ALL),
     ],
+    [
+      "tests without an assertion and weak matchers allowed",
+      `{ rules: { "${VITEST_PLUGIN}/expect-expect": "off", "${VITEST_PLUGIN}/no-restricted-matchers": ["error", { toBeNull: null }] } }`,
+      expected([`${VITEST_PLUGIN}/expect-expect`, `${VITEST_PLUGIN}/no-restricted-matchers`], [DOMAIN_TEST]),
+    ],
   ])(
     "catches %s",
     async (_variant, override, findings) => {
@@ -157,4 +168,31 @@ describe("the presence check after the preset", () => {
     },
     120_000,
   );
+});
+
+describe("a workspace that has not installed the Vitest ESLint plugin", () => {
+  /** The template's packages, each linked into the workspace, but the plugin. */
+  function withoutPlugin(): string {
+    const { root } = makeRepo();
+    const template = path.resolve(import.meta.dirname, "../../../node_modules");
+    const link = (name: string): void => fs.symlinkSync(path.join(template, name), path.join(root, "node_modules", name), "dir");
+    fs.mkdirSync(path.join(root, "node_modules/@vitest"), { recursive: true });
+    for (const name of fs.readdirSync(template).filter((entry) => entry !== "@vitest")) link(name);
+    for (const name of fs.readdirSync(path.join(template, "@vitest")).filter((entry) => entry !== "eslint-plugin")) link(`@vitest/${name}`);
+    return root;
+  }
+  const vitestRules = (root: string): string[] =>
+    harnessEslint({ root }).flatMap((entry) => Object.keys(isRecord(entry.rules) ? entry.rules : {}).filter((rule) => rule.startsWith(`${VITEST_PLUGIN}/`)));
+
+  it("loads the preset without the plugin's rules, and with them where it is installed", () => {
+    expect(vitestRules(withoutPlugin())).toEqual([]);
+    // A second workspace: Node keeps a failed lookup for the rest of the process, and a real lint run is a new process.
+    const installed = withoutPlugin();
+    fs.symlinkSync(
+      path.resolve(import.meta.dirname, "../../../node_modules/@vitest/eslint-plugin"),
+      path.join(installed, "node_modules/@vitest/eslint-plugin"),
+      "dir",
+    );
+    expect(vitestRules(installed)).toEqual([`${VITEST_PLUGIN}/expect-expect`, `${VITEST_PLUGIN}/no-restricted-matchers`]);
+  });
 });

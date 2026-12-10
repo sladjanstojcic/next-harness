@@ -227,8 +227,10 @@ describe("the package ESLint preset", () => {
     expect(settings("src/lib/a.ts")["@typescript-eslint/no-unsafe-type-assertion"]).toBe("error");
     expect(settings("src/server/a.ts")["@typescript-eslint/no-unsafe-type-assertion"]).toBeUndefined();
     expect(settings("src/server.ts")["@typescript-eslint/no-unsafe-type-assertion"]).toBe("error");
-    expect(settings("src/domain/a.ts")["no-restricted-imports"]).toBeDefined();
-    expect(settings("src/domain/a/a.ts")["no-restricted-imports"]).toBeDefined();
+    for (const probe of ["src/domain/a.ts", "src/domain/a/a.ts"]) {
+      const imports = JSON.stringify(settings(probe)["no-restricted-imports"]);
+      expect(imports, probe).toMatch(/^\["error",\{"paths":\["[^\]]*"fs"[^\]]*"server-only"\],"patterns":\[.*Keep src\/domain\/ pure/);
+    }
     expect(settings("src/domain/a.test.ts")["no-restricted-imports"]).toBeUndefined();
     expect(settings("src/components/a.tsx")["no-restricted-imports"]).toBeUndefined();
     expect(expectedRules("src/domain/a.ts")["no-restricted-imports"]).toBeUndefined();

@@ -177,6 +177,19 @@ describe("tools the project's own lint config already brings", () => {
     expect(peerInstall(repo.root, loadConfig(repo.root), workspace)).toContain(" @vitest/coverage-v8@5.1.2");
   });
 
+  it("asks for the Vitest ESLint plugin where the workspace runs Vitest, and not in a lint-only one", () => {
+    const repo = project();
+    repo.write(
+      "harness.config.ts",
+      CONFIG.replace('"apps/*", shape: "next-modules", next: true }', `"${APP}", shape: "next-modules", next: true }, { path: "apps/e2e", shape: "e2e" }`),
+    );
+    repo.write("apps/e2e/package.json", "{}\n");
+    const [web, e2e] = expandWorkspaces(repo.root, loadConfig(repo.root));
+    if (web === undefined || e2e === undefined) throw new Error("no workspace");
+    expect(peerInstall(repo.root, loadConfig(repo.root), web)).toContain(" @vitest/eslint-plugin@1.6.28");
+    expect(peerInstall(repo.root, loadConfig(repo.root), e2e)).not.toContain("@vitest/eslint-plugin");
+  });
+
   it("keeps a workspace's TypeScript 7 under a second name only when no folder above holds a typescript that brings `tsc`", () => {
     const repo = project();
     const [workspace] = expandWorkspaces(repo.root, loadConfig(repo.root));
