@@ -57,8 +57,13 @@ describe("swallowed-error", () => {
     "catch (error) {\n    return { error: null };\n  }",
     "catch (error) {\n    return state.error;\n  }",
     "catch (/* the cache is optional */ error) {\n    return [];\n  }",
+    "catch (error) {\n    const { error: e } = state;\n    return e;\n  }",
   ])("flags a catch that drops the error: %s", (handler) => {
     expect(rules(FILE, wrap(handler))).toEqual(["swallowed-error"]);
+  });
+
+  it("flags a catch whose only error is the name of a JSX attribute", () => {
+    expect(rules("src/shared/components/notes.tsx", wrap('catch (error) {\n    return <Alert error="failed" />;\n  }'))).toEqual(["swallowed-error"]);
   });
 
   it("does not take a comment above the try as the catch's reason", () => {

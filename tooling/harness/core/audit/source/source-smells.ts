@@ -13,9 +13,13 @@ function catchClauses(node: ts.Node): ts.CatchClause[] {
   return ts.isCatchClause(node) ? [node, ...nested] : nested;
 }
 
-/** `state.error` and `{ error: null }` name a property; the shorthand `{ error }` still reads the binding. */
+/**
+ * `state.error`, `{ error: null }`, `<Alert error="…" />` and `const { error: e } = state` name a property; the
+ * shorthand `{ error }` still reads the binding.
+ */
 const namesProperty = (node: ts.Identifier): boolean =>
-  (ts.isPropertyAccessExpression(node.parent) || ts.isPropertyAssignment(node.parent)) && node.parent.name === node;
+  ((ts.isPropertyAccessExpression(node.parent) || ts.isPropertyAssignment(node.parent) || ts.isJsxAttribute(node.parent)) && node.parent.name === node) ||
+  (ts.isBindingElement(node.parent) && node.parent.propertyName === node);
 
 /** A destructured binding counts as read: taking a part of the error is handling it. */
 function readsOrThrows(node: ts.Node, binding: ts.BindingName | undefined): boolean {
