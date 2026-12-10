@@ -60,11 +60,11 @@ describe("the knip preset", () => {
     expect(harnessKnipWorkspace({}, repo.root).ignoreDependencies).toEqual(["server-only"]);
   });
 
-  it("leaves scripts/ out of production mode only, keeping knip's default project and the css Tailwind compiles", () => {
-    const repo = makeRepo({ "package.json": JSON.stringify({ devDependencies: { tailwindcss: "4.3.4" } }), "scripts/rename.ts": "" });
-    expect(harnessKnipWorkspace({}, repo.root).project).toEqual(["**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts,css}!", "!scripts/**!"]);
-    repo.write("package.json", "{}");
-    expect(harnessKnipWorkspace({}, repo.root).project).toEqual(["**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}!", "!scripts/**!"]);
+  it("lists the scripts in scripts/ as plain entries, run with node, and leaves knip's default project alone", () => {
+    const repo = makeRepo({ "package.json": "{}", "scripts/rename.ts": "" });
+    const workspace = harnessKnipWorkspace({}, repo.root);
+    expect(workspace.entry).toEqual(["scripts/**/*.{js,mjs,cjs,ts,mts,cts}"]);
+    expect(workspace).not.toHaveProperty("project");
   });
 
   it("gives a package the files its exports point at as entries, and judges their exports too", () => {

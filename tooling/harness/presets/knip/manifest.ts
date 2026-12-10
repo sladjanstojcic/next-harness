@@ -101,15 +101,6 @@ function declared(dir: string): Set<string> {
   return new Set(groups.flatMap((group) => (typeof group === "object" && group !== null ? Object.keys(group) : [])));
 }
 
-/** The packages that make knip's Tailwind plugin compile .css files, whose imports then reach the stylesheets' packages. */
-const TAILWIND = ["tailwindcss", "@tailwindcss/vite", "@tailwindcss/webpack", "@tailwindcss/postcss", "@tailwindcss/cli"];
-
-/** Knip's default project, with the .css files its Tailwind plugin adds; a `project` list replaces both. */
-export function defaultProject(dir: string): string {
-  const packages = declared(dir);
-  return `**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts${TAILWIND.some((name) => packages.has(name)) ? ",css" : ""}}!`;
-}
-
 /** What both presets read from the workspace's package.json and the folders above it: configs to ignore, and the dependency and binary lists. */
 export function fromManifest(
   dir: string,

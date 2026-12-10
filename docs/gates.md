@@ -47,14 +47,15 @@ preset check, the audit, imports, unused code, duplicates and related tests.
 types, audit, depcruise, knip, jscpd, all unit tests, the production build and the browser smoke test.
 Every step runs, and all failures are reported. Knip runs a second time, as the step `knip-production`,
 with `--production --include exports,files`: it leaves out the tests, so an export or a file that only
-tests import is a `knip-production` finding. The Next preset leaves `scripts/` out of this run, since
-knip then starts only from the `start` script. A task that adds an export adds its first production caller. The Done gate
-runs knip once, with the tests, so a caller that a later task adds does not block a turn, and
-`legacy init` does not record this step. While it runs, the gate writes a line to stderr as
-each step ends, such as `eslint: passed (14 s)`, and each minute a long step runs, such as
-`playwright: running, 6 min`. The full report follows on stdout at the end. The CI gate takes the same lock as the Done gate, so
-two pushes from one checkout run one after the other instead of sharing `.next` and the browser test
-port.
+tests import is a `knip-production` finding. A task that adds an export adds its first production
+caller. The Next preset lists the files in `scripts/` as entries that are not production entries, so
+this run leaves them out. As entries, they are not reported by default knip either: neither a script
+that nothing runs nor an unused export in one. The Done gate runs knip once, with the tests, so a
+caller that a later task adds does not block a turn, and `legacy init` does not record this step.
+While it runs, the gate writes a line to stderr as each step ends, such as `eslint: passed (14 s)`,
+and each minute a long step runs, such as `playwright: running, 6 min`. The full report follows on
+stdout at the end. The CI gate takes the same lock as the Done gate, so two pushes from one checkout
+run one after the other instead of sharing `.next` and the browser test port.
 
 With `e2eDatabase` in the config, CI starts a Supabase stack for each Next app with browser tests,
 before its build. The stack is a copy of the supabase folder with its migrations and seed, its own

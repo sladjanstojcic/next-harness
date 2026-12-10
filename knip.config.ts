@@ -7,7 +7,6 @@ export default {
   ...preset,
   entry: [
     ...preset.entry,
-    "scripts/*.ts",
     "e2e/**",
     "tooling/harness/shapes/limits.ts",
     "tooling/harness/shapes/next-modules.ts",

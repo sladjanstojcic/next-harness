@@ -3,7 +3,7 @@ import path from "node:path";
 import { CONFIG_FILE, expandWorkspaces, loadConfig } from "../config.ts";
 import { HARNESS_PACKAGE, harnessIsWorkspace } from "../core/init/bootstrap.ts";
 import { GENERATED_TYPE_GLOBS, generatedTypesIn } from "../shapes/backend-folder.ts";
-import { defaultProject, fromManifest, typeTests } from "./knip/manifest.ts";
+import { fromManifest, typeTests } from "./knip/manifest.ts";
 
 /** Under src/, or at the top of a workspace without it; only the paths that exist are listed. */
 const inSources = (paths: string[]): string[] => ["src/", ""].flatMap((root) => paths.map((file) => `${root}${file}`));
@@ -11,6 +11,8 @@ const inSources = (paths: string[]): string[] => ["src/", ""].flatMap((root) => 
 const ENTRY = inSources(["shared/lib/env.ts!", "shared/lib/user-error.ts!", "shared/lib/format.ts!", "shared/lib/define-action.ts!", "shared/lib/log.ts!"]);
 /** A glob is listed once the folder it names exists. */
 const existsIn = (dir: string) => (pattern: string) => fs.existsSync(path.join(dir, pattern.replace(/!$/, "").replace(/\/[^/]*\*[^/]*$/, "")));
+/** Automation run with node: plain entries, so production mode, which starts from the `start` script, leaves them out. */
+const SCRIPTS = "scripts/**/*.{js,mjs,cjs,ts,mts,cts}";
 const IGNORE = inSources(["shared/ui/**", "shared/lib/utils.ts", ...GENERATED_TYPE_GLOBS.map((glob) => `backend/${glob}`)]);
 
 export interface HarnessKnipOptions {
@@ -25,7 +27,6 @@ export interface KnipWorkspace {
   ignore: string[];
   ignoreDependencies: string[];
   ignoreBinaries?: string[];
-  project?: string[];
 }
 
 interface KnipWorkspaces {
@@ -44,7 +45,7 @@ export function harnessKnipWorkspace({ harness = "ignore" }: HarnessKnipOptions 
   const { configs, lists } = fromManifest(dir, pocketbase.length > 0 ? ["oxfmt", "oxlint"] : []);
   return {
     next: true,
-    entry: [...ENTRY.filter(exists), ...typeTests(dir)],
+    entry: [...ENTRY.filter(exists), ...(fs.existsSync(path.join(dir, "scripts")) ? [SCRIPTS] : []), ...typeTests(dir)],
     ignore: [
       ...IGNORE.filter(exists),
       ...configs,
@@ -53,9 +54,6 @@ export function harnessKnipWorkspace({ harness = "ignore" }: HarnessKnipOptions 
       ...(harness === "ignore" ? [`${HARNESS_PACKAGE}/**`] : []),
     ],
     ...lists,
-    // Production mode starts from the `start` script alone, so the automation in scripts/ would be unused files there;
-    // `!…!` applies only in production mode.
-    ...(fs.existsSync(path.join(dir, "scripts")) ? { project: [defaultProject(dir), "!scripts/**!"] } : {}),
   };
 }
 
