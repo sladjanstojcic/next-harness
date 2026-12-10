@@ -230,7 +230,7 @@ function nextModulesShape(root: SourceRoot): Shape {
     routeRoot: `${root}app/`,
     limits: { fileLines: MAX_FILE_LINES, folderFiles: MAX_FOLDER_FILES, pageLines: MAX_PAGE_LINES },
     folderGuidance: () =>
-      `Use one area subfolder in components/, server/ or domain/, or split feature code into a new ${root}modules/<module>/; keep actions/, lib/ and hooks/ flat.`,
+      `Use one area subfolder in components/, server/ or domain/, or split feature code into a new ${root}modules/<module>/; code several modules use goes to ${root}shared/; keep actions/, lib/ and hooks/ flat.`,
     sameNameScope(path) {
       const parts = path.split("/");
       const [area, module] = parts.slice(depth);

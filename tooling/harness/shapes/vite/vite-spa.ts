@@ -142,7 +142,7 @@ export const viteSpa: Shape = {
   vendoredPattern: new RegExp(`^src/backend/[^/]+${GENERATED_TYPES.source}`),
   routeRoot: "src/app/",
   folderGuidance: () =>
-    `Use one area subfolder in a module's components/, domain/ or data/, or split a new src/modules/<module>/; keep hooks/, src/backend/ and src/shared/lib/ flat ${LAYOUT}`,
+    `Use one area subfolder in a module's components/, domain/ or data/, or split a new src/modules/<module>/; code several modules use goes to src/shared/; keep hooks/, src/backend/ and src/shared/lib/ flat ${LAYOUT}`,
   sameNameScope(path) {
     if (!path.startsWith("src/modules/") || TEST_FILE.test(path)) return undefined;
     const [module, ...inside] = path.slice("src/modules/".length).split("/");

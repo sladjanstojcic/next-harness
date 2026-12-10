@@ -105,7 +105,8 @@ export const nodeClientServer: Shape = {
   jsExceptions: JS_TOOL_CONFIG_NAMES,
   checkHidden: onlyGitkeepHidden(FOLDERS, () => `Keep visible files in bin/, src/ and test/; only .gitkeep may be hidden ${LAYOUT}`),
   checkPath,
-  folderGuidance: () => `Use one area subfolder in src/client/ or src/server/; keep bin/, src/shared/ and test/support/ flat ${LAYOUT}`,
+  folderGuidance: () =>
+    `Use one area subfolder in src/client/ or src/server/; code both sides use goes to src/shared/; keep bin/, src/shared/ and test/support/ flat ${LAYOUT}`,
   content: clientServerContent,
   codeIndex: clientServerIndex,
 };

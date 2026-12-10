@@ -112,7 +112,8 @@ export const pocketbase: Shape = {
   vendoredPattern: /^types\/pocketbase[^/]*\.d\.ts$/,
   vendoredAdvice: "copy pb_data/types.d.ts, which PocketBase writes at its first serve, to <file>; keep your own declarations in another file in types/",
   unlimitedFolders: ["pb_migrations"],
-  folderGuidance: () => `Group the files an entry requires in pb_hooks/<area>/, and split an area that has grown past the limit ${LAYOUT}.`,
+  folderGuidance: () =>
+    `Group the files an entry requires in pb_hooks/<area>/, and split an area that has grown past the limit; code several areas use goes to shared/ ${LAYOUT}.`,
   content: pocketbaseContent,
   codeIndex: () => [],
 };

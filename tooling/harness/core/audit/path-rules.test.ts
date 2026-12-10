@@ -43,6 +43,17 @@ describe("auditPaths", () => {
     expect(finding?.message).toContain(`layout). ${FOLDER_SPLIT_ADVICE}`);
   });
 
+  it("folder-size findings in a package send shared code to a second package, not to shared/", () => {
+    const repo = makeRepo({
+      "harness.config.ts": 'export default { workspaces: [{ path: ".", shape: "package", next: false }] };\n',
+      ...sources("src/lib", 11),
+    });
+    const [finding] = auditPaths(repo.root, ["src/lib/file-0.ts"]);
+    expect(finding?.rule).toBe("folder-size");
+    expect(finding?.message).toContain("a second package");
+    expect(finding?.message).not.toContain("shared/");
+  });
+
   it("exempts Next route special and metadata files from folder-size", () => {
     const names = [
       "layout.tsx",

@@ -83,7 +83,8 @@ export const e2e: Shape = {
   topAdvice: TOP_ADVICE,
   checkHidden: onlyGitkeepHidden(["tests"], () => `Keep visible test files in tests/; only .gitkeep may be hidden ${LAYOUT}.`),
   checkPath,
-  folderGuidance: () => `Group the files in a folder named after what they test, or split the suite in two ${LAYOUT}.`,
+  folderGuidance: () =>
+    `Group the files in a folder named after what they test, or split the suite in two; helpers several suites use get a suite folder of their own, such as tests/page-objects/ ${LAYOUT}.`,
   content: e2eContent,
   codeIndex: () => [],
 };
