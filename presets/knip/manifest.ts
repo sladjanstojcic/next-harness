@@ -10,6 +10,8 @@ const IGNORE_DEPENDENCIES = [
   "@base-ui/react", // Used by vendored shadcn primitives.
   "class-variance-authority", // Used by vendored shadcn variants.
   "lucide-react", // Used by vendored shadcn icons.
+  "@stryker-mutator/core", // Run by the CI gate's mutation step through its binary, with no script naming it.
+  "@stryker-mutator/vitest-runner", // Loaded by Stryker as a plugin.
 ];
 /** Loaded by the harness's ESLint preset from the workspace, with no import knip can see. */
 const PRESET_DEPENDENCIES = ["@eslint/js", "eslint-config-next", "eslint-config-prettier", "eslint-plugin-react-hooks", "typescript-eslint"];

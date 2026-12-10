@@ -5,7 +5,17 @@ import { TOOL_CONFIG_NAMES } from "../../shapes/tool-config-names.ts";
 import { cruisedBeside, jscpdOutput } from "../../tools/analysis.ts";
 import { eslintPresetLines, exportedName, exportsCall, presetCall, presetImport } from "../../tools/eslint-preset.ts";
 import { isObject, readJson, starterSteps, writer, type Step } from "./files.ts";
-import { BUNDLE_IGNORED, developsHarness, formatIgnored, gitignoreStep, IGNORED, ignoreEntriesStep, rootIgnored, templateConfigSteps } from "./ignore-files.ts";
+import {
+  BUNDLE_IGNORED,
+  developsHarness,
+  formatIgnored,
+  gitignoreStep,
+  IGNORED,
+  ignoreEntriesStep,
+  MUTATION_IGNORED,
+  rootIgnored,
+  templateConfigSteps,
+} from "./ignore-files.ts";
 import { typecheckProjects } from "../../tools/typescript.ts";
 import { tsconfigSteps } from "./tsconfig-step.ts";
 import { cruiserPreset, knipPreset, vitestLines, vitestText } from "./shape-presets/shape-presets.ts";
@@ -205,7 +215,7 @@ export function toolConfigSteps(root: string, workspace: WorkspaceEntry, force: 
   const browser = buildsNext(workspace);
   const app = isApp(workspace);
   const withoutStarter = ["electron-vite", "vite-spa", "node-service", "node-client-server"].includes(workspace.shape);
-  const ignored = [...(BUNDLE_IGNORED[workspace.shape] ?? IGNORED), ...(workspace.path === "" ? rootIgnored(root) : [])];
+  const ignored = [...(BUNDLE_IGNORED[workspace.shape] ?? IGNORED), ...MUTATION_IGNORED, ...(workspace.path === "" ? rootIgnored(root) : [])];
   const ownHarness = developsHarness(root);
   return [
     ...toolsOf(root, workspace).map((tool) => toolConfigStep(root, workspace, tool)),

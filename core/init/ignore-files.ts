@@ -10,6 +10,8 @@ import { TOOL_CONFIG_NAMES } from "../../shapes/tool-config-names.ts";
 import { writer, type Step } from "./files.ts";
 
 export const IGNORED = [".next/", "test-results/"];
+/** Stryker's report and sandbox where a mutation run is started by hand; the CI step keeps both in the state dir. */
+export const MUTATION_IGNORED = ["reports/mutation/", ".stryker-tmp/"];
 /** The build output of the shapes a bundler builds, electron-vite's and Vite's, and the build info `tsc` writes beside each composite project it checks; a Node service and a client and server have only the build info. */
 export const BUNDLE_IGNORED: Partial<Record<ShapeName, readonly string[]>> = {
   "electron-vite": ["out/", "*.tsbuildinfo"],

@@ -149,7 +149,7 @@ describe("the ignore files of a vite-spa workspace", () => {
     const web = { ...VITE, path: "apps/web" };
     const repo = makeRepo({ "apps/web/package.json": "{}\n" });
     const gitignore = toolConfigSteps(repo.root, web, false, false).find(({ target }) => target === "apps/web/.gitignore");
-    expect(gitignore?.detail).toBe("dist/, *.tsbuildinfo");
+    expect(gitignore?.detail).toBe("dist/, *.tsbuildinfo, reports/mutation/, .stryker-tmp/");
     expect(prettierIgnored(web)).toEqual(["pnpm-lock.yaml", "src/shared/ui", "dist", "src/backend/*.types.ts", "src/backend/*-types.ts"]);
   });
 });

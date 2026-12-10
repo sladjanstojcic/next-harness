@@ -11,7 +11,8 @@ import { runInWorkspace } from "./gates/fast-gate.ts";
 import { onAppliedMigration } from "./gates/judged-findings.ts";
 import { type Applied, appliedUnknown, remoteApplied } from "./hooks/migration-guard.ts";
 import type { Harness } from "./path-check.ts";
-import { git, remoteDefault } from "./state/applied-refs.ts";
+import { git } from "./state/applied-refs.ts";
+import { mergeBase } from "./state/merge-base.ts";
 import { stateDir } from "./state/state-file.ts";
 
 function committedList(gitRoot: string, legacy: string): Set<string> | undefined {
@@ -52,8 +53,7 @@ const paths = (output: string | null): string[] => (output ?? "").split("\0").fi
  */
 export function untouchedLegacy(gitRoot: string, legacy: ReadonlySet<string>): { files: Set<string>; findings: Finding[] } {
   if (legacy.size === 0) return { files: new Set(), findings: [] };
-  const remote = remoteDefault(gitRoot);
-  const base = remote === undefined ? null : git(gitRoot, ["merge-base", "HEAD", remote.commit]);
+  const base = mergeBase(gitRoot);
   if (base === null && (git(gitRoot, ["remote"]) ?? "") !== "") {
     const message =
       "The legacy list is judged against the merge base with the remote default branch, and this checkout does not hold it. Fetch the default branch with its history (`fetch-depth: 0` in actions/checkout, or `git fetch --unshallow origin`).";

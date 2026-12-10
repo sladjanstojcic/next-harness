@@ -53,7 +53,9 @@ describe("the lock and the ignore files of a node-service workspace", () => {
 
   it("keeps tsc's build info out of git and the generated types out of the format check", () => {
     const repo = makeRepo({ "apps/api/package.json": "{}\n" });
-    expect(toolConfigSteps(repo.root, API, false, false).find(({ target }) => target === "apps/api/.gitignore")?.detail).toBe("*.tsbuildinfo");
+    expect(toolConfigSteps(repo.root, API, false, false).find(({ target }) => target === "apps/api/.gitignore")?.detail).toBe(
+      "*.tsbuildinfo, reports/mutation/, .stryker-tmp/",
+    );
     expect(prettierIgnored(API)).toEqual(["pnpm-lock.yaml", "src/backend/*.types.ts", "src/backend/*-types.ts"]);
   });
 });

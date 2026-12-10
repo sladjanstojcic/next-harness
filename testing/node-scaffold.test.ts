@@ -38,7 +38,7 @@ describe("init in a node-service folder", () => {
     expect(repo.read("apps/api/knip.config.ts")).toContain("harnessKnipNode()");
     expect(repo.read("apps/api/.dependency-cruiser.json")).toContain("dependency-cruiser-node.json");
     expect(repo.read("apps/api/vitest.config.ts")).toContain("export default harnessVitest({ integration: false });");
-    expect(repo.read("apps/api/.gitignore")).toBe("*.tsbuildinfo\n");
+    expect(repo.read("apps/api/.gitignore")).toBe("*.tsbuildinfo\nreports/mutation/\n.stryker-tmp/\n");
     expect(JSON.parse(repo.read("apps/api/tsconfig.json"))).toMatchObject({ compilerOptions: { allowImportingTsExtensions: true } });
     const scripts = (JSON.parse(repo.read("apps/api/package.json")) as { scripts: Record<string, string> }).scripts;
     expect(scripts.jscpd).toBe("jscpd src --config ../../tooling/harness/presets/jscpd.json --output node_modules/.cache/jscpd");
