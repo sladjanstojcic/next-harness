@@ -80,10 +80,12 @@ describe("init on a fresh subtree", () => {
     const repo = consumerRepo(CREATE_NEXT_APP);
     const ignored = () => repo.git("check-ignore", "-q", "--no-index", "tooling/harness/node_modules/.bin/eslint");
     expect(ignored).toThrow();
-    expect(initHarness(repo.root, { force: false, starter: false }).report).toContain("updated .gitignore: test-results/, tooling/harness/node_modules/");
+    expect(initHarness(repo.root, { force: false, starter: false }).report).toContain(
+      "updated .gitignore: test-results/, reports/mutation/, .stryker-tmp/, tooling/harness/node_modules/",
+    );
     expect(ignored).not.toThrow();
     expect(initHarness(repo.root, { force: false, starter: false }).report).toContain(
-      "unchanged .gitignore: .next/, test-results/, tooling/harness/node_modules/",
+      "unchanged .gitignore: .next/, test-results/, reports/mutation/, .stryker-tmp/, tooling/harness/node_modules/",
     );
   });
 

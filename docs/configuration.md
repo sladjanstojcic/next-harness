@@ -156,6 +156,9 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
 - A binary is looked up from the workspace folder up to the root. A missing type checker, linter or
   formatter is `<tool>-failed` on the workspace's `package.json`, with the install to run. A missing
   `vitest` skips the test step.
+- The CI step `stryker` runs `@stryker-mutator/core` with its Vitest runner in the workspace's folder,
+  on the workspace's changed domain files. Init's install line names both packages wherever it names
+  Vitest. Without them the step is skipped; see [the gates](gates.md#before-a-push-and-in-ci).
 - `next build` and the browser tests in `e2e/` run for a Next workspace at the root and for every
   `next-modules` workspace with `next: true`, each in its own folder. A Makerkit app keeps its own build.
 - A failing `test` script is `test-failed` with the end of its output. A failing Vitest run is

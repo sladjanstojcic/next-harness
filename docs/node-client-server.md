@@ -197,7 +197,7 @@ Commit, so the tree is clean.
    ```text
    unchanged package.json: the gates run its "test" script; no Vitest config is written
    updated tsconfig.json: exclude tooling/harness, eslint.config.ts, prettier.config.ts, knip.config.ts
-   updated .gitignore: *.tsbuildinfo
+   updated .gitignore: *.tsbuildinfo, reports/mutation/, .stryker-tmp/
    created .prettierignore: pnpm-lock.yaml, tooling/harness, harness.config.ts
    ```
 

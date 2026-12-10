@@ -71,7 +71,7 @@ describe("Desk App, an electron-vite project in the shape's layout, adopted with
           "created knip.config.ts: harness preset",
           "created .dependency-cruiser.json: harness preset",
           "updated tsconfig.node.json: include scripts/**/*.ts, e2e/**/*.ts, exclude tooling/harness, harness.config.ts, eslint.config.mjs, knip.config.ts",
-          "updated .gitignore: *.tsbuildinfo",
+          "updated .gitignore: *.tsbuildinfo, reports/mutation/, .stryker-tmp/",
         ].join("\n"),
       );
       expect(repo.report).toContain("Run the full gate: pnpm run check");
@@ -93,11 +93,11 @@ describe("Desk App, an electron-vite project in the shape's layout, adopted with
       commitAll(repo);
 
       const result = await ciGate(fs.realpathSync(repo.root));
-      expect(result.report.split("\n")).toEqual(
-        ["prettier", "eslint", "eslint-preset", "tsc", "audit", "depcruise", "knip", "jscpd", "knip-production", "vitest", "build"].map(
-          (step) => `${step}: passed`,
-        ),
-      );
+      expect(result.report.split("\n")).toEqual([
+        ...["prettier", "eslint", "eslint-preset", "tsc", "audit", "depcruise", "knip", "jscpd", "knip-production", "vitest"].map((step) => `${step}: passed`),
+        "stryker: skipped (no merge base)",
+        "build: passed",
+      ]);
       expect(result.passed).toBe(true);
       // The stub of the build that is not installed here ran in the project folder.
       expect(fs.existsSync(path.join(repo.root, "out/main/index.js"))).toBe(true);

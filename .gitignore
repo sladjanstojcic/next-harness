@@ -14,6 +14,8 @@ node_modules/
 /coverage
 /test-results/
 /playwright-report/
+/reports/mutation/
+/.stryker-tmp/
 
 # next.js
 /.next/

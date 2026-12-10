@@ -44,7 +44,8 @@ preset check, the audit, imports, unused code, duplicates and related tests.
 ## Before a push and in CI
 
 `pnpm check` runs the CI gate: format check, full typed lint, preset check, Next type generation,
-types, audit, depcruise, knip, jscpd, all unit tests, the production build and the browser smoke test.
+types, audit, depcruise, knip, jscpd, all unit tests, mutation testing of changed domain files, the
+production build and the browser smoke test.
 Every step runs, and all failures are reported. Knip runs a second time, as the step `knip-production`,
 with `--production --include exports,files`: it leaves out the tests, so an export or a file that only
 tests import is a `knip-production` finding. A task that adds an export adds its first production
@@ -52,6 +53,18 @@ caller. The Next preset lists the files in `scripts/` as entries that are not pr
 this run leaves them out. As entries, they are not reported by default knip either: neither a script
 that nothing runs nor an unused export in one. The Done gate runs knip once, with the tests, so a
 caller that a later task adds does not block a turn, and `legacy init` does not record this step.
+
+After the unit tests, the step `stryker` runs mutation testing with Stryker in each workspace. It takes
+the domain files, the ones the `domain-test` rule asks a test for, that differ between HEAD and its
+merge base with the remote default branch. Stryker changes each file in small ways, such as `>` into
+`>=`, and runs the related tests against each change, a mutant. Below 80 % of the mutants killed by a
+failing test, each surviving mutant is a `stryker` finding with its file, line and kind. At 80 % or
+more the step passes and the report lists the survivors. Its config, report and sandbox stay in the
+harness's state folder inside `.git`. The pre-push gate has the full clone, so the step runs there. A
+shallow CI checkout lacks the merge base, and the step says `stryker: skipped (no merge base)` instead
+of failing; `fetch-depth: 0` in actions/checkout makes it run. A workspace without Stryker says
+`skipped (stryker not installed)`, and one without changed domain files `skipped (no changed domain
+files)`. The Done gate does not run it.
 While it runs, the gate writes a line to stderr as each step ends, such as `eslint: passed (14 s)`,
 and each minute a long step runs, such as `playwright: running, 6 min`. The full report follows on
 stdout at the end. The CI gate takes the same lock as the Done gate, so two pushes from one checkout

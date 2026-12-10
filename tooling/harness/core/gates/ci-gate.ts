@@ -14,6 +14,7 @@ import { holdsIgnored } from "../state/git-ignore.ts";
 import { withGateLock } from "../state/run-lock.ts";
 import { stateDir } from "../state/state-file.ts";
 import { build, electronBuild, playwright, viteBuild } from "../../tools/analysis.ts";
+import { mutationStep } from "../../tools/analysis/stryker.ts";
 import { toolWorkspaces, workspaceTools, type WorkspaceTools } from "../../tools/index.ts";
 import { placeStep } from "../../tools/tool-set.ts";
 import { startE2eDatabase, type E2eDatabase } from "./e2e-database.ts";
@@ -59,7 +60,7 @@ async function runCiGate(directory: string, harness: Harness, ratchet: boolean, 
   const legacy = readLegacy(directory, harness.config);
   const base = ratchet ? untouchedLegacy(directory, legacy) : { files: new Set<string>(), findings: [] };
   const ci = ciRun(directory, harness, base.files, progress);
-  const { findings, reports, old, migrations, record, run } = ci;
+  const { findings, reports, old, migrations, record, run, skip } = ci;
   if (base.findings.length > 0) await record("legacy-base", () => base.findings);
   const groups = toolWorkspaces(directory, harness.workspaces);
   await checkPhase(ci, groups, legacy, ratchet);
@@ -72,6 +73,7 @@ async function runCiGate(directory: string, harness: Harness, ratchet: boolean, 
     await run(group.workspace.path, [...analysisSteps(directory, harness, group, ratchet, output), ...productionKnip(directory, harness, group)]);
   }
   for (const group of groups) await run(group.workspace.path, [testStep(directory, group)], true);
+  for (const group of groups) await run(group.workspace.path, [mutationStep(directory, group, skip)]);
   await nextBuildPhase(ci, groups);
   for (const { workspace, dir } of groups) {
     if (workspace.shape === "electron-vite") await run(workspace.path, [electronBuild(dir)]);

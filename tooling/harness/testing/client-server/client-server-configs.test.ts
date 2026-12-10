@@ -41,7 +41,9 @@ describe("the configs of a node-client-server workspace", () => {
 
   it("keeps tsc's build info out of git and pnpm's lockfile out of the format check", () => {
     const repo = makeRepo({ "tools/kit/package.json": "{}\n" });
-    expect(toolConfigSteps(repo.root, TOOL, false, false).find(({ target }) => target === "tools/kit/.gitignore")?.detail).toBe("*.tsbuildinfo");
+    expect(toolConfigSteps(repo.root, TOOL, false, false).find(({ target }) => target === "tools/kit/.gitignore")?.detail).toBe(
+      "*.tsbuildinfo, reports/mutation/, .stryker-tmp/",
+    );
     expect(prettierIgnored(TOOL)).toEqual(["pnpm-lock.yaml"]);
   });
 });
