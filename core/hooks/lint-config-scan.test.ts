@@ -8,6 +8,7 @@ import { ciGate } from "../gates/ci-gate.ts";
 import * as runner from "../gates/run-tool.ts";
 import { resolveHarness } from "../path-check.ts";
 import { parseEvent } from "./event.ts";
+import { checkGuards } from "./guards.ts";
 import { handleEvent } from "./handle.ts";
 import { lintConfigFindings, lintConfigReason } from "./lint-config-guard.ts";
 
@@ -126,8 +127,11 @@ describe("nested ESLint configs, which ESLint 10 reads for the files below them"
     expect(await hooks.stop()).toMatchObject({ kind: "block" });
   });
 
-  it("are left alone without harness.config.ts, where the template's ESLint 9 reads only its root config", () => {
-    const repo = makeRepo({ "src/modules/notes/eslint.config.mjs": "export default [];\n" });
-    expect(lintConfigFindings(repo.root, resolveHarness(repo.root))).toEqual([]);
+  it("are found and denied without harness.config.ts too, where ESLint 10 reads the config nearest each file", () => {
+    const file = "src/modules/notes/eslint.config.mjs";
+    const repo = makeRepo({ [file]: "export default [];\n" });
+    expect(lintConfigFindings(repo.root, resolveHarness(repo.root))).toMatchObject([{ rule: "nested-lint-config", file }]);
+    const write = { session_id: "s", cwd: repo.root, hook_event_name: "PreToolUse", tool_name: "Write", tool_input: { file_path: file, content: "" } };
+    expect(checkGuards(parseEvent("claude", write, repo.root), repo.root)?.guard).toBe("nested-lint-config");
   });
 });

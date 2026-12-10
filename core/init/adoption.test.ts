@@ -107,10 +107,10 @@ describe("init in an existing app", () => {
     );
     const old = dashboard(own, { eslint: "9.21.0", "eslint-config-prettier": "10.1.8", "typescript-eslint": "8.72.1", prettier: "3.9.6" });
     const line = installLine(initHarness(old.root, OFF).report);
-    expect(line).toContain(" eslint@9.39.5");
+    expect(line).toContain(" eslint@10.16.0");
     expect(line).not.toMatch(/eslint-config-prettier@|typescript-eslint@|prettier@|@eslint\/js@|jiti@|@axe-core\/playwright@/);
     const thin = dashboard({}, { eslint: "10.14.0" });
-    expect(installLine(initHarness(thin.root, OFF).report)).toMatch(/@eslint\/js@9\.39\.5 .*eslint-config-next@16\.4\.5 .*jiti@2\.7\.0/);
+    expect(installLine(initHarness(thin.root, OFF).report)).toMatch(/@eslint\/js@10\.0\.1 .*eslint-config-next@16\.4\.5 .*jiti@2\.7\.0/);
   });
 
   it("leaves every config that imports a preset out of the workspace's tsconfig.json, a kept one included", () => {

@@ -14,8 +14,7 @@ const DEPENDENCIES = /(?:^|\/)node_modules(?:\/|$)/;
 const ROOT_OXLINT = ".oxlintrc.json";
 
 const hasOxc = (harness: Harness): boolean => harness.workspaces.some((workspace) => workspace.tools === "oxc");
-/** Without harness.config.ts the template runs ESLint 9, which reads only the config found from its working folder. */
-const watchesEslint = (harness: Harness): boolean => harness.configured && harness.workspaces.some((workspace) => workspace.tools === "eslint-prettier");
+const watchesEslint = (harness: Harness): boolean => harness.workspaces.some((workspace) => workspace.tools === "eslint-prettier");
 
 /** The workspace path when `file` is an ESLint config below the top of an eslint-prettier workspace. */
 function eslintWorkspace(harness: Harness, file: string): string | undefined {

@@ -32,13 +32,18 @@ export const TYPESCRIPT_API_REASON = `${API_REASON}, while \`tsc\` stays the pro
 export const typescriptNative = (version: string): string => `typescript-native@npm:typescript@${version}`;
 export const TYPESCRIPT_NATIVE_REASON = `${API_REASON}, and as no folder above the workspace holds a TypeScript, the second alias keeps TypeScript 7 under the name typescript-native, whose binary \`tsc\` stays the project's own`;
 
-/** The version of the `typescript` a folder resolves; undefined when none is installed. */
-export function typescriptVersion(root: string): string | undefined {
-  const folder = packageFolder(root, "typescript");
+/** The version of a package a folder resolves; undefined when none is installed. */
+function installedVersion(root: string, name: string): string | undefined {
+  const folder = packageFolder(root, name);
   if (folder === undefined) return undefined;
   const manifest: unknown = JSON.parse(fs.readFileSync(path.join(folder, "package.json"), "utf8"));
   return isRecord(manifest) && typeof manifest.version === "string" ? manifest.version : "";
 }
+
+export const typescriptVersion = (root: string): string | undefined => installedVersion(root, "typescript");
+
+/** The version of the `react` a workspace resolves; undefined in a workspace without React. */
+export const reactVersion = (root: string): string | undefined => installedVersion(root, "react");
 
 /** Whether the `typescript` a folder resolves is 7 or newer. */
 export const lacksTypescriptApi = (root: string): boolean => Number((typescriptVersion(root) ?? "").split(".")[0]) >= 7;

@@ -9,7 +9,7 @@ import { TOOL_CONFIG_NAMES } from "../shapes/tool-config-names.ts";
 import { PLAYWRIGHT_OUTPUT } from "./e2e.ts";
 import { electronAliases } from "./electron-aliases.ts";
 import { harnessRuleBlocks, HOOKS_PLUGIN, usesShadcn, usesVitestPlugin, VITEST_PLUGIN, type PresetLayout } from "./eslint-rules.ts";
-import { call, defaultOf, isRecord, list, member, toolLoader } from "./load-tool.ts";
+import { call, defaultOf, isRecord, list, member, reactVersion, toolLoader } from "./load-tool.ts";
 
 /** The generated shadcn files under the folder that holds shared/. */
 const shadcnIn = (root: string): string[] => [`${root}shared/ui/**`, `${root}shared/lib/utils.ts`];
@@ -104,6 +104,7 @@ export function harnessEslint(options: HarnessEslintOptions): EslintEntry[] {
   const parserOptions = { projectService: true, tsconfigRootDir: root };
   const ownTools = pocketbaseFolders(loadConfig(root).workspaces).map((folder) => `${folder}/**`);
   const vitest = usesVitestPlugin(root);
+  const react = reactVersion(root);
   const ignored = [...vendored, ...ownTools, ...upstreamGlobs(root), ...(harness === "ignore" ? ["tooling/harness/**"] : [])];
   const recommended = (): unknown[] => [
     member(member(defaultOf(tool("@eslint/js")), "configs"), "recommended"),
@@ -134,6 +135,8 @@ export function harnessEslint(options: HarnessEslintOptions): EslintEntry[] {
     ...(harness === "ignore" && isRecord(disableTypeChecked) ? [{ ...disableTypeChecked, files: untyped }] : []),
     ...(process.env.HARNESS_FAST_LINT === "1" ? [disableTypeChecked] : []),
     defaultOf(tool("eslint-config-prettier/flat")),
+    // Under ESLint 10 eslint-plugin-react throws on its first file when a project's config sets the version to "detect".
+    ...(react === undefined ? [] : [{ settings: { react: { version: react } } }]),
   ];
   return list(call(member(eslint, "defineConfig"), [entries])).filter(isEntry);
 }
