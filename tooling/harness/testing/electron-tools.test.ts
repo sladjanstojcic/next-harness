@@ -106,7 +106,7 @@ describe("the ESLint preset for the electron layout", () => {
   it("judges packages and aliases only: a relative path is dependency-cruiser's, so an area folder named main or modules is no finding", () => {
     expect(denies(`${R}/modules/notes/components/side/row.tsx`, "../main/panel")).toBe(false);
     expect(denies(`${R}/shared/components/layout/frame.tsx`, "../modules/menu")).toBe(false);
-    expect(denies("src/main/modules/notes/data/client.ts", "../../renderer/src/app")).toBe(false);
+    expect(denies("src/main/modules/notes/data/client.ts", "../../../../renderer/src/app")).toBe(false);
     expect(denies(`${R}/shared/components/layout/frame.tsx`, "@/modules/notes")).toBe(true);
     expect(denies("src/main/modules/notes/data/client.ts", "@/shared/lib/money")).toBe(true);
     expect(denies("src/shared/notes.ts", "@/shared/lib/money")).toBe(true);
@@ -177,9 +177,12 @@ describe("the ESLint preset for the electron layout", () => {
     for (const file of [`${R}/app.tsx`, "src/preload/index.ts"]) {
       const outside = JSON.stringify(expectedRules(file, "electron")["no-restricted-properties"]);
       expect(outside, file).toContain("Do not log here: let the error throw, or send it to the main process over a channel");
-      expect(outside, file).not.toContain("Log through a file named log.ts");
+      expect(outside, file).not.toContain("Log through src/main/lib/log.ts");
     }
-    expect(JSON.stringify(expectedRules("src/shared/notes.ts", "electron")["no-restricted-properties"])).toContain("src/main/lib/log.ts");
+    // The contract cannot import the main process's helper either, so it hands the error to its caller.
+    const contract = JSON.stringify(expectedRules("src/shared/notes.ts", "electron")["no-restricted-properties"]);
+    expect(contract).toContain("Do not log here: return or throw the error so its caller can log it");
+    expect(contract).not.toContain("Log through src/main/lib/log.ts");
     for (const file of ["src/main/lib/log.ts", "scripts/release.ts"]) expect(expectedRules(file, "electron")["no-restricted-properties"], file).toBeUndefined();
   });
 });

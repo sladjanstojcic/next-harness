@@ -17,7 +17,8 @@ const ALIASES = { renderer: ["@/", "@renderer/"], contract: ["@shared/", "@contr
  * again when its test exemptions moved to test/** and node:test's calls became known safe, and again when it lost its
  * folder for adapter casts, and every layout re-hashed when max-lines stopped counting comments and again when the
  * function limits came, again when no-unnecessary-type-assertion joined the typed rules, and again when type tests left
- * the function limits, and again when preserve-caught-error and no-nested-ternary joined the first block
+ * the function limits, and again when preserve-caught-error and no-nested-ternary joined the first block; electron
+ * again when the contract in src/shared/ got a console message of its own
  */
 const BEFORE: Record<string, string> = {
   app: "2802c5017f8df307b567808f84c63b028e1bb1c5b7586fa1a128a3d6db0bacb1",
@@ -26,15 +27,15 @@ const BEFORE: Record<string, string> = {
   "app-root with shadcn": "5fd225dd3622b5574d437fa6c898cfc3f1e9a9ae6e4e6122b27db3adc176f529",
   package: "abb32575786220a00816cee46ce13392a6275b4e8d26de6f0cf31a578eac6ca2",
   "package with shadcn": "abb32575786220a00816cee46ce13392a6275b4e8d26de6f0cf31a578eac6ca2",
-  electron: "ef8af42f6a51f31729807478283d77326363fbd67a4043bd2cbca7140646adaf",
-  "electron with shadcn": "f71949e60b11a158412cb8287d5b16d3e4c8a6dffe75d9e0fe76f76d68de5fe0",
+  electron: "3df9bfe85c8cd93c341b6569b4a573ece405c12f8e4df0f3bdf10a530ce2b0c2",
+  "electron with shadcn": "a6a9ebafef9f41f927edbb9d56daacd8d2c095db29bf47667a2b118a29c6a107",
   spa: "acc51f2cba0addbdc4147630e770af32a9a1f76e1606f550cb1429bbf2242201",
   "spa with shadcn": "2c2b9f0faaad9103376692b2864fa4038cc74bef44ddb7218fad88ac766bba66",
   pocketbase: "96cfc1cfc3c705867a66955e45627c7be08c76f79bbca5f09c92cd68b7043d46",
   "pocketbase with shadcn": "96cfc1cfc3c705867a66955e45627c7be08c76f79bbca5f09c92cd68b7043d46",
   e2e: "ae361d856f1d60c8940bd99d77fbf8728f7f6a5db6518088207c00a225bcc470",
   "e2e with shadcn": "ae361d856f1d60c8940bd99d77fbf8728f7f6a5db6518088207c00a225bcc470",
-  "electron with aliases": "8b02e134c61f1d15625d4904054b1c0d243007a8e7a9bc297ac72b2bfd9ee9fc",
+  "electron with aliases": "b18a87f9ca4eb1d1bfa3f808824fd831042980ab64651eae6cdb065d011ae93b",
   service: "b3d5e0a9ba4e69a4ae3256a61162396ce57b26e3d7b3165a809d141a6c320422",
   "service with shadcn": "b3d5e0a9ba4e69a4ae3256a61162396ce57b26e3d7b3165a809d141a6c320422",
   "client-server": "0b0df08b3fbd25f07c82d9d2eceacd71d766616a06b37bd09daa42aff847f26a",
