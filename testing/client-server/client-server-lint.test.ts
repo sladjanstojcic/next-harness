@@ -19,16 +19,16 @@ const TSCONFIG = JSON.stringify({
     verbatimModuleSyntax: true,
     types: ["node"],
   },
-  include: ["bin", "scripts", "src", "test"],
+  include: ["scripts", "src", "test"],
 });
 const TARGET = "export const value = 1;\n";
 /** The files the rows import, so every import resolves and only the boundaries speak. */
 const TARGETS = {
   "package.json": JSON.stringify({ name: "ad-tool", type: "module" }),
   "tsconfig.json": TSCONFIG,
-  "bin/tool.ts": TARGET,
-  "src/client/b.ts": TARGET,
-  "src/server/b.ts": TARGET,
+  "src/server/notesd.ts": TARGET,
+  "src/client/lib/b.ts": TARGET,
+  "src/server/lib/b.ts": TARGET,
   "src/shared/b.ts": TARGET,
   "test/support/b.ts": TARGET,
 };
@@ -48,32 +48,37 @@ const DOUBLE_CAST_RULES = ["@typescript-eslint/no-unsafe-type-assertion", "no-re
 
 /** One file per row, and the rules expected there. */
 const ROWS: [file: string, code: string, expected: string[]][] = [
-  ["src/client/to-server.ts", importing("../server/b.ts"), RESTRICTED],
-  ["src/client/area/to-server.ts", importing("../../server/b.ts"), RESTRICTED],
-  ["src/client/to-src-server.ts", importing("../../src/server/b.ts"), RESTRICTED],
+  ["src/client/to-server.ts", importing("../server/lib/b.ts"), RESTRICTED],
+  ["src/client/app/to-server.ts", importing("../../server/lib/b.ts"), RESTRICTED],
+  ["src/client/modules/notes/data/to-server.ts", importing("../../../../server/lib/b.ts"), RESTRICTED],
+  ["src/client/to-src-server.ts", importing("../../src/server/lib/b.ts"), RESTRICTED],
   ["src/client/to-shared.ts", importing("../shared/b.ts"), []],
-  ["src/client/area/own.ts", importing("../b.ts"), []],
-  ["src/server/to-client.ts", importing("../client/b.ts"), RESTRICTED],
-  ["src/server/area/to-client.ts", importing("../../client/b.ts"), RESTRICTED],
+  ["src/client/app/own.ts", importing("../lib/b.ts"), []],
+  ["src/client/modules/notes/domain/own.ts", importing("../../../lib/b.ts"), []],
+  ["src/server/to-client.ts", importing("../client/lib/b.ts"), RESTRICTED],
+  ["src/server/app/to-client.ts", importing("../../client/lib/b.ts"), RESTRICTED],
   ["src/server/to-shared.ts", importing("../shared/b.ts"), []],
-  ["src/server/to-bin.ts", importing("../../bin/tool.ts"), RESTRICTED],
-  ["src/server/area/to-bin.ts", importing("../../../bin/tool.ts"), RESTRICTED],
+  ["src/server/to-entry.ts", importing("./notesd.ts"), RESTRICTED],
+  ["src/server/app/to-entry.ts", importing("../notesd.ts"), RESTRICTED],
+  ["src/server/modules/notes/data/to-entry.ts", importing("../../../notesd.ts"), RESTRICTED],
   ["src/client/to-test.ts", importing("../../test/support/b.ts"), RESTRICTED],
+  ["src/server/modules/notes/to-test.ts", importing("../../../../test/support/b.ts"), RESTRICTED],
   ["src/server/files.ts", builtin("node:fs"), []],
-  ["src/shared/to-client.ts", importing("../client/b.ts"), RESTRICTED],
-  ["src/shared/to-server.ts", importing("../server/b.ts"), RESTRICTED],
-  ["src/shared/to-bin.ts", importing("../../bin/tool.ts"), RESTRICTED],
-  ["src/shared/to-client-top.ts", importing("../../src/client/b.ts"), RESTRICTED],
-  ["src/server/area/to-client-top.ts", importing("../../../src/client/b.ts"), RESTRICTED],
-  ["src/client/re-export.ts", 'export { value } from "../server/b.ts";\n', RESTRICTED],
+  ["src/shared/to-client.ts", importing("../client/lib/b.ts"), RESTRICTED],
+  ["src/shared/to-server.ts", importing("../server/lib/b.ts"), RESTRICTED],
+  ["src/shared/to-entry.ts", importing("../server/notesd.ts"), RESTRICTED],
+  ["src/shared/notes/to-client.ts", importing("../../client/lib/b.ts"), RESTRICTED],
+  ["src/shared/to-client-top.ts", importing("../../src/client/lib/b.ts"), RESTRICTED],
+  ["src/server/app/to-client-top.ts", importing("../../../src/client/lib/b.ts"), RESTRICTED],
+  ["src/client/re-export.ts", 'export { value } from "../server/lib/b.ts";\n', RESTRICTED],
   ["src/shared/to-shared.ts", importing("./b.ts"), []],
   ["src/shared/files.ts", builtin("node:fs"), RESTRICTED],
   ["src/shared/hash.ts", builtin("node:crypto"), []],
-  ["bin/server.ts", importing("../src/server/b.ts"), []],
-  ["src/client/log.ts", "console.log(1);\n", ["no-console"]],
+  ["src/server/serve.ts", importing("./lib/b.ts"), []],
+  ["src/client/app/log.ts", "console.log(1);\n", ["no-console"]],
   ["src/shared/log.ts", "console.log(1);\n", ["no-console"]],
   ["src/server/log.ts", "console.log(1);\n", []],
-  ["bin/log.ts", "console.log(1);\n", []],
+  ["src/client/notes.ts", "console.log(1);\n", []],
   ["test/log.test.ts", "console.log(1);\n", []],
   ["scripts/install.ts", "console.log(1);\n", []],
   ["vitest.config.ts", "console.log(1);\n", []],
@@ -99,7 +104,7 @@ interface Result {
 const project = (config = THIN) => consumerRepo({ ...TARGETS, ...Object.fromEntries(ROWS.map(([file, code]) => [file, code])), "eslint.config.ts": config });
 
 describe("the ESLint boundaries of a node-client-server workspace", () => {
-  it("keep the two sides apart, src/shared/ to itself and node:crypto, src/ off bin/ and test/, console out of the command's code, and casts out of all code", () => {
+  it("keep the two sides apart, src/shared/ to itself and node:crypto, src/ off the entries and test/, console out of the command's code, and casts out of all code", () => {
     const { root } = project();
     const results = JSON.parse(run(root, "eslint", ["-f", "json", ...ROWS.map(([file]) => file)]).output) as Result[];
     const found = (file: string) => results.find(({ filePath }) => filePath.endsWith(file))?.messages ?? [{ ruleId: "not linted", message: "" }];

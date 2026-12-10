@@ -5,8 +5,8 @@ import { clientServerSourceRules, CLIENT_SERVER_LAYOUT as LAYOUT } from "./sourc
 const NOT_NEXT = `is a Next.js directive, and neither program has a client bundle or Server Actions ${LAYOUT}`;
 
 /**
- * The two programs have no Server Actions and no client bundle. The entries in bin/ read the environment and pass it
- * down, so the command's side and the shared code never read process.env.
+ * The two programs have no Server Actions and no client bundle. The entries at each side's top read the environment and
+ * pass it down, so the rest of the command's side and the shared code never read process.env.
  */
 export const clientServerContent: ContentProfile = {
   noActions: true,
@@ -14,7 +14,7 @@ export const clientServerContent: ContentProfile = {
   // Matches nothing, so every "use client" is reported.
   clientFile: /(?!)/,
   aliases: {},
-  envScope: /^src\/(?:client|shared)\//,
+  envScope: /^src\/(?:client\/[^/]+\/|shared\/)/,
   integrationTests: INTEGRATION_TEST,
   sourceRoot: "src/",
   sourceRules: clientServerSourceRules,
@@ -26,7 +26,7 @@ export const clientServerContent: ContentProfile = {
     indexExports: `Export only what other files use ${LAYOUT}`,
     thinPage: `{count} lines (maximum {max}) ${LAYOUT}`,
     domainTest: `Put the test in test/ as {test} ${LAYOUT}`,
-    envAccess: `Read process.env in the entry in bin/ and pass the values down as arguments ${LAYOUT}`,
+    envAccess: `Read process.env in the program's entry at the top of src/client/ and pass the values down as arguments ${LAYOUT}`,
     errorText: `Answer with a message written for the reader ${LAYOUT}`,
     testDeterminism: `needs a fixed clock or seed; a test that starts a program or opens a socket is test/<name>.int.test.ts ${LAYOUT}`,
   },

@@ -5,14 +5,17 @@ const LAYOUT = "(client-server layout)";
 
 /**
  * A relative import from a file `up` folders below src/ that reaches src/<folder>/, directly (`../server/`) or through
- * the top (`../../src/server/`). A file sits at most two folders below src/, so each depth gets its own block.
+ * the top (`../../src/server/`). A file sits at most five folders below src/, in a module's area folder, so each depth
+ * gets its own block.
  */
 const intoSrc = (up: number, folder: string): string => `^(?:\\.\\./){${up}}(?:\\.\\./src/)?${folder}(?:/|$)`;
+/** A file at the top of the importing file's side, which is a program's entry. */
+const ownEntry = (up: number): string => (up === 1 ? "^\\./[^/]+\\.ts$" : `^(?:\\.\\./){${up - 1}}[^/]+\\.ts$`);
 
 function patterns(up: number, side: "client" | "server" | "shared"): Pattern[] {
   const noEntry: Pattern = {
-    regex: `^(?:\\.\\./){${up + 1}}(?:bin|test)(?:/|$)`,
-    message: `Code in src/ is delivered without bin/ and test/: an entry in bin/ imports src/, never the other way, and code tests share belongs in test/support/ ${LAYOUT}`,
+    regex: side === "shared" ? `^(?:\\.\\./){${up + 1}}test(?:/|$)` : `^(?:\\.\\./){${up + 1}}test(?:/|$)|${ownEntry(up)}`,
+    message: `Code in src/ imports no entry and no test code: an entry at the top of src/client/ or src/server/ starts its program and imports the rest, test/ is not delivered, and code tests share belongs in test/support/ ${LAYOUT}`,
   };
   const noServer: Pattern = {
     regex: intoSrc(up, "server"),
@@ -33,11 +36,10 @@ function patterns(up: number, side: "client" | "server" | "shared"): Pattern[] {
 
 /** Bare built-in names (`fs`) and packages are left to the source rule runtime-package, which reports every package. */
 export function clientServerBoundaryBlocks(): BoundaryBlock[] {
+  const depths = [1, 2, 3, 4, 5];
+  const files = (folder: string, up: number): string[] => [`src/${folder}/${"*/".repeat(up - 1)}*.ts`];
   return [
-    block(["src/client/*.ts"], patterns(1, "client")),
-    block(["src/client/*/*.ts"], patterns(2, "client")),
-    block(["src/server/*.ts"], patterns(1, "server")),
-    block(["src/server/*/*.ts"], patterns(2, "server")),
-    block(["src/shared/*.ts"], patterns(1, "shared")),
+    ...(["client", "server"] as const).flatMap((side) => depths.map((up) => block(files(side, up), patterns(up, side)))),
+    ...[1, 2].map((up) => block(files("shared", up), patterns(up, "shared"))),
   ];
 }

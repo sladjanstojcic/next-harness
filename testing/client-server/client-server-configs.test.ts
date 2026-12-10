@@ -36,7 +36,7 @@ describe("the configs of a node-client-server workspace", () => {
     const config = { workspaces: [{ path: "tools/kit", shape: "node-client-server" as const, test: "test" }] };
     expect(isLocked("tools/kit/tsconfig.json", config)).toBe(true);
     expect(isLocked("tools/kit/tsconfig.build.json", config)).toBe(true);
-    expect(isLocked("tools/kit/bin/tool.ts", config)).toBe(false);
+    expect(isLocked("tools/kit/src/client/tool.ts", config)).toBe(false);
   });
 
   it("keeps tsc's build info out of git and pnpm's lockfile out of the format check", () => {

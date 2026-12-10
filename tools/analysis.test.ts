@@ -107,9 +107,9 @@ describe("the advice of a jscpd finding", () => {
     return jscpd.report("/repo", `${root}/report`, workspace(shape)).findings("", 0)[0]?.message;
   };
 
-  it("in a node-client-server workspace, the side or src/shared/", () => {
+  it("in a node-client-server workspace, the module, the side's lib/ or src/shared/", () => {
     expect(advice("node-client-server")).toBe(
-      "Duplicates src/server/b.ts:1; share the implementation within the side, or in src/shared/ when both sides use it (client-server layout)",
+      "Duplicates src/server/b.ts:1; share the implementation within the module, in the side's lib/ when several of its modules use it, or in src/shared/ when both sides use it (client-server layout)",
     );
   });
 

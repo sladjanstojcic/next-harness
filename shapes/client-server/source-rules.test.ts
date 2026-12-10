@@ -10,40 +10,44 @@ const audit = (path: string, text: string): string[] =>
   auditSource("/nowhere", { file: path, path, profile: clientServerContent }, text).map(({ rule }) => rule);
 
 describe("entry-side", () => {
-  it("reports a bin/ file that imports both sides, on the second side", () => {
-    const text = 'import { a } from "../src/client/a.ts";\nimport { b } from "../src/server/b.ts";\n';
-    expect(findings("bin/tool.ts", text).map(({ rule, line }) => [rule, line])).toEqual([["entry-side", 2]]);
+  it("reports an entry that imports the other side", () => {
+    const text = 'import { a } from "./app/a.ts";\nimport { b } from "../server/app/b.ts";\n';
+    expect(findings("src/client/notes.ts", text).map(({ rule, line }) => [rule, line])).toEqual([["entry-side", 2]]);
+    expect(rules("src/server/notesd.ts", 'import { a } from "../../src/client/app/a.ts";')).toEqual(["entry-side"]);
   });
 
-  it("reports a bin/ file that imports another file of bin/", () => {
-    expect(rules("bin/a.ts", 'import { b } from "./b.ts";')).toEqual(["entry-side"]);
+  it("reports an entry that imports another file at a side's top", () => {
+    expect(rules("src/server/notesd.ts", 'import { b } from "./notebook.ts";')).toEqual(["entry-side"]);
+    expect(rules("src/client/notes.ts", 'import { b } from "../server/notes-server.ts";')).toEqual(["entry-side", "entry-side"]);
   });
 
-  it("reports a bin/ file that imports test code, and not the side it imports", () => {
-    const text = 'import { cli } from "../src/client/cli.ts";\nimport { bridge } from "../test/support/bridge.ts";\n';
-    expect(findings("bin/tool.ts", text).map(({ rule, line }) => [rule, line])).toEqual([["entry-side", 2]]);
-    expect(rules("bin/tool.ts", 'import { cli } from "../src/client/cli.ts";\n')).toEqual([]);
+  it("reports an entry that imports test code", () => {
+    const text = 'import { cli } from "./app/cli.ts";\nimport { bridge } from "../../test/support/bridge.ts";\n';
+    expect(findings("src/client/notes.ts", text).map(({ rule, line }) => [rule, line])).toEqual([["entry-side", 2]]);
   });
 
   it.each([
-    'import { x } from "../src/client/x.ts";\nimport { y } from "../src/shared/y.ts";\n',
-    'import { a } from "../src/client/a.ts";\nimport { n } from "../src/shared/n.ts";\n',
-    'import { b } from "../src/server/b.ts";\nimport { n } from "../src/shared/n.ts";\n',
-  ])("passes one side with shared code: %s", (text) => {
-    expect(rules("bin/tool.ts", text)).toEqual([]);
+    ["src/client/notes.ts", 'import { cli } from "./app/cli.ts";\nimport { n } from "../shared/n.ts";\n'],
+    ["src/server/notesd.ts", 'import { s } from "./modules/notebook/index.ts";\nimport { n } from "../shared/notes/n.ts";\n'],
+  ])("passes an entry that imports its own side and shared code: %s", (path, text) => {
+    expect(rules(path, text)).toEqual([]);
+  });
+
+  it("judges only the entries at a side's top", () => {
+    expect(rules("src/client/app/cli.ts", 'import { a } from "../notes.ts";\nimport { b } from "../../server/b.ts";\n')).toEqual([]);
   });
 });
 
 describe("runtime-package", () => {
-  it("reports a package import in src/ and bin/", () => {
+  it("reports a package import in src/", () => {
     expect(rules("src/client/a.ts", 'import { z } from "zod";')).toEqual(["runtime-package"]);
-    expect(rules("bin/tool.ts", 'import "zod";')).toEqual(["runtime-package"]);
+    expect(rules("src/client/notes.ts", 'import "zod";')).toEqual(["runtime-package"]);
     expect(rules("src/server/a.ts", 'export { z } from "zod";')).toEqual(["runtime-package"]);
     expect(rules("src/server/a.ts", 'const z = await import("zod");')).toEqual(["runtime-package"]);
   });
 
   it.each(["fs", "path", "fs/promises", "child_process"])("advises node: for the built-in %s", (name) => {
-    const found = findings("src/client/a.ts", `import fs from "${name}";`);
+    const found = findings("src/client/app/a.ts", `import fs from "${name}";`);
     expect(found.map(({ rule }) => rule)).toEqual(["runtime-package"]);
     expect(found[0]?.message).toContain(`node:${name}`);
   });
@@ -51,14 +55,14 @@ describe("runtime-package", () => {
   it.each(['import type { Z } from "zod";', 'export type { Z } from "zod";', 'import fs from "node:fs";', 'import { b } from "./b.ts";'])(
     "passes %s",
     (text) => {
-      expect(rules("src/client/a.ts", text)).toEqual([]);
+      expect(rules("src/client/app/a.ts", text)).toEqual([]);
     },
   );
 
   it.each(['import { type Z, z } from "zod";', 'import { type Z, type Y } from "zod";', 'export { type Z } from "zod";'])(
     "reports %s, which Node still loads after it strips the types",
     (text) => {
-      expect(rules("src/client/a.ts", text)).toEqual(["runtime-package"]);
+      expect(rules("src/client/app/a.ts", text)).toEqual(["runtime-package"]);
     },
   );
 
@@ -69,7 +73,7 @@ describe("runtime-package", () => {
 
 describe("the other source rules", () => {
   it.each([
-    ["bin/tool.ts", "../src/shared/a"],
+    ["src/client/notes.ts", "../shared/a"],
     ["src/client/a.ts", "./a"],
     ["src/shared/a.ts", "./a"],
     ["test/a.test.ts", "./a"],
@@ -86,23 +90,23 @@ describe("the other source rules", () => {
     expect(audit("src/server/a.ts", '"use server";\nexport const a = 1;\n')).toEqual(["use-server-placement"]);
   });
 
-  it("judges only bin/, src/ and test/", () => {
+  it("judges only src/ and test/", () => {
     expect(rules("eslint.config.ts", 'import { a } from "./a";\nimport x from "eslint";\n')).toEqual([]);
   });
 
   it("ends every message with the layout", () => {
-    const text = 'import { a } from "../src/client/a";\nimport { b } from "../src/server/b.ts";\nimport fs from "fs";\nimport "server-only";\n';
-    const found = findings("bin/tool.ts", text);
+    const text = 'import { a } from "./app/a";\nimport { b } from "../server/app/b.ts";\nimport fs from "fs";\nimport "server-only";\n';
+    const found = findings("src/client/notes.ts", text);
     expect(found.map(({ rule }) => rule).sort()).toEqual(["entry-side", "node-import", "runtime-package", "server-only"]);
     for (const { message } of found) expect(message.endsWith(CLIENT_SERVER_LAYOUT)).toBe(true);
   });
 });
 
 describe("the core content rules with the client-server profile", () => {
-  it("reads process.env in bin/ and src/server/ only", () => {
-    expect(audit("src/client/a.ts", "export const x = process.env.X;\n")).toEqual(["env-access"]);
+  it("reads process.env in the entries and src/server/ only", () => {
+    expect(audit("src/client/app/a.ts", "export const x = process.env.X;\n")).toEqual(["env-access"]);
     expect(audit("src/shared/a.ts", "export const x = process.env.X;\n")).toEqual(["env-access"]);
-    expect(audit("bin/tool.ts", "export const x = process.env.X;\n")).toEqual([]);
+    expect(audit("src/client/notes.ts", "export const x = process.env.X;\n")).toEqual([]);
     expect(audit("src/server/a.ts", "export const x = process.env.X;\n")).toEqual([]);
   });
 

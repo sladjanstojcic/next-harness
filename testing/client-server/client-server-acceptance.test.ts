@@ -7,7 +7,7 @@ import { parseEvent } from "../../core/hooks/event.ts";
 import { handleEvent } from "../../core/hooks/handle.ts";
 import { CLIENT_SERVER_LAYOUT } from "../../shapes/client-server/source-rules.ts";
 import type { RepoFixture } from "../temp-repo.ts";
-import { clientServerProject } from "./client-server-repo.ts";
+import { clientServerFiles, clientServerProject } from "./client-server-repo.ts";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -21,6 +21,13 @@ function session(repo: RepoFixture) {
     prompt: () => send("UserPromptSubmit", { prompt: "go" }),
     stop: () => send("Stop", { stop_hook_active: false }),
     before: (file: string) => tool("PreToolUse", { file_path: path.join(repo.root, file), content: "" }),
+    async shell(command: string, change: () => void) {
+      const bash = (hook: string) => send(hook, { tool_name: "Bash", tool_input: { command } });
+      const pre = await bash("PreToolUse");
+      if (pre.kind !== "allow") return pre;
+      change();
+      return bash("PostToolUse");
+    },
     async write(file: string, text: string) {
       const input = { file_path: path.join(repo.root, file), content: text };
       const pre = await tool("PreToolUse", input);
@@ -57,7 +64,10 @@ describe("a notes tool in the node-client-server shape", () => {
   it.each([
     ["src/client/a.test.ts", "test-place"],
     ["src/lib/a.ts", "src-shape"],
-    ["bin/a.mjs", "js-file"],
+    ["src/server/store/notes.ts", "src-shape"],
+    ["bin/notes.ts", "src-shape"],
+    ["src/client/modules/notes/handlers.ts", "module-shape"],
+    ["src/client/a.mjs", "js-file"],
   ])("denies a write to %s as %s", async (file, rule) => {
     const outcome = await session(clientServerProject()).before(file);
     expect(outcome).toMatchObject({ kind: "deny", guard: "structure-write" });
@@ -65,25 +75,52 @@ describe("a notes tool in the node-client-server shape", () => {
     expect(outcome.reason?.endsWith(CLIENT_SERVER_LAYOUT), outcome.reason).toBe(true);
   });
 
+  it("lets an older project move its entries out of bin/ and an area into modules/ with git mv", async () => {
+    const current = clientServerFiles();
+    const older = Object.fromEntries(Object.entries(current).filter(([file]) => !/^src\/server\/(?:notesd\.ts|modules\/)/.test(file)));
+    const repo = clientServerProject(true, {
+      ...older,
+      "bin/notesd.ts": current["src/server/notesd.ts"] ?? "",
+      "src/server/notebook/index.ts": current["src/server/modules/notebook/index.ts"] ?? "",
+      "src/server/notebook/handlers.ts": current["src/server/modules/notebook/handlers.ts"] ?? "",
+    });
+    recordSteps();
+    const hooks = session(repo);
+    await hooks.prompt();
+    const move = (from: string, to: string) =>
+      hooks.shell(`mkdir -p ${path.dirname(to)} && git mv ${from} ${to}`, () => {
+        fs.mkdirSync(path.join(repo.root, path.dirname(to)), { recursive: true });
+        repo.git("mv", from, to);
+      });
+    expect(await move("bin/notesd.ts", "src/server/notesd.ts")).toEqual({ kind: "allow" });
+    expect(await move("src/server/notebook", "src/server/modules/notebook")).toEqual({ kind: "allow" });
+    expect(repo.git("status", "--porcelain").split("\n").filter(Boolean).sort()).toEqual([
+      "R  bin/notesd.ts -> src/server/notesd.ts",
+      "R  src/server/notebook/handlers.ts -> src/server/modules/notebook/handlers.ts",
+      "R  src/server/notebook/index.ts -> src/server/modules/notebook/index.ts",
+    ]);
+  });
+
   it("blocks an entry that starts both sides", async () => {
     recordSteps();
-    const both = 'import { runCli } from "../src/client/cli.ts";\nimport { status } from "../src/server/admin.ts";\n\nconsole.log(status("/tmp/a"), runCli);\n';
-    const outcome = await session(clientServerProject()).write("bin/notes-all.ts", both);
+    const both = 'import { runCli } from "./app/cli.ts";\nimport { status } from "../server/app/admin.ts";\n\nconsole.log(status("/tmp/a"), runCli);\n';
+    const outcome = await session(clientServerProject()).write("src/client/notes-all.ts", both);
     expect(outcome.kind).toBe("block");
     expect(outcome.findings?.map(({ rule }) => rule)).toEqual(["entry-side"]);
   });
 
   it("blocks a package the service would load at run time", async () => {
     recordSteps();
-    const outcome = await session(clientServerProject()).write("src/server/check.ts", 'import { z } from "zod";\n\nexport const text = z.string();\n');
+    const outcome = await session(clientServerProject()).write("src/server/app/check.ts", 'import { z } from "zod";\n\nexport const text = z.string();\n');
     expect(outcome.kind).toBe("block");
     expect(outcome.findings?.map(({ rule }) => rule)).toEqual(["runtime-package"]);
   });
 
-  it("gives the session src/shared/ and the entries in bin/ at its start", async () => {
+  it("gives the session src/shared/ and each side's entries at its start", async () => {
     const context = (await session(clientServerProject()).start()).context ?? "";
     expect(context).toContain("## src/shared\n\n- `note.ts`: `Note`, `isNote`\n- `protocol.ts`:");
-    expect(context).toContain("## bin\n\n- `notes-server.ts`:");
+    expect(context).toContain("## src/client\n\n- `notes.ts`");
+    expect(context).toContain("## src/server\n\n- `notes-server.ts`:");
     expect(context).toContain("- `notesd.ts`:");
   });
 
@@ -99,7 +136,7 @@ describe("a notes tool in the node-client-server shape", () => {
     const hooks = session(repo);
     await hooks.prompt();
     const admin = "export function status(socketPath: string): string {\n  return `notesd uses ${socketPath}`;\n}\n";
-    expect(await hooks.write("src/server/admin.ts", admin)).toEqual({ kind: "allow" });
+    expect(await hooks.write("src/server/app/admin.ts", admin)).toEqual({ kind: "allow" });
     steps.length = 0;
     expect(await hooks.stop()).toEqual({ kind: "allow" });
     expect(steps).toEqual(["tsc", "eslint", "depcruise", "knip", "jscpd", "test"]);

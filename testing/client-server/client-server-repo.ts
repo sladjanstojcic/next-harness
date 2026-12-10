@@ -15,6 +15,9 @@ const NOTES_TOOL = z.record(z.string(), z.string()).parse(JSON.parse(fs.readFile
  * that runs the package's own script: pnpm installs before a run and would prune the linked folder to this package's
  * (empty) dependency list.
  */
-export function clientServerProject(linked = true): RepoFixture {
-  return consumerRepo(NOTES_TOOL, linked ? "" : false, { agents: true });
+export function clientServerProject(linked = true, files: Record<string, string> = NOTES_TOOL): RepoFixture {
+  return consumerRepo(files, linked ? "" : false, { agents: true });
 }
+
+/** The notes tool's files, for a test that lays them out another way. */
+export const clientServerFiles = (): Record<string, string> => ({ ...NOTES_TOOL });
