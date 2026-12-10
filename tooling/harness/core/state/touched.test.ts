@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { makeRepo } from "../../testing/temp-repo.ts";
-import { readTouched } from "./touched.ts";
+import { clearTouched, readTouched, recordTouched } from "./touched.ts";
 
 function appendFromProcess(root: string, prefix: string, count: number): Promise<number | null> {
   const source = new URL("./touched.ts", import.meta.url).href;
@@ -19,5 +19,15 @@ describe("touched paths", () => {
     expect(touched.size).toBe(200);
     expect(touched).toContain("src/first-99.ts");
     expect(touched).toContain("src/second-0.ts");
+  });
+
+  it("reads nothing for a session that recorded nothing, and nothing again once cleared", () => {
+    const { root } = makeRepo();
+    recordTouched(root, "abc123", []);
+    expect(readTouched(root, "abc123")).toEqual(new Set());
+    recordTouched(root, "abc123", ["src/a.ts", "src/b.ts", "src/a.ts"]);
+    expect(readTouched(root, "abc123")).toEqual(new Set(["src/a.ts", "src/b.ts"]));
+    clearTouched(root, "abc123");
+    expect(readTouched(root, "abc123")).toEqual(new Set());
   });
 });
