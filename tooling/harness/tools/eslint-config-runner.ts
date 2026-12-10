@@ -31,7 +31,8 @@ function defaultOptions(config: Record<string, unknown>, rule: string): unknown 
   const split = rule.lastIndexOf("/");
   const plugin = split === -1 ? undefined : config.plugins;
   const rules = isRecord(plugin) ? plugin[rule.slice(0, split)] : undefined;
-  const definition: unknown = split === -1 ? builtinRules.get(rule) : isRecord(rules) && isRecord(rules.rules) ? rules.rules[rule.slice(split + 1)] : undefined;
+  const pluginRules: Record<string, unknown> = isRecord(rules) && isRecord(rules.rules) ? rules.rules : {};
+  const definition: unknown = split === -1 ? builtinRules.get(rule) : pluginRules[rule.slice(split + 1)];
   return isRecord(definition) && isRecord(definition.meta) && Array.isArray(definition.meta.defaultOptions) ? definition.meta.defaultOptions : [];
 }
 

@@ -58,8 +58,17 @@ function resolveRoot(cwd: string): string {
 function writtenFile(input: unknown): string | undefined {
   const toolInput = typeof input === "object" && input !== null && "tool_input" in input ? input.tool_input : undefined;
   if (typeof toolInput !== "object" || toolInput === null) return undefined;
-  const file = "file_path" in toolInput ? toolInput.file_path : "notebook_path" in toolInput ? toolInput.notebook_path : undefined;
+  let file: unknown;
+  if ("file_path" in toolInput) file = toolInput.file_path;
+  else if ("notebook_path" in toolInput) file = toolInput.notebook_path;
   return typeof file === "string" && file !== "" ? file : undefined;
+}
+
+/** The gate a `check` mode runs. */
+async function runGate(mode: "fast" | "done" | "ci", root: string, paths: string[]) {
+  if (mode === "ci") return (await import("./core/gates/ci-gate.ts")).ciGate(root, (line) => process.stderr.write(`${line}\n`));
+  if (mode === "fast") return (await import("./core/gates/fast-gate.ts")).fastGate(root, paths);
+  return (await import("./core/gates/done-gate.ts")).doneGate(root, paths);
 }
 
 const commonDir = (root: string): string =>
@@ -109,12 +118,7 @@ try {
     process.stderr.write(response.stderr);
     process.exitCode = response.exitCode;
   } else if (command === "check" && (mode === "fast" || mode === "done" || mode === "ci")) {
-    const result =
-      mode === "ci"
-        ? await (await import("./core/gates/ci-gate.ts")).ciGate(root, (line) => process.stderr.write(`${line}\n`))
-        : mode === "fast"
-          ? await (await import("./core/gates/fast-gate.ts")).fastGate(root, paths)
-          : await (await import("./core/gates/done-gate.ts")).doneGate(root, paths);
+    const result = await runGate(mode, root, paths);
     if (result.report) process.stdout.write(`${result.report}\n`);
     if (mode !== "ci" && paths.length === 0)
       process.stdout.write(`No files were given, so check ${mode} judged nothing; \`check ci\` judges the whole tree.\n`);
@@ -189,6 +193,7 @@ try {
     process.exitCode = allowed ? 0 : 2;
   } else {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
-    process.exitCode = command === "hook" ? (preTool ? 2 : 0) : 1;
+    const hookCode = preTool ? 2 : 0;
+    process.exitCode = command === "hook" ? hookCode : 1;
   }
 }

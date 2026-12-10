@@ -144,6 +144,11 @@ describe("the presence check after the preset", () => {
     ],
     ["a rule off for module names with a digit", `{ files: ["src/modules/*[0-9]*/**"], rules: { ${OFF_ANY} } }`, expected([ANY], LONG_NAMED_MODULE_CODE)],
     ["no-eval relaxed with an option the preset leaves unset", '{ rules: { "no-eval": ["error", { allowIndirect: true }] } }', expected(["no-eval"], ALL)],
+    [
+      "an error's cause and nested ternaries off",
+      '{ rules: { "preserve-caught-error": "off", "no-nested-ternary": "off" } }',
+      expected(["preserve-caught-error", "no-nested-ternary"], ALL),
+    ],
   ])(
     "catches %s",
     async (_variant, override, findings) => {

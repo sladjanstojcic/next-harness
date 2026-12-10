@@ -202,7 +202,8 @@ export function isWorkspaceFolder(workspace: WorkspaceConfig, folder: string): b
   const normalised = normalise(workspace.path);
   if (!normalised.endsWith("/*")) return folder === normalised;
   const parent = normalised.slice(0, -2);
-  const rest = parent === "" ? folder : folder.startsWith(`${parent}/`) ? folder.slice(parent.length + 1) : "";
+  if (parent !== "" && !folder.startsWith(`${parent}/`)) return false;
+  const rest = parent === "" ? folder : folder.slice(parent.length + 1);
   return rest !== "" && !rest.includes("/") && !rest.startsWith(".");
 }
 

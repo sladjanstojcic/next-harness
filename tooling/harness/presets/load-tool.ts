@@ -92,4 +92,7 @@ export function call(target: unknown, args: unknown[]): unknown {
   return Reflect.apply(target, undefined, args);
 }
 
-export const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : value === undefined ? [] : [value]);
+export function list(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value;
+  return value === undefined ? [] : [value];
+}

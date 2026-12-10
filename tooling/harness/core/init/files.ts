@@ -25,7 +25,7 @@ export function readJson(file: string, label: string): JsonObject | undefined {
   try {
     value = JSON.parse(fs.readFileSync(file, "utf8"));
   } catch (error) {
-    throw new Error(`${label} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(`${label} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
   }
   if (!isObject(value)) throw new Error(`${label} must hold a JSON object.`);
   return value;

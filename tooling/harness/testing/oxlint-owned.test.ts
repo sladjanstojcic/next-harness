@@ -23,6 +23,8 @@ const PLAN_RULES = [
   "max-depth",
   "max-params",
   "complexity",
+  "preserve-caught-error",
+  "no-nested-ternary",
 ];
 const TEST_FILES = ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.setup.ts"];
 

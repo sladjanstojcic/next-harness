@@ -152,6 +152,20 @@ harness says   src/modules/notes/server/read-notes.ts:7 swallowed-error — This
                Log it, rethrow it, or say in a comment inside the block why dropping it is right.
 ```
 
+A `catch` that throws a new error passes the caught one on as its cause, `{ cause: error }`, so the
+first error's message and stack stay in the report. A ternary inside another ternary is reported too;
+write it as early returns, an `if` chain or a lookup map. ESLint's `preserve-caught-error` and
+`no-nested-ternary` set both rules, in tests as well, and the harness's oxlint pass sets the same two.
+
+```text
+agent writes   } catch (error) { throw new Error("notes.json is not valid JSON"); }
+harness says   src/modules/notes/server/read-notes.ts:5 preserve-caught-error — There is no
+               `cause` attached to the symptom error being thrown.
+agent writes   count === 0 ? "none" : count === 1 ? "one note" : "notes"
+harness says   src/modules/notes/domain/note-label.ts:2 no-nested-ternary — Do not nest ternary
+               expressions.
+```
+
 ## React and shadcn
 
 The React hook rules are errors, not warnings. In a project set up for shadcn, a raw `<button>`,

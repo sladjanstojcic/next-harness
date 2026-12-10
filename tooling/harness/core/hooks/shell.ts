@@ -92,12 +92,19 @@ function isRemote(command: string, remote: readonly string[]): boolean {
   );
 }
 
+/** The quote left open after a character: a closing quote ends it, and outside quotes a quote character opens one. */
+function quoteAfter(char: string, quote: string): string {
+  if (char === quote.at(-1)) return "";
+  return !quote && (char === "'" || char === '"') ? char : quote;
+}
+
 /** A character outside escapes and heredocs: the quote left open, the text it adds, and how many characters it takes. */
 function plainStep(text: string, at: number, quote: string): { quote: string; out: string; length: number } {
   const char = text.charAt(at);
   if (!quote && char === "$" && text[at + 1] === "'") return { quote: ANSI_C, out: ANSI_C, length: 2 };
-  const next = char === quote.at(-1) ? "" : !quote && (char === "'" || char === '"') ? char : quote;
-  return { quote: next, out: char === "\n" ? (next ? " " : " ;") : char, length: 1 };
+  const next = quoteAfter(char, quote);
+  const newline = next ? " " : " ;";
+  return { quote: next, out: char === "\n" ? newline : char, length: 1 };
 }
 
 /**
