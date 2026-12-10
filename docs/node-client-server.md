@@ -59,7 +59,9 @@ test/
 ```
 
 An entry reads `process.env` and the arguments and passes the values down; it imports its own side and
-`src/shared/`, never the other side and no other entry. The command's entries print its output, and below them
+`src/shared/`, never the other side and no other entry. An entry that `package.json` `bin` names starts with the
+line `#!/usr/bin/env node`; without it, the installed command hands the TypeScript to the shell, which fails.
+The command's entries print its output, and below them
 `src/client/` and `src/shared/` print nothing. A message between the two programs is a type and its parser in
 `src/shared/`, which takes no package and no Node built-in but `node:crypto`. Every rule, with the line the harness
 prints for it, is in [the rules](node-client-server-rules.md).
