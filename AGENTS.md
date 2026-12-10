@@ -97,9 +97,9 @@ The rules above are enforced; a denial or a finding says where the code goes ins
 - At the end of a turn the Done gate runs types, lint, the audit, import rules, unused code, duplicates and related
   tests on what this turn's edits and shell commands changed. A finding there or in a file importing one blocks.
 - Size limits: a file at most 250 lines, comments not counted; split by responsibility, never by deleting comments. A
-  route's `page.tsx` at most 60, comments counted; a folder at most 10 source files, not counting tests beside their
-  source. Outside tests a function takes at most 5 parameters, nests blocks 4 deep, has complexity 20 and, in a `.ts`
-  file, 80 lines without blank lines and comments. Vendored, generated files are exempt.
+  route's `page.tsx` at most 60, comments counted; a folder at most 10 source files, not counting tests beside it; split
+  it by topic, never by count. Outside tests a function takes at most 5 parameters, nests blocks 4 deep, has complexity
+  20 and, in a `.ts` file, 80 lines without blank lines and comments. Vendored, generated files are exempt.
 - Run the full gate, the one CI and the pre-push hook run, with `node tooling/harness/cli.ts check ci`; a project's own
   `check` script may run something else. `node tooling/harness/cli.ts audit` runs the harness audit alone.
 - `vitest run <path>`, through the project's package manager, runs one test file; run it in its workspace's folder.

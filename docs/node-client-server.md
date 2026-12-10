@@ -69,7 +69,7 @@ file-name: Neither program renders UI: use .ts files; each program's entry belon
 The audit alone counts files. It reported an eleventh file in `src/server/` once for each file there:
 
 ```text
-src/server/service.ts:1 folder-size — src/server/ has 11 source files (maximum 10). Use one area subfolder in src/client/ or src/server/; keep bin/, src/shared/ and test/support/ flat (client-server layout)
+src/server/service.ts:1 folder-size — src/server/ has 11 source files (maximum 10). Use one area subfolder in src/client/ or src/server/; keep bin/, src/shared/ and test/support/ flat (client-server layout). Split by topic, not by count: move the files of one topic into a folder named after it, never a folder that repeats this one's name with a suffix (printer-routes/ beside printer/). Code that several modules use gets a module of its own or goes to shared/. Read tooling/harness/guides/full-folder.md before you move files.
 ```
 
 **Boundaries.** ESLint and dependency-cruiser hold the import boundaries. ESLint reports a boundary it knows as

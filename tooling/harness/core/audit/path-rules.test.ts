@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs";
 import { dirname } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
+import { FOLDER_SPLIT_ADVICE } from "../../shapes/limits.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
+import { ROOT_FOLDER_GUIDANCE } from "../root-layout.ts";
 import { formatFindings } from "./finding.ts";
 import { listFiles } from "./list-files.ts";
 import { auditPaths } from "./path-rules.ts";
@@ -16,6 +18,29 @@ describe("auditPaths", () => {
     const findings = auditPaths(repo.root, listFiles(repo.root));
     expect(findings).toHaveLength(11);
     expect(findings[0]).toMatchObject({ rule: "folder-size", message: expect.stringContaining("components/") as unknown });
+  });
+
+  it("folder-size findings carry the split advice", () => {
+    const repo = makeRepo(sources("src/modules/notes/components", 11));
+    const [finding] = auditPaths(repo.root, ["src/modules/notes/components/file-0.ts"]);
+    expect(finding?.rule).toBe("folder-size");
+    expect(finding?.message.endsWith(FOLDER_SPLIT_ADVICE)).toBe(true);
+  });
+
+  it("folder-size findings in a root folder keep the root guidance before the split advice", () => {
+    const repo = makeRepo(sources("scripts", 11));
+    const [finding] = auditPaths(repo.root, ["scripts/file-0.ts"]);
+    expect(finding?.message).toContain(`${ROOT_FOLDER_GUIDANCE} ${FOLDER_SPLIT_ADVICE}`);
+    expect(finding?.message.endsWith(FOLDER_SPLIT_ADVICE)).toBe(true);
+  });
+
+  it("folder-size findings close a shape's guidance with a period before the split advice", () => {
+    const repo = makeRepo({
+      "harness.config.ts": 'export default { workspaces: [{ path: ".", shape: "vite-spa" }] };\n',
+      ...sources("src/modules/notes/components", 11),
+    });
+    const [finding] = auditPaths(repo.root, ["src/modules/notes/components/file-0.ts"]);
+    expect(finding?.message).toContain(`layout). ${FOLDER_SPLIT_ADVICE}`);
   });
 
   it("exempts Next route special and metadata files from folder-size", () => {

@@ -47,10 +47,10 @@ about 2.6 s to a command that changes one source file, measured on a Linux machi
 
 ## Limits
 
-A file has at most 250 lines. Blank lines count and comments do not, so deleting a comment never
-brings a file under the limit. A route's `page.tsx` has at most 60 lines, comments included. A
-folder has at most 10 source files; tests beside their source do not count, type tests
-(`<name>.test-d.ts`) included.
+A file has at most 250 lines. Blank lines count and comments do not, so deleting a comment never brings a file
+under the limit. A route's `page.tsx` has at most 60 lines, comments included. A folder has at most 10 source
+files; tests beside their source do not count, type tests (`<name>.test-d.ts`) included. A `folder-size`
+finding says to split by topic, never by count, and to read `tooling/harness/guides/full-folder.md`.
 
 A function has at most 5 parameters, blocks nested at most 4 deep and a complexity of at most 20,
 the number of paths through it. In a `.ts` file it has at most 80 lines; blank lines and comments
