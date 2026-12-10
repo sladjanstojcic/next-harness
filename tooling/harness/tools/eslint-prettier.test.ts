@@ -20,6 +20,20 @@ describe("the Prettier steps of the eslint-prettier tool set", () => {
     const whole = eslintPrettier.format.check(dir);
     expect("command" in whole ? args(whole) : "").toBe("--check .");
   });
+
+  it("report each unformatted file, and say so when Prettier could not read every file", () => {
+    const report = eslintPrettier.format.report?.("/repo");
+    const findings = (stdout: string, exitCode: number) => report?.findings(stdout, exitCode).map(({ rule, file }) => [rule, file]);
+    expect(findings("src/a.ts\r\n\nsrc/b.ts\n", 1)).toEqual([
+      ["prettier", "src/a.ts"],
+      ["prettier", "src/b.ts"],
+    ]);
+    expect(findings("src/a.ts\n", 2)).toEqual([
+      ["prettier", "src/a.ts"],
+      ["prettier-failed", ""],
+    ]);
+    expect(findings("", 2)).toEqual([]);
+  });
 });
 
 describe("the ESLint steps of the eslint-prettier tool set", () => {
@@ -66,5 +80,26 @@ describe("the ESLint steps of the eslint-prettier tool set", () => {
       command: [process.execPath, "-e", `process.stdout.write(${JSON.stringify(stylish)}); process.exitCode = 1;`],
     });
     expect(failed?.message).toBe(`${stylish.trimEnd()}\n${SPLIT_ADVICE}`);
+  });
+
+  it("report a parse error under eslint, without a line when ESLint gives none, and leave out messages it turned off", () => {
+    const json = JSON.stringify([
+      {
+        filePath: "/repo/src/a.ts",
+        messages: [
+          { ruleId: null, severity: 2, message: "Parsing error: ';' expected." },
+          { ruleId: "no-console", severity: 0, message: "Unexpected console statement.", line: 4 },
+        ],
+      },
+    ]);
+    expect(eslintPrettier.lint.report?.("/repo").findings(json, 1)).toEqual([{ rule: "eslint", file: "src/a.ts", message: "Parsing error: ';' expected." }]);
+  });
+
+  it("explain a folder without an ESLint config by the init command, and leave other output to ESLint", () => {
+    const { explain } = eslintPrettier.lint.all("/repo");
+    expect(explain?.("Oops! Something went wrong! :(\nESLint couldn't find an eslint.config.(js|mjs|cjs) file.\n")).toBe(
+      "This workspace has no ESLint config (eslint.config.*). Create it with `node tooling/harness/cli.ts init`, which writes the harness's config for every workspace that lacks one.",
+    );
+    expect(explain?.("/repo/src/a.ts\n  4:1  error  Unexpected console statement  no-console\n")).toBeUndefined();
   });
 });
