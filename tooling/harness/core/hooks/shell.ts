@@ -82,7 +82,7 @@ const SEPARATOR = /;|\||(?<!>)&(?!>)/;
 const commandAt = (out: string): string => out.split(SEPARATOR).at(-1) ?? "";
 
 /** Whether a command starts with one of the prefixes, word by word: "mm exec" takes `mm exec vm`, not `mm execute`. */
-export function isRemote(command: string, remote: readonly string[]): boolean {
+function isRemote(command: string, remote: readonly string[]): boolean {
   const words = shellWords(command);
   return remote.some((prefix) =>
     prefix
