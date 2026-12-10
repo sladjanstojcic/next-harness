@@ -112,7 +112,7 @@ describe("a Turborepo with shared packages (create-turbo in miniature)", () => {
     const inPackages = steps.filter((step) => step.includes(" packages/"));
     expect(inPackages.filter((step) => !step.endsWith(BILLING) && !step.endsWith("packages/ui"))).toEqual([]);
     expect(inPackages.filter((step) => step.endsWith(BILLING))).toEqual(
-      ["prettier", "eslint", "eslint-preset", "tsc", "depcruise", "knip", "jscpd", "vitest"].map((name) => `${name} ${BILLING}`),
+      ["prettier", "eslint", "eslint-preset", "tsc", "depcruise", "knip", "jscpd", "knip-production", "vitest"].map((name) => `${name} ${BILLING}`),
     );
     expect(steps).toContain("depcruise apps/web");
   });
