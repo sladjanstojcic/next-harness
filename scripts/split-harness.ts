@@ -34,14 +34,18 @@ function descends(git: (...args: string[]) => string, ancestor: string, commit: 
   }
 }
 
-if (import.meta.main) {
+/** The `harness:split` script: prints the result or why it refused, and returns the exit code. */
+export function runSplit(root: string): number {
   try {
-    const { branch, commit, warning } = splitHarness(process.cwd());
+    const { branch, commit, warning } = splitHarness(root);
     if (warning) console.warn(`Warning: ${warning}`);
     console.log(`Branch ${branch} now points at ${commit}.`);
     console.log(`Publish it yourself with: git push origin ${branch}`);
+    return 0;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
-    process.exitCode = 1;
+    return 1;
   }
 }
+
+if (import.meta.main) process.exitCode = runSplit(process.cwd());
