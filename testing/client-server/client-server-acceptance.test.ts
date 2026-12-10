@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -65,6 +66,18 @@ describe("a notes tool in the node-client-server shape", () => {
     const bin = binOf(files["package.json"] ?? "");
     expect(bin).toEqual({ notes: "src/client/notes.ts", "notes-server": "src/server/notes-server.ts", notesd: "src/server/notesd.ts" });
     expect(Object.keys(files)).toEqual(expect.arrayContaining(Object.values(bin)));
+  });
+
+  it("runs the status command a linked install puts on the path", () => {
+    const tool = clientServerProject(false).root;
+    const user = path.join(tool, "../user");
+    fs.mkdirSync(user);
+    fs.writeFileSync(path.join(user, "package.json"), JSON.stringify({ name: "user", private: true, dependencies: { notes: "link:../repo" } }));
+    const install = spawnSync("pnpm", ["install", "--offline"], { cwd: user, encoding: "utf8", timeout: 90_000 });
+    expect(install.status, install.stderr + install.stdout).toBe(0);
+    const socket = path.join(user, "unused.sock");
+    const status = spawnSync(path.join(user, "node_modules/.bin/notes-server"), [], { encoding: "utf8", env: { ...process.env, NOTES_SOCKET: socket } });
+    expect({ code: status.status, out: status.stdout, err: status.stderr }).toEqual({ code: 0, out: "notesd is not running\n", err: "" });
   });
 
   it("passes the audit as written", () => {
