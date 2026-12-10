@@ -3,6 +3,7 @@ import path from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { z } from "zod";
 import type { Finding } from "../../core/audit/finding.ts";
+import { skippedTest } from "../../core/gates/ci-steps.ts";
 import type { SkippedStep, ToolStep } from "../../core/gates/run-tool.ts";
 import { isVendoredIn, resolveHarness } from "../../core/path-check.ts";
 import { changedSinceMergeBase } from "../../core/state/merge-base.ts";
@@ -82,9 +83,11 @@ export const coverage = {
 
 /**
  * The CI step after the unit tests: the branch coverage each changed file with a test of its own gets from that test.
- * A checkout without a merge base, a workspace without the provider or with its own test script skips it.
+ * A checkout without a merge base, a workspace without the provider or with its own test script skips it; a workspace
+ * whose unit tests the gate does not run has no step.
  */
 export function coverageStep(root: string, { dir, workspace }: WorkspaceTools): (ToolStep | SkippedStep)[] {
+  if (skippedTest(workspace) !== undefined) return [];
   if (workspace.test !== undefined) return [{ name: NAME, skipped: "own test script" }];
   const files = changedTestedSources(root, dir);
   if (files === null) return [{ name: NAME, skipped: "no merge base" }];

@@ -72,6 +72,13 @@ describe("branch coverage of changed files", () => {
     expect(step(repo.root)).toEqual({ name: "branch-coverage", skipped: "no @vitest/coverage-v8" });
   });
 
+  it("has no step in a workspace whose unit tests the gate does not run", () => {
+    const repo = templateRepo();
+    const [group] = toolWorkspaces(repo.root, resolveHarness(repo.root).workspaces);
+    if (group === undefined) throw new Error("the fixture has no workspace");
+    expect(coverageStep(repo.root, { ...group, workspace: { ...group.workspace, shape: "pocketbase" } })).toEqual([]);
+  });
+
   it("skips a workspace with its own test script", () => {
     const repo = templateRepo();
     onFeature(repo, { [PRICE]: price, [PRICE_TEST]: priceTest("  expect(price(10, false)).toBe(10);\n") });
