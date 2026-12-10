@@ -183,12 +183,16 @@ describe("handleEvent", () => {
 
   it("snapshots only before a Bash command, and leaves a command without a snapshot to Stop", async () => {
     const repo = makeRepo();
+    vi.spyOn(runner, "runTool").mockResolvedValue([]);
     const write = event(repo.root, "pre-tool-edit", "claude", { tool_name: "Write", tool_input: { file_path: "src/shared/lib/x.ts" } });
     expect(await handleEvent(write, repo.root)).toEqual({ kind: "allow" });
     expect(readState(repo.root, sessionFile("shell", "abc123"), z.object({ tree: z.string() }))).toBeNull();
     repo.write("src/helpers/x.ts", "\n");
     const bash = event(repo.root, "pre-tool-bash", "claude", { tool_input: { command: "echo > src/helpers/x.ts" } });
     expect(await handleEvent({ ...bash, event: "post-tool" }, repo.root)).toEqual({ kind: "allow" });
+    const stop = await handleEvent(event(repo.root, "stop"), repo.root);
+    expect(stop.kind).toBe("block");
+    expect(stop.reason).toContain("src/helpers/x.ts");
   });
 
   it.each([new Error("eslint crashed"), "eslint crashed"])("reports a check that crashed after a shell command as audit-failed (%s)", async (failure) => {
