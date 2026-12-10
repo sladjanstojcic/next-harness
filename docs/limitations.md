@@ -96,6 +96,8 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   lint; the session-start text and your plan are what hold it. An element made through
   `React.createElement` , a tag kept in a variable or a namespaced tag such as `<motion.button>` is not seen either.
 - Content rules are mostly regular expressions; the duplicate check is the only syntax-tree rule.
+  `process-comment` knows only the plain forms: `Task 3 —`, `(Task 3)`, `per task 3`,
+  `spec lines 40-42` and `ruling #4` pass.
 - The fast gate was measured at about 1.6 s per edit on the empty template, not on a large project.
 - The `oxc` tool set, the default only for the Makerkit shapes, runs oxlint without `--type-aware`,
   because oxlint-tsgolint is not installed where it was measured. Type-aware rules such as
@@ -113,7 +115,11 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   local shell (`mm exec vm -- cat s.sh | bash`) is not judged. A partly quoted or escaped heredoc
   delimiter (`<<E"OF"`, `<<E\OF`) is not read as one, so a removal fed through that body is not seen.
   A remote command named inside a quoted argument before a heredoc (`bash -s "x; mm exec vm" <<'EOF'`)
-  makes that heredoc's body count as remote.
+  makes that heredoc's body count as remote. The parser has no rule for `#` comments, so a `<<EOF`
+  inside a comment starts a heredoc: after a remote command, the local lines up to `EOF` count as
+  remote. On a line that ends in a remote command, a local heredoc body whose first line is a remote
+  command counts as remote too. An escaped `>` before `&`, as in `mm exec vm -- echo \>& rm -rf ~/x`,
+  reads as a redirection, so the command after it counts as remote.
 - The harness keeps its task and shell state in `.git/harness`. A command that names that folder,
   even to read it, is denied (`harness-state`), and file tools cannot write under `.git/`. That guard
   ignores prose: a quoted string with whitespace, unless it follows an interpreter's `-c`, `-e` or
