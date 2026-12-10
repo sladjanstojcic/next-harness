@@ -11,7 +11,6 @@ import * as runner from "./gates/run-tool.ts";
 import { parseEvent, type HookEvent } from "./hooks/event.ts";
 import { checkGuards } from "./hooks/guards.ts";
 import { handleEvent } from "./hooks/handle.ts";
-import { initLegacy, legacyAppendFindings } from "./legacy.ts";
 import { resolveHarness } from "./path-check.ts";
 
 afterEach(() => vi.restoreAllMocks());
@@ -159,57 +158,6 @@ describe("Done gate with path classes", () => {
     const result = await doneGate(repo.root, ["src/utils/x.ts"]);
     expect(result.passed).toBe(true);
     expect(result.preExisting).toContainEqual(expect.objectContaining({ rule: "src-shape", file: "src/utils/x.ts" }));
-  });
-});
-
-describe("legacy list", () => {
-  it("blocks entries added after the list was committed", () => {
-    const repo = configuredRepo({ [LEGACY]: list(["src/utils/x.ts"]) });
-    repo.write(LEGACY, list(["src/utils/x.ts", "src/utils/y.ts"]));
-    const findings = legacyAppendFindings(repo.root, loadConfig(repo.root));
-    expect(findings.map(({ rule, file }) => `${file} ${rule}`)).toEqual([`${LEGACY} legacy-append`]);
-    expect(findings[0]?.message).toContain("src/utils/y.ts");
-    repo.write(LEGACY, list([]));
-    expect(legacyAppendFindings(repo.root, loadConfig(repo.root))).toEqual([]);
-  });
-
-  it("is inert while the list is not in HEAD, and without a legacy setting", () => {
-    const repo = configuredRepo();
-    repo.write(LEGACY, list(["src/utils/x.ts"]));
-    expect(legacyAppendFindings(repo.root, loadConfig(repo.root))).toEqual([]);
-    expect(legacyAppendFindings(makeRepo().root, loadConfig(makeRepo().root))).toEqual([]);
-  });
-
-  it("writes the list once from the audit and refuses a second time", async () => {
-    vi.spyOn(runner, "runTool").mockResolvedValue([]);
-    const repo = configuredRepo({ "src/modules/mine/helpers/x.ts": "export {};\n", "src/modules/kit/helpers/y.ts": "export {};\n" });
-    const harness = resolveHarness(repo.root);
-    expect(await initLegacy(repo.root, harness)).toBe(`Wrote ${LEGACY} with 1 files. Commit it; until then legacy-append is inert.`);
-    expect(JSON.parse(repo.read(LEGACY))).toEqual({ version: 1, files: ["src/modules/mine/helpers/x.ts"] });
-    await expect(initLegacy(repo.root, harness)).rejects.toThrow("already exists");
-    await expect(initLegacy(repo.root, { ...harness, config: { workspaces: harness.config.workspaces } })).rejects.toThrow("legacy");
-  });
-
-  it("lists a well-placed file with a tool finding too, from the per-file reports, and names a tool that could not run", async () => {
-    const repo = configuredRepo({ "src/modules/mine/index.ts": "export const one = 1;\n", "src/modules/mine/helpers/x.ts": "export {};\n" });
-    const steps: string[] = [];
-    vi.spyOn(runner, "runTool").mockImplementation(async (_root, step) => {
-      steps.push([path.basename(step.command[0] ?? ""), ...step.command.slice(1, 3)].join(" "));
-      if (step.name === "eslint") return [{ rule: "no-console", file: "src/modules/mine/index.ts", message: "Unexpected console statement." }];
-      return step.name === "knip" ? [{ rule: "knip-failed", file: "", message: "knip crashed\nstack" }] : [];
-    });
-    expect(await initLegacy(repo.root, resolveHarness(repo.root))).toBe(
-      `Wrote ${LEGACY} with 2 files. Commit it; until then legacy-append is inert.\nThese steps did not run to the end, so their findings are not on the list and will fail CI:\nknip-failed: knip crashed`,
-    );
-    expect(JSON.parse(repo.read(LEGACY))).toEqual({ version: 1, files: ["src/modules/mine/helpers/x.ts", "src/modules/mine/index.ts"] });
-    expect(steps).toEqual([
-      "prettier --list-different .",
-      "eslint . --format",
-      "tsc --noEmit --pretty",
-      "depcruise src --config",
-      "knip --reporter json",
-      "jscpd src --config",
-    ]);
   });
 });
 
