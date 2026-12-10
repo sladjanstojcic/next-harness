@@ -73,7 +73,7 @@ const denied: [string, PathRule][] = [
   ["src/services/api.ts", "src-shape"],
   ["src/assets/helper.ts", "src-shape"],
   ["src/shared/utils/x.ts", "shared-shape"],
-  ["src/shared/lib/a/b.ts", "nesting"],
+  ["src/shared/lib/a/b/c.ts", "nesting"],
   ["src/shared/components/utils/x.tsx", "generic-folder"],
   ["src/modules/ads/foo.ts", "module-shape"],
   ["src/modules/ads/components/a/b/c.tsx", "nesting"],

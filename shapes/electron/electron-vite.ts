@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import { checkClientModule, checkModuleFiles, TEST_FILE, type ClientModuleText, type ModuleLayout } from "../next-modules.ts";
 import {
   checkSharedFolder,
@@ -6,13 +5,14 @@ import {
   deny,
   GENERIC_FOLDERS,
   KEBAB,
+  libGenericDenial,
   onlyGitkeepHidden,
   PLAIN_SHAPE,
-  sortedEntries,
   type PathVerdict,
   type SharedFolderText,
   type Shape,
 } from "../shape.ts";
+import { sharedLibAdvice } from "../limits.ts";
 import { ALL_TOOL_CONFIG_NAMES, JS_TOOL_CONFIG_NAMES } from "../tool-config-names.ts";
 import { electronContent } from "./content.ts";
 import { ELECTRON_LAYOUT as LAYOUT } from "./source-rules.ts";
@@ -73,6 +73,7 @@ export const ELECTRON_PROBES: readonly string[] = [
   "src/main/index.ts",
   "src/main/app/{name}.ts",
   "src/main/lib/{name}.ts",
+  "src/main/lib/{name}/{name}.ts",
   ...["index.ts", "handlers.ts", "types.ts", "schemas.ts", "domain/{name}.ts", "domain/{name}.test.ts", "domain/{name}/{name}.ts"].map(
     (file) => `src/main/modules/{name}/${file}`,
   ),
@@ -88,7 +89,9 @@ export const ELECTRON_PROBES: readonly string[] = [
     (file) => `${RENDERER}modules/{name}/${file}`,
   ),
   ...["domain/{name}.test.ts", "hooks/use-{name}.ts", "hooks/use-{name}.tsx"].map((file) => `${RENDERER}modules/{name}/${file}`),
-  ...["components/{name}.tsx", "components/{name}/{name}.tsx", "lib/{name}.ts", "hooks/{name}.ts"].map((file) => `${RENDERER}shared/${file}`),
+  ...["components/{name}.tsx", "components/{name}/{name}.tsx", "lib/{name}.ts", "lib/{name}/{name}.ts", "hooks/{name}.ts"].map(
+    (file) => `${RENDERER}shared/${file}`,
+  ),
   "e2e/{name}.test.ts",
   "scripts/{name}.ts",
 ];
@@ -103,17 +106,24 @@ function checkContract(inside: readonly string[]): PathVerdict {
   return inside.length === 2 && GENERIC_FOLDERS.includes(inside[0] ?? "") ? generic("src/shared/", "src/shared/ itself") : ok;
 }
 
-/** The main process: the entry, flat app/ and lib/, and modules laid out as a Node service's. */
+/** The main process's helpers every module uses: one area subfolder, named after its topic. */
+function checkMainLib(rest: readonly string[]): PathVerdict {
+  if (rest.length > 2) return deny("nesting", `src/main/lib/ permits one area subfolder; a feature belongs in src/main/modules/<module>/ ${LAYOUT}`);
+  return rest.length === 2 && GENERIC_FOLDERS.includes(rest[0] ?? "") ? libGenericDenial("src/main/lib/", ` ${LAYOUT}`) : ok;
+}
+
+/** The main process: the entry, flat app/, lib/ with one area subfolder, and modules laid out as a Node service's. */
 function checkMain(inside: readonly string[]): PathVerdict {
   const [folder = "", ...rest] = inside;
   const file = untested(inside.at(-1) ?? "");
   if (!file.endsWith(".ts")) return tsOnly("src/main/");
   if (rest.length === 0) return file === "index.ts" ? ok : deny("src-shape", MAIN_SHAPE);
-  if (folder === "app" || folder === "lib") {
+  if (folder === "lib") return checkMainLib(rest);
+  if (folder === "app") {
     if (rest.length === 1) return ok;
     return deny(
       "nesting",
-      `Keep src/main/app/ and lib/ flat: app/ holds the window and the registration of handlers, lib/ the helpers every module uses; a feature belongs in src/main/modules/<module>/ ${LAYOUT}`,
+      `Keep src/main/app/ flat: it holds the window and the registration of handlers; a feature belongs in src/main/modules/<module>/ ${LAYOUT}`,
     );
   }
   if (folder !== "modules" || rest.length === 1) return deny("src-shape", MAIN_SHAPE);
@@ -133,8 +143,9 @@ const MODULE_TEXT: ClientModuleText = {
 
 const SHARED_TEXT: SharedFolderText = {
   shape: `Put shared renderer code in ${RENDERER}shared/components/, lib/ or hooks/; generated primitives belong in shared/ui/ ${LAYOUT}`,
-  nesting: `Keep ${RENDERER}shared/lib/ and hooks/ flat; shared/components/ permits one area subfolder. Move feature code into ${RENDERER}modules/<module>/ ${LAYOUT}`,
-  generic: generic(`${RENDERER}shared/components/`, `${RENDERER}shared/lib/`),
+  nesting: `Keep ${RENDERER}shared/hooks/ flat; shared/components/ and shared/lib/ permit one area subfolder. Move feature code into ${RENDERER}modules/<module>/ ${LAYOUT}`,
+  generic: (folder) =>
+    folder === "lib" ? libGenericDenial(`${RENDERER}shared/lib/`, ` ${LAYOUT}`) : generic(`${RENDERER}shared/components/`, `${RENDERER}shared/lib/`),
 };
 
 function checkRenderer(inside: readonly string[]): PathVerdict {
@@ -177,15 +188,10 @@ function checkPath(path: string): PathVerdict {
 }
 
 function codeIndex(workspaceDir: string): string[] {
-  const { lines, section, sources } = codeIndexBuilder(workspaceDir);
-  const folders = (folder: string): string[] =>
-    sortedEntries(join(workspaceDir, folder))
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name);
-  const contract = [...sources("src/shared"), ...folders("src/shared").flatMap((area) => sources(`src/shared/${area}`).map((file) => `${area}/${file}`))];
-  section("src/shared (the contract between main, preload and renderer)", "src/shared", contract);
+  const { lines, section, folders, withAreas } = codeIndexBuilder(workspaceDir);
+  section("src/shared (the contract between main, preload and renderer)", "src/shared", withAreas("src/shared"));
   for (const feature of folders("src/main/modules")) section(`main ${feature}`, `src/main/modules/${feature}`, ["index.ts"]);
-  section("renderer shared/lib", `${RENDERER}shared/lib`, sources(`${RENDERER}shared/lib`));
+  section("renderer shared/lib", `${RENDERER}shared/lib`, withAreas(`${RENDERER}shared/lib`));
   for (const feature of folders(`${RENDERER}modules`)) section(feature, `${RENDERER}modules/${feature}`, ["index.ts"]);
   return lines;
 }
@@ -215,8 +221,10 @@ export const electronVite: Shape = {
     const area = /(?:^|\/)src\/main\/modules\/[^/]+\/(domain|data)\/[^/]+$/.exec(folder);
     if (area)
       return `An area permits no subfolder: move part of it into a second area beside it in ${area[1]}/, or split a new src/main/modules/<module>/; ${sharing} ${LAYOUT}`;
-    if (/(?:^|\/)src\/main\/(?:app|lib)$/.test(folder)) return `Move feature code into src/main/modules/<module>/; ${sharing} ${LAYOUT}`;
-    return `Use one area subfolder (in src/shared/, or a module's components/ or domain/), or split a new ${RENDERER}modules/<module>/; code several renderer modules use goes to ${RENDERER}shared/, and code the main process needs too to src/shared/; keep src/preload/, hooks/ and shared/lib/ flat ${LAYOUT}`;
+    if (/(?:^|\/)src\/main\/(?:app|lib(?:\/[^/]+)?)$/.test(folder)) return `Move feature code into src/main/modules/<module>/; ${sharing} ${LAYOUT}`;
+    const lib = sharedLibAdvice(folder, `${RENDERER}shared/lib/`);
+    if (lib !== undefined) return `${lib} ${LAYOUT}`;
+    return `Use one area subfolder (in src/shared/, or a module's components/ or domain/), or split a new ${RENDERER}modules/<module>/; code several renderer modules use goes to ${RENDERER}shared/, and code the main process needs too to src/shared/; keep src/preload/ and hooks/ flat ${LAYOUT}`;
   },
   sameNameScope(path) {
     if (!path.startsWith(`${RENDERER}modules/`) || TEST_FILE.test(path)) return undefined;

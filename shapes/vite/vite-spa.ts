@@ -4,6 +4,7 @@ import {
   backendModulesIndex,
   checkSharedFolder,
   deny,
+  libGenericDenial,
   onlyGitkeepHidden,
   PLAIN_SHAPE,
   ROUTE_SEGMENT,
@@ -11,6 +12,7 @@ import {
   type SharedFolderText,
   type Shape,
 } from "../shape.ts";
+import { sharedLibAdvice } from "../limits.ts";
 import { ALL_TOOL_CONFIG_NAMES, INTEGRATION_TEST, JS_TOOL_CONFIG_NAMES, OWN_VITEST_CONFIG } from "../tool-config-names.ts";
 import { viteContent } from "./content.ts";
 import { VITE_LAYOUT as LAYOUT } from "./source-rules.ts";
@@ -71,7 +73,7 @@ export const VITE_PROBES: readonly string[] = [
   ...["domain/{name}.test.ts", "hooks/use-{name}.ts", "hooks/use-{name}.tsx", "data/{name}.ts", "data/{name}/{name}.ts"].map(
     (file) => `src/modules/{name}/${file}`,
   ),
-  ...["components/{name}.tsx", "components/{name}/{name}.tsx", "lib/{name}.ts", "hooks/{name}.ts"].map((file) => `src/shared/${file}`),
+  ...["components/{name}.tsx", "components/{name}/{name}.tsx", "lib/{name}.ts", "lib/{name}/{name}.ts", "hooks/{name}.ts"].map((file) => `src/shared/${file}`),
   "e2e/{name}.test.ts",
   "scripts/{name}.ts",
 ];
@@ -95,8 +97,8 @@ const MODULE_TEXT: ClientModuleText = {
 
 const SHARED_TEXT: SharedFolderText = {
   shape: `Put shared code in src/shared/components/, lib/ or hooks/; generated primitives belong in src/shared/ui/ ${LAYOUT}`,
-  nesting: `Keep src/shared/lib/ and hooks/ flat; src/shared/components/ permits one area subfolder. Move feature code into src/modules/<module>/ ${LAYOUT}`,
-  generic: generic("src/shared/components/"),
+  nesting: `Keep src/shared/hooks/ flat; src/shared/components/ and src/shared/lib/ permit one area subfolder. Move feature code into src/modules/<module>/ ${LAYOUT}`,
+  generic: (folder) => (folder === "lib" ? libGenericDenial("src/shared/lib/", ` ${LAYOUT}`) : generic("src/shared/components/")),
 };
 
 function checkPath(path: string): PathVerdict {
@@ -141,8 +143,8 @@ export const viteSpa: Shape = {
   vendored: ["src/shared/ui/", "src/shared/lib/utils.ts"],
   vendoredPattern: new RegExp(`^src/backend/[^/]+${GENERATED_TYPES.source}`),
   routeRoot: "src/app/",
-  folderGuidance: () =>
-    `Use one area subfolder in a module's components/, domain/ or data/, or split a new src/modules/<module>/; code several modules use goes to src/shared/; keep hooks/, src/backend/ and src/shared/lib/ flat ${LAYOUT}`,
+  folderGuidance: (folder) =>
+    `${sharedLibAdvice(folder, "src/shared/lib/") ?? "Use one area subfolder in a module's components/, domain/ or data/, or split a new src/modules/<module>/; code several modules use goes to src/shared/; keep hooks/ and src/backend/ flat"} ${LAYOUT}`,
   sameNameScope(path) {
     if (!path.startsWith("src/modules/") || TEST_FILE.test(path)) return undefined;
     const [module, ...inside] = path.slice("src/modules/".length).split("/");
