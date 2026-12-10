@@ -112,6 +112,8 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   trusts the same text parser to find where a remote command ends, and remote output piped into a
   local shell (`mm exec vm -- cat s.sh | bash`) is not judged. A partly quoted or escaped heredoc
   delimiter (`<<E"OF"`, `<<E\OF`) is not read as one, so a removal fed through that body is not seen.
+  A remote command named inside a quoted argument before a heredoc (`bash -s "x; mm exec vm" <<'EOF'`)
+  makes that heredoc's body count as remote.
 - The harness keeps its task and shell state in `.git/harness`. A command that names that folder,
   even to read it, is denied (`harness-state`), and file tools cannot write under `.git/`. That guard
   ignores prose: a quoted string with whitespace, unless it follows an interpreter's `-c`, `-e` or
