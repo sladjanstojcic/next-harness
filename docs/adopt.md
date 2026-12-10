@@ -101,6 +101,11 @@ and a file or an export only it uses is reported. `legacy init` does not record 
 legacy list an export or a file that only tests import is reported in CI unless its file is already on
 the list.
 
+A version that needs ESLint 10 reports `eslint-version` on the `package.json` of each workspace whose
+installed ESLint is older than 10.0.0, with the command that installs the harness's version. Init's
+install line names it too. A lint config of your own that pins a plugin which fails under ESLint 10
+needs that plugin updated as well.
+
 ## Before you commit to it
 
 Read [Known limitations](limitations.md) and [What was run](what-was-run.md). The short version: it

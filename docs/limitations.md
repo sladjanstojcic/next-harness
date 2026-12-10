@@ -67,6 +67,11 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
 - A Next app in a monorepo is built and its `e2e/` tests run in the full check, as run on a fresh
   create-turbo project with a `node-service` and a `package` added. A failed browser step's finding names
   no file, and init calls the browser install "the smoke test's" though it writes such an app no test.
+- ESLint 10 reads the config nearest to each file, so an `eslint.config.*` below a workspace's top would
+  replace that workspace's rules for its folder. The hook denies one and the audit reports it as
+  `nested-lint-config`, in a project with or without `harness.config.ts`.
+- A project whose own ESLint config pins a plugin that fails under ESLint 10 must update that plugin;
+  `eslint-version` asks only for ESLint itself.
 - `server-condition` reads package scripts and the `CMD` and `ENTRYPOINT` lines of a `Dockerfile` that
   start `node` on `src/`. A start through another runner, a compose file or a process manager is not
   seen, and no image was built with the flag.

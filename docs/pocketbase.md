@@ -85,7 +85,7 @@ folder in the root's `.prettierignore` as `/pocketbase`, so a `src/lib/pocketbas
 Its first four numbered steps are the folder's, sections 3 to 5 here; 5 holds two:
 
 ```text
-  1. Install the harness's tools (init does not install): (cd pocketbase && pnpm add -D @eslint/js@9.39.5 jiti@2.7.0)
+  1. Install the harness's tools (init does not install): (cd pocketbase && pnpm add -D @eslint/js@10.0.1 jiti@2.7.0)
   2. Give pocketbase/ its own tsconfig.json with "strict": true, "moduleDetection": "legacy" and the folders pb_hooks, pb_migrations, shared and types in "include" (init does not write it).
   3. Copy pb_data/types.d.ts, which PocketBase writes at its first serve, to pocketbase/types/pocketbase-<version>.d.ts.
   4. Declare require for the hooks in pocketbase/types/require.d.ts: declare function require<T = unknown>(path: string): T;

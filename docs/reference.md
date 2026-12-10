@@ -192,7 +192,7 @@ Every file obeys the same rules as application code.
 
 Next 16.4.5 · React 19.3.1 · TypeScript 6.0.3 (`strict`, `noUncheckedIndexedAccess`,
 `exactOptionalPropertyTypes`, `noImplicitOverride`, `verbatimModuleSyntax`, `erasableSyntaxOnly`) ·
-Tailwind 4.3.4 · shadcn 4.23.0 · ESLint 9.39.5 with typescript-eslint 8.72.1 and eslint-plugin-react-hooks 7.1.1 · Prettier 3.9.10 ·
+Tailwind 4.3.4 · shadcn 4.23.0 · ESLint 10.16.0 with typescript-eslint 8.72.1 and eslint-plugin-react-hooks 7.1.1 · Prettier 3.9.10 ·
 Vitest 5.1.0 · Playwright 1.64.1 with @axe-core/playwright 4.14.0 · knip 6.44.1 · dependency-cruiser 18.7.2 · jscpd 5.4.2 · zod 4.6.7.
 Exact versions, no ranges; every config file is TypeScript.
 

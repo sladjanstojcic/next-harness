@@ -48,7 +48,7 @@ describe("init tool configs", () => {
     expect(exists(repo.root, "e2e/smoke.test.ts")).toBe(false);
     expect(result.report).not.toContain("Prettier is not installed");
     expect(nextSteps(result.report)).toEqual([
-      expect.stringMatching(/^ {2}1\. Install the harness's tools \(init does not install\): pnpm add -D @eslint\/js@9\.39\.5 .*vitest@5\.1\.0$/),
+      expect.stringMatching(/^ {2}1\. Install the harness's tools \(init does not install\): pnpm add -D @eslint\/js@10\.0\.1 .*vitest@5\.1\.0$/),
       "  2. Make the change each kept file above asks for: tsconfig.json",
       '  3. Add Tailwind, which shadcn styles its components with (init does not edit these files): put @import "tailwindcss"; first in src/app/globals.css, add turbopack: { rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } } to the config in next.config.ts, and run pnpm add -D tailwindcss @tailwindcss/turbopack',
       "  4. Set up shadcn, whose components the lint rule then asks for (init does not run it): pnpm dlx shadcn@latest init -t next -b base -p nova",
