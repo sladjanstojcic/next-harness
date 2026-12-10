@@ -176,8 +176,14 @@ describe("tests that cannot fail", () => {
   const HELPER = 'import { it } from "vitest";\nit("finds", () => {\n  expectFindings(result);\n});\n';
   const DEFINED = 'import { expect, it } from "vitest";\nit("is set", () => {\n  expect(value).toBeDefined();\n});\n';
 
-  it("names the weak matchers with one message", () => {
-    expect(WEAK_MATCHERS).toEqual({ toBeDefined: WEAK, toBeTruthy: WEAK, toBeFalsy: WEAK });
+  it("names the weak matchers and their modifier chains with one message", () => {
+    expect(Object.keys(WEAK_MATCHERS)).toHaveLength(21);
+    expect(new Set(Object.values(WEAK_MATCHERS))).toEqual(new Set([WEAK]));
+    expect(Object.keys(WEAK_MATCHERS).filter((key) => key.endsWith("toBeUndefined"))).toEqual([
+      "not.toBeUndefined",
+      "resolves.not.toBeUndefined",
+      "rejects.not.toBeUndefined",
+    ]);
   });
 
   it("a test without an assertion fails expect-expect; one that asserts through a helper passes", () => {
@@ -188,6 +194,16 @@ describe("tests that cannot fail", () => {
   it("toBeDefined fails no-restricted-matchers with the message", () => {
     expect(lint(DEFINED, "src/modules/notes/domain/a.test.ts")).toEqual([`harness-vitest/no-restricted-matchers: ${WEAK}`]);
     expect(lint(DEFINED.replace("toBeDefined()", "toBe(1)"), "src/a.test.ts")).toEqual([]);
+  });
+
+  it("a weak matcher behind not, resolves or rejects fails too; not.toBeNull, which narrows a type, passes", () => {
+    const flagged = ["expect(value).not.toBeTruthy()", "await expect(load()).resolves.toBeDefined()", "expect(value).not.toBeUndefined()"];
+    for (const call of flagged) {
+      expect(lint(DEFINED.replace("expect(value).toBeDefined()", call).replace("() =>", "async () =>"), "src/a.test.ts"), call).toEqual([
+        `harness-vitest/no-restricted-matchers: ${WEAK}`,
+      ]);
+    }
+    expect(lint(DEFINED.replace("toBeDefined()", "not.toBeNull()"), "src/a.test.ts")).toEqual([]);
   });
 
   it("leaves Playwright tests in e2e/ and the e2e and client-server layouts alone", () => {

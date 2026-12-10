@@ -43,8 +43,26 @@
           "error",
           {
             "toBeDefined": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "resolves.toBeDefined": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "rejects.toBeDefined": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "not.toBeDefined": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "resolves.not.toBeDefined": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "rejects.not.toBeDefined": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
             "toBeTruthy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
-            "toBeFalsy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value."
+            "resolves.toBeTruthy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "rejects.toBeTruthy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "not.toBeTruthy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "resolves.not.toBeTruthy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "rejects.not.toBeTruthy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "toBeFalsy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "resolves.toBeFalsy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "rejects.toBeFalsy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "not.toBeFalsy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "resolves.not.toBeFalsy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "rejects.not.toBeFalsy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "not.toBeUndefined": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "resolves.not.toBeUndefined": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "rejects.not.toBeUndefined": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value."
           }
         ]
       }
