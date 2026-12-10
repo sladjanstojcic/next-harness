@@ -106,6 +106,7 @@ describe("the shell lock check after a command that moves HEAD", () => {
     const uncommitted = await handleEvent({ ...bash, event: "post-tool" }, repo.root);
     expect(uncommitted.findings?.map((finding) => finding.file)).toEqual(["tooling/harness"]);
     expect(uncommitted.reason).toContain("a formatter or codemod touched them");
+    expect(runner.runTool).not.toHaveBeenCalled();
     repo.git("checkout", "--", "tooling/harness");
     await handleEvent(bash, repo.root);
     edit();

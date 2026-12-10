@@ -34,8 +34,9 @@ function preTool(event: HookEvent, root: string): Outcome {
 const SHELL_GATE_MS = 60_000;
 
 /** The changed paths the tools check: not locked ones, which the lock finding covers, and not those equal to HEAD again. */
-function checkedPaths(root: string, changed: string[], locked: Set<string>): string[] {
-  const candidates = changed.filter((file) => !locked.has(file));
+function checkedPaths(root: string, changed: string[], locked: string[]): string[] {
+  // A lock finding may name a whole folder: more than three locked files collapse into one finding.
+  const candidates = changed.filter((file) => !locked.some((lock) => file === lock || file.startsWith(`${lock}/`)));
   if (candidates.length === 0) return [];
   // A checkout, pull or merge rewrites many files that end equal to HEAD; only those still differing are checked.
   const differing = new Set(workingPaths(root, git(root, ["rev-parse", "--verify", "-q", "HEAD^{commit}"])));
@@ -56,7 +57,11 @@ async function postShell(event: HookEvent, root: string): Promise<Outcome> {
     ...lintConfigFindings(root, harness),
     ...legacyInvalidFindings(root, config),
   ];
-  const paths = checkedPaths(root, changed, new Set(lock.map(({ file }) => file)));
+  const paths = checkedPaths(
+    root,
+    changed,
+    lock.map(({ file }) => file),
+  );
   try {
     if (paths.length > 0) {
       const { fastGate } = await import("../gates/fast-gate.ts");

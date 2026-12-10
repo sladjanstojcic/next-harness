@@ -156,6 +156,7 @@ describe("fast gate with a time budget", () => {
     const started = performance.now();
     const result = await fastGate(repo.root, ["src/shared/lib/x.ts"], 500);
     expect(result.findings).toContainEqual(expect.objectContaining({ rule: "prettier-failed", message: expect.stringContaining("timed out") as unknown }));
+    expect(result.findings.filter((finding) => finding.rule.endsWith("-failed")).map((finding) => finding.rule)).toEqual(["prettier-failed"]);
     expect(performance.now() - started).toBeLessThan(10_000);
   }, 40_000);
 });
