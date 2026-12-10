@@ -2,9 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import * as fast from "../gates/fast-gate.ts";
 import * as runner from "../gates/run-tool.ts";
 import { taskState } from "../gates/repair-budget.ts";
-import { readState, sessionFile } from "../state/state-file.ts";
+import { readState, sessionFile, stateDir } from "../state/state-file.ts";
 import { readTouched } from "../state/touched.ts";
 import { makeRepo, type RepoFixture } from "../../testing/temp-repo.ts";
 import { parseEvent, type Client } from "./event.ts";
@@ -76,19 +77,6 @@ describe("handleEvent", () => {
     expect(outcome.reason).toContain("src/x.ts:1 @typescript-eslint/no-explicit-any");
   });
 
-  it("lints every source file one command changed in one run", async () => {
-    const repo = makeRepo();
-    const run = vi.spyOn(runner, "runTool").mockResolvedValue([]);
-    const files = ["src/shared/lib/a.ts", "src/shared/lib/b.ts", "src/shared/lib/c.ts"];
-    const bash = event(repo.root, "pre-tool-bash", "claude", { tool_input: { command: "touch src/shared/lib/a.ts src/shared/lib/b.ts src/shared/lib/c.ts" } });
-    await handleEvent(bash, repo.root);
-    for (const file of files) repo.write(file, "export const value = 1;\n");
-    await handleEvent({ ...bash, event: "post-tool" }, repo.root);
-    const lints = run.mock.calls.filter(([, step]) => step.name === "eslint");
-    expect(lints).toHaveLength(1);
-    for (const file of files) expect(lints[0]?.[1].command.some((arg) => arg.endsWith(file))).toBe(true);
-  });
-
   it("skips files a git command made equal to HEAD", async () => {
     const files = Array.from({ length: 50 }, (_, index) => `src/shared/lib/value-${String(index)}.ts`);
     const repo = makeRepo(Object.fromEntries(files.map((file) => [file, "export const value = 1;\n"])));
@@ -101,16 +89,6 @@ describe("handleEvent", () => {
     expect(await handleEvent({ ...bash, event: "post-tool" }, repo.root)).toEqual({ kind: "allow" });
     expect(readTouched(repo.root, "abc123")).toContain(files[0]);
     expect(run).not.toHaveBeenCalled();
-  });
-
-  it("runs no lint when a command changed no source file", async () => {
-    const repo = makeRepo();
-    const run = vi.spyOn(runner, "runTool").mockResolvedValue([]);
-    const bash = event(repo.root, "pre-tool-bash", "claude", { tool_input: { command: "echo notes > notes.md" } });
-    await handleEvent(bash, repo.root);
-    repo.write("notes.md", "notes\n");
-    await handleEvent({ ...bash, event: "post-tool" }, repo.root);
-    expect(run.mock.calls.filter(([, step]) => step.name === "eslint")).toEqual([]);
   });
 
   it("runs Fast on file edits and returns its remaining findings", async () => {
@@ -194,6 +172,55 @@ describe("handleEvent", () => {
     repo.write("src/example.ts", "42\n");
     await handleEvent(event(repo.root, "post-tool", "codex"), repo.root);
     expect(readTouched(repo.root, "thr_123")).toEqual(new Set(["src/example.ts"]));
+  });
+
+  it("allows an event the harness ignores and starts no task", async () => {
+    const repo = makeRepo();
+    const notification = parseEvent("claude", { session_id: "abc123", cwd: repo.root, hook_event_name: "Notification" }, repo.root);
+    expect(await handleEvent(notification, repo.root)).toEqual({ kind: "allow" });
+    expect(readState(repo.root, taskFile("claude"), taskState)).toBeNull();
+  });
+
+  it("snapshots only before a Bash command, and leaves a command without a snapshot to Stop", async () => {
+    const repo = makeRepo();
+    const write = event(repo.root, "pre-tool-edit", "claude", { tool_name: "Write", tool_input: { file_path: "src/shared/lib/x.ts" } });
+    expect(await handleEvent(write, repo.root)).toEqual({ kind: "allow" });
+    expect(readState(repo.root, sessionFile("shell", "abc123"), z.object({ tree: z.string() }))).toBeNull();
+    repo.write("src/helpers/x.ts", "\n");
+    const bash = event(repo.root, "pre-tool-bash", "claude", { tool_input: { command: "echo > src/helpers/x.ts" } });
+    expect(await handleEvent({ ...bash, event: "post-tool" }, repo.root)).toEqual({ kind: "allow" });
+  });
+
+  it.each([new Error("eslint crashed"), "eslint crashed"])("reports a check that crashed after a shell command as audit-failed (%s)", async (failure) => {
+    const repo = makeRepo();
+    vi.spyOn(fast, "fastGate").mockRejectedValue(failure);
+    const bash = event(repo.root, "pre-tool-bash", "claude", { tool_input: { command: "echo > src/shared/lib/x.ts" } });
+    await handleEvent(bash, repo.root);
+    repo.write("src/shared/lib/x.ts", "export const x = 1;\n");
+    const outcome = await handleEvent({ ...bash, event: "post-tool" }, repo.root);
+    expect(outcome).toMatchObject({ kind: "block", findings: [{ rule: "audit-failed", file: "", message: "eslint crashed" }] });
+  });
+
+  it("judges every change from the shell's copy of the task when the task file is gone", async () => {
+    const repo = makeRepo();
+    vi.spyOn(runner, "runTool").mockResolvedValue([]);
+    await handleEvent(event(repo.root, "user-prompt-submit"), repo.root);
+    await handleEvent(event(repo.root, "pre-tool-bash", "claude", { tool_input: { command: "ls" } }), repo.root);
+    fs.rmSync(path.join(stateDir(repo.root), taskFile("claude")));
+    repo.write("src/helpers/x.ts", "\n");
+    const outcome = await handleEvent(event(repo.root, "stop"), repo.root);
+    expect(outcome.kind).toBe("block");
+    expect(outcome.reason).toContain("src/helpers/x.ts");
+  });
+
+  it("judges what differs from HEAD when Stop finds neither a task nor a shell copy, then starts a task", async () => {
+    const repo = makeRepo();
+    vi.spyOn(runner, "runTool").mockResolvedValue([]);
+    repo.write("src/helpers/x.ts", "\n");
+    const outcome = await handleEvent(event(repo.root, "stop"), repo.root);
+    expect(outcome.kind).toBe("block");
+    expect(outcome.reason).toContain("src/helpers/x.ts");
+    expect(readState(repo.root, taskFile("claude"), taskState)).toMatchObject({ attempts: 1 });
   });
 
   it.each<Client>(["claude", "codex"])("delivers the public code index to %s at session start", async (client) => {

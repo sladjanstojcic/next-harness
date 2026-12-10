@@ -98,4 +98,27 @@ describe("handleEvent after a shell command", () => {
     expect(run).toHaveBeenCalled();
     for (const [, step] of run.mock.calls) expect(step.timeoutMs).toBeLessThanOrEqual(60_000);
   });
+
+  it("lints every source file one command changed in one run", async () => {
+    const repo = makeRepo();
+    const run = vi.spyOn(runner, "runTool").mockResolvedValue([]);
+    const files = ["src/shared/lib/a.ts", "src/shared/lib/b.ts", "src/shared/lib/c.ts"];
+    const bash = event(repo.root, "pre-tool-bash", "claude", { tool_input: { command: "touch src/shared/lib/a.ts src/shared/lib/b.ts src/shared/lib/c.ts" } });
+    await handleEvent(bash, repo.root);
+    for (const file of files) repo.write(file, "export const value = 1;\n");
+    await handleEvent({ ...bash, event: "post-tool" }, repo.root);
+    const lints = run.mock.calls.filter(([, step]) => step.name === "eslint");
+    expect(lints).toHaveLength(1);
+    for (const file of files) expect(lints[0]?.[1].command.some((arg) => arg.endsWith(file))).toBe(true);
+  });
+
+  it("runs no lint when a command changed no source file", async () => {
+    const repo = makeRepo();
+    const run = vi.spyOn(runner, "runTool").mockResolvedValue([]);
+    const bash = event(repo.root, "pre-tool-bash", "claude", { tool_input: { command: "echo notes > notes.md" } });
+    await handleEvent(bash, repo.root);
+    repo.write("notes.md", "notes\n");
+    await handleEvent({ ...bash, event: "post-tool" }, repo.root);
+    expect(run.mock.calls.filter(([, step]) => step.name === "eslint")).toEqual([]);
+  });
 });
