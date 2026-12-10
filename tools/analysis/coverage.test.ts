@@ -15,6 +15,8 @@ const VITEST = 'import { harnessVitest } from "./tooling/harness/presets/vitest.
 const price = "export function price(amount: number, member: boolean): number {\n  if (member) return amount * 0.9;\n  return amount;\n}\n";
 const priceTest = (cases: string): string =>
   `import { expect, it } from "vitest";\nimport { price } from "./price";\n\nit("prices an order", () => {\n${cases}});\n`;
+const SIGN_IN = "e2e/sign-in.ts";
+const SIGN_IN_TEST = "e2e/sign-in.test.ts";
 const BELOW = "This file's own test runs 50 % of its branches; at least 80 % is required.";
 const FAILED = "A test of a changed file failed; the test step lists it.";
 
@@ -88,6 +90,24 @@ describe("branch coverage of changed files", () => {
     });
   });
 
+  it("judges only the changed files whose test the workspace's Vitest config includes", async () => {
+    const repo = templateRepo({ "vitest.config.ts": VITEST });
+    onFeature(repo, {
+      [PRICE]: price,
+      [PRICE_TEST]: priceTest("  expect(price(10, false)).toBe(10);\n"),
+      [SIGN_IN]: price,
+      [SIGN_IN_TEST]: 'import { test } from "@playwright/test";\n\ntest("signs in", async ({ page }) => {\n  await page.goto("/");\n});\n',
+    });
+    const found = await run(repo.root);
+    expect(found.map(({ rule, file }) => ({ rule, file }))).toEqual([{ rule: "branch-coverage", file: PRICE }]);
+  }, 120_000);
+
+  it("skips when the workspace's Vitest config includes no test of a changed file", () => {
+    const repo = templateRepo({ "vitest.config.ts": VITEST });
+    onFeature(repo, { [SIGN_IN]: price, [SIGN_IN_TEST]: 'import { test } from "@playwright/test";\n\ntest("signs in", () => {});\n' });
+    expect(step(repo.root)).toEqual({ name: "branch-coverage", skipped: "no changed files whose test Vitest includes" });
+  });
+
   it("reports a changed file below 80 % of branches", async () => {
     const repo = templateRepo({ "vitest.config.ts": VITEST });
     onFeature(repo, { [PRICE]: price, [PRICE_TEST]: priceTest("  expect(price(10, false)).toBe(10);\n") });
@@ -139,7 +159,7 @@ describe("branch coverage of changed files", () => {
     onFeature(repo, { [PRICE]: price, [PRICE_TEST]: priceTest("  expect(price(10, false)).toBe(10);\n") });
     const [failed] = await run(repo.root);
     expect(failed?.rule).toBe("branch-coverage-failed");
-    expect(failed?.message).toContain("Cannot parse branch-coverage output");
+    expect(failed?.message).toContain("Vitest could not list the workspace's test files");
     expect(failed?.message).toContain("broken notes config");
     expect(failed?.message).not.toContain(FAILED);
   }, 120_000);
@@ -147,8 +167,7 @@ describe("branch coverage of changed files", () => {
   it("leaves out the report's total entry", () => {
     const repo = templateRepo();
     const output = path.join(repo.root, "coverage-output");
-    const measured = coverage.changed(repo.root, repo.root, [PRICE], output);
-    if ("skipped" in measured) throw new Error(measured.skipped);
+    const measured = coverage.changed(repo.root, [PRICE], output);
     const branches = (pct: number) => ({ branches: { total: 10, covered: pct / 10, skipped: 0, pct } });
     fs.mkdirSync(output, { recursive: true });
     const summary = { total: branches(50), [path.join(fs.realpathSync(repo.root), PRICE)]: branches(100) };
