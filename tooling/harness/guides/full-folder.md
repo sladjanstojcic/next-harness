@@ -29,4 +29,4 @@ These moves make the number fit and leave the folder harder to read:
 - Each module's public entry, such as `index.ts`, lists its exports by name; never `export *`.
 - Imports still point one way: no cycle between modules, and shared code imports no module.
 - `node tooling/harness/cli.ts audit` no longer reports the `folder-size` finding on the original folder, and reports
-  nothing on the moved files.
+  no new finding anywhere: a file left behind can lose a test that moved, or a moved file can leave its test behind.

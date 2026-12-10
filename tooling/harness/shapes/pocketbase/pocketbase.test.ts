@@ -81,6 +81,14 @@ describe("pocketbase shape", () => {
     expect(found[0]?.message).toContain("(PocketBase layout)");
   });
 
+  it("sends hook code several areas use to an area of its own, since shared/ takes no PocketBase global", () => {
+    const files = Object.fromEntries(Array.from({ length: 11 }, (_, n) => [`pocketbase/pb_hooks/sessions/step-${String(n)}.ts`, "\n"]));
+    const message = audit(pocketbaseRepo(files).root).find(({ rule }) => rule === "folder-size")?.message ?? "";
+    expect(message).toContain("hook code several areas use gets an area of its own, as in pb_hooks/lookups/");
+    expect(message).toContain("shared/ takes only plain values and types, with no PocketBase global");
+    expect(verdict("pb_hooks/lookups/find-user.ts")).toEqual({ ok: true });
+  });
+
   it("reports module syntax in an entry through the audit, on the entry's line", () => {
     const { root } = pocketbaseRepo({ "pocketbase/pb_hooks/sessions.pb.ts": "export const a = 1;\n" });
     const found = audit(root).filter(({ rule }) => rule === "pb-entry-module");

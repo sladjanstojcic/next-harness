@@ -113,7 +113,7 @@ export const pocketbase: Shape = {
   vendoredAdvice: "copy pb_data/types.d.ts, which PocketBase writes at its first serve, to <file>; keep your own declarations in another file in types/",
   unlimitedFolders: ["pb_migrations"],
   folderGuidance: () =>
-    `Group the files an entry requires in pb_hooks/<area>/, and split an area that has grown past the limit; code several areas use goes to shared/ ${LAYOUT}.`,
+    `Group the files an entry requires in pb_hooks/<area>/, and split an area that has grown past the limit; hook code several areas use gets an area of its own, as in pb_hooks/lookups/, and shared/ takes only plain values and types, with no PocketBase global ${LAYOUT}.`,
   content: pocketbaseContent,
   codeIndex: () => [],
 };
