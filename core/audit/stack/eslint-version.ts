@@ -1,4 +1,5 @@
 import { posix } from "node:path";
+import { isConfigOnly } from "../../../config.ts";
 import { eslintBelowMinimum } from "../../init/peers.ts";
 import { resolveHarness } from "../../path-check.ts";
 import type { Finding } from "../finding.ts";
@@ -10,7 +11,7 @@ import type { Finding } from "../finding.ts";
  */
 export function auditEslintVersion(root: string): Finding[] {
   return resolveHarness(root)
-    .workspaces.filter((workspace) => workspace.tools === "eslint-prettier")
+    .workspaces.filter((workspace) => workspace.tools === "eslint-prettier" && !isConfigOnly(root, workspace))
     .flatMap((workspace): Finding[] => {
       const below = eslintBelowMinimum(root, workspace);
       if (below === undefined) return [];

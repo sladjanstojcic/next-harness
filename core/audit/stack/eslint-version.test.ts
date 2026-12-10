@@ -36,4 +36,13 @@ describe("the ESLint a workspace runs", () => {
     const root = makeRepo({ "harness.config.ts": CONFIG, "apps/web/package.json": "{}\n", "apps/notes/package.json": "{}\n" }).root;
     expect(auditEslintVersion(root)).toEqual([]);
   });
+
+  it("is not looked at in a config-only package, where init asks for nothing and no tool runs", () => {
+    const root = makeRepo({
+      "harness.config.ts": 'export default { workspaces: [{ path: "packages/eslint-config", shape: "package" }] };\n',
+      "packages/eslint-config/package.json": "{}\n",
+      "packages/eslint-config/node_modules/eslint/package.json": eslint("9.39.5"),
+    }).root;
+    expect(auditEslintVersion(root)).toEqual([]);
+  });
 });
