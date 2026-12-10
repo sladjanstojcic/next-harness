@@ -35,9 +35,16 @@ describe("electron-vite paths", () => {
     "e2e/smoke.test.ts",
     "src/main/index.ts",
     "src/main/index.test.ts",
-    "src/main/storage/client.ts",
-    "src/main/storage/client.test.ts",
-    "src/main/db/schema.ts",
+    "src/main/app/window.ts",
+    "src/main/lib/log.ts",
+    "src/main/modules/notes/index.ts",
+    "src/main/modules/notes/handlers.ts",
+    "src/main/modules/notes/types.ts",
+    "src/main/modules/notes/domain/total.ts",
+    "src/main/modules/notes/domain/total.test.ts",
+    "src/main/modules/notes/domain/pricing/total.ts",
+    "src/main/modules/notes/data/store.ts",
+    "src/main/modules/notes/data/files/reader.ts",
     "src/main/.gitkeep",
     "src/preload/index.ts",
     "src/preload/index.d.ts",
@@ -74,13 +81,17 @@ describe("electron-vite paths", () => {
 
   it.each([
     [`${R}/utils/x.ts`, "src-shape", "modules/<module>/"],
-    ["src/main/helpers/x.ts", "generic-folder", "after its area"],
+    ["src/main/notes/store.ts", "src-shape", "src/main/modules/<module>/"],
+    ["src/main/window.ts", "src-shape", "src/main/ takes index.ts, app/, modules/<module>/ and lib/"],
+    ["src/main/app/windows/main.ts", "nesting", "Keep src/main/app/ and lib/ flat"],
+    ["src/main/modules/notes/store.ts", "module-shape", "domain/ or data/"],
+    ["src/main/modules/notes/components/x.ts", "module-shape", "domain/ or data/"],
+    ["src/main/modules/notes/data/files/old/x.ts", "nesting", "one area subfolder"],
+    ["src/main/modules/notes/data/helpers/x.ts", "generic-folder", "after its area"],
+    ["src/main/modules/notes/domain/total.tsx", "file-name", "Keep src/main/ for TypeScript (.ts)"],
     ["src/lib/x.ts", "src-shape", "src/ takes main/, preload/, renderer/ and shared/"],
     ["src/app/page.tsx", "src-shape", "src/ takes main/, preload/, renderer/ and shared/"],
     ["src/x.ts", "src-shape", "src/ takes main/"],
-    ["src/main/window.ts", "src-shape", "src/main/ takes index.ts, the entry"],
-    ["src/main/storage/http/client.ts", "nesting", "one level of area folders"],
-    ["src/main/storage/panel.tsx", "file-name", "Keep src/main/ for TypeScript (.ts)"],
     ["src/preload/api/notes.ts", "nesting", "Keep src/preload/ flat"],
     ["src/renderer/src/App.tsx", "file-name", "kebab-case"],
     [`${R}/components/versions.tsx`, "src-shape", "modules/<module>/"],
@@ -121,6 +132,14 @@ describe("electron-vite paths", () => {
     for (const probe of ELECTRON_PROBES) expect(checkPath(probe.replaceAll("{name}", "a-1"), harness), probe).toEqual({ ok: true });
   });
 
+  it("tells a full folder of the main process where its files go", () => {
+    for (const folder of ["src/main/modules/notes/data", "apps/desk/src/main/modules/notes/domain"])
+      expect(electronVite.folderGuidance(folder), folder).toBe(`Use one area subfolder, or split a new src/main/modules/<module>/ ${LAYOUT}`);
+    for (const folder of ["src/main/app", "src/main/lib"])
+      expect(electronVite.folderGuidance(folder), folder).toBe(`Move feature code into src/main/modules/<module>/ ${LAYOUT}`);
+    expect(electronVite.folderGuidance(`${R}/modules/notes/components`)).not.toContain("src/main/");
+  });
+
   it("applies under a workspace folder, where the app keeps its own README and .gitignore", () => {
     const harness = resolveHarness(nested().root);
     for (const file of ["apps/desk/src/main/index.ts", "apps/desk/README.md", "apps/desk/.gitignore", "apps/desk/tsconfig.web.json"]) {
@@ -145,7 +164,7 @@ describe("electron-vite paths", () => {
 describe("backend packages in an electron-vite workspace", () => {
   it("allows them in the main process and judges the renderer", () => {
     const backend = electronVite.content.backend;
-    expect(backend?.allowed.test("src/main/storage/client.ts")).toBe(true);
+    expect(backend?.allowed.test("src/main/modules/notes/data/client.ts")).toBe(true);
     expect(backend?.scope.test(`${R}/app.tsx`)).toBe(true);
     expect(backend?.allowed.test(`${R}/app.tsx`)).toBe(false);
     expect(backend?.message.endsWith(LAYOUT)).toBe(true);

@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { checkClientModule, TEST_FILE, type ClientModuleText, type ModuleLayout } from "../next-modules.ts";
+import { checkClientModule, checkModuleFiles, TEST_FILE, type ClientModuleText, type ModuleLayout } from "../next-modules.ts";
 import {
   checkSharedFolder,
   codeIndexBuilder,
@@ -37,7 +37,7 @@ const topEntries = [
   "CLAUDE.md",
 ];
 
-const WHERE = `main-process code belongs in src/main/<area>/, the bridge in src/preload/, screens in ${RENDERER}modules/<module>/, renderer helpers in ${RENDERER}shared/ and the contract between the three in src/shared/ ${LAYOUT}`;
+const WHERE = `main-process features belong in src/main/modules/<module>/, the bridge in src/preload/, screens in ${RENDERER}modules/<module>/, renderer helpers in ${RENDERER}shared/ and the contract between the three in src/shared/ ${LAYOUT}`;
 const name = (): PathVerdict => deny("file-name", `Use kebab-case file and folder names in src/ and e2e/ ${LAYOUT}`);
 const generic = (folder: string, shared: string): PathVerdict =>
   deny("generic-folder", `Name the ${folder} subfolder after its area (e.g. storage/, notes/); code used across areas belongs in ${shared} ${LAYOUT}`);
@@ -53,14 +53,30 @@ const MODULE: ModuleLayout = {
   generic: (folder) => generic(`${folder}/`, `${RENDERER}shared/lib/`),
 };
 
+const MAIN_SHAPE = `src/main/ takes index.ts, app/, modules/<module>/ and lib/: a feature and its channel handlers belong in src/main/modules/<module>/ (handlers.ts, domain/, data/), the window and the registration of handlers in src/main/app/, and helpers every module uses in src/main/lib/ ${LAYOUT}`;
+
+/** A main-process module is a node-service module whose routes are channels: handlers.ts in place of routes.ts. */
+const MAIN_MODULE: ModuleLayout = {
+  areaFolders: ["domain", "data"],
+  flatFolders: [],
+  shapeAdvice: `Place main-process module code in domain/ or data/; expose it through index.ts, beside handlers.ts, types.ts and schemas.ts. UI belongs in ${RENDERER}modules/<module>/ ${LAYOUT}`,
+  nestingAdvice: `domain/ and data/ permit one area subfolder. Split a new src/main/modules/<module>/ for more depth ${LAYOUT}`,
+  name,
+  generic: (folder) => generic(`${folder}/`, "src/main/lib/"),
+};
+
 /**
  * One source path per folder and extension the shape allows code in, one per area subfolder level, a colocated test and
  * the fixed names; `{name}` takes a fresh token on each use.
  */
 export const ELECTRON_PROBES: readonly string[] = [
   "src/main/index.ts",
-  "src/main/{name}/{name}.ts",
-  "src/main/{name}/{name}.test.ts",
+  "src/main/app/{name}.ts",
+  "src/main/lib/{name}.ts",
+  ...["index.ts", "handlers.ts", "types.ts", "schemas.ts", "domain/{name}.ts", "domain/{name}.test.ts", "domain/{name}/{name}.ts"].map(
+    (file) => `src/main/modules/{name}/${file}`,
+  ),
+  ...["data/{name}.ts", "data/{name}/{name}.ts"].map((file) => `src/main/modules/{name}/${file}`),
   "src/preload/index.ts",
   "src/preload/{name}.ts",
   "src/shared/{name}.ts",
@@ -77,14 +93,34 @@ export const ELECTRON_PROBES: readonly string[] = [
   "scripts/{name}.ts",
 ];
 
-/** Pure TypeScript in a folder that is flat but for one level of area folders: src/main/ and src/shared/. */
-function checkAreas(inside: readonly string[], folder: string, flat: boolean, shared: string): PathVerdict {
-  const file = inside.at(-1) ?? "";
-  if (!file.endsWith(".ts")) return deny("file-name", `Keep ${folder} for TypeScript (.ts); React, CSS and assets belong in src/renderer/ ${LAYOUT}`);
-  if (inside.length > 2) return deny("nesting", `${folder} permits one level of area folders; split a second area for more depth ${LAYOUT}`);
-  if (inside.length === 2) return GENERIC_FOLDERS.includes(inside[0] ?? "") ? generic(folder, shared) : ok;
-  if (flat || untested(file) === "index.ts") return ok;
-  return deny("src-shape", `${folder} takes index.ts, the entry; put other code in an area folder such as ${folder}storage/ or ${folder}db/ ${LAYOUT}`);
+const tsOnly = (folder: string): PathVerdict =>
+  deny("file-name", `Keep ${folder} for TypeScript (.ts); React, CSS and assets belong in src/renderer/ ${LAYOUT}`);
+
+/** The contract: pure TypeScript, flat but for one level of area folders. */
+function checkContract(inside: readonly string[]): PathVerdict {
+  if (!(inside.at(-1) ?? "").endsWith(".ts")) return tsOnly("src/shared/");
+  if (inside.length > 2) return deny("nesting", `src/shared/ permits one level of area folders; split a second area for more depth ${LAYOUT}`);
+  return inside.length === 2 && GENERIC_FOLDERS.includes(inside[0] ?? "") ? generic("src/shared/", "src/shared/ itself") : ok;
+}
+
+/** The main process: the entry, flat app/ and lib/, and modules laid out as a Node service's. */
+function checkMain(inside: readonly string[]): PathVerdict {
+  const [folder = "", ...rest] = inside;
+  const file = untested(inside.at(-1) ?? "");
+  if (!file.endsWith(".ts")) return tsOnly("src/main/");
+  if (rest.length === 0) return file === "index.ts" ? ok : deny("src-shape", MAIN_SHAPE);
+  if (folder === "app" || folder === "lib") {
+    if (rest.length === 1) return ok;
+    return deny(
+      "nesting",
+      `Keep src/main/app/ and lib/ flat: app/ holds the window and the registration of handlers, lib/ the helpers every module uses; a feature belongs in src/main/modules/<module>/ ${LAYOUT}`,
+    );
+  }
+  if (folder !== "modules") return deny("src-shape", MAIN_SHAPE);
+  const files = rest.slice(1);
+  if (files.length === 1 && file === "handlers.ts") return ok;
+  if (files.length === 1 && file === "server.ts") return deny("module-shape", MAIN_MODULE.shapeAdvice);
+  return checkModuleFiles(files, MAIN_MODULE);
 }
 
 const MODULE_TEXT: ClientModuleText = {
@@ -127,14 +163,14 @@ function checkPath(path: string): PathVerdict {
   if (!assets && named.some((part) => !KEBAB.test(part.split(".")[0] ?? ""))) return name();
   if (top === "e2e") return ok;
   if (inside.length > 0) {
-    if (area === "main") return checkAreas(inside, "src/main/", false, "an area of its own, or src/shared/ when the renderer needs it too");
+    if (area === "main") return checkMain(inside);
     if (area === "preload") {
       return inside.length === 1 && inside[0]?.endsWith(".ts") === true
         ? ok
         : deny("nesting", `Keep src/preload/ flat and in TypeScript (.ts): it holds the bridge only; ${WHERE}`);
     }
     if (area === "renderer") return checkRenderer(inside);
-    if (area === "shared") return checkAreas(inside, "src/shared/", true, "src/shared/ itself");
+    if (area === "shared") return checkContract(inside);
   }
   return deny("src-shape", `src/ takes main/, preload/, renderer/ and shared/: ${WHERE}`);
 }
@@ -170,8 +206,12 @@ export const electronVite: Shape = {
   vendored: [`${RENDERER}shared/ui/`, `${RENDERER}shared/lib/utils.ts`],
   // No routes here: a file named page.tsx is a component like any other.
   limits: { ...PLAIN_SHAPE.limits, pageLines: Number.POSITIVE_INFINITY },
-  folderGuidance: () =>
-    `Use one area subfolder (in src/main/, src/shared/, or a module's components/ or domain/), or split a new ${RENDERER}modules/<module>/; keep src/preload/, hooks/ and shared/lib/ flat ${LAYOUT}`,
+  folderGuidance(folder) {
+    if (/(?:^|\/)src\/main\/modules\/[^/]+\/(?:domain|data)(?:\/[^/]+)?$/.test(folder))
+      return `Use one area subfolder, or split a new src/main/modules/<module>/ ${LAYOUT}`;
+    if (/(?:^|\/)src\/main\/(?:app|lib)$/.test(folder)) return `Move feature code into src/main/modules/<module>/ ${LAYOUT}`;
+    return `Use one area subfolder (in src/shared/, or a module's components/ or domain/), or split a new ${RENDERER}modules/<module>/; keep src/preload/, hooks/ and shared/lib/ flat ${LAYOUT}`;
+  },
   sameNameScope(path) {
     if (!path.startsWith(`${RENDERER}modules/`) || TEST_FILE.test(path)) return undefined;
     const [feature, ...inside] = path.slice(`${RENDERER}modules/`.length).split("/");

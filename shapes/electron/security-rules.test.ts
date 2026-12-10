@@ -85,7 +85,7 @@ describe("electron-security, shell.openExternal", () => {
     (call) => {
       const findings = found("src/main/index.ts", `${shell}${call};\n`);
       expect(findings.map(({ rule, line }) => `${rule}:${String(line)}`)).toEqual(["electron-security:3"]);
-      expect(findings[0]?.message).toContain("open-external.ts in a src/main/ area folder (src/main/links/open-external.ts)");
+      expect(findings[0]?.message).toContain("Call it from src/main/lib/open-external.ts, which checks the protocol");
     },
   );
 

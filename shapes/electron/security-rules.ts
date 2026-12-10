@@ -18,7 +18,7 @@ const REMOTE = /^@electron\/remote(?:\/|$)/;
 /** The one file that may open an address it did not write: it checks the address first. */
 const OPENER = /^src\/main\/[^/]+\/open-external\.ts$/;
 const OPENER_ADVICE =
-  "Call it from a file named open-external.ts in a src/main/ area folder (src/main/links/open-external.ts), which checks the protocol before it opens the address; a plain string literal passes anywhere";
+  "Call it from src/main/lib/open-external.ts, which checks the protocol before it opens the address; a plain string literal passes anywhere";
 
 /** `ipcMain` in `ipcMain.handle(…)`, and `shell` in `electron.shell.openExternal(…)`. */
 export function ownerOf(ts: Compiler, node: ts.Expression): string | undefined {

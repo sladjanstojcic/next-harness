@@ -34,11 +34,14 @@ const PLACEHOLDERS: Readonly<Record<string, string>> = {
 /** A folder the tree names without a file gets one; these folders take only names of their own kind. */
 const FILE_IN: Readonly<Record<string, string>> = { hooks: "use-invoice.ts", actions: "invoice-action.ts", assets: "logo.svg" };
 
-/** The file put in a folder the tree lists without one: a route folder under app/ takes a page, other folders a module. */
+/**
+ * The file put in a folder the tree lists without one: a route folder under app/ takes a page, other folders a module.
+ * Next's app/ is at the top or in src/; a deeper one, such as Electron's src/main/app/, holds no routes.
+ */
 function fileIn(folder: string): string {
   const parts = folder.split("/").slice(0, -1);
   const last = parts.at(-1) ?? "";
-  return FILE_IN[last] ?? (parts.includes("app") && !last.startsWith("_") ? "page.tsx" : "invoice.ts");
+  return FILE_IN[last] ?? (parts.slice(0, 2).includes("app") && !last.startsWith("_") ? "page.tsx" : "invoice.ts");
 }
 
 /** Workspace paths the guide's first `text` block names, with placeholders filled and a file in each folder that names none. */

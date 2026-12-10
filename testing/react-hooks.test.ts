@@ -109,9 +109,9 @@ describe("the hook rules beside a project's own react-hooks plugin", () => {
     "report once in %s, and not outside the renderer",
     async (_name, files, config) => {
       const component = `${R}/modules/notes/components/counter.tsx`;
-      const repo = adoptedElectron({ ...files, [component]: COUNTER, "src/main/notes/use-thing.ts": MAIN }, config);
+      const repo = adoptedElectron({ ...files, [component]: COUNTER, "src/main/lib/use-thing.ts": MAIN }, config);
       expect(hookFindings(repo.root, component)).toEqual(ERRORS);
-      expect(hookFindings(repo.root, "src/main/notes/use-thing.ts").filter((finding) => finding.startsWith("harness-"))).toEqual([]);
+      expect(hookFindings(repo.root, "src/main/lib/use-thing.ts").filter((finding) => finding.startsWith("harness-"))).toEqual([]);
       expect(aboutHooks(await runTool(repo.root, eslintPreset(repo.root, ELECTRON)))).toEqual([]);
     },
     240_000,

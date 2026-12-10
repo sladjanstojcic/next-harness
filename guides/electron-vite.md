@@ -11,7 +11,14 @@ e2e/                    browser tests
 src/
   main/                 the Node main process
     index.ts            the entry, and nothing else at this level
-    <area>/             one level of area folders (storage/, db/, ipc/): .ts files
+    app/                flat: the window, and the one place that registers each module's handlers
+    modules/<module>/
+      index.ts          the public entry
+      handlers.ts       the module's ipcMain handlers
+      types.ts, schemas.ts
+      domain/           pure .ts, a test beside each file; one optional area subfolder
+      data/             I/O: the database, files, devices, the network; one optional area subfolder
+    lib/                cross-cutting main helpers, with log.ts and open-external.ts; flat
   preload/              flat .ts files: the bridge only
   renderer/
     index.html
@@ -50,13 +57,13 @@ src/
 
 ## Where code goes
 
-- Need Node, files, a database or the network → put it in an area folder of `src/main/`, such as
-  `src/main/storage/client.ts`. A backend package such as `pg` is imported in `src/main/` only, unless the import is
-  `import type` (`backend-package`).
+- Need Node, files, a database or the network → put it in the `data/` of a main module, such as
+  `src/main/modules/notes/data/store.ts`. A backend package such as `pg` is imported in `src/main/` only, unless the
+  import is `import type` (`backend-package`).
 - Need the renderer to call the main process → name the channel as a constant in `src/shared/`, with the types both
-  sides use; handle it in `src/main/<area>/` with `ipcMain.handle`, and expose it in `src/preload/` with
-  `contextBridge`. A channel written as a string where it is used is `ipc-channel`; `ipcRenderer` or `contextBridge`
-  outside `src/preload/` is `electron-bridge`.
+  sides use; handle it in `src/main/modules/<module>/handlers.ts` with `ipcMain.handle`, register that in
+  `src/main/app/`, and expose it in `src/preload/` with `contextBridge`. A channel written as a string where it is
+  used is `ipc-channel`; `ipcRenderer` or `contextBridge` outside `src/preload/` is `electron-bridge`.
 - Need a screen or feature UI → put it in `src/renderer/src/modules/<module>/components/`, and read the main process
   through the API the preload exposes on `window`.
 - Need a pure rule → put it in the module's `domain/` as `.ts`, with `<name>.test.ts` beside it. A rule both sides use
@@ -66,10 +73,8 @@ src/
 - Need a renderer helper or composed component → put it in `src/renderer/src/shared/lib/` or `shared/components/`.
 - Need environment values → read `process.env` in `src/main/` only, and pass the value on through the contract in
   `src/shared/`. Declare the names in `.env.example`.
-- Need logging → console output belongs in a file named `log.ts` in a `src/main/` area folder, such as
-  `src/main/logging/log.ts`. Preload and renderer do not log: let the error throw, or send it to main over a channel.
-- Need to open a link in the browser → call `shell.openExternal` in one file named `open-external.ts` in a `src/main/`
-  area folder (`src/main/links/open-external.ts`), which checks the address first.
+- Need logging → console output belongs in `src/main/lib/log.ts`; preload and renderer let the error throw or send it.
+- Need to open a link in the browser → call `shell.openExternal` in `src/main/lib/open-external.ts`, which checks it.
 - Need a window → keep `nodeIntegration`, `contextIsolation`, `sandbox`, `webSecurity`, `webviewTag` and
   `enableRemoteModule` at their safe defaults. `electron-security` reports each loosened one, a `<webview>` element
   and `@electron/remote`.
