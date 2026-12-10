@@ -100,10 +100,22 @@ describe("mutation testing of changed domain files", () => {
     expect(found.map(({ message }) => message).join("\n")).toContain("runs in no test");
   }, 180_000);
 
+  it("gives no finding for a domain file that holds only types", async () => {
+    const repo = templateRepo({ "vitest.config.ts": VITEST });
+    const money = "src/modules/pricing/domain/money.ts";
+    const moneyTest =
+      'import { expect, it } from "vitest";\nimport type { Money } from "./money";\n\nit("holds an amount", () => {\n  const money: Money = { amount: 5 };\n  expect(money.amount).toBe(5);\n});\n';
+    onFeature(repo, { [money]: "export type Money = { amount: number };\n", [money.replace(".ts", ".test.ts")]: moneyTest });
+    expect(await run(repo.root)).toEqual([]);
+  }, 180_000);
+
   it("names failing unit tests in one plain line", async () => {
     const repo = templateRepo({ "vitest.config.ts": VITEST });
     onFeature(repo, { [PRICE]: isAbove, [PRICE_TEST]: priceTest("  expect(isAbove(1, 5)).toBe(true);\n") });
-    const found = await run(repo.root);
+    const mutation = step(repo.root);
+    if ("skipped" in mutation) throw new Error(mutation.skipped);
+    expect(JSON.parse(fs.readFileSync(mutation.command[2] ?? "", "utf8"))).toMatchObject({ allowConsoleColors: false });
+    const found = await runTool(repo.root, mutation);
     expect(found).toHaveLength(1);
     expect(found[0]?.rule).toBe("stryker-failed");
     expect(found[0]?.message).toContain("unit tests fail");

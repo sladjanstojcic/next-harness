@@ -79,9 +79,10 @@ const stryker = {
       name: NAME,
       command: [bin(dir, NAME), "run", configFile],
       timeoutMs: TEST_TIMEOUT_MS,
-      findings: (_stdout, exitCode) => {
-        // With allowEmpty, a run in which no test imports a mutated file ends without a report.
-        if (exitCode === 0 && !fs.existsSync(reportFile)) return files.map((file) => ({ rule: NAME, file, message: UNTESTED }));
+      findings: (stdout, exitCode) => {
+        // With allowEmpty, a run in which no test imports a mutated file ends without a report; a types-only file has no mutants to test.
+        if (exitCode === 0 && !fs.existsSync(reportFile))
+          return / with 0 mutant\(s\)/.test(stdout) ? [] : files.map((file) => ({ rule: NAME, file, message: UNTESTED }));
         const survived = survivors(dir, reportFile);
         if (exitCode !== 0) return survived;
         if (survived.length > 0) onPass(survived);
