@@ -11,7 +11,6 @@ const WORKSPACE = { path: "", shape: "node-client-server", tools: "eslint-pretti
 const NOTEBOOK = "src/server/modules/notebook";
 const NOTES = "src/client/modules/notes";
 
-/** A command and a service that share code, each with a module reached through its index.ts, and a module named data. */
 const PASSING: Record<string, string> = {
   "package.json": '{ "name": "ad-tool", "type": "module" }\n',
   "tsconfig.json":
@@ -39,6 +38,9 @@ const PASSING: Record<string, string> = {
   "src/client/app/show.ts": 'import { request } from "../modules/notes/index.ts";\n\nexport const show = request;\n',
   [`${NOTES}/index.ts`]: 'export { request } from "./data/request.ts";\n',
   [`${NOTES}/data/request.ts`]: 'export const request = (): string => "notes";\n',
+  "test/notes.test.ts": 'import { request } from "../src/client/modules/notes/index.ts";\n\nexport const notes = request();\n',
+  [`${NOTEBOOK}/domain/version.ts`]: 'import manifest from "../../../../../package.json" with { type: "json" };\n\nexport const version = manifest.name;\n',
+  // domain-pure matches a module's own data/ folder, so a module named data keeps its pure imports.
   "src/server/modules/data/domain/size.ts": "export const size = (text: string): number => text.length;\n",
   "src/server/modules/data/domain/count.ts": 'import { size } from "./size.ts";\n\nexport const count = size;\n',
   "src/server/modules/data/index.ts": 'export { count } from "./domain/count.ts";\n',
@@ -81,6 +83,8 @@ const BREAKING: Record<string, string> = {
   "src/shared/logs.ts": 'import { log } from "../server/lib/log.ts";\n\nexport const logs = log;\n',
   "src/server/modules/books/index.ts": 'import { shelves } from "../shelves/index.ts";\n\nexport const books = shelves;\n',
   "src/server/modules/shelves/index.ts": 'import { books } from "../books/index.ts";\n\nexport const shelves = books;\n',
+  "test/to-request.test.ts": 'import { request } from "../src/client/modules/notes/data/request.ts";\n\nexport const toRequest = request();\n',
+  "test/support/to-store.ts": 'import { store } from "../../src/server/modules/notebook/data/store.ts";\n\nexport const toStore = store;\n',
 };
 
 const cruise = async (root: string) =>
@@ -101,7 +105,6 @@ describe("dependency-cruiser for a node-client-server workspace", () => {
     expect(found.filter((entry) => entry.startsWith("no-circular src/shared/")).length).toBeGreaterThan(0);
     expect(found.filter((entry) => entry.startsWith("no-circular src/client/")).length).toBeGreaterThan(0);
     expect(found.filter((entry) => /^no-circular src\/server\/modules\/(?:books|shelves)\/index\.ts$/.test(entry)).length).toBeGreaterThan(0);
-    expect(found.filter((entry) => entry === `domain-pure ${NOTEBOOK}/domain/total.ts`)).toHaveLength(2);
     expect([...new Set(found.filter((entry) => !entry.startsWith("no-circular")))].sort()).toEqual(
       [
         "client-not-server src/client/app/around.ts",
@@ -112,9 +115,12 @@ describe("dependency-cruiser for a node-client-server workspace", () => {
         "module-public-api src/server/app/to-store.ts",
         `module-public-api ${NOTEBOOK}/data/tagged.ts`,
         "module-public-api src/client/app/to-request.ts",
+        "module-public-api test/to-request.test.ts",
+        "module-public-api test/support/to-store.ts",
         `module-public-api ${NOTES}/data/tagged.ts`,
         "lib-not-modules src/server/lib/log.ts",
         "lib-not-modules src/client/lib/size.ts",
+        `domain-no-node ${NOTEBOOK}/domain/total.ts`,
         `domain-pure ${NOTEBOOK}/domain/total.ts`,
         "src-not-entry src/server/uses-test.ts",
         "src-not-entry src/server/uses-entry.ts",

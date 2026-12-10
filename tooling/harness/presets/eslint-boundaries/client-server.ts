@@ -29,7 +29,7 @@ function patterns(up: number, side: "client" | "server" | "shared"): Pattern[] {
   if (side === "server") return [noClient, noEntry];
   const noSides: Pattern = {
     regex: `${intoSrc(up, "(?:client|server)")}|^node:(?!(?:crypto|util|buffer|path|url)(?:/|$))`,
-    message: `Code in src/shared/ is the contract both sides use: it imports neither side, and of Node's built-ins only node:crypto, node:util, node:buffer, node:path and node:url, which do no I/O; code that needs a side or I/O belongs in that side's folder ${LAYOUT}`,
+    message: `Code in src/shared/ is the contract both sides use: it imports neither side, and of Node's built-ins only node:crypto, node:util, node:buffer, node:path and node:url; code that needs a side or another built-in belongs in that side's folder ${LAYOUT}`,
   };
   return [noSides, noEntry];
 }

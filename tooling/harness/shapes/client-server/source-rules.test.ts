@@ -116,13 +116,15 @@ describe("the core content rules with the client-server profile", () => {
     },
   );
 
-  it("reads process.env in each side's lib/env.ts only, and says so", () => {
+  it("reads process.env in each side's lib/env.ts only, and tells shared code to take the value as an argument", () => {
     expect(audit("src/client/lib/env.ts", "export const x = process.env.X;\n")).toEqual([]);
     expect(audit("src/server/lib/env.ts", "export const x = process.env.X;\n")).toEqual([]);
-    const [found] = auditSource("/nowhere", { file: "src/client/app/cli.ts", path: "src/client/app/cli.ts", profile: clientServerContent }, "process.env.X;\n");
-    expect(found?.message).toBe(
-      `Read process.env in src/client/lib/env.ts or src/server/lib/env.ts, its side's one place for it, and import the values from there ${CLIENT_SERVER_LAYOUT}`,
-    );
+    for (const file of ["src/client/app/cli.ts", "src/shared/protocol.ts"]) {
+      const [found] = auditSource("/nowhere", { file, path: file, profile: clientServerContent }, "process.env.X;\n");
+      expect(found?.message).toBe(
+        `Read process.env in your side's src/client/lib/env.ts or src/server/lib/env.ts and import the value from there; src/shared/ imports neither side, so its function takes the value as an argument from the side that calls it ${CLIENT_SERVER_LAYOUT}`,
+      );
+    }
   });
 
   it("leaves the clock of an integration test alone, not of a unit test", () => {

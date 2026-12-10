@@ -23,7 +23,7 @@
     },
     {
       "name": "shared-alone",
-      "comment": "Code in src/shared/ is the contract both sides use: it imports neither side, and of Node's built-ins only node:crypto, node:util, node:buffer, node:path and node:url, which do no I/O; code that needs a side or I/O belongs in that side's folder (client-server layout).",
+      "comment": "Code in src/shared/ is the contract both sides use: it imports neither side, and of Node's built-ins only node:crypto, node:util, node:buffer, node:path and node:url; code that needs a side or another built-in belongs in that side's folder (client-server layout).",
       "severity": "error",
       "from": { "path": "^src/shared/" },
       "to": {
@@ -35,7 +35,7 @@
       "name": "module-public-api",
       "comment": "Import a module through its index.ts; keep internal imports inside their own module (client-server layout).",
       "severity": "error",
-      "from": { "path": "^src/(client|server)/(?:modules/([^/]+)/|app/|[^/]+\\.ts$)" },
+      "from": { "path": "^(?:src/(client|server)/(?:modules/([^/]+)/|app/|[^/]+\\.ts$)|test/)" },
       "to": {
         "path": "^src/(?:client|server)/modules/[^/]+/",
         "pathNot": ["^src/$1/modules/$2/", "^src/(?:client|server)/modules/[^/]+/index\\.ts$"]
@@ -49,14 +49,18 @@
       "to": { "path": "^src/$1/(?:modules|app)/" }
     },
     {
+      "name": "domain-no-node",
+      "comment": "A module's domain/ rule is plain TypeScript: Node's built-ins and the module's data/ belong in data/, handlers.ts or commands.ts (client-server layout).",
+      "severity": "error",
+      "from": { "path": "^src/(?:client|server)/modules/[^/]+/domain/", "pathNot": "\\.test(?:-d)?\\.ts$" },
+      "to": { "dependencyTypes": ["core"] }
+    },
+    {
       "name": "domain-pure",
       "comment": "A module's domain/ rule is plain TypeScript: Node's built-ins and the module's data/ belong in data/, handlers.ts or commands.ts (client-server layout).",
       "severity": "error",
       "from": { "path": "^src/(?:client|server)/modules/[^/]+/domain/", "pathNot": "\\.test(?:-d)?\\.ts$" },
-      "to": {
-        "pathNot": "^(?!src/(?:client|server)/modules/[^/]+/data/)(?:src|test)/",
-        "dependencyTypesNot": ["npm", "npm-dev", "npm-optional", "npm-peer", "npm-bundled", "npm-no-pkg", "npm-unknown", "unknown"]
-      }
+      "to": { "path": "^src/(?:client|server)/modules/[^/]+/data/" }
     },
     {
       "name": "src-not-entry",
