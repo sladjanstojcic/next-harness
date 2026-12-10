@@ -63,8 +63,10 @@ more the step passes and the report lists the survivors. Its config, report and 
 harness's state folder inside `.git`. The pre-push gate has the full clone, so the step runs there. A
 shallow CI checkout lacks the merge base, and the step says `stryker: skipped (no merge base)` instead
 of failing; `fetch-depth: 0` in actions/checkout makes it run. A workspace without Stryker says
-`skipped (stryker not installed)`, and one without changed domain files `skipped (no changed domain
-files)`. The Done gate does not run it.
+`skipped (stryker not installed)`, one that runs its own test script `skipped (own test script)`, and
+one without changed domain files `skipped (no changed domain files)`. A changed domain file that no
+test imports is one `stryker` finding, and failing unit tests are one `stryker-failed` line that points
+at the vitest step. The Done gate does not run it.
 While it runs, the gate writes a line to stderr as each step ends, such as `eslint: passed (14 s)`,
 and each minute a long step runs, such as `playwright: running, 6 min`. The full report follows on
 stdout at the end. The CI gate takes the same lock as the Done gate, so two pushes from one checkout

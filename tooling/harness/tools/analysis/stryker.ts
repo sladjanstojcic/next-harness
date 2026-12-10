@@ -18,6 +18,8 @@ const THRESHOLD = 80;
 /** A mutant no test fails on: it survived, or no test runs its line. */
 const SURVIVED = new Set(["Survived", "NoCoverage"]);
 
+const UNTESTED = "Every mutant in this file runs in no test: no test imports it. Add a test beside it that checks its cases.";
+
 const mutationReport = z.object({
   files: z.record(
     z.string(),
@@ -69,6 +71,8 @@ const stryker = {
       jsonReporter: { fileName: reportFile },
       tempDirName: path.join(state, "tmp"),
       thresholds: { high: THRESHOLD, low: 60, break: THRESHOLD },
+      allowEmpty: true,
+      allowConsoleColors: false,
     };
     fs.writeFileSync(configFile, `${JSON.stringify(config, null, 2)}\n`);
     return {
@@ -76,11 +80,17 @@ const stryker = {
       command: [bin(dir, NAME), "run", configFile],
       timeoutMs: TEST_TIMEOUT_MS,
       findings: (_stdout, exitCode) => {
+        // With allowEmpty, a run in which no test imports a mutated file ends without a report.
+        if (exitCode === 0 && !fs.existsSync(reportFile)) return files.map((file) => ({ rule: NAME, file, message: UNTESTED }));
         const survived = survivors(dir, reportFile);
         if (exitCode !== 0) return survived;
         if (survived.length > 0) onPass(survived);
         return [];
       },
+      explain: (output) =>
+        output.includes("There were failed tests in the initial test run")
+          ? "The unit tests fail, so Stryker cannot mutate the changed domain files. Fix the failing tests the vitest step reports."
+          : undefined,
     };
   },
 };
@@ -90,6 +100,7 @@ const stryker = {
  * the remote default branch and HEAD. A workspace without Stryker, or a checkout without that merge base, skips it.
  */
 export function mutationStep(root: string, { dir, workspace }: WorkspaceTools, note: (line: string) => void): ToolStep | SkippedStep {
+  if (workspace.test !== undefined) return { name: NAME, skipped: "own test script" };
   if (bin(dir, NAME, root) === undefined) return { name: NAME, skipped: "stryker not installed" };
   const base = mergeBase(root);
   if (base === null) return { name: NAME, skipped: "no merge base" };
@@ -105,7 +116,7 @@ export function mutationStep(root: string, { dir, workspace }: WorkspaceTools, n
   const name = workspace.path === "" ? NAME : `${NAME} (${workspace.path})`;
   return stryker.changed(dir, changed, (survived) =>
     note(
-      `${name}: ${String(survived.length)} surviving mutant${survived.length === 1 ? "" : "s"}, at or above ${String(THRESHOLD)} % killed:\n${formatFindings(survived)}`,
+      `${name}: ${String(survived.length)} surviving mutant${survived.length === 1 ? "" : "s"}, at or above ${String(THRESHOLD)} % killed:\n${formatFindings(survived.map((finding) => ({ ...finding, file: path.posix.join(workspace.path, finding.file) })))}`,
     ),
   );
 }
