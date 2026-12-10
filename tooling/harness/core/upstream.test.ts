@@ -9,7 +9,7 @@ import { parseEvent, type HookEvent } from "./hooks/event.ts";
 import { checkGuards } from "./hooks/guards.ts";
 import { isLocked } from "./lock.ts";
 import { resolveHarness } from "./path-check.ts";
-import { syncUpstream } from "./upstream.ts";
+import { syncUpstream, upstreamIn } from "./upstream.ts";
 
 const LIST = "tooling/harness-upstream.json";
 const config = (owned?: string[]): string =>
@@ -41,6 +41,14 @@ describe("the upstream list", () => {
   ])("judges every file while the list is %s", (_name, text) => {
     const repo = makeRepo({ "harness.config.ts": config(), ...(text === undefined ? {} : { [LIST]: text }) });
     expect(classOf(repo.root, "src/modules/kit/index.ts")).toBe("owned");
+  });
+
+  it("gives the lint and format ignores a workspace's kit files, relative to it, without the ones an owned path claims", () => {
+    const files = ["apps/web/src/kit/a.ts", "apps/web/src/kit-extra/b.ts", "apps/web/src/mine/c.ts", "apps/docs/d.ts", "README.md"];
+    const repo = makeRepo({ "harness.config.ts": config(["apps/web/src/mine", "apps/web/src/kit"]), [LIST]: list(files) });
+    expect(upstreamIn(repo.root, "apps/web")).toEqual(["src/kit-extra/b.ts"]);
+    expect(upstreamIn(repo.root, "")).toEqual(["README.md", "apps/docs/d.ts", "apps/web/src/kit-extra/b.ts"]);
+    expect(upstreamIn(makeRepo().root, "apps/web")).toEqual([]);
   });
 
   it("is locked", () => {
