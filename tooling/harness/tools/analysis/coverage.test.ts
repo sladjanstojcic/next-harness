@@ -133,6 +133,7 @@ describe("branch coverage of changed files", () => {
     const [failed] = await run(repo.root);
     expect(failed?.rule).toBe("branch-coverage-failed");
     expect(failed?.message).toContain("Cannot parse branch-coverage output");
+    expect(failed?.message).toContain("broken notes config");
     expect(failed?.message).not.toContain(FAILED);
   }, 120_000);
 
