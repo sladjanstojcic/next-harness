@@ -24,7 +24,9 @@ the code belongs instead.
   the command. A file the command left equal to HEAD, as after a checkout, pull or merge, is skipped,
   and so is a locked file, which the lock finding covers. With no file left, no tool runs. Its tools
   share 60 s, under the hook's 90 s. In Claude Code a command that fails, is interrupted or times out
-  reaches the same hook through PostToolUseFailure; Codex runs PostToolUse for it.
+  reaches the same hook through PostToolUseFailure; Codex runs PostToolUse for it. A failed Edit or
+  Write reaches that hook too, so its file is formatted and recorded as touched, although the edit
+  changed nothing.
 
 ## When the agent says it is done
 
@@ -48,11 +50,12 @@ types, audit, depcruise, knip, jscpd, all unit tests, mutation testing of change
 production build and the browser smoke test.
 Every step runs, and all failures are reported. Knip runs a second time, as the step `knip-production`,
 with `--production --include exports,files`: it leaves out the tests, so an export or a file that only
-tests import is a `knip-production` finding. A task that adds an export adds its first production
-caller. The Next preset lists the files in `scripts/` as entries that are not production entries, so
-this run leaves them out. As entries, they are not reported by default knip either: neither a script
-that nothing runs nor an unused export in one. The Done gate runs knip once, with the tests, so a
-caller that a later task adds does not block a turn, and `legacy init` does not record this step.
+tests or scripts import is a `knip-production` finding. A task that adds an export adds its first
+production caller. The Next preset lists the files in `scripts/` as entries that are not production
+entries, so this run leaves them out. As entries, they are not reported by default knip either:
+neither a script that nothing runs nor an unused export in one. The Done gate runs knip once, with the
+tests, so a caller that a later task adds does not block a turn, and `legacy init` does not record
+this step.
 
 After the unit tests, the step `stryker` runs mutation testing with Stryker in each workspace. It takes
 the domain files, the ones the `domain-test` rule asks a test for, that differ between HEAD and its
@@ -63,10 +66,11 @@ more the step passes and the report lists the survivors. Its config, report and 
 harness's state folder inside `.git`. The pre-push gate has the full clone, so the step runs there. A
 shallow CI checkout lacks the merge base, and the step says `stryker: skipped (no merge base)` instead
 of failing; `fetch-depth: 0` in actions/checkout makes it run. A workspace without Stryker says
-`skipped (stryker not installed)`, one that runs its own test script `skipped (own test script)`, and
-one without changed domain files `skipped (no changed domain files)`. A changed domain file that no
-test imports is one `stryker` finding, and failing unit tests are one `stryker-failed` line that points
-at the vitest step. The Done gate does not run it.
+`skipped (stryker not installed)`, one that runs its own test script `skipped (own test script)`, one
+without changed domain files `skipped (no changed domain files)`, and one whose changed domain files
+have no mutants, such as files that hold only types, `skipped (no mutants in changed domain files)`. A
+changed domain file with mutants that no test imports is one `stryker` finding, and failing unit tests
+are one `stryker-failed` line that points at the vitest step. The Done gate does not run it.
 While it runs, the gate writes a line to stderr as each step ends, such as `eslint: passed (14 s)`,
 and each minute a long step runs, such as `playwright: running, 6 min`. The full report follows on
 stdout at the end. The CI gate takes the same lock as the Done gate, so two pushes from one checkout
