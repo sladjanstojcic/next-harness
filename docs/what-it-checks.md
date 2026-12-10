@@ -48,8 +48,9 @@ about 2.6 s to a command that changes one source file, measured on a Linux machi
 ## Limits
 
 A file has at most 250 lines. Blank lines count and comments do not, so deleting a comment never
-brings a file under the limit. A page has at most 60. A folder has at most 10 source files; tests
-beside their source do not count, type tests (`<name>.test-d.ts`) included.
+brings a file under the limit. A route's `page.tsx` has at most 60 lines, comments included. A
+folder has at most 10 source files; tests beside their source do not count, type tests
+(`<name>.test-d.ts`) included.
 
 A function has at most 5 parameters, blocks nested at most 4 deep and a complexity of at most 20,
 the number of paths through it. In a `.ts` file it has at most 80 lines; blank lines and comments
@@ -60,7 +61,9 @@ harness's own oxlint pass over the files the project owns.
 
 A size finding says how to split: "Split by responsibility: move one cohesive part (a rule, a query,
 a component) into its own file named after it; do not delete comments or join lines to fit." The
-Done gate and `check ci` add it to every file and function size finding from ESLint and oxlint.
+Done gate, and `check ci` with a legacy list, add it to every file and function size finding from
+ESLint and oxlint. `check ci` without a legacy list shows ESLint's own report, cut to 40 lines, with
+the advice once after it.
 
 The numbers matter less than having them. A limit forces the split at the moment a file grows past
 it, when the agent still knows what the two halves are.
@@ -112,27 +115,6 @@ expected type error is what it checks. `@ts-ignore` and `@ts-nocheck` stay error
 A cast that does not change the type, such as `String(id) as string`, is
 `no-unnecessary-type-assertion`; ESLint reports it, and the `oxc` tool set does not.
 
-A comment outside a test that cites the work instead of a reason is `process-comment`: a path under
-`docs/superpowers/`, `docs/plans/` or `.superpowers/`, or `spec line 40`, `Task 3:`, `ruling 4`,
-`review round 2` or `finding 5`. A task queue or a review in the product's own words is not one.
-
-```text
-agent writes   // Task 3: keep this, in src/modules/notes/domain/sort-notes.ts
-harness says   src/modules/notes/domain/sort-notes.ts:4 process-comment — Comments say why the
-               code is this way; the history of the work (plan, task, review round) belongs in
-               the commit or the plan.
-```
-
-A `catch` outside a test that neither reads the error it caught nor throws, and holds no comment, is
-`swallowed-error`. A catch that returns an empty result on purpose says why in one comment inside
-its braces.
-
-```text
-agent writes   } catch { return []; }, after reading a file in src/modules/notes/server/read-notes.ts
-harness says   src/modules/notes/server/read-notes.ts:7 swallowed-error — This catch drops the error.
-               Log it, rethrow it, or say in a comment inside the block why dropping it is right.
-```
-
 Copies are how a project ends up with one price formatter in three modules. The copy check runs when
 the agent says it is done. Workarounds are how
 a failing check turns into a passing one without the problem being fixed.
@@ -146,6 +128,29 @@ harness says   src/modules/reports/domain/totals.ts:12 duplicate-export — form
 
 At session start the agent also gets an index of every module's public exports. That is the guide
 for this rule: it sees what exists before it writes.
+
+A comment outside a test file (`<name>.test.ts` or `<name>.test-d.ts`) that cites the work instead of
+a reason is `process-comment`: a path under `docs/superpowers/`, `docs/plans/` or `.superpowers/`, or
+`spec line 40`, `Task 3:`, `ruling 4`, `review round 2` or `finding 5`. A number after `task` and a
+colon, after `ruling` or after `finding` reads as a citation, so a product comment such as
+`// skip finding 0` needs other words.
+
+```text
+agent writes   // Task 3: keep this, in src/modules/notes/domain/sort-notes.ts
+harness says   src/modules/notes/domain/sort-notes.ts:4 process-comment — Comments say why the
+               code is this way; the history of the work (plan, task, review round) belongs in
+               the commit or the plan.
+```
+
+A `catch` outside a test file that neither reads the error it caught nor throws, and holds no comment,
+is `swallowed-error`. A catch that returns an empty result on purpose says why in one comment inside
+its braces.
+
+```text
+agent writes   } catch { return []; }, after reading a file in src/modules/notes/server/read-notes.ts
+harness says   src/modules/notes/server/read-notes.ts:7 swallowed-error — This catch drops the error.
+               Log it, rethrow it, or say in a comment inside the block why dropping it is right.
+```
 
 ## React and shadcn
 
