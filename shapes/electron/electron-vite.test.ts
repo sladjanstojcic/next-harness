@@ -35,10 +35,12 @@ describe("electron-vite paths", () => {
     "e2e/smoke.test.ts",
     "src/main/index.ts",
     "src/main/index.test.ts",
+    "src/main/index.test-d.ts",
     "src/main/app/window.ts",
     "src/main/lib/log.ts",
     "src/main/modules/notes/index.ts",
     "src/main/modules/notes/handlers.ts",
+    "src/main/modules/notes/handlers.test-d.ts",
     "src/main/modules/notes/types.ts",
     "src/main/modules/notes/domain/total.ts",
     "src/main/modules/notes/domain/total.test.ts",
@@ -85,6 +87,9 @@ describe("electron-vite paths", () => {
     ["src/main/window.ts", "src-shape", "src/main/ takes index.ts, app/, modules/<module>/ and lib/"],
     ["src/main/app/windows/main.ts", "nesting", "Keep src/main/app/ and lib/ flat"],
     ["src/main/modules/notes/store.ts", "module-shape", "domain/ or data/"],
+    ["src/main/modules/notes/server.test-d.ts", "module-shape", "domain/ or data/"],
+    ["src/main/modules/notes.v2/index.ts", "file-name", "kebab-case"],
+    ["src/main/modules/store.ts", "src-shape", "src/main/ takes index.ts, app/, modules/<module>/ and lib/"],
     ["src/main/modules/notes/components/x.ts", "module-shape", "domain/ or data/"],
     ["src/main/modules/notes/data/files/old/x.ts", "nesting", "one area subfolder"],
     ["src/main/modules/notes/data/helpers/x.ts", "generic-folder", "after its area"],
@@ -136,6 +141,9 @@ describe("electron-vite paths", () => {
     const sharing = "code several main modules use goes to src/main/lib/, and code the renderer needs too to src/shared/";
     for (const folder of ["src/main/modules/notes/data", "apps/desk/src/main/modules/notes/domain"])
       expect(electronVite.folderGuidance(folder), folder).toBe(`Use one area subfolder, or split a new src/main/modules/<module>/; ${sharing} ${LAYOUT}`);
+    expect(electronVite.folderGuidance("src/main/modules/notes/data/files")).toBe(
+      `An area permits no subfolder: move part of it into a second area beside it in data/, or split a new src/main/modules/<module>/; ${sharing} ${LAYOUT}`,
+    );
     for (const folder of ["src/main/app", "src/main/lib"])
       expect(electronVite.folderGuidance(folder), folder).toBe(`Move feature code into src/main/modules/<module>/; ${sharing} ${LAYOUT}`);
     const renderer = electronVite.folderGuidance(`${R}/modules/notes/components`);

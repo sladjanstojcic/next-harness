@@ -54,6 +54,16 @@ describe("auditPaths", () => {
     expect(finding?.message).not.toContain("shared/");
   });
 
+  it("folder-size findings in a full Electron main-process area name a second area, not a deeper level", () => {
+    const repo = makeRepo({
+      "harness.config.ts": 'export default { workspaces: [{ path: ".", shape: "electron-vite" }] };\n',
+      ...sources("src/main/modules/notes/data/files", 11),
+    });
+    const [finding] = auditPaths(repo.root, ["src/main/modules/notes/data/files/file-0.ts"]);
+    expect(finding).toMatchObject({ rule: "folder-size", message: expect.stringContaining("a second area beside it in data/") as unknown });
+    expect(finding?.message).not.toContain("Use one area subfolder");
+  });
+
   it("exempts Next route special and metadata files from folder-size", () => {
     const names = [
       "layout.tsx",
