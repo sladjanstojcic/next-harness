@@ -146,6 +146,17 @@ describe("init", () => {
     expect(JSON.parse(repo.read(SETTINGS))).toEqual({ hooks: { ...templateHooks(), Notification: notification } });
   });
 
+  it("names both the replaced and the added events when --force rewrites the hooks", () => {
+    const notification = [{ hooks: [{ type: "command", command: "say waiting" }] }];
+    const today = Object.fromEntries(Object.entries(templateHooks()).filter(([event]) => event !== "PostToolUseFailure"));
+    const stop = [{ hooks: [{ type: "command", command: 'node "$CLAUDE_PROJECT_DIR/tooling/harness/cli.ts" hook claude', timeout: 120 }] }];
+    const repo = consumer({ "package.json": "{}", ".claude/settings.json": JSON.stringify({ hooks: { ...today, Stop: stop, Notification: notification } }) });
+    expect(initHarness(repo.root, { force: true, starter: false }).report).toContain(
+      "updated .claude/settings.json: harness hooks replaced in Stop, added in PostToolUseFailure, 1 other hook entry kept",
+    );
+    expect(JSON.parse(repo.read(SETTINGS))).toEqual({ hooks: { ...templateHooks(), Notification: notification } });
+  });
+
   it("reads and writes the Codex hooks flag only inside the [features] table", () => {
     const elsewhere = consumer({ "package.json": "{}", ".codex/config.toml": '[mcp_servers.x]\ncommand = "x"\nhooks = true\n' });
     expect(initHarness(elsewhere.root, { force: false, starter: false }).report).toContain(

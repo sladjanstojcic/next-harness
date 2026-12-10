@@ -46,7 +46,12 @@ function hooksStep(root: string, label: string, wanted: HooksBlock, force: boole
       status: "conflict",
       detail: `harness hooks differ in ${events}; --force replaces them there and keeps ${others}`,
     };
-  return { target: label, status: "updated", detail: `harness hooks replaced in ${events}, ${others} kept`, apply };
+  return {
+    target: label,
+    status: "updated",
+    detail: `harness hooks replaced in ${events}${added.length > 0 ? `, added in ${added.join(", ")}` : ""}, ${others} kept`,
+    apply,
+  };
 }
 
 function codexConfigStep(root: string, force: boolean): Step {
