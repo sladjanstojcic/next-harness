@@ -89,7 +89,9 @@ describe("the official electron-vite scaffold (react-ts), adopted with a legacy 
     const result = await ciGate(fs.realpathSync(repo.root));
     const steps = result.report.split("\n").filter((line) => /^[a-z-]+: (?:passed|failed|skipped)/.test(line));
     expect(steps, result.report).toEqual(
-      ["prettier", "eslint", "eslint-preset", "tsc", "audit", "depcruise", "knip", "jscpd", "vitest", "build"].map((step) => `${step}: passed`),
+      ["prettier", "eslint", "eslint-preset", "tsc", "audit", "depcruise", "knip", "jscpd", "knip-production", "vitest", "build"].map(
+        (step) => `${step}: passed`,
+      ),
     );
     expect(result.passed).toBe(true);
     expect(result.report).toContain("Pre-existing in legacy files (not blocking):");

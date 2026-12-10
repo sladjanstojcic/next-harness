@@ -94,7 +94,9 @@ describe("Desk App, an electron-vite project in the shape's layout, adopted with
 
       const result = await ciGate(fs.realpathSync(repo.root));
       expect(result.report.split("\n")).toEqual(
-        ["prettier", "eslint", "eslint-preset", "tsc", "audit", "depcruise", "knip", "jscpd", "vitest", "build"].map((step) => `${step}: passed`),
+        ["prettier", "eslint", "eslint-preset", "tsc", "audit", "depcruise", "knip", "jscpd", "knip-production", "vitest", "build"].map(
+          (step) => `${step}: passed`,
+        ),
       );
       expect(result.passed).toBe(true);
       // The stub of the build that is not installed here ran in the project folder.
