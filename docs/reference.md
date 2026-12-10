@@ -137,7 +137,8 @@ a worktree without installed packages every call is denied except the plain inst
 ## Inside `tooling/harness/`
 
 ```text
-cli.ts              hook <claude|codex> · check <fast|done|ci> · audit · blocks · legacy init · legacy prune · upstream sync · init · lock · unlock
+cli.ts              the entry the hooks, the package scripts and the pre-push hook run
+cli-main.ts         its commands: hook <claude|codex> · check <fast|done|ci> · audit · blocks · legacy init · legacy prune · upstream sync · init · lock · unlock
 config.ts           defineHarness, loading harness.config.ts, workspaces and the longest-path match
 package.json        the harness's own pins (typescript for the compiler API, zod), so the folder works as a subtree
 shapes/
