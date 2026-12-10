@@ -211,9 +211,11 @@ file with `git mv`, straight to its new place:
 - The window and the registration of handlers go to `src/main/app/`.
 - `log.ts` and `open-external.ts` go to `src/main/lib/`.
 
-An area whose files all do I/O moves in one command, as
-`git mv src/main/notes src/main/modules/notes/data`. A move to `src/main/modules/notes/` alone leaves
-its files outside `domain/` and `data/`, and the check after the command blocks it.
+An area whose files all do I/O moves in one command, run before `data/` exists:
+`mkdir -p src/main/modules/notes && git mv src/main/notes src/main/modules/notes/data`. Without the
+`mkdir`, `git mv` stops because the destination's parent folder is missing. A move to
+`src/main/modules/notes/` alone leaves its files outside `domain/` and `data/`, and the check after the
+command blocks it.
 
 ## The first feature
 
