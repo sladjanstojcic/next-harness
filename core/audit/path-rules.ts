@@ -1,6 +1,6 @@
 import { posix } from "node:path";
 import { workspaceOf } from "../../config.ts";
-import { MAX_FOLDER_FILES } from "../../shapes/limits.ts";
+import { FOLDER_SPLIT_ADVICE, MAX_FOLDER_FILES } from "../../shapes/limits.ts";
 import { TEST_FILE } from "../../shapes/next-modules.ts";
 import { classify, readLegacy } from "../classes.ts";
 import { checkPath, isVendoredIn, resolveHarness, sourceRootAt, type Harness } from "../path-check.ts";
@@ -32,9 +32,13 @@ function folderFindings(harness: Harness, inventory: string[], selected: Set<str
     const limit = shape?.limits.folderFiles ?? MAX_FOLDER_FILES;
     if (members.length <= limit) continue;
     const destination =
-      shape === undefined || ROOT_KEBAB_FOLDERS.some((root) => folder.startsWith(`${root}/`)) ? ROOT_FOLDER_GUIDANCE : shape.folderGuidance(folder);
+      shape === undefined || ROOT_KEBAB_FOLDERS.some((root) => `${folder}/`.startsWith(`${root}/`)) ? ROOT_FOLDER_GUIDANCE : shape.folderGuidance(folder);
     for (const file of members.filter((member) => selected.has(member))) {
-      findings.push({ rule: "folder-size", file, message: `${folder}/ has ${members.length} source files (maximum ${limit}). ${destination}` });
+      findings.push({
+        rule: "folder-size",
+        file,
+        message: `${folder}/ has ${members.length} source files (maximum ${limit}). ${destination.replace(/\.?$/, ".")} ${FOLDER_SPLIT_ADVICE}`,
+      });
     }
   }
   return findings;
