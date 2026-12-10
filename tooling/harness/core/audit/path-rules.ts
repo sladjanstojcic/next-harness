@@ -26,13 +26,14 @@ function folderFindings(harness: Harness, inventory: string[], selected: Set<str
   }
   const findings: Finding[] = [];
   for (const [folder, members] of folders) {
-    const found = workspaceOf(harness.workspaces, members[0] ?? "");
+    const found = workspaceOf(harness.workspaces, folder);
     const shape = found?.entry.shapeImpl;
-    if (found !== undefined && shape?.unlimitedFolders?.includes(posix.dirname(found.path))) continue;
+    const local = found?.path ?? folder;
+    if (shape?.unlimitedFolders?.includes(local)) continue;
     const limit = shape?.limits.folderFiles ?? MAX_FOLDER_FILES;
     if (members.length <= limit) continue;
     const destination =
-      shape === undefined || ROOT_KEBAB_FOLDERS.some((root) => `${folder}/`.startsWith(`${root}/`)) ? ROOT_FOLDER_GUIDANCE : shape.folderGuidance(folder);
+      shape === undefined || ROOT_KEBAB_FOLDERS.some((root) => `${folder}/`.startsWith(`${root}/`)) ? ROOT_FOLDER_GUIDANCE : shape.folderGuidance(local);
     for (const file of members.filter((member) => selected.has(member))) {
       findings.push({
         rule: "folder-size",

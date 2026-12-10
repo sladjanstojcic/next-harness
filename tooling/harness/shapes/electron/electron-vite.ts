@@ -5,6 +5,7 @@ import {
   deny,
   GENERIC_FOLDERS,
   KEBAB,
+  checkLibArea,
   libGenericDenial,
   onlyGitkeepHidden,
   PLAIN_SHAPE,
@@ -106,10 +107,12 @@ function checkContract(inside: readonly string[]): PathVerdict {
   return inside.length === 2 && GENERIC_FOLDERS.includes(inside[0] ?? "") ? generic("src/shared/", "src/shared/ itself") : ok;
 }
 
+const NAME_ADVICE = `Use kebab-case file and folder names in src/, e2e/, tooling/ and scripts/ ${LAYOUT}`;
+
 /** The main process's helpers every module uses: one area subfolder, named after its topic. */
 function checkMainLib(rest: readonly string[]): PathVerdict {
   if (rest.length > 2) return deny("nesting", `src/main/lib/ permits one area subfolder; a feature belongs in src/main/modules/<module>/ ${LAYOUT}`);
-  return rest.length === 2 && GENERIC_FOLDERS.includes(rest[0] ?? "") ? libGenericDenial("src/main/lib/", ` ${LAYOUT}`) : ok;
+  return rest.length === 2 ? checkLibArea(rest[0] ?? "", "src/main/lib/", NAME_ADVICE, ` ${LAYOUT}`) : ok;
 }
 
 /** The main process: the entry, flat app/, lib/ with one area subfolder, and modules laid out as a Node service's. */
@@ -143,7 +146,8 @@ const MODULE_TEXT: ClientModuleText = {
 
 const SHARED_TEXT: SharedFolderText = {
   shape: `Put shared renderer code in ${RENDERER}shared/components/, lib/ or hooks/; generated primitives belong in shared/ui/ ${LAYOUT}`,
-  nesting: `Keep ${RENDERER}shared/hooks/ flat; shared/components/ and shared/lib/ permit one area subfolder. Move feature code into ${RENDERER}modules/<module>/ ${LAYOUT}`,
+  nesting: `Keep ${RENDERER}shared/hooks/ flat; ${RENDERER}shared/components/ and ${RENDERER}shared/lib/ permit one area subfolder. Move feature code into ${RENDERER}modules/<module>/ ${LAYOUT}`,
+  name: NAME_ADVICE,
   generic: (folder) =>
     folder === "lib" ? libGenericDenial(`${RENDERER}shared/lib/`, ` ${LAYOUT}`) : generic(`${RENDERER}shared/components/`, `${RENDERER}shared/lib/`),
 };
@@ -207,7 +211,7 @@ export const electronVite: Shape = {
   topFolders,
   topAdvice: `Use an approved entry: application code belongs in src/, packaging assets in build/ and resources/, browser tests in e2e/, harness code in tooling/ and automation in scripts/ ${LAYOUT}`,
   jsAdvice: `Use TypeScript (.ts/.tsx); only a tool config that cannot be TypeScript may be JavaScript ${LAYOUT}`,
-  nameAdvice: `Use kebab-case file and folder names in src/, e2e/, tooling/ and scripts/ ${LAYOUT}`,
+  nameAdvice: NAME_ADVICE,
   jsExceptions: JS_TOOL_CONFIG_NAMES,
   checkHidden: onlyGitkeepHidden(["src"], () => `Keep visible source files in src/; only .gitkeep may be hidden ${LAYOUT}`),
   checkPath,
@@ -221,8 +225,8 @@ export const electronVite: Shape = {
     const area = /(?:^|\/)src\/main\/modules\/[^/]+\/(domain|data)\/[^/]+$/.exec(folder);
     if (area)
       return `An area permits no subfolder: move part of it into a second area beside it in ${area[1]}/, or split a new src/main/modules/<module>/; ${sharing} ${LAYOUT}`;
-    if (/(?:^|\/)src\/main\/(?:app|lib(?:\/[^/]+)?)$/.test(folder)) return `Move feature code into src/main/modules/<module>/; ${sharing} ${LAYOUT}`;
-    const lib = sharedLibAdvice(folder, `${RENDERER}shared/lib/`);
+    if (/(?:^|\/)src\/main\/app$/.test(folder)) return `Move feature code into src/main/modules/<module>/; ${sharing} ${LAYOUT}`;
+    const lib = sharedLibAdvice(folder, "src/main/lib/", "log.ts and open-external.ts") ?? sharedLibAdvice(folder, `${RENDERER}shared/lib/`, "utils.ts");
     if (lib !== undefined) return `${lib} ${LAYOUT}`;
     return `Use one area subfolder (in src/shared/, or a module's components/ or domain/), or split a new ${RENDERER}modules/<module>/; code several renderer modules use goes to ${RENDERER}shared/, and code the main process needs too to src/shared/; keep src/preload/ and hooks/ flat ${LAYOUT}`;
   },

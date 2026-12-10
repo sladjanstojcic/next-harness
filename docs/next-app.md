@@ -28,10 +28,10 @@ create-next-app makes the repository and the first commit itself. Then `cd my-ap
 
 ## With or without src/
 
-Without `--src-dir`, create-next-app puts `app/` at the root, and Next.js ignores `src/app/` while it
-exists. The harness then keeps the same shape one level up: routes in `app/`, features in
-`modules/<module>/`, shared code in `shared/`. It reads this from git: `app/` holds a file git lists and
-`src/app/` holds none. Nothing is configured, and an empty folder does not switch the layout.
+Without `--src-dir`, create-next-app puts `app/` at the root, and Next.js ignores `src/app/` while it exists.
+The harness then keeps the same shape one level up: routes in `app/`, features in `modules/<module>/`, shared
+code in `shared/`, and a topic folder such as `shared/lib/dates/` (`src/shared/lib/dates/` with `src/`). Git
+decides, with nothing to configure: `app/` holds a file git lists and `src/app/` holds none.
 
 A folder counts once git lists a file under it, tracked or untracked and not ignored, so an empty
 folder from `mkdir` changes nothing and every clone agrees. Every other workspace, an empty one too,
