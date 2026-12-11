@@ -105,7 +105,7 @@ export function auditPaths(root: string, files: string[]): Finding[] {
   return [
     ...findings,
     ...folderFindings(harness, folders, selected),
-    ...splitByCountFindings({ harness, folders, neighbours, selected, existing: new Set(inventory) }),
+    ...splitByCountFindings({ harness, folders, neighbours, selected, existing: new Set(listed) }),
     ...duplicateFindings(harness, inventory, selected),
   ];
 }
