@@ -138,10 +138,10 @@ and why, is in [Not built, on purpose](not-built.md).
   heredoc: after a remote command, the local lines up to `EOF` count as remote. On a line that ends in a remote
   command, a local heredoc body whose first line is a remote command counts as remote too. An escaped `>` before
   `&`, as in `mm exec vm -- echo \>& rm -rf ~/x`, reads as a redirection, so the command after it counts as remote.
-  The removal guard does not run a `cd`. After a `cd` that fails before `;` or a new line, the shell removes from the
-  folder before it, while the guard judged a relative target from the `cd`'s destination, so a target allowed there
-  passes. A path with a link followed by `..` is judged by its text: when the text puts the target inside an allowed
-  folder, it passes, though the shell, which resolves the link first, reaches a folder outside it.
+  The removal guard does not run a `cd`: after one that fails before `;` or a new line, the shell removes from the
+  folder before it, and a relative target the guard allowed at the destination passes. A path with a link and then `..`
+  is judged by its text, so it can pass while the shell, resolving the link first, removes outside. An escaped space
+  before `#`, or a `(` in the removal program's path, denies a removal inside the checkout; use an absolute path.
 - The harness keeps its task and shell state in `.git/harness`. A command that names that folder, even to read it, is
   denied (`harness-state`), and file tools cannot write under `.git/`. That guard ignores prose: a quoted string with
   whitespace, unless it follows an interpreter's `-c`, `-e` or `--eval` or holds a command substitution (so the
