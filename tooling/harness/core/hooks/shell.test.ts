@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
 import { loadConfig } from "../../config.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
 import { parseEvent } from "./event.ts";
@@ -10,6 +13,11 @@ const guardOf = (root: string, ...lines: string[]): string | null => {
   const event = parseEvent("claude", { session_id: "s", cwd: root, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command } }, root);
   return checkGuards(event, root)?.guard ?? null;
 };
+const denialAt = (root: string, cwd: string, ...lines: string[]) =>
+  checkGuards(
+    parseEvent("claude", { session_id: "s", cwd, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: lines.join("\n") } }, root),
+    root,
+  );
 
 describe("commands of several lines", () => {
   it("allows a removal inside the checkout followed by another command on the next line", () => {
@@ -157,5 +165,73 @@ describe("commands that run on another machine", () => {
 
   it("refuses a blank remote command", () => {
     expect(() => loadConfig(configured([" "]))).toThrow(/^harness\.config\.ts: remoteCommands\.0 /);
+  });
+});
+
+describe("removals in the temp folder and after cd", () => {
+  const removals: [string, (target: string) => string][] = [
+    ["rm", (target) => `rm -rf ${target}`],
+    ["find -delete", (target) => `find ${target} -delete`],
+  ];
+  const links: string[] = [];
+  afterEach(() => {
+    for (const link of links.splice(0)) fs.rmSync(link, { recursive: true, force: true });
+  });
+
+  it.each(removals)("allows a target inside the temp folder: %s", (_, remove) => {
+    const { root } = makeRepo();
+    for (const target of ["/tmp/work/check.log", path.join(os.tmpdir(), "work", "check.log"), "/private/tmp/work/check.log"]) {
+      expect(guardOf(root, remove(target))).toBeNull();
+    }
+  });
+
+  it.each(removals)("denies the temp folder itself: %s", (_, remove) => {
+    const { root } = makeRepo();
+    expect(guardOf(root, remove("/tmp"))).toBe("rm-outside-repo");
+    expect(guardOf(root, remove(os.tmpdir()))).toBe("rm-outside-repo");
+  });
+
+  it.each(removals)("denies a link in the temp folder that points outside it: %s", (_, remove) => {
+    const { root } = makeRepo();
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "notes-"));
+    links.push(folder);
+    fs.symlinkSync(os.homedir(), path.join(folder, "home"));
+    expect(guardOf(root, remove(path.join(folder, "home", "x")))).toBe("rm-outside-repo");
+  });
+
+  it.each(removals)("follows cd into the repository: %s", (_, remove) => {
+    const { root } = makeRepo();
+    const sibling = path.join(path.dirname(root), "no-hooks");
+    expect(denialAt(root, sibling, remove(".playwright-mcp"))?.guard).toBe("rm-outside-repo");
+    expect(denialAt(root, sibling, `cd "${root}" && ${remove(".playwright-mcp")}`)).toBeNull();
+    expect(denialAt(root, sibling, `cd "${root}"`, "git rm -q test/a.test.ts")).toBeNull();
+  });
+
+  it.each(removals)("follows cd out of the repository: %s", (_, remove) => {
+    const { root } = makeRepo();
+    expect(guardOf(root, `cd .. && ${remove("other")}`)).toBe("rm-outside-repo");
+  });
+
+  it.each(removals)("follows cd into the temp folder: %s", (_, remove) => {
+    const { root } = makeRepo();
+    expect(guardOf(root, `cd /tmp/work && ${remove("out")}`)).toBeNull();
+  });
+
+  it.each(removals)("follows cd to the home folder: %s", (_, remove) => {
+    const { root } = makeRepo();
+    expect(guardOf(root, `cd "$HOME" && ${remove("Documents")}`)).toBe("rm-outside-repo");
+    expect(guardOf(root, `cd ~ && ${remove("x")}`)).toBe("rm-outside-repo");
+    expect(guardOf(root, `cd && ${remove("x")}`)).toBe("rm-outside-repo");
+  });
+
+  it.each(removals)("denies a relative target after a cd it cannot read: %s", (_, remove) => {
+    const { root } = makeRepo();
+    for (const unread of ['cd "$DIR"', "cd -", "cd $(pwd)", `pushd "${root}"`, "popd"]) {
+      const denial = denialAt(root, root, `${unread} && ${remove("x")}`);
+      expect(denial?.guard).toBe("rm-outside-repo");
+      expect(denial?.reason).toBe("The harness cannot tell which folder this command is in after that `cd`; remove by absolute path.");
+      expect(guardOf(root, `${unread} && ${remove(`"${root}/x"`)}`)).toBeNull();
+      expect(guardOf(root, unread, `cd "${root}"`, remove("x"))).toBeNull();
+    }
   });
 });

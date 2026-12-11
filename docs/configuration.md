@@ -119,12 +119,17 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
 - **`backendPackages`** adds package names to the list the `backend-package` rule knows; see
   [the reference](reference.md#shapes-and-backend-packages).
 - **`remoteCommands`** lists command prefixes whose command runs on another machine, such as
-  `remoteCommands: ["mm exec", "mm run"]`. The guard that denies a removal outside the checkout does
-  not judge such a command: not its arguments, not a quoted script and not its heredoc body. A prefix
-  matches whole words at the start of a command, so `mm exec` takes `mm exec vm -- rm -rf ~/x` but not
-  `mm execute`. A remote command that holds `$(`, a backtick, `<(` or `>(` is judged, because bash
-  runs those on this machine first. A command after it on the same line or the next is local and
-  judged, and the force-push, Prisma and Supabase guards still read the remote command's text. A
+  `remoteCommands: ["mm exec", "mm run"]`. The guard `rm-outside-repo` denies a removal by `rm` or
+  `find … -delete` outside the checkout or in `.git`. It allows a target strictly inside the temp folder
+  (`/tmp`, or the folder `os.tmpdir()` names) unless the target holds the checkout or sits beside it.
+  It follows `cd` within one command. After a `cd` it cannot read, such as `cd "$DIR"`, `cd -`, `pushd`
+  or `popd`, a relative target is denied with "The harness cannot tell which folder this command is in
+  after that `cd`; remove by absolute path." until a `cd` to an absolute path. The guard does not
+  judge a command with one of these prefixes: not its arguments, not a quoted script and not its
+  heredoc body. A prefix matches whole words at the start of a command, so `mm exec` takes
+  `mm exec vm -- rm -rf ~/x` but not `mm execute`. A remote command that holds `$(`, a backtick, `<(`
+  or `>(` is judged, because bash runs those on this machine first. A command after it on the same
+  line or the next is local and judged, and the force-push, Prisma and Supabase guards still read the remote command's text. A
   heredoc body is skipped only when the remote command ends its line, redirections such as `2>&1`
   aside; after `| tail -20` the body is judged. List
   only commands to disposable machines: a command to a server that matters, such as `ssh`, stays out

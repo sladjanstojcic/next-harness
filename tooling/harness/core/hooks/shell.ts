@@ -159,18 +159,55 @@ export function shellLines(text: string, remote: readonly string[] = []): string
   return out;
 }
 
+/** Why a removal is denied: its target is outside the checkout, or relative after a `cd` the guard cannot read. */
+export type Removal = "outside" | "unknown-folder";
+
+/** The folder a segment moves to: `undefined` when it does not move, `null` when the guard cannot read where. */
+function movesTo(tokens: string[], folder: string | null): string | null | undefined {
+  const [command, ...args] = tokens;
+  if (command === "pushd" || command === "popd") return null;
+  if (command !== "cd") return undefined;
+  if (args.length === 0) return os.homedir();
+  const word = expandHome(args[0] ?? "");
+  if (args.length > 1 || word === "-" || /[$`]/.test(word)) return null;
+  if (path.isAbsolute(word)) return word;
+  return folder === null ? null : path.resolve(folder, word);
+}
+
+/**
+ * Whether a target is the client's scratch space: strictly inside a temp folder, and apart from the folder that holds
+ * the checkout, whose other entries are sibling checkouts and which a removal of an ancestor would take with it.
+ */
+function isScratch(target: string, root: string): boolean {
+  const holder = path.dirname(root);
+  const temps = [os.tmpdir(), "/tmp", "/private/tmp"].map(realPath);
+  return temps.some((temp) => target !== temp && isInside(temp, target)) && !isInside(holder, target) && !isInside(target, holder);
+}
+
 /** Ported target inspection, not a shell interpreter; no command is executed. */
-export function removesOutside(command: string, cwd: string, repositoryRoot: string, remote: readonly string[] = []): boolean {
+export function removesOutside(command: string, cwd: string, repositoryRoot: string, remote: readonly string[] = []): Removal | null {
   const root = realPath(repositoryRoot);
   const gitDir = path.join(root, ".git");
-  const resolve = (token: string): string => realPath(path.resolve(cwd, expandHome(token)));
-  const reaches = (target: string): boolean => !isInside(root, target) || isInside(gitDir, target);
+  let folder: string | null = cwd;
+  const judge = (token: string, rootToo: boolean): Removal | null => {
+    const word = expandHome(token);
+    if (folder === null && !path.isAbsolute(word)) return "unknown-folder";
+    const target = realPath(path.resolve(folder ?? "/", word));
+    const outside = (!isInside(root, target) && !isScratch(target, root)) || isInside(gitDir, target);
+    return outside || (rootToo && target === root) ? "outside" : null;
+  };
   for (const segment of shellLines(command, remote).split(SEPARATOR)) {
     if (isRemote(segment, remote) && !LOCAL_EXPANSION.test(segment)) continue;
     const tokens = shellWords(segment);
-    if (rmTargets(tokens).some((token) => reaches(resolve(token)) || resolve(token) === root)) return true;
+    const moved = movesTo(tokens, folder);
+    if (moved !== undefined) {
+      folder = moved;
+      continue;
+    }
     const filtered = tokens.some((token) => ["-name", "-path", "-iname"].includes(token));
-    if (findStarts(tokens).some((token) => reaches(resolve(token)) || (!filtered && resolve(token) === root))) return true;
+    const targets = [...rmTargets(tokens).map((token) => judge(token, true)), ...findStarts(tokens).map((token) => judge(token, !filtered))];
+    const denied = targets.find((removal) => removal !== null);
+    if (denied) return denied;
   }
-  return false;
+  return null;
 }
