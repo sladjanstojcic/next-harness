@@ -99,6 +99,34 @@ describe("files changed since the merge base", () => {
     expect(changedSinceMergeBase(repo.root, "")).toEqual(["src/modules/notes/domain/line.ts"]);
   });
 
+  it.each([
+    ["two statements swapped", (text: string) => text.replace("result *= 3;\nresult += 4;", "result += 4;\nresult *= 3;")],
+    ["a changed string that holds the word from", (text: string) => text.replace('"draft"', '"published"')],
+  ])("lists a moved file with %s", (_case, edit) => {
+    const text = [
+      'import { a } from "./a.ts";',
+      "let result = 2;",
+      "result *= 3;",
+      "result += 4;",
+      "export const label = 'Copy from \"draft\"';",
+      limit.split("\n").slice(2).join("\n"),
+    ].join("\n");
+    const repo = branched({ "src/domain/c.ts": text });
+    move(repo, "src/domain/c.ts", "src/modules/notes/domain/c.ts");
+    repo.write("src/modules/notes/domain/c.ts", edit(text).replace('"./a.ts"', '"../a.ts"'));
+    commit(repo);
+    expect(changedSinceMergeBase(repo.root, "")).toEqual(["src/modules/notes/domain/c.ts"]);
+  });
+
+  it("leaves out an import whose module path sits on the line after from", () => {
+    const text = ["import { a } from", '  "./a.ts";', limit.split("\n").slice(2).join("\n")].join("\n");
+    const repo = branched({ "src/domain/d.ts": text });
+    move(repo, "src/domain/d.ts", "src/modules/notes/domain/d.ts");
+    repo.write("src/modules/notes/domain/d.ts", text.replace('"./a.ts"', '"../a.ts"'));
+    commit(repo);
+    expect(changedSinceMergeBase(repo.root, "")).toEqual([]);
+  });
+
   it("leaves out a path-only rewrite that keeps a comment or an import attribute after the path", () => {
     const text = 'import data from "./data.json" with { type: "json" };\nimport { a } from "./a.ts"; // Public entry\n' + limit.split("\n").slice(2).join("\n");
     const repo = branched({ "src/domain/b.ts": text });
