@@ -112,6 +112,7 @@ describe("create-next-app without --src-dir, with no harness.config.ts", () => {
     const hooks = session(repo);
     await hooks.prompt();
     expect(await hooks.write(PRICE, PRICE_SOURCE)).toEqual({ kind: "allow" });
+    expect(await hooks.write("modules/billing/index.ts", 'export { double } from "./domain/price";\n')).toEqual({ kind: "allow" });
     const stop = await hooks.stop();
     expect(stop.kind).toBe("block");
     expect(stop.findings).toEqual([

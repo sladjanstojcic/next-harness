@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { FOLDER_SPLIT_ADVICE } from "../../shapes/limits.ts";
+import { MAKERKIT_ROUTE, makerkitRepo } from "../../testing/repos/makerkit-repo.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
 import { checkPath, resolveHarness } from "../path-check.ts";
+import { audit, auditChanged } from "./audit.ts";
 import { listFiles } from "./list-files.ts";
 import { auditPaths } from "./path-rules.ts";
 
@@ -111,6 +113,26 @@ describe("one-file-folder", () => {
     const repo = repoOf(["supabase/functions/send-email/index.ts", "src/shared/lib/format.ts"], {
       "harness.config.ts":
         'export default { workspaces: [{ path: ".", shape: "next-modules" }, { path: "supabase", shape: "supabase" }], root: { entries: ["supabase"] } };\n',
+    });
+    expect(found(repo.root, "one-file-folder")).toEqual([]);
+  });
+
+  it("leaves a module's first file to Done, since its entry comes one call later", () => {
+    const repo = repoOf(["src/modules/notes/domain/title.ts"]);
+    expect(auditChanged(repo.root, ["src/modules/notes/domain/title.ts"])).toEqual([]);
+    expect(audit(repo.root).map(({ rule }) => rule)).toContain("one-file-folder");
+  });
+
+  it("exempts a route folder whose only file is the page Next loads by its fixed name", () => {
+    const page = `${MAKERKIT_ROUTE}/page.tsx`;
+    const repo = makerkitRepo({ [page]: "export default function Page() {\n  return null;\n}\n" });
+    expect(found(repo.root, "one-file-folder").filter(({ file }) => file === page)).toEqual([]);
+  });
+
+  it("leaves alone a workspace's own folder that holds only its config", () => {
+    const repo = repoOf(["packages/invoices/eslint.config.ts", "src/shared/lib/format.ts"], {
+      "harness.config.ts":
+        'export default { workspaces: [{ path: ".", shape: "next-modules" }, { path: "packages/*", shape: "package" }], root: { entries: ["packages"] } };\n',
     });
     expect(found(repo.root, "one-file-folder")).toEqual([]);
   });
