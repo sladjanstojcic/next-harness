@@ -6,7 +6,7 @@ import * as runner from "../core/gates/run-tool.ts";
 import { parseEvent } from "../core/hooks/event.ts";
 import { handleEvent } from "../core/hooks/handle.ts";
 import { harnessBlock } from "../core/init/agents/agents-block.ts";
-import { electronProject, DESK_APP } from "./electron-repo.ts";
+import { electronProject, DESK_APP } from "./repos/electron-repo.ts";
 import type { RepoFixture } from "./temp-repo.ts";
 
 afterEach(() => vi.restoreAllMocks());

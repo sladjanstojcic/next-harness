@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { harnessVitest } from "../../../presets/vitest.ts";
 import { makeRepo } from "../../../testing/temp-repo.ts";
 import { ALWAYS_BLOCKS, splitLegacy } from "../../classes.ts";
-import { nodeTodo } from "../../init/node/node-steps.ts";
+import { nodeTodo } from "../../init/shapes/node-steps.ts";
 import { resolveHarness } from "../../path-check.ts";
 import { auditServerCondition } from "./server-condition.ts";
 

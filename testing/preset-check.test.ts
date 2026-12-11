@@ -9,7 +9,7 @@ import { unlock } from "../core/lock.ts";
 import { MAX_FUNCTION_LINES } from "../shapes/limits.ts";
 import { SOURCE_PROBES } from "../shapes/next-probes.ts";
 import { doubleCast, harnessRuleBlocks, HOOK_RULES, HOOKS_PLUGIN, VITEST_PLUGIN, workarounds } from "../presets/eslint-rules.ts";
-import { eslintPreset, eslintPresetLines, expectedRules, probeToken } from "../tools/eslint-preset.ts";
+import { eslintPreset, eslintPresetLines, expectedRules, probeToken } from "../tools/eslint/eslint-preset.ts";
 import { harnessEslint } from "../presets/eslint.ts";
 import { APP, CNA_ESLINT, initialised, presetFindings, ROOT_APP, run, withPresetLines } from "./preset-fixture.ts";
 

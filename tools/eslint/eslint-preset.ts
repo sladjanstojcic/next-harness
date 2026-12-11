@@ -3,8 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
-import type { Finding } from "../core/audit/finding.ts";
-import type { ToolStep } from "../core/gates/run-tool.ts";
+import type { Finding } from "../../core/audit/finding.ts";
+import type { ToolStep } from "../../core/gates/run-tool.ts";
 import {
   harnessRuleBlocks,
   usesShadcn,
@@ -12,10 +12,10 @@ import {
   type ElectronAliases as Aliases,
   type PresetLayout,
   type RuleBlock,
-} from "../presets/eslint-rules.ts";
-import { TOOL_CONFIG_NAMES } from "../shapes/tool-config-names.ts";
-import { layoutOf, PRESET_PROBES, type PresetWorkspace } from "./eslint/preset-layout.ts";
-import { bin, CHECK_TIMEOUT_MS } from "./tool-set.ts";
+} from "../../presets/eslint-rules.ts";
+import { TOOL_CONFIG_NAMES } from "../../shapes/tool-config-names.ts";
+import { layoutOf, PRESET_PROBES, type PresetWorkspace } from "./preset-layout.ts";
+import { bin, CHECK_TIMEOUT_MS } from "../tool-set.ts";
 
 type Options = readonly unknown[];
 type Setting = RuleBlock["rules"][string];

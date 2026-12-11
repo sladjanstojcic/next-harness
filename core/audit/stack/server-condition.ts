@@ -1,5 +1,5 @@
 import { join, posix } from "node:path";
-import { SERVER_CONDITION, serverPackages, withoutServerCondition } from "../../../shapes/node/server-condition.ts";
+import { SERVER_CONDITION, serverPackages, withoutServerCondition } from "../../../presets/workspace/server-condition.ts";
 import { NODE_LAYOUT } from "../../../shapes/node/source-rules.ts";
 import { resolveHarness } from "../../path-check.ts";
 import type { Finding } from "../finding.ts";

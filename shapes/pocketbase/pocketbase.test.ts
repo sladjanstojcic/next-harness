@@ -4,7 +4,7 @@ import { audit } from "../../core/audit/audit.ts";
 import { parseEvent } from "../../core/hooks/event.ts";
 import { checkGuards } from "../../core/hooks/guards.ts";
 import { checkPath, resolveHarness } from "../../core/path-check.ts";
-import { PB, PB_MIGRATION, pocketbaseRepo } from "../../testing/pocketbase/pocketbase-repo.ts";
+import { PB, PB_MIGRATION, pocketbaseRepo } from "../../testing/repos/pocketbase-repo.ts";
 
 describe("pocketbase shape", () => {
   const harness = resolveHarness(pocketbaseRepo().root);

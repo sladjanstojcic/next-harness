@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { runTool } from "../core/gates/run-tool.ts";
 import { VITE_PROBES } from "../shapes/vite/vite-spa.ts";
-import { eslintPreset, presetCall } from "../tools/eslint-preset.ts";
+import { eslintPreset, presetCall } from "../tools/eslint/eslint-preset.ts";
 import { run } from "./preset-fixture.ts";
 import { consumerRepo } from "./template-repo.ts";
 

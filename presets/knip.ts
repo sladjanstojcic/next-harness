@@ -3,7 +3,7 @@ import path from "node:path";
 import { CONFIG_FILE, expandWorkspaces, loadConfig } from "../config.ts";
 import { HARNESS_PACKAGE, harnessIsWorkspace } from "../core/init/bootstrap.ts";
 import { GENERATED_TYPE_GLOBS, generatedTypesIn } from "../shapes/backend-folder.ts";
-import { fromManifest, testEntries } from "./knip/manifest.ts";
+import { fromManifest, testEntries } from "./workspace/manifest.ts";
 
 /** Under src/, or at the top of a workspace without it; only the paths that exist are listed. */
 const inSources = (paths: string[]): string[] => ["src/", ""].flatMap((root) => paths.map((file) => `${root}${file}`));

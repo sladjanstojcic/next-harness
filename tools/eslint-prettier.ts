@@ -4,7 +4,7 @@ import type { Finding } from "../core/audit/finding.ts";
 import { listFiles } from "../core/audit/list-files.ts";
 import { firstLines } from "../core/gates/run-tool.ts";
 import { SPLIT_ADVICE } from "../shapes/limits.ts";
-import { eslintPreset } from "./eslint-preset.ts";
+import { eslintPreset } from "./eslint/eslint-preset.ts";
 import { bin, CHECK_TIMEOUT_MS, relativePath, type ToolSet, withSplitAdvice } from "./tool-set.ts";
 import { aliasesOf, fullTypecheck, incrementalTypecheck, reportTypecheck } from "./typescript.ts";
 import { vitest } from "./vitest.ts";

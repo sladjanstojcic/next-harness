@@ -1,6 +1,6 @@
 /** The import aliases an Electron project declares, read once for dependency-cruiser and for the ESLint boundaries. */
 import path from "node:path";
-import { call, isRecord, member } from "./load-tool.ts";
+import { call, isRecord, member } from "./workspace/load-tool.ts";
 
 export interface ElectronAliases {
   /** Prefixes that name src/renderer/src/, such as "@/" and "@renderer/". */

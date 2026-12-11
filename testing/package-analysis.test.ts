@@ -14,8 +14,8 @@ import { harnessRuleBlocks } from "../presets/eslint-rules.ts";
 import { depcruise } from "../tools/analysis.ts";
 import { toolWorkspaces } from "../tools/index.ts";
 import { consumerRepo } from "./template-repo.ts";
-import { adoptedTurbo } from "./turbo-adopted.ts";
-import { TURBO_FILES, turboRepo } from "./turbo-repo.ts";
+import { adoptedTurbo } from "./repos/turbo-adopted.ts";
+import { TURBO_FILES, turboRepo } from "./repos/turbo-repo.ts";
 
 const BILLING = "packages/billing";
 /** Files of src/domain/ that import a fixture of src/server/: a test, a type test and a production file. */

@@ -8,9 +8,9 @@ import { fastGate } from "../core/gates/fast-gate.ts";
 import * as runner from "../core/gates/run-tool.ts";
 import { MAX_COMPLEXITY, MAX_DEPTH, MAX_FILE_LINES, MAX_FUNCTION_LINES, MAX_PARAMS, SPLIT_ADVICE } from "../shapes/limits.ts";
 import { VITEST_PLUGIN, WEAK_MATCHERS } from "../presets/eslint-rules.ts";
-import { expectedRules } from "../tools/eslint-preset.ts";
+import { expectedRules } from "../tools/eslint/eslint-preset.ts";
 import { oxc, OXLINT_OWNED } from "../tools/oxc.ts";
-import { MAKERKIT_KIT_ROUTE, MAKERKIT_ROUTE, makerkitConfig, makerkitRepo } from "./makerkit-repo.ts";
+import { MAKERKIT_KIT_ROUTE, MAKERKIT_ROUTE, makerkitConfig, makerkitRepo } from "./repos/makerkit-repo.ts";
 
 afterEach(() => vi.restoreAllMocks());
 

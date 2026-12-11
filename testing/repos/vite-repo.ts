@@ -1,14 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
-import type { RepoFixture } from "./temp-repo.ts";
-import { consumerRepo } from "./template-repo.ts";
+import type { RepoFixture } from "../temp-repo.ts";
+import { consumerRepo } from "../template-repo.ts";
 
 /**
  * A Vite single-page app in the vite-spa shape: a route, one module with components/, domain/ and its test, hooks/ and
  * data/, the PocketBase client in src/backend/ and the validated environment in src/shared/lib/.
  */
-const AD_STUDIO = z.record(z.string(), z.string()).parse(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "fixtures/ad-studio.json"), "utf8")));
+const AD_STUDIO = z.record(z.string(), z.string()).parse(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../fixtures/ad-studio.json"), "utf8")));
 
 const VITE_CONFIG = 'export default {\n  workspaces: [{ path: ".", shape: "vite-spa" }],\n};\n';
 /** The app beside a Supabase folder, as a repository with a hosted backend's migrations holds it. */

@@ -1,5 +1,5 @@
 import { E2E_TESTS } from "./e2e.ts";
-import { call, member, toolLoader } from "./load-tool.ts";
+import { call, member, toolLoader } from "./workspace/load-tool.ts";
 
 /** Playwright for a root Next workspace, run from its folder: the browser tests in e2e/ against `next start` on SMOKE_PORT. */
 export function harnessPlaywright(dir = process.cwd()): unknown {

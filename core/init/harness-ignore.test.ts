@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { makerkitRepo } from "../../testing/makerkit-repo.ts";
+import { makerkitRepo } from "../../testing/repos/makerkit-repo.ts";
 import { makeRepo, type RepoFixture } from "../../testing/temp-repo.ts";
 import { isLocked } from "../lock.ts";
 import { checkPath, resolveHarness } from "../path-check.ts";

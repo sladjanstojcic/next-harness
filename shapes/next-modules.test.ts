@@ -7,7 +7,7 @@ import { checkPath, isVendoredIn, resolveHarness } from "../core/path-check.ts";
 import { harnessEslint } from "../presets/eslint.ts";
 import { harnessKnipWorkspace } from "../presets/knip.ts";
 import { makeRepo } from "../testing/temp-repo.ts";
-import { eslintPreset, eslintPresetLines, expectedRules } from "../tools/eslint-preset.ts";
+import { eslintPreset, eslintPresetLines, expectedRules } from "../tools/eslint/eslint-preset.ts";
 import { nextModules, nextModulesAtRoot } from "./next-modules.ts";
 import { sourceProbes } from "./next-probes.ts";
 

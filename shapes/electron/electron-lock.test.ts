@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "../../config.ts";
 import { isLocked } from "../../core/lock.ts";
-import { ELECTRON_CONFIG } from "../../testing/electron-repo.ts";
+import { ELECTRON_CONFIG } from "../../testing/repos/electron-repo.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
 
 const nested = () =>

@@ -7,7 +7,7 @@ import * as runner from "../../core/gates/run-tool.ts";
 import { initLegacy } from "../../core/legacy.ts";
 import { resolveHarness } from "../../core/path-check.ts";
 import type { RepoFixture } from "../temp-repo.ts";
-import { PB, PB_MIGRATION, pocketbaseEslintRepo } from "./pocketbase-repo.ts";
+import { PB, PB_MIGRATION, pocketbaseEslintRepo } from "../repos/pocketbase-repo.ts";
 
 afterEach(() => vi.restoreAllMocks());
 

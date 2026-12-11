@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MAKERKIT_MIGRATION, makerkitRepo } from "../../testing/makerkit-repo.ts";
-import { PB, PB_MIGRATION, pocketbaseRepo } from "../../testing/pocketbase/pocketbase-repo.ts";
+import { MAKERKIT_MIGRATION, makerkitRepo } from "../../testing/repos/makerkit-repo.ts";
+import { PB, PB_MIGRATION, pocketbaseRepo } from "../../testing/repos/pocketbase-repo.ts";
 import { doneGate } from "../gates/done-gate.ts";
 import * as runner from "../gates/run-tool.ts";
 import { resolveHarness } from "../path-check.ts";

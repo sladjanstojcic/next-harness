@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { harnessRuleBlocks, RAW_CONTROLS, type PresetLayout, type RuleBlock } from "../presets/eslint-rules.ts";
-import { expectedRules } from "../tools/eslint-preset.ts";
+import { expectedRules } from "../tools/eslint/eslint-preset.ts";
 import { presetFindings } from "./preset-fixture.ts";
 import { templateRepo } from "./template-repo.ts";
 

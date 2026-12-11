@@ -9,7 +9,7 @@ import { parseEvent } from "../../core/hooks/event.ts";
 import { handleEvent } from "../../core/hooks/handle.ts";
 import { CLIENT_SERVER_LAYOUT } from "../../shapes/client-server/source-rules.ts";
 import type { RepoFixture } from "../temp-repo.ts";
-import { clientServerFiles, clientServerProject } from "./client-server-repo.ts";
+import { clientServerFiles, clientServerProject } from "../repos/client-server-repo.ts";
 
 afterEach(() => vi.restoreAllMocks());
 

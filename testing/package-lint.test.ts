@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { checkPath, resolveHarness } from "../core/path-check.ts";
 import { doubleCast, harnessRuleBlocks, workarounds } from "../presets/eslint-rules.ts";
 import { PACKAGE_PROBES } from "../shapes/package.ts";
-import { eslintPreset, eslintPresetLines, expectedRules } from "../tools/eslint-preset.ts";
-import { turboRepo } from "./turbo-repo.ts";
+import { eslintPreset, eslintPresetLines, expectedRules } from "../tools/eslint/eslint-preset.ts";
+import { turboRepo } from "./repos/turbo-repo.ts";
 
 const PKG = "packages/billing";
 const WORKSPACE = { path: PKG, shape: "package", next: false } as const;

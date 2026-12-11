@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DASHBOARD_LEGACY, DASHBOARD_LEGACY_FILES, dashboardRepo } from "../../../testing/dashboard-repo.ts";
+import { DASHBOARD_LEGACY, DASHBOARD_LEGACY_FILES, dashboardRepo } from "../../../testing/repos/dashboard-repo.ts";
 import { makeRepo } from "../../../testing/temp-repo.ts";
 import { doneGate } from "../../gates/done-gate.ts";
 import * as runner from "../../gates/run-tool.ts";

@@ -10,7 +10,7 @@ import { placeStep } from "../tools/tool-set.ts";
 import { APP, APP_WITHOUT_SRC } from "./preset-fixture.ts";
 import { makeRepo, type RepoFixture } from "./temp-repo.ts";
 import { consumerRepo } from "./template-repo.ts";
-import { linkWorkspacePackages, TURBO_FILES, turboRepo } from "./turbo-repo.ts";
+import { linkWorkspacePackages, TURBO_FILES, turboRepo } from "./repos/turbo-repo.ts";
 
 afterEach(() => vi.restoreAllMocks());
 

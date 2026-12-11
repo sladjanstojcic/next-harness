@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { WorkspaceEntry } from "../../../config.ts";
-import { presetImport } from "../../../tools/eslint-preset.ts";
+import { presetImport } from "../../../tools/eslint/eslint-preset.ts";
 import { compilerOptionsInForce, tsconfigFiles, typecheckProjects } from "../../../tools/typescript.ts";
 import { managerCommands } from "../bootstrap.ts";
 import { isObject, readJson } from "../files.ts";

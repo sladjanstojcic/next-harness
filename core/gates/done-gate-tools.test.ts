@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PB, pocketbaseRepo } from "../../testing/pocketbase/pocketbase-repo.ts";
+import { PB, pocketbaseRepo } from "../../testing/repos/pocketbase-repo.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
 import { templateRepo } from "../../testing/template-repo.ts";
 import { doneGate } from "./done-gate.ts";

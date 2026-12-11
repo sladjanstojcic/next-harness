@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolveHarness } from "../path-check.ts";
-import { PB, POCKETBASE_PROJECT, pocketbaseRepo } from "../../testing/pocketbase/pocketbase-repo.ts";
+import { PB, POCKETBASE_PROJECT, pocketbaseRepo } from "../../testing/repos/pocketbase-repo.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
 import { toolWorkspaces } from "../../tools/index.ts";
 import { checkSteps, knipStep, productionKnip, testStep } from "./ci-steps.ts";

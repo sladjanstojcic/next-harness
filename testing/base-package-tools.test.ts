@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { expandWorkspaces, loadConfig } from "../config.ts";
 import { initHarness } from "../core/init/init.ts";
 import { peerInstall } from "../core/init/peers.ts";
-import { toolLoader } from "../presets/load-tool.ts";
-import { eslintPresetLines } from "../tools/eslint-preset.ts";
+import { toolLoader } from "../presets/workspace/load-tool.ts";
+import { eslintPresetLines } from "../tools/eslint/eslint-preset.ts";
 import { makeRepo } from "./temp-repo.ts";
 
 const APP = "apps/web";

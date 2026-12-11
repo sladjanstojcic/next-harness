@@ -5,7 +5,7 @@ import { makeRepo } from "../testing/temp-repo.ts";
 import { PLAYWRIGHT_OUTPUT } from "./e2e.ts";
 import { harnessEslint, type EslintEntry } from "./eslint.ts";
 import type { PresetLayout } from "./eslint-rules.ts";
-import { isRecord } from "./load-tool.ts";
+import { isRecord } from "./workspace/load-tool.ts";
 
 afterEach(() => vi.unstubAllEnvs());
 

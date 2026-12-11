@@ -3,7 +3,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SOURCE_PROBES } from "../../shapes/next-probes.ts";
 import { normaliseProbes } from "../../testing/preset-fixture.ts";
-import { CONFIG_RUNNER } from "../../tools/eslint-preset.ts";
+import { CONFIG_RUNNER } from "../../tools/eslint/eslint-preset.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
 import { ciGate } from "./ci-gate.ts";
 import { doneGate } from "./done-gate.ts";

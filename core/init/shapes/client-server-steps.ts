@@ -1,6 +1,6 @@
 import path from "node:path";
 import type { WorkspaceEntry } from "../../../config.ts";
-import { nodeTsconfigTodo } from "../node/node-steps.ts";
+import { nodeTsconfigTodo } from "./node-steps.ts";
 
 /** The hand step of a node-client-server workspace: the options Node runs TypeScript with. */
 function workspaceTodo(root: string, workspace: WorkspaceEntry): string[] {

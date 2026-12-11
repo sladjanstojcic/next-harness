@@ -5,7 +5,7 @@ import * as runner from "../core/gates/run-tool.ts";
 import { parseEvent } from "../core/hooks/event.ts";
 import { handleEvent } from "../core/hooks/handle.ts";
 import { OXLINT_OWNED } from "../tools/oxc.ts";
-import { MAKERKIT_KIT_ROUTE, MAKERKIT_MIGRATION, MAKERKIT_ROUTE, makerkitRepo } from "./makerkit-repo.ts";
+import { MAKERKIT_KIT_ROUTE, MAKERKIT_MIGRATION, MAKERKIT_ROUTE, makerkitRepo } from "./repos/makerkit-repo.ts";
 
 afterEach(() => vi.restoreAllMocks());
 

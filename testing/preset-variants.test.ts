@@ -2,10 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { harnessEslint } from "../presets/eslint.ts";
-import { isRecord } from "../presets/load-tool.ts";
+import { isRecord } from "../presets/workspace/load-tool.ts";
 import { VITEST_PLUGIN } from "../presets/eslint-rules.ts";
 import { SOURCE_PROBES } from "../shapes/next-probes.ts";
-import { expectedRules } from "../tools/eslint-preset.ts";
+import { expectedRules } from "../tools/eslint/eslint-preset.ts";
 import { APP, initialised, presetFindings } from "./preset-fixture.ts";
 import { makeRepo } from "./temp-repo.ts";
 

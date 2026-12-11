@@ -7,7 +7,7 @@ import { handleEvent } from "../core/hooks/handle.ts";
 import { STARTER_HELPERS } from "../shapes/next-probes.ts";
 import { stateDir } from "../core/state/state-file.ts";
 import { depcruise, jscpd } from "../tools/analysis.ts";
-import { eslintPreset } from "../tools/eslint-preset.ts";
+import { eslintPreset } from "../tools/eslint/eslint-preset.ts";
 import { APP, APP_WITHOUT_SRC, initialised, run } from "./preset-fixture.ts";
 import { makeRepo, type RepoFixture } from "./temp-repo.ts";
 

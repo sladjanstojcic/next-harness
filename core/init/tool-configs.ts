@@ -3,7 +3,7 @@ import path from "node:path";
 import { buildsNext, sourcePaths, sourceRootOf, type WorkspaceEntry } from "../../config.ts";
 import { TOOL_CONFIG_NAMES } from "../../shapes/tool-config-names.ts";
 import { jscpdOutput } from "../../tools/analysis.ts";
-import { eslintPresetLines, exportedName, exportsCall, presetCall, presetImport } from "../../tools/eslint-preset.ts";
+import { eslintPresetLines, exportedName, exportsCall, presetCall, presetImport } from "../../tools/eslint/eslint-preset.ts";
 import { isObject, readJson, starterSteps, writer, type Step } from "./files.ts";
 import {
   BUNDLE_IGNORED,
@@ -18,7 +18,7 @@ import {
 } from "./ignore-files.ts";
 import { typecheckProjects } from "../../tools/typescript.ts";
 import { tsconfigSteps } from "./tsconfig-step.ts";
-import { cruiserPreset, knipPreset, vitestLines, vitestText } from "./shape-presets/shape-presets.ts";
+import { cruiserPreset, knipPreset, vitestLines, vitestText } from "./shapes/shape-presets.ts";
 import { LINT_SCRIPT } from "./wiring.ts";
 
 interface ToolConfig {

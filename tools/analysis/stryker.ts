@@ -6,7 +6,7 @@ import { formatFindings, type Finding } from "../../core/audit/finding.ts";
 import type { SkippedStep, ToolStep } from "../../core/gates/run-tool.ts";
 import { changedSinceMergeBase } from "../../core/state/merge-base.ts";
 import { stateDir } from "../../core/state/state-file.ts";
-import { toolLoader } from "../../presets/load-tool.ts";
+import { toolLoader } from "../../presets/workspace/load-tool.ts";
 import { shapeOf } from "../../shapes/index.ts";
 import { TEST_FILE } from "../../shapes/shape.ts";
 import type { WorkspaceTools } from "../index.ts";

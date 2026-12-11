@@ -6,7 +6,7 @@ import { harnessKnipClientServer } from "../../presets/knip.ts";
 import { depcruise, knip } from "../../tools/analysis.ts";
 import { makeRepo } from "../temp-repo.ts";
 import { consumerRepo } from "../template-repo.ts";
-import { clientServerFiles, clientServerProject } from "./client-server-repo.ts";
+import { clientServerFiles, clientServerProject } from "../repos/client-server-repo.ts";
 
 const WORKSPACE = { path: "", shape: "node-client-server", tools: "eslint-prettier", next: false } as const;
 
