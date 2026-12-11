@@ -8,7 +8,7 @@ import { CLIENT_SERVER_PROBES, nodeClientServer } from "./client-server.ts";
 import { CLIENT_SERVER_LAYOUT } from "./source-rules.ts";
 
 const TOOL = "apps/tool";
-const CONFIG = `export default { workspaces: [{ path: "${TOOL}", shape: "node-client-server", test: "test" }], root: { entries: ["apps"] } };\n`;
+const CONFIG = `export default { workspaces: [{ path: "${TOOL}", shape: "node-client-server" }], root: { entries: ["apps"] } };\n`;
 const harness = () => resolveHarness(makeRepo({ "harness.config.ts": CONFIG }).root);
 const verdictOf = (file: string) => checkPath(`${TOOL}/${file}`, harness());
 
@@ -27,11 +27,20 @@ const allowed = [
   "src/shared/names.ts",
   "src/shared/notes/note.ts",
   "src/server/modules/notebook/data/notes.json",
-  "test/names.test.ts",
-  "test/socket.int.test.ts",
-  "test/store.fixture.ts",
-  "test/support/fake-program.ts",
+  "src/server/modules/notebook/domain/order.test.ts",
+  "src/server/modules/notebook/domain/order.test-d.ts",
+  "src/server/modules/notebook/handlers.test.ts",
+  "src/server/modules/notebook/data/store.int.test.ts",
+  "src/server/modules/notebook/data/store.fixture.ts",
+  "src/server/app/listeners/socket.int.test.ts",
+  "src/client/notes.int.test.ts",
+  "src/client/app/cli.test.ts",
+  "src/server/lib/clock.fixture.ts",
+  "src/shared/protocol.test.ts",
+  "src/shared/notes/note.fixture.ts",
   "tsconfig.json",
+  "vitest.config.ts",
+  "vitest.int.config.ts",
   "package.json",
   "pnpm-lock.yaml",
   ".gitattributes",
@@ -56,12 +65,16 @@ const denied: [string, PathRule][] = [
   ["src/index.ts", "src-shape"],
   ["src/lib/a.ts", "src-shape"],
   ["src/client/a.tsx", "file-name"],
-  ["src/client/a.test.ts", "test-place"],
-  ["src/server/modules/notebook/data/store.fixture.ts", "test-place"],
+  ["src/client/a.test.tsx", "file-name"],
+  ["src/a.test.ts", "src-shape"],
+  ["src/server/modules/notebook/domain/order.int.test.ts", "test-place"],
+  ["src/server/lib/clock.int.test.ts", "test-place"],
+  ["src/shared/protocol.int.test.ts", "test-place"],
+  ["test/notebook.test.ts", "test-place"],
   ["test/a.ts", "test-place"],
-  ["test/support/x/y.ts", "nesting"],
-  ["test/support/a.test.ts", "test-place"],
-  ["test/unit/a.test.ts", "nesting"],
+  ["test/support/counting-ids.ts", "test-place"],
+  ["test/support/x/y.ts", "test-place"],
+  ["test/unit/a.test.ts", "test-place"],
   ["src/client/a.mjs", "js-file"],
   ["src/server/modules/notebook/domain/score.py", "file-name"],
   ["src/server/modules/notebook/domain/search/rank.mts", "file-name"],
@@ -159,20 +172,27 @@ describe("the node-client-server shape's paths", () => {
     );
   });
 
-  it("sends a file at the top of test/ that is not a test to test/support/", () => {
-    const verdict = verdictOf("test/a.ts");
-    expect(verdict.ok ? "" : verdict.reason).toMatch(/only <name>\.test\.ts and <name>\.fixture\.ts files at the top of test\/.*test\/support\//);
+  it("sends a file in test/, which is gone, beside its source as a test or a fixture", () => {
+    for (const file of ["test/notebook.test.ts", "test/support/counting-ids.ts", "test/store.fixture.ts"]) {
+      expect(reasonOf(file)).toBe(
+        "Put the test beside its source as <name>.test.ts, and a stand-in tests share beside the code it stands in for as <name>.fixture.ts (client-server layout)",
+      );
+    }
+    for (const destination of ["src/server/modules/notebook/handlers.test.ts", "src/server/modules/notebook/handlers.fixture.ts"])
+      expect(verdictOf(destination)).toEqual({ ok: true });
   });
 
-  it("sends a fixture in test/support/ to the top of test/, where the tests that use it are", () => {
-    const verdict = verdictOf("test/support/store.fixture.ts");
-    expect(verdict).toMatchObject({ ok: false, rule: "test-place" });
-    expect(verdict.ok ? "" : verdict.reason).toMatch(/^Put a fixture at the top of test\/ as <name>\.fixture\.ts, beside the tests that use it/);
+  it("sends an integration test beside a data/ or app/ file, or beside its program's entry", () => {
+    expect(reasonOf("src/server/modules/notebook/domain/order.int.test.ts")).toBe(
+      "Put a test that starts a program or opens a socket beside the data/ or app/ file it tests, or beside the program's entry at the top of its side, as <name>.int.test.ts (client-server layout)",
+    );
+    for (const destination of ["src/server/modules/notebook/data/order.int.test.ts", "src/server/app/order.int.test.ts", "src/server/notesd.int.test.ts"])
+      expect(verdictOf(destination)).toEqual({ ok: true });
   });
 
-  it("sends a test in test/support/ to the top of test/", () => {
-    const verdict = verdictOf("test/support/a.test.ts");
-    expect(verdict.ok ? "" : verdict.reason).toMatch(/^Put the test at the top of test\/ as <name>\.test\.ts/);
+  it("names no test/ folder in the advice for a full folder", () => {
+    for (const folder of ["src", "src/client/modules/notes/domain", "src/shared", "src/server/lib"])
+      expect(nodeClientServer.folderGuidance(folder)).not.toContain("test/");
   });
 
   it("lists the contract's area folders and each side's entries in the code index", () => {

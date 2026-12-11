@@ -131,13 +131,8 @@ const duplicateAdvice = (workspace: WorkspaceEntry): string =>
     : `share the implementation within the module or in ${shapeOf(workspace.shape, sourceRootOf(workspace)).moduleRoot ?? sourceRootOf(workspace)}shared/lib/.`;
 /** What depcruise and jscpd read: src/, or the areas and the files beside app/ that exist at the top of a workspace without src/. */
 const sources = (dir: string, workspace: WorkspaceEntry): string[] => (sourceRootOf(workspace) === "" ? sourcePaths(dir, "") : ["src"]);
-
-/** depcruise judges only what it reads, and fails on a folder that does not exist; jscpd leaves these out. */
-export const cruisedBeside = (dir: string, workspace: WorkspaceEntry): string[] =>
-  workspace.shape === "node-client-server" && fs.existsSync(path.join(dir, "test")) ? ["test"] : [];
 const cruised = (dir: string, workspace: WorkspaceEntry): string[] => [
   ...sources(dir, workspace),
-  ...cruisedBeside(dir, workspace),
   "--config",
   ".dependency-cruiser.json",
   ...cruiserAliases(dir, workspace),

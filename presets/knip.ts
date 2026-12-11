@@ -71,22 +71,20 @@ export function harnessKnip(dir = process.cwd()): KnipWorkspace | KnipWorkspaces
 const ELECTRON_ENTRY = ["electron.vite.config.ts", "src/main/index.ts!", "src/preload/index.ts!", "src/renderer/index.html!", "src/renderer/src/main.tsx!"];
 const ELECTRON_IGNORE = ["src/renderer/src/shared/ui/**", "src/renderer/src/shared/lib/utils.ts"];
 
-type KnipApp = Omit<KnipWorkspace, "next"> & { project?: string[] };
+type KnipApp = Omit<KnipWorkspace, "next">;
 type KnipAppPreset = KnipApp | { ignoreWorkspaces: string[]; workspaces: Record<string, KnipApp> };
 
 /**
  * Knip for an app without Next, run from its folder: the build's entries, vendored code ignored. Only paths that exist and
  * dependencies the workspace declares are listed, as in a Next app.
  */
-function appKnip(dir: string, entries: readonly string[], vendored: readonly string[], project: readonly string[] = []): KnipAppPreset {
+function appKnip(dir: string, entries: readonly string[], vendored: readonly string[]): KnipAppPreset {
   const exists = existsIn(dir);
   const { configs, lists } = fromManifest(dir);
-  // harness.config.ts sits at this workspace's top, where such a project has no other workspace, and no file imports it;
-  // a project limited to folders leaves it out already, and knip calls the entry stale.
+  // harness.config.ts sits at this workspace's top, where such a project has no other workspace, and no file imports it.
   const workspace = {
     entry: [...entries.filter(exists), ...testEntries(dir)],
-    ...(project.length === 0 ? {} : { project: project.filter((glob) => fs.existsSync(path.join(dir, glob.split("/")[0] ?? ""))) }),
-    ignore: [...[...vendored, ...(project.length === 0 ? ["harness.config.ts"] : [])].filter(exists), ...configs],
+    ignore: [...[...vendored, "harness.config.ts"].filter(exists), ...configs],
     ...lists,
   };
   if (harnessIsWorkspace(dir)) return { ignoreWorkspaces: [HARNESS_PACKAGE], workspaces: { ".": workspace } };
@@ -116,9 +114,9 @@ export function harnessKnipNode(dir = process.cwd()): KnipAppPreset {
   );
 }
 
-/** Knip for a node-client-server workspace: each program at the top of its side, and the tests, which start a stand-in program by its path. */
+/** Knip for a node-client-server workspace: each program at the top of its side. */
 export function harnessKnipClientServer(dir = process.cwd()): KnipAppPreset {
-  return appKnip(dir, ["src/client/*.ts!", "src/server/*.ts!", "test/*.test.ts", "test/support/*.ts"], [], ["src/**/*.ts!", "test/**/*.ts"]);
+  return appKnip(dir, ["src/client/*.ts!", "src/server/*.ts!"], []);
 }
 
 /** The Knip settings for a package: no Next plugin, and the exports of its entry files are judged too. */

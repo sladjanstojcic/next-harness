@@ -14,8 +14,8 @@ const ownEntry = (up: number): string => (up === 1 ? "^\\./[^/]+\\.ts$" : `^(?:\
 
 function patterns(up: number, side: "client" | "server" | "shared"): Pattern[] {
   const noEntry: Pattern = {
-    regex: side === "shared" ? `^(?:\\.\\./){${up + 1}}test(?:/|$)` : `^(?:\\.\\./){${up + 1}}test(?:/|$)|${ownEntry(up)}`,
-    message: `Code in src/ imports no entry and no test code: an entry at the top of src/client/ or src/server/ starts its program and imports the rest, test/ is not delivered, and code tests share belongs in test/support/ ${LAYOUT}`,
+    regex: ownEntry(up),
+    message: `Code in src/ imports no entry: an entry at the top of src/client/ or src/server/ starts its program and imports the rest ${LAYOUT}`,
   };
   const noServer: Pattern = {
     regex: intoSrc(up, "server"),
@@ -31,15 +31,18 @@ function patterns(up: number, side: "client" | "server" | "shared"): Pattern[] {
     regex: `${intoSrc(up, "(?:client|server)")}|^node:(?!(?:crypto|util|buffer|path|url)(?:/|$))`,
     message: `Code in src/shared/ is the contract both sides use: it imports neither side, and of Node's built-ins only node:crypto, node:util, node:buffer, node:path and node:url; code that needs a side or another built-in belongs in that side's folder ${LAYOUT}`,
   };
-  return [noSides, noEntry];
+  return [noSides];
 }
 
-/** Bare built-in names (`fs`) and packages are left to the source rule runtime-package, which reports every package. */
+/** A test may import the entry it runs; dependency-cruiser keeps its other imports to its own side. */
+const TESTS = ["**/*.{test,test-d,fixture}.ts"];
+
+/** Bare built-in names (`fs`) in src/shared/ are left to dependency-cruiser's shared-alone, which resolves them. */
 export function clientServerBoundaryBlocks(): BoundaryBlock[] {
   const depths = [1, 2, 3, 4, 5];
   const files = (folder: string, up: number): string[] => [`src/${folder}/${"*/".repeat(up - 1)}*.ts`];
   return [
-    ...(["client", "server"] as const).flatMap((side) => depths.map((up) => block(files(side, up), patterns(up, side)))),
+    ...(["client", "server"] as const).flatMap((side) => depths.map((up) => block(files(side, up), patterns(up, side), { ignores: TESTS }))),
     ...[1, 2].map((up) => block(files("shared", up), patterns(up, "shared"))),
   ];
 }

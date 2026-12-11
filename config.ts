@@ -110,10 +110,6 @@ const schema = z.strictObject({
         .refine(...notNext("vite-spa"))
         .refine(...notNext("node-service"))
         .refine(...notNext("node-client-server"))
-        .refine((workspace) => workspace.shape !== "node-client-server" || workspace.test !== undefined, {
-          path: ["test"],
-          message: "must name the package script that runs node --test: the node-client-server shape's tests are not Vitest tests",
-        })
         .refine((workspace) => workspace.test === undefined || (workspace.tools ?? DEFAULT_TOOLS[workspace.shape]) !== "none", {
           path: ["test"],
           message: 'needs a tool set; a workspace with tools: "none" runs no steps',
@@ -223,7 +219,8 @@ export function expandWorkspaces(gitRoot: string, config: HarnessConfig, files: 
       shape: workspace.shape,
       tools: toolsOf(workspace, config.workspaces),
       next: workspace.next ?? false,
-      ...(workspace.test === undefined ? {} : { test: workspace.test }),
+      // A node-client-server workspace once named its node --test script here; its tests now run on Vitest.
+      ...(workspace.test === undefined || workspace.shape === "node-client-server" ? {} : { test: workspace.test }),
       ...(detectSourceRoot(gitRoot, workspace, workspacePath) === "" ? { sourceRoot: "" as const } : {}),
     }));
   });

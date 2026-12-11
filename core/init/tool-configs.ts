@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { buildsNext, sourcePaths, sourceRootOf, type WorkspaceEntry } from "../../config.ts";
 import { TOOL_CONFIG_NAMES } from "../../shapes/tool-config-names.ts";
-import { cruisedBeside, jscpdOutput } from "../../tools/analysis.ts";
+import { jscpdOutput } from "../../tools/analysis.ts";
 import { eslintPresetLines, exportedName, exportsCall, presetCall, presetImport } from "../../tools/eslint-preset.ts";
 import { isObject, readJson, starterSteps, writer, type Step } from "./files.ts";
 import {
@@ -102,6 +102,8 @@ function packageJson(root: string, workspace: WorkspaceEntry): Record<string, un
  */
 export function runsOwnTests(root: string, workspace: WorkspaceEntry): string | undefined {
   if (workspace.test !== undefined) return workspace.test;
+  // An older node-client-server workspace's test script runs node --test; its tests now run on Vitest.
+  if (workspace.shape === "node-client-server") return undefined;
   const { scripts } = packageJson(root, workspace);
   const test = isObject(scripts) ? scripts.test : undefined;
   return typeof test === "string" && !/\bvitest\b/.test(test) ? "test" : undefined;
@@ -196,15 +198,14 @@ export function toolScripts(workspace: WorkspaceEntry, dir = "", starter = false
   const projects = typecheckProjects(dir, workspace);
   const sources = sourceRootOf(workspace) === "" ? sourcePaths(dir, "", soon).join(" ") : "src";
   const analysis = {
-    depcruise: `depcruise ${[sources, ...cruisedBeside(dir, workspace)].join(" ")} --config .dependency-cruiser.json`,
+    depcruise: `depcruise ${sources} --config .dependency-cruiser.json`,
     knip: "knip",
     jscpd: [`jscpd ${sources} --config ${presetImport(workspace.path, "jscpd.json")}`, ...jscpdOutput(workspace.shape)].join(" "),
   };
   return {
     lint: LINT_SCRIPT,
     typecheck: workspace.next ? "next typegen && tsc --noEmit" : projects.map((project) => `tsc --noEmit -p ${project}`).join(" && ") || "tsc --noEmit",
-    // A node-client-server workspace's test script is its own, which harness.config.ts names.
-    ...(workspace.shape === "node-client-server" ? {} : { test: "vitest run" }),
+    test: "vitest run",
     ...analysis,
     format: "prettier --write .",
   };

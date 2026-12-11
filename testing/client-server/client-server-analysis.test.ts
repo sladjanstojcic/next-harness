@@ -6,7 +6,7 @@ import { depcruise } from "../../tools/analysis.ts";
 import { makeRepo } from "../temp-repo.ts";
 import { consumerRepo } from "../template-repo.ts";
 
-const WORKSPACE = { path: "", shape: "node-client-server", tools: "eslint-prettier", next: false, test: "test" } as const;
+const WORKSPACE = { path: "", shape: "node-client-server", tools: "eslint-prettier", next: false } as const;
 
 const NOTEBOOK = "src/server/modules/notebook";
 const NOTES = "src/client/modules/notes";
@@ -14,7 +14,7 @@ const NOTES = "src/client/modules/notes";
 const PASSING: Record<string, string> = {
   "package.json": '{ "name": "ad-tool", "type": "module" }\n',
   "tsconfig.json":
-    '{ "compilerOptions": { "strict": true, "module": "nodenext", "noEmit": true, "allowImportingTsExtensions": true, "verbatimModuleSyntax": true }, "include": ["src", "test"] }\n',
+    '{ "compilerOptions": { "strict": true, "module": "nodenext", "noEmit": true, "allowImportingTsExtensions": true, "verbatimModuleSyntax": true }, "include": ["src"] }\n',
   ".dependency-cruiser.json": '{\n  "extends": "./tooling/harness/presets/dependency-cruiser-client-server.json"\n}\n',
   "src/client/tool.ts": 'import { run } from "./app/run.ts";\n\nexport const tool = run;\n',
   "src/server/serve.ts": 'import { serve } from "./app/serve.ts";\n\nexport const main = serve;\n',
@@ -38,7 +38,10 @@ const PASSING: Record<string, string> = {
   "src/client/app/show.ts": 'import { request } from "../modules/notes/index.ts";\n\nexport const show = request;\n',
   [`${NOTES}/index.ts`]: 'export { request } from "./data/request.ts";\n',
   [`${NOTES}/data/request.ts`]: 'export const request = (): string => "notes";\n',
-  "test/notes.test.ts": 'import { request } from "../src/client/modules/notes/index.ts";\n\nexport const notes = request();\n',
+  "src/client/app/notes.test.ts": 'import { request } from "../modules/notes/index.ts";\n\nexport const notes = request();\n',
+  "src/client/tool.int.test.ts": 'import { tool } from "./tool.ts";\n\nexport const ran = tool;\n',
+  [`${NOTEBOOK}/data/store.fixture.ts`]: 'import { store } from "./store.ts";\n\nexport const fakeStore = store;\n',
+  "src/server/app/register.test.ts": `import { fakeStore } from "../modules/notebook/data/store.fixture.ts";\n\nexport const registered = fakeStore;\n`,
   [`${NOTEBOOK}/domain/version.ts`]: 'import manifest from "../../../../../package.json" with { type: "json" };\n\nexport const version = manifest.name;\n',
   // domain-pure matches a module's own data/ folder, so a module named data keeps its pure imports.
   "src/server/modules/data/domain/size.ts": "export const size = (text: string): number => text.length;\n",
@@ -60,10 +63,9 @@ const BREAKING: Record<string, string> = {
   "src/client/app/hello.ts": 'import { onlyClient } from "../../shared/only-client.ts";\n\nexport const hello = onlyClient;\n',
   "src/shared/only-client.ts": "export const onlyClient = 2;\n",
   "src/client/app/uses-entry.ts": 'import { tool } from "../tool.ts";\n\nexport const usesEntry = tool;\n',
-  "test/run.test.ts": 'import { run } from "../src/client/app/run.ts";\n\nexport const ran = run({ id: "1" });\n',
-  "src/client/app/uses-test.ts": 'import { ran } from "../../../test/run.test.ts";\n\nexport const usesTest = ran;\n',
-  "test/support/fake.ts": 'import { ran } from "../run.test.ts";\n\nexport const fake = ran;\n',
-  "src/server/uses-test.ts": 'import { fake } from "../../test/support/fake.ts";\n\nexport const usesTest = fake;\n',
+  "src/client/app/run.test.ts": 'import { run } from "./run.ts";\n\nexport const ran = run({ id: "1" });\n',
+  "src/client/app/uses-test.ts": 'import { ran } from "./run.test.ts";\n\nexport const usesTest = ran;\n',
+  "src/server/uses-fixture.ts": `import { fakeStore } from "./modules/notebook/data/store.fixture.ts";\n\nexport const usesFixture = fakeStore;\n`,
   // An entry that imports another entry: depcruise and the source rule entry-side both report it.
   "src/server/uses-entry.ts": 'import { main } from "./serve.ts";\n\nexport const usesEntry = main;\n',
   "src/client/app/left.ts": 'import type { Right } from "./right.ts";\n\nexport type Left = { right?: Right };\n',
@@ -83,8 +85,8 @@ const BREAKING: Record<string, string> = {
   "src/shared/logs.ts": 'import { log } from "../server/lib/log.ts";\n\nexport const logs = log;\n',
   "src/server/modules/books/index.ts": 'import { shelves } from "../shelves/index.ts";\n\nexport const books = shelves;\n',
   "src/server/modules/shelves/index.ts": 'import { books } from "../books/index.ts";\n\nexport const shelves = books;\n',
-  "test/to-request.test.ts": 'import { request } from "../src/client/modules/notes/data/request.ts";\n\nexport const toRequest = request();\n',
-  "test/support/to-store.ts": 'import { store } from "../../src/server/modules/notebook/data/store.ts";\n\nexport const toStore = store;\n',
+  "src/client/app/to-request.test.ts": 'import { request } from "../modules/notes/data/request.ts";\n\nexport const toRequest = request();\n',
+  "src/server/app/to-store.fixture.ts": 'import { store } from "../modules/notebook/data/store.ts";\n\nexport const toStore = store;\n',
 };
 
 const cruise = async (root: string) =>
@@ -95,7 +97,7 @@ const cruise = async (root: string) =>
 const named = async (root: string): Promise<string[]> => (await cruise(root)).map(({ rule, file }) => `${rule} ${file}`);
 
 describe("dependency-cruiser for a node-client-server workspace", () => {
-  it("passes a command and a service that share code, modules reached through their index.ts, a module named data, Node built-ins without I/O and packages in src/shared/", async () => {
+  it("passes a command and a service that share code, modules reached through their index.ts, a module named data, Node built-ins without I/O, packages in src/shared/, a test beside an entry and another module's fixture", async () => {
     expect(await named(consumerRepo(PASSING).root)).toEqual([]);
   }, 120_000);
 
@@ -115,19 +117,17 @@ describe("dependency-cruiser for a node-client-server workspace", () => {
         "module-public-api src/server/app/to-store.ts",
         `module-public-api ${NOTEBOOK}/data/tagged.ts`,
         "module-public-api src/client/app/to-request.ts",
-        "module-public-api test/to-request.test.ts",
-        "module-public-api test/support/to-store.ts",
+        "module-public-api src/client/app/to-request.test.ts",
+        "module-public-api src/server/app/to-store.fixture.ts",
         `module-public-api ${NOTES}/data/tagged.ts`,
         "lib-not-modules src/server/lib/log.ts",
         "lib-not-modules src/client/lib/size.ts",
         `domain-no-node ${NOTEBOOK}/domain/total.ts`,
         `domain-pure ${NOTEBOOK}/domain/total.ts`,
-        "src-not-entry src/server/uses-test.ts",
         "src-not-entry src/server/uses-entry.ts",
         "src-not-entry src/client/app/uses-entry.ts",
-        "src-not-entry src/client/app/uses-test.ts",
         "not-to-test src/client/app/uses-test.ts",
-        "not-to-test test/support/fake.ts",
+        "not-to-test src/server/uses-fixture.ts",
       ].sort(),
     );
     for (const { message, rule } of await cruise(repo.root)) expect(message, rule).toMatch(/\(client-server layout\)\.?$/);
@@ -139,19 +139,19 @@ describe("dependency-cruiser for a node-client-server workspace", () => {
 });
 
 describe("the knip preset for a node-client-server workspace", () => {
-  it("starts from the entries at each side's top, the tests and their support files, and judges src/ and test/, so it ignores no harness.config.ts", () => {
+  it("starts from the entries at each side's top and the fixtures, and ignores harness.config.ts", () => {
     const files = {
       "src/client/tool.ts": "",
+      "src/client/tool.int.test.ts": "",
       "src/server/serve.ts": "",
-      "src/client/app/run.ts": "",
-      "test/run.test.ts": "",
-      "test/support/fake.ts": "",
+      "src/server/modules/notebook/data/store.fixture.ts": "",
       "harness.config.ts": "",
     };
-    expect(harnessKnipClientServer(makeRepo(files).root)).toMatchObject({
-      entry: ["src/client/*.ts!", "src/server/*.ts!", "test/*.test.ts", "test/support/*.ts"],
-      project: ["src/**/*.ts!", "test/**/*.ts"],
-      ignore: ["tooling/harness/**"],
+    const fixtures = "**/*.fixture.{ts,tsx}";
+    expect(harnessKnipClientServer(makeRepo(files).root)).toEqual({
+      entry: ["src/client/*.ts!", "src/server/*.ts!", fixtures],
+      ignore: ["harness.config.ts", "tooling/harness/**"],
+      ignoreDependencies: [],
     });
   });
 });

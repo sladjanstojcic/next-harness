@@ -22,7 +22,8 @@ const ALIASES = { renderer: ["@/", "@renderer/"], contract: ["@shared/", "@contr
  * again when the contract in src/shared/ got a console message of its own; client-server again when its entries moved
  * from bin/ to the top of src/client/ and src/server/, and again when console output was allowed in each side's
  * lib/log.ts alone and src/shared/ took five Node built-ins, and again when that message stopped promising no I/O;
- * every layout but client-server again when fixtures (`*.fixture.ts`) took the test exemptions
+ * every layout but client-server again when fixtures (`*.fixture.ts`) took the test exemptions; client-server again when
+ * its tests moved beside their source on Vitest, took the other layouts' test exemptions and may import the entry they run
  */
 const BEFORE: Record<string, string> = {
   app: "e2f3098de3124b5f50ccbc496f20e348447c446ff59bc4d93b2afa8da6053ce9",
@@ -42,8 +43,8 @@ const BEFORE: Record<string, string> = {
   "electron with aliases": "c65a3b1f31ae02dc4e8aed8bd451411e26145b4ff249fe01470be25d367b4f40",
   service: "89d6b810c9e7b8a8ea31a78fdd7726aaaac834e52ed7c590986929aa9b22ae48",
   "service with shadcn": "89d6b810c9e7b8a8ea31a78fdd7726aaaac834e52ed7c590986929aa9b22ae48",
-  "client-server": "b0ee673ff4926a44058ca5556290b56d1d340cf540b068db66054c922ec28ddb",
-  "client-server with shadcn": "b0ee673ff4926a44058ca5556290b56d1d340cf540b068db66054c922ec28ddb",
+  "client-server": "92de243b1e63cb4416731b1e36534d653d30e41acb6da1d95bb07bd48e38c9c2",
+  "client-server with shadcn": "92de243b1e63cb4416731b1e36534d653d30e41acb6da1d95bb07bd48e38c9c2",
 };
 
 const sha = (value: unknown): string => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -123,7 +124,8 @@ describe("function size and nesting", () => {
     expect(lint(long(81), "src/a.test.ts")).toEqual([]);
     expect(lint([long(81), nested(5)].join("\n"), "src/a.fixture.ts")).toEqual([]);
     expect(lint([nested(5), params(6), branches(21)].join("\n"), "src/a.test.tsx")).toEqual([]);
-    expect(lint(nested(5), "test/a.ts", "client-server")).toEqual([]);
+    expect(lint(nested(5), "src/server/lib/a.test.ts", "client-server")).toEqual([]);
+    expect(lint(nested(5), "src/server/lib/a.fixture.ts", "client-server")).toEqual([]);
     expect(lint(nested(5), "src/a.test-d.ts")).toEqual([]);
     expect(lint(nested(5), "tests/a.spec.ts", "e2e")).toEqual([]);
     expect(lint(nested(5), "tests/a.setup.ts", "e2e")).toEqual([]);
@@ -232,14 +234,19 @@ describe("tests that cannot fail", () => {
     expect(lint(DEFINED.replace("toBeDefined()", "not.toBeNull()"), "src/a.test.ts")).toEqual([]);
   });
 
-  it("leaves Playwright tests in e2e/ and the e2e and client-server layouts alone", () => {
+  it("leaves Playwright tests in e2e/ and the e2e layout alone", () => {
     for (const code of [NO_ASSERTION, DEFINED]) {
       expect(lint(code, "e2e/login.test.ts")).toEqual([]);
       expect(lint(code, "tests/login.test.ts", "e2e")).toEqual([]);
-      expect(lint(code, "test/unit.test.ts", "client-server")).toEqual([]);
       expect(lint(code, "tests/login.fixture.ts", "e2e")).toEqual([]);
-      expect(lint(code, "test/store.fixture.ts", "client-server")).toEqual([]);
     }
+  });
+
+  it("judges a client-server test as a Vitest test", () => {
+    expect(lint(NO_ASSERTION, "src/server/modules/notebook/domain/order.test.ts", "client-server")).toEqual([
+      "harness-vitest/expect-expect: Test has no assertions",
+    ]);
+    expect(lint(DEFINED, "src/client/notes.int.test.ts", "client-server")).toEqual([`harness-vitest/no-restricted-matchers: ${WEAK}`]);
   });
 
   it("sets no rule of the plugin when the workspace has not installed it", () => {

@@ -97,14 +97,8 @@ const PACKAGE_DOMAIN: RuleBlock = {
   },
 };
 
-/**
- * node:test's runner awaits what test() and describe() return, so a test file calls them bare at its top. The option
- * matches a bare call by name and a member call such as test.skip() by the name of its type.
- */
-const NODE_TEST_CALLS = { from: "package", package: "node:test", name: ["test", "it", "describe", "suite", "skip", "todo", "only"] };
-/** Tests and the fixtures they share; a client-server workspace keeps both in test/, and nowhere else. */
-const testFilesIn = (layout: PresetLayout): string[] =>
-  layout === "client-server" ? ["test/**/*.ts"] : ["**/*.{test,fixture}.{ts,tsx}", ...(layout === "e2e" ? ["**/*.spec.ts", "**/*.setup.ts"] : [])];
+/** Tests and the fixtures they share. */
+const testFilesIn = (layout: PresetLayout): string[] => ["**/*.{test,fixture}.{ts,tsx}", ...(layout === "e2e" ? ["**/*.spec.ts", "**/*.setup.ts"] : [])];
 /** Function limits for source code; a .tsx component is markup, so only a .ts function has a line limit. */
 const structureIn = (layout: PresetLayout): RuleBlock[] => [
   {
@@ -118,8 +112,6 @@ const structureIn = (layout: PresetLayout): RuleBlock[] => [
     rules: { "max-lines-per-function": ["error", { max: MAX_FUNCTION_LINES, skipBlankLines: true, skipComments: true }] },
   },
 ];
-const nodeTestCallsIn = (layout: PresetLayout): RuleBlock["rules"] =>
-  layout === "client-server" ? { "@typescript-eslint/no-floating-promises": ["error", { allowForKnownSafeCalls: [NODE_TEST_CALLS] }] } : {};
 
 const BAN_TS_COMMENT = { "ts-check": true, "ts-ignore": true, "ts-expect-error": true, "ts-nocheck": true };
 
@@ -212,9 +204,9 @@ export function usesVitestPlugin(workspaceDir: string): boolean {
   }
 }
 
-/** Vitest's test files and their fixtures: an e2e workspace's tests are Playwright's and a client-server one's node:test's. */
+/** Vitest's test files and their fixtures: an e2e workspace's tests are Playwright's. */
 const vitestIn = (layout: PresetLayout, vitest: boolean): RuleBlock[] =>
-  !vitest || layout === "e2e" || layout === "client-server"
+  !vitest || layout === "e2e"
     ? []
     : [
         {
@@ -276,7 +268,6 @@ export function harnessRuleBlocks(layout: PresetLayout = "app", aliases?: Electr
         "@typescript-eslint/no-non-null-assertion": "off",
         "@typescript-eslint/no-unsafe-type-assertion": "off",
         "no-restricted-syntax": ["error", namedExports, neverCast, ...requireBanIn(layout), doubleCast, ...controls],
-        ...nodeTestCallsIn(layout),
       },
     },
     TYPE_TESTS,

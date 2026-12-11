@@ -35,10 +35,10 @@
       "name": "module-public-api",
       "comment": "Import a module through its index.ts; keep internal imports inside their own module (client-server layout).",
       "severity": "error",
-      "from": { "path": "^(?:src/(client|server)/(?:modules/([^/]+)/|app/|[^/]+\\.ts$)|test/)" },
+      "from": { "path": "^src/(client|server)/(?:modules/([^/]+)/|app/|[^/]+\\.ts$)" },
       "to": {
         "path": "^src/(?:client|server)/modules/[^/]+/",
-        "pathNot": ["^src/$1/modules/$2/", "^src/(?:client|server)/modules/[^/]+/index\\.ts$"]
+        "pathNot": ["^src/$1/modules/$2/", "^src/(?:client|server)/modules/[^/]+/index\\.ts$", "\\.fixture\\.ts$"]
       }
     },
     {
@@ -64,10 +64,10 @@
     },
     {
       "name": "src-not-entry",
-      "comment": "Code in src/ imports no entry and no test code: an entry at the top of src/client/ or src/server/ starts its program and imports the rest, test/ is not delivered, and code tests share belongs in test/support/ (client-server layout).",
+      "comment": "Code in src/ imports no entry: an entry at the top of src/client/ or src/server/ starts its program and imports the rest (client-server layout).",
       "severity": "error",
-      "from": { "path": "^src/" },
-      "to": { "path": "^(?:src/(?:client|server)/[^/]+\\.ts$|test/)" }
+      "from": { "path": "^src/", "pathNot": "\\.(?:test(?:-d)?|fixture)\\.ts$" },
+      "to": { "path": "^src/(?:client|server)/[^/]+\\.ts$", "pathNot": "\\.(?:test(?:-d)?|fixture)\\.ts$" }
     },
     {
       "name": "not-to-test",
