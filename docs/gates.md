@@ -70,7 +70,9 @@ this step.
 
 After the unit tests, the step `stryker` runs mutation testing with Stryker in each workspace. It takes
 the domain files, the ones the `domain-test` rule asks a test for, that differ between HEAD and its
-merge base with the remote default branch. Stryker changes each file in small ways, such as `>` into
+merge base with the remote default branch. A file that git detects as moved, and whose only changed
+lines are import and re-export specifiers, is left out, so a layout move with `git mv` is not judged
+again. Stryker changes each file in small ways, such as `>` into
 `>=`, and runs the related tests against each change, a mutant. Below 80 % of the mutants killed by a
 failing test, each surviving mutant is a `stryker` finding with its file, line and kind. At 80 % or
 more the step passes and the report lists the survivors. Its config, report and sandbox stay in the
@@ -87,7 +89,8 @@ mutated. The Done gate does not run it.
 Next, the step `branch-coverage` runs the tests beside the changed files in one Vitest run and measures
 how many branches of each changed file they run, so a branch that another changed file's test runs counts
 too. It takes the workspace's `.ts` files, not `.tsx`, tests, fixtures or vendored files, that differ between HEAD and the
-same merge base and have `<name>.test.ts` beside them. Of those it judges only the files whose test the
+same merge base and have `<name>.test.ts` beside them, a moved file whose only change is its imports
+left out as above. Of those it judges only the files whose test the
 workspace's own Vitest config includes: it asks Vitest with `vitest list --filesOnly`. In a project, the
 harness's own files and a helper in `e2e/` beside a Playwright test are therefore not judged. When that
 call fails, the step runs it once more and fails with Vitest's output under the line "Vitest could not
