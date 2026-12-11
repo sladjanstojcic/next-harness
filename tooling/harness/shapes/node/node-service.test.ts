@@ -93,6 +93,30 @@ describe("the node-service shape's paths", () => {
     expect(reason("src/app/router.ts")).toContain("routes.ts");
   });
 
+  it("sends a full folder to a second shared/lib area or to a module", () => {
+    expect(nodeService.folderGuidance("src/shared/lib")).toBe(
+      `Move the helpers of one topic into a subfolder named after it (src/shared/lib/dates/); the files the rules name, such as env.ts and log.ts, stay in src/shared/lib/ ${NODE_LAYOUT}`,
+    );
+    expect(nodeService.folderGuidance("src/shared/lib/dates")).toBe(
+      `Split a second area in src/shared/lib/, or move code that one feature alone uses into its module ${NODE_LAYOUT}`,
+    );
+    expect(nodeService.folderGuidance("src/modules/ads/domain")).toBe(
+      `Use one area subfolder in a module's domain/ or data/, or split a new src/modules/<module>/; code several modules use goes to src/shared/lib/; keep src/backend/ flat ${NODE_LAYOUT}`,
+    );
+  });
+
+  it("scopes same-named files to their module's subfolders, never to a test or a module's top", () => {
+    expect(nodeService.sameNameScope("src/modules/ads/domain/price.ts")).toBe("ads");
+    expect(nodeService.sameNameScope("src/modules/ads/data/render/frame.ts")).toBe("ads");
+    for (const path of ["src/modules/ads/index.ts", "src/modules/ads/domain/price.test.ts", "src/shared/lib/env.ts", "src/backend/client.ts"])
+      expect(nodeService.sameNameScope(path), path).toBeUndefined();
+  });
+
+  it("denies a file loose in src/modules/ as a module name that is not kebab-case", () => {
+    const verdict = checkPath(`${API}/src/modules/ads.ts`, harness());
+    expect(verdict).toEqual({ ok: false, rule: "file-name", reason: `Use kebab-case names in src/modules/ ${NODE_LAYOUT}` });
+  });
+
   it("vendors the generated backend types only", () => {
     expect(isVendoredIn(harness(), `${API}/src/backend/database.types.ts`)).toBe(true);
     expect(isVendoredIn(harness(), `${API}/src/backend/client.ts`)).toBe(false);
