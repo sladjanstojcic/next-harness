@@ -16,10 +16,12 @@ import { stateDir } from "../state/state-file.ts";
 import { build, electronBuild, playwright, viteBuild } from "../../tools/analysis.ts";
 import { coverageStep } from "../../tools/analysis/coverage.ts";
 import { mutationStep } from "../../tools/analysis/stryker.ts";
+import { vitestLists } from "../../tools/analysis/vitest-list.ts";
 import { toolWorkspaces, workspaceTools, type WorkspaceTools } from "../../tools/index.ts";
 import { placeStep } from "../../tools/tool-set.ts";
 import { startE2eDatabase, type E2eDatabase } from "./e2e-database.ts";
 import { analysisSteps, checkSteps, productionKnip, skippedLine, summarizePreExisting, testStep } from "./ci-steps.ts";
+import { runInWorkspace } from "./fast-gate.ts";
 import type { GateResult } from "./gate-result.ts";
 import { onAppliedMigration } from "./judged-findings.ts";
 import { runTool, type SkippedStep, type ToolStep } from "./run-tool.ts";
@@ -115,6 +117,7 @@ function ciRun(directory: string, harness: Harness, untouched: ReadonlySet<strin
   let pinned: Applied | undefined;
   const applied = (): Applied => (pinned ??= remoteApplied(directory));
   const migration = onAppliedMigration(directory, harness, applied);
+  const lists = vitestLists(directory, harness);
   const ci: CiRun = {
     directory,
     harness,
@@ -162,9 +165,18 @@ function ciRun(directory: string, harness: Harness, untouched: ReadonlySet<strin
         }
         const placed = placeStep(directory, workspacePath, step);
         const name = workspacePath === "" ? step.name : `${step.name} (${workspacePath})`;
-        if (!("finding" in placed)) await ci.record(name, () => runTool(directory, placed), workspacePath);
-        else if (optional) ci.skip(`${name}: skipped`);
-        else await ci.record(name, () => [placed.finding], workspacePath);
+        if ("finding" in placed) {
+          if (optional) ci.skip(`${name}: skipped`);
+          else await ci.record(name, () => [placed.finding], workspacePath);
+          continue;
+        }
+        const check = async (): Promise<Finding[]> => {
+          const result = await runTool(directory, placed);
+          const list = step.name === "vitest" ? lists.get(workspacePath) : undefined;
+          if (list !== undefined) result.push(...(await runInWorkspace(directory, workspacePath, list)));
+          return result;
+        };
+        await ci.record(name, check, workspacePath);
       }
     },
   };

@@ -45,11 +45,24 @@ preset check, the audit, imports, unused code, duplicates and related tests.
   the file it leaves alone. An edit to a test, type test or fixture there does not count. Added, deleted and moved
   are read against the tree saved when the prompt arrived, so a deletion committed before the turn ends still counts;
   without a saved tree for the session, against HEAD.
-- Findings outside that scope are reported separately and do not block.
+- In each workspace this session changed, Done also blocks on any [unit test Vitest leaves
+  out](#tests-that-run-nowhere).
+- Other findings outside that scope are reported separately and do not block.
 - Scope alone does not prove when a finding was introduced.
 - Task and shell snapshots are kept per agent session. The Done gate takes a lock under
   `.git/harness/`, so parallel agents in one checkout run it one at a time; see
   [parallel agents](reference.md#parallel-agents).
+
+## Tests that run nowhere
+
+In each workspace where the gate runs Vitest, it asks Vitest for the full list of test files with
+`vitest list --filesOnly`. Each `*.test.ts` or `*.test.tsx` missing from that list gets a `test-not-run`
+finding, even on the legacy list. This fails the `vitest` step in CI and blocks Done even when the
+related tests pass. Move the test beside its source or correct the workspace's Vitest config.
+
+The check leaves out the harness's own tests, Playwright tests and the `*.int.test.ts` files that
+Node services, client-server projects and Vite apps run separately. It skips workspaces where the
+gate runs the project's own test script.
 
 ## Before a push and in CI
 

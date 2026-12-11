@@ -197,6 +197,8 @@ goes to its place:
 - A helper every module of a side uses goes to that side's `lib/`.
 - A read of `process.env` goes to the side's `lib/env.ts`, and a `console` call to its `lib/log.ts`; the entries and
   `app/` import them from there. Code in `src/shared/` takes such a value as an argument.
+- A unit test left in `test/` is outside the Vitest preset. It [fails both gates](gates.md#tests-that-run-nowhere)
+  with `test-not-run` even on the legacy list.
 - Each `test/<name>.test.ts` goes beside the source it tests and calls `test` and `expect` from Vitest in place of
   `node:test` and `node:assert`. A test that starts a program or opens a socket becomes `<name>.int.test.ts`, beside
   the `data/` or `app/` file it tests or beside the program's entry.

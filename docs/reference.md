@@ -19,6 +19,9 @@ Not every file in an adopted project is yours to fix, so each file has a class:
 | upstream | on the upstream list: kit code                                    | not applied                                  | block when the file is changed     |
 | vendored | generated code, such as `src/shared/ui/`                          | not applied                                  | direct edits are denied            |
 
+One exception applies to every class. A [unit test Vitest leaves out](gates.md#tests-that-run-nowhere)
+blocks the gate even if nobody changed the file.
+
 ## The lock
 
 An agent that can edit the harness can switch it off, so it cannot. Locked: `tooling/harness/`,
