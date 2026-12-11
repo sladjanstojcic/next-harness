@@ -9,8 +9,14 @@ export function mergeBase(root: string): string | null {
 
 const SCRIPT = /\.[cm]?[jt]sx?$/;
 
+function isSideEffectImport(clause: ts.ImportClause | undefined): boolean {
+  if (clause === undefined) return true;
+  const { isTypeOnly, name, namedBindings } = clause;
+  return !isTypeOnly && name === undefined && namedBindings !== undefined && ts.isNamedImports(namedBindings) && namedBindings.elements.length === 0;
+}
+
 /**
- * A file's source without the imports that bind names, and with the module string of each side-effect import and
+ * A file's source without type-only imports or imports that bind names, and with the module string of each side-effect import and
  * re-export blanked, so a move that rewrote or merged its imports compares equal. An import that now binds another name
  * is not seen: the layout moves this serves rewrite where names come from, not which ones.
  */
@@ -21,7 +27,7 @@ function blanked(root: string, revision: string, file: string): string | null {
   let result = "";
   let at = 0;
   for (const statement of source.statements) {
-    if (ts.isImportDeclaration(statement) && statement.importClause !== undefined) {
+    if (ts.isImportDeclaration(statement) && !isSideEffectImport(statement.importClause)) {
       result += text.slice(at, statement.getFullStart());
       at = statement.getEnd();
       continue;
@@ -45,7 +51,7 @@ function onlyImportsChanged(root: string, base: string, from: string, to: string
 
 /**
  * The workspace-relative files that differ between the merge base and HEAD, deleted files left out; null without a
- * merge base. A renamed or edited script counts only when something besides its imports and re-export paths changed.
+ * merge base. Renamed and edited scripts ignore imports that bind names, type-only imports and paths in side-effect imports and re-exports.
  */
 export function changedSinceMergeBase(root: string, workspacePath: string): string[] | null {
   const base = mergeBase(root);

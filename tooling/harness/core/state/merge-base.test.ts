@@ -91,12 +91,26 @@ describe("files changed since the merge base", () => {
   it.each([
     ["a re-export of another binding", 'export { overLimit } from "./limit.ts";', 'export { noteLine as overLimit } from "./rules/limit.ts";'],
     ["an added side-effect import", 'import "./register.ts";', 'import "../register.ts";\nimport "../extra.ts";'],
+    ["an added empty import list", 'import "./register.ts";', 'import "../register.ts";\nimport {} from "../extra.ts";'],
   ])("lists a moved file with %s", (_case, before, after) => {
     const repo = branched({ "src/domain/line.ts": listed });
     move(repo, "src/domain/line.ts", "src/modules/notes/domain/line.ts");
     repo.write("src/modules/notes/domain/line.ts", listed.replace(before, after));
     commit(repo);
     expect(changedSinceMergeBase(repo.root, "")).toEqual(["src/modules/notes/domain/line.ts"]);
+  });
+
+  it.each([
+    ["adds", "", 'import {} from "./register.ts";\n', ["limit.ts"]],
+    ["removes", 'import {} from "./register.ts";\n', "", ["limit.ts"]],
+    ["rewrites the path of", 'import {} from "./register.ts";\n', 'import {} from "../register.ts";\n', []],
+    ["adds a type-only import with", "", 'import type {} from "./types.ts";\n', []],
+    ["adds a default import with", "", 'import register, {} from "./register.ts";\n', []],
+  ])("selects the expected files when an in-place edit %s an empty import list", (_case, before, after, expected) => {
+    const repo = branched({ "limit.ts": before + limit });
+    repo.write("limit.ts", after + limit);
+    commit(repo);
+    expect(changedSinceMergeBase(repo.root, "")).toEqual(expected);
   });
 
   it.each([

@@ -84,10 +84,12 @@ this step.
 
 After the unit tests, the step `stryker` runs mutation testing with Stryker in each workspace. It takes
 the domain files, the ones the `domain-test` rule asks a test for, that differ between HEAD and its
-merge base with the remote default branch. A script, moved or not, and moved even from another
-workspace, whose only change is in its imports and the module paths of its re-exports, is left out, so a
-layout move with `git mv` is not judged again. Two side-effect imports the move swapped, or an import that now binds
-another name, are not seen. Stryker changes each file in small ways, such as `>` into
+merge base with the remote default branch. The same rule applies to scripts edited in place and scripts
+Git detects as moved, even across workspaces. The step ignores type-only imports, imports that bind
+names and the module paths in side-effect imports and re-exports. It skips a script if nothing else
+changed. Adding or removing a side-effect import such as `import "./setup.ts"` or
+`import {} from "./setup.ts"` counts as a change. The step can miss a swap of two side-effect imports
+or a change to the names an import binds. Stryker changes each file in small ways, such as `>` into
 `>=`, and runs the related tests against each change, a mutant. Below 80 % of the mutants killed by a
 failing test, each surviving mutant is a `stryker` finding with its file, line and kind. At 80 % or
 more the step passes and the report lists the survivors. Its config, report and sandbox stay in the
@@ -104,9 +106,9 @@ mutated. The Done gate does not run it.
 Next, the step `branch-coverage` runs the tests beside the changed files in one Vitest run and measures
 how many branches of each changed file they run, so a branch that another changed file's test runs counts
 too. It takes the workspace's `.ts` files, not `.tsx`, tests, fixtures or vendored files, that differ between HEAD and the
-same merge base and have `<name>.test.ts` beside them, a moved file whose only change is its imports
-left out as above. Of those it judges only the files whose test the workspace's own Vitest config
-includes. It reuses the full list from the `vitest` step. If that list failed, the `vitest` step fails
+same merge base and have `<name>.test.ts` beside them. For both moved scripts and scripts edited in
+place, it applies the same import and re-export rule as mutation testing. It judges a file only if the
+workspace's Vitest config includes its test. It reuses the full list from the `vitest` step. If that list failed, the `vitest` step fails
 and coverage skips. Without a full list, coverage asks Vitest about the changed files' tests with
 `vitest list --filesOnly`. When that call fails, the step runs it once more and fails with Vitest's output under the line "Vitest could not
 list the workspace's test files:". When only the second call succeeds, the step still fails, with the
