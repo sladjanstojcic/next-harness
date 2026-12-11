@@ -21,11 +21,14 @@ export const BUNDLE_IGNORED: Partial<Record<ShapeName, readonly string[]>> = {
 };
 /** pnpm links the harness's own dependencies here once it is a workspace package; create-next-app ignores only `/node_modules`. */
 const HARNESS_MODULES = "tooling/harness/node_modules/";
+/** The Playwright MCP server's logs and snapshots, written in the folder the agent session started in, which is the root in a monorepo too. */
+const PLAYWRIGHT_MCP = ".playwright-mcp/";
 /**
- * What the root .gitignore takes whatever the workspaces are: the harness's own packages and, beside a turbo.json,
- * Turborepo's cache and logs, which it writes at the root and in each workspace and a project made by hand does not ignore.
+ * What the root .gitignore takes whatever the workspaces are: the harness's own packages, the browser tool's folder and,
+ * beside a turbo.json, Turborepo's cache and logs, which it writes at the root and in each workspace and a project made
+ * by hand does not ignore.
  */
-export const rootIgnored = (root: string): string[] => [HARNESS_MODULES, ...(fs.existsSync(path.join(root, "turbo.json")) ? [".turbo/"] : [])];
+export const rootIgnored = (root: string): string[] => [HARNESS_MODULES, PLAYWRIGHT_MCP, ...(fs.existsSync(path.join(root, "turbo.json")) ? [".turbo/"] : [])];
 /** Files the format check must skip: in a pocketbase folder the vendored declarations, the build output and PocketBase's data, in an e2e folder Playwright's output, which a .gitignore above the folder does not hide from Prettier; elsewhere pnpm's own lockfile style, the vendored shadcn primitives, generated database types and the build output. */
 export function prettierIgnored(workspace: WorkspaceEntry): string[] {
   if (workspace.shape === "pocketbase") return ["types/pocketbase*.d.ts", "dist", "pb_data"];
