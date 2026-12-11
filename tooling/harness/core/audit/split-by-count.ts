@@ -1,4 +1,5 @@
 import { posix } from "node:path";
+import { workspaceOf } from "../../config.ts";
 import { FOLDER_SPLIT_ADVICE } from "../../shapes/limits.ts";
 import { checkPath, type Harness } from "../path-check.ts";
 import type { Finding } from "./finding.ts";
@@ -17,8 +18,15 @@ export interface SplitInput {
 
 /** A name no layout fixes, put in place of a folder's own: the folder is named freely when the path check takes both. */
 const AREA_PROBE = "area-probe";
-/** A file a tool loads by its fixed name from a folder of its own: a Supabase Edge Function's index.ts, a Next route's page.tsx. */
-const TOOL_ENTRY = /^(?:index|page|layout|route|loading|error|not-found|template|default)\.(?:tsx?|jsx?)$/;
+/** A file its workspace's layout names as one a tool loads from a folder of its own: a Supabase Edge Function's index.ts. */
+function isToolEntry(harness: Harness, file: string): boolean {
+  const found = workspaceOf(harness.workspaces, file);
+  return found?.entry.shapeImpl.toolEntry?.(found.path) === true;
+}
+
+/** A module of the layout: a folder in modules/ whose top takes only the entries the layout names, not any file name. */
+const isModule = (harness: Harness, folder: string): boolean =>
+  posix.basename(posix.dirname(folder)) === "modules" && !checkPath(posix.join(folder, `${AREA_PROBE}.ts`), harness).ok;
 
 /** Every folder that holds source files at any depth, by its parent. */
 function childrenByParent(folders: Map<string, string[]>): Map<string, Set<string>> {
@@ -93,7 +101,7 @@ function areaFindings(input: SplitInput, children: Map<string, Set<string>>): Fi
   for (const [folder, [file, ...others] = []] of input.folders) {
     if (file === undefined || others.length > 0 || children.has(folder) || !input.selected.has(file)) continue;
     if ((input.neighbours.get(folder)?.length ?? 0) > 1 || isWorkspace(input, folder)) continue;
-    if (posix.basename(posix.dirname(folder)) === "modules" || TOOL_ENTRY.test(posix.basename(file))) continue;
+    if (isModule(input.harness, folder) || isToolEntry(input.harness, file)) continue;
     if (!namedFreely(input.harness, folder, file)) continue;
     const place = freePlace(input, [posix.join(posix.dirname(folder), posix.basename(file))]);
     const example = place === undefined ? "" : `, as in ${place}`;
@@ -111,9 +119,9 @@ function areaFindings(input: SplitInput, children: Map<string, Set<string>>): Fi
 function moduleFindings(input: SplitInput, children: Map<string, Set<string>>): Finding[] {
   const findings: Finding[] = [];
   for (const [parent, names] of children) {
-    if (posix.basename(parent) !== "modules") continue;
     for (const name of names) {
       const folder = posix.join(parent, name);
+      if (!isModule(input.harness, folder)) continue;
       const files = [...input.folders].flatMap(([at, members]) => (`${at}/`.startsWith(`${folder}/`) ? members : []));
       const [file, ...others] = files;
       if (file === undefined || others.length > 0 || posix.dirname(file) === folder || !input.selected.has(file)) continue;

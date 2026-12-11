@@ -174,6 +174,7 @@ export const makerkitApp: Shape = {
   checkPath,
   vendored: [],
   jsExceptions: ["next.config.mjs", "postcss.config.mjs"],
+  toolEntry: (path) => path.startsWith("app/") && isNextSpecialFile(path.slice(path.lastIndexOf("/") + 1), path.split("/").length === 2),
   limits: { fileLines: MAX_FILE_LINES, folderFiles: MAX_FOLDER_FILES, pageLines: MAX_PAGE_LINES },
   folderGuidance: () => `Group route-local UI in a _components/<area>/ subfolder or move the feature into a package under packages/features/ ${LAYOUT}.`,
   sameNameScope: () => undefined,

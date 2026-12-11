@@ -117,6 +117,22 @@ describe("one-file-folder", () => {
     expect(found(repo.root, "one-file-folder")).toEqual([]);
   });
 
+  it("reports an index.ts alone in an ordinary area folder: only a tool's own layout fixes that name", () => {
+    const repo = repoOf(["src/shared/lib/money/index.ts", "src/shared/lib/format.ts"]);
+    expect(found(repo.root, "one-file-folder").map(({ file }) => file)).toEqual(["src/shared/lib/money/index.ts"]);
+  });
+
+  it("judges a folder named modules/ outside a module layout as an area, like any other name", () => {
+    const repo = repoOf(["scripts/modules/colors/mix.ts", "scripts/tools/shades/blend.ts", "src/shared/lib/format.ts"]);
+    expect(found(repo.root, "one-file-folder").map(({ file }) => file)).toEqual(["scripts/modules/colors/mix.ts", "scripts/tools/shades/blend.ts"]);
+  });
+
+  it("exempts a Makerkit route folder whose only file is a Next metadata file", () => {
+    const sitemap = `${MAKERKIT_ROUTE}/archive/sitemap.ts`;
+    const repo = makerkitRepo({ [sitemap]: "export default function sitemap() {\n  return [];\n}\n" });
+    expect(found(repo.root, "one-file-folder").filter(({ file }) => file === sitemap)).toEqual([]);
+  });
+
   it("leaves a module's first file to Done, since its entry comes one call later", () => {
     const repo = repoOf(["src/modules/notes/domain/title.ts"]);
     expect(auditChanged(repo.root, ["src/modules/notes/domain/title.ts"])).toEqual([]);
