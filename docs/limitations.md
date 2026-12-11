@@ -14,8 +14,7 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
 - jscpd writes its report to `node_modules/.cache/jscpd` in every workspace that is not a Next app.
   Before, a package or another non-Next workspace kept the preset's `.next/jscpd/`, and in a monorepo
   without Next the audit reported `packages/<name>/.next/jscpd/jscpd-report.json` as `unknown-root`.
-  Run on a pnpm monorepo with a `node-service` and a `package` workspace: both reports landed in the
-  cache.
+  Run on a pnpm monorepo with a `node-service` and a `package` workspace: both reports landed in the cache.
 - The jscpd preset, `presets/jscpd.json`, makes no exception for import lines, so a block of imports that
   two files share counts as a clone, in every shape. A workspace's own `.jscpd.json` replaces the preset.
 - `backend-package` knows the built-in list and `backendPackages`. A backend package on neither is not
@@ -34,6 +33,7 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   counts as Electron's, not a destructuring from `electron` itself. A constant as the address is reported,
   though it may hold a literal. `ipc-channel` does not see a literal passed through a generic bridge such
   as `window.api.invoke("…")`.
+- Supabase `schemas/` and `seeds/` stay flat, as the CLI's defaults read them; nested paths in `config.toml` go unchecked.
 - The console rule reads the identifier `console`, so `globalThis.console.log` passes in every shape.
 - The environment check reads `process.env` as a property access, so `const { env } = process` passes in every shape.
 - In an Electron main process, no rule reports an `ipcMain.handle` outside a module's `handlers.ts`, and
