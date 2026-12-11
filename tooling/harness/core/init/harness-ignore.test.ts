@@ -103,6 +103,23 @@ describe("the Playwright MCP folder stays out of git", () => {
     expect(repo.read(".gitignore")).toBe(ignore);
   });
 
+  it("writes the root .gitignore once for an app at the root", () => {
+    const repo = unhooked(makeRepo({ "package.json": "{}\n" }));
+    const report = initHarness(repo.root, OFF).report;
+    expect(report.split("\n").filter((line) => line.startsWith("created .gitignore:"))).toHaveLength(1);
+  });
+
+  it.each([
+    ["package", { "src/index.ts": "export const notes = 1;\n" }],
+    ["e2e", {}],
+    ["pocketbase", {}],
+  ])("ignores the folder at the root when the root workspace is a %s, which writes no .gitignore of its own", (shape, files) => {
+    const config = `export default { workspaces: [{ path: ".", shape: "${shape}" }] };\n`;
+    const repo = unhooked(makeRepo({ "package.json": "{}\n", ".gitignore": "/node_modules\n", "harness.config.ts": config, ...files }));
+    expect(initHarness(repo.root, OFF).report).toContain("updated .gitignore: tooling/harness/node_modules/, .playwright-mcp/\n");
+    expect(repo.git("check-ignore", "--no-index", ".playwright-mcp/console.log").trim()).toBe(".playwright-mcp/console.log");
+  });
+
   it("gives no unknown-root finding for the tool's log after a shell command once init ignored the folder", async () => {
     const repo = unhooked(makeRepo({ "package.json": "{}\n" }));
     expect(initHarness(repo.root, OFF).ok).toBe(true);
