@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+import { makeRepo, type RepoFixture } from "../../testing/temp-repo.ts";
+import { changedSinceMergeBase } from "./merge-base.ts";
+
+const limit = [
+  'import { formatNumber } from "../../shared/lib/format.ts";',
+  'import type { Note } from "./types.ts";',
+  "",
+  "export function overLimit(notes: Note[], limit: number): boolean {",
+  "  const count = notes.filter((note) => note.archived === false).length;",
+  "  return count > limit;",
+  "}",
+  "",
+  "export function limitLabel(limit: number): string {",
+  "  return `At most ${formatNumber(limit)} notes`;",
+  "}",
+  "",
+].join("\n");
+
+const listed = [
+  "import {",
+  "  formatDate,",
+  "  formatNumber,",
+  '} from "../../shared/lib/format.ts";',
+  'import "./register.ts";',
+  'export { overLimit } from "./limit.ts";',
+  "",
+  "export function noteLine(title: string, count: number, at: Date): string {",
+  "  return `${title}: ${formatNumber(count)} on ${formatDate(at)}`;",
+  "}",
+  "",
+].join("\n");
+
+/** A repository whose remote default branch is the first commit, so what the test commits next differs from the merge base. */
+function branched(files: Record<string, string>): RepoFixture {
+  const repo = makeRepo(files);
+  repo.git("update-ref", "refs/remotes/origin/main", "HEAD");
+  return repo;
+}
+
+/** What `git mv` does: the content leaves one path for another, which git then detects as a rename. */
+function move(repo: RepoFixture, from: string, to: string): void {
+  repo.write(to, repo.read(from));
+  repo.remove(from);
+}
+
+function commit(repo: RepoFixture): void {
+  repo.git("add", "-A");
+  repo.git("commit", "-q", "-m", "Change");
+}
+
+describe("files changed since the merge base", () => {
+  it("is null without a merge base", () => {
+    expect(changedSinceMergeBase(makeRepo({ "src/a.ts": limit }).root, "")).toBeNull();
+  });
+
+  it("leaves out a file moved with git mv and not edited", () => {
+    const repo = branched({ "src/domain/limit.ts": limit });
+    move(repo, "src/domain/limit.ts", "src/modules/notes/domain/limit.ts");
+    commit(repo);
+    expect(changedSinceMergeBase(repo.root, "")).toEqual([]);
+  });
+
+  it("leaves out a moved file whose only changed lines are import and re-export specifiers", () => {
+    const repo = branched({ "src/domain/limit.ts": limit, "src/domain/line.ts": listed });
+    move(repo, "src/domain/limit.ts", "src/modules/notes/domain/limit.ts");
+    move(repo, "src/domain/line.ts", "src/modules/notes/domain/line.ts");
+    repo.write("src/modules/notes/domain/limit.ts", limit.replace('"../../shared/lib/format.ts"', '"../../../../shared/lib/format.ts"'));
+    repo.write(
+      "src/modules/notes/domain/line.ts",
+      listed
+        .replace('} from "../../shared/lib/format.ts";', "} from '../../../../shared/lib/format.ts';")
+        .replace('import "./register.ts";', 'import "../register.ts"')
+        .replace('export { overLimit } from "./limit.ts";', 'export { overLimit } from "./rules/limit.ts";'),
+    );
+    commit(repo);
+    expect(changedSinceMergeBase(repo.root, "")).toEqual([]);
+  });
+
+  it("lists a moved file with a changed line of logic under its new path", () => {
+    const repo = branched({ "src/domain/limit.ts": limit });
+    move(repo, "src/domain/limit.ts", "src/modules/notes/domain/limit.ts");
+    repo.write(
+      "src/modules/notes/domain/limit.ts",
+      limit.replace('"../../shared/lib/format.ts"', '"../../../../shared/lib/format.ts"').replace("count > limit", "count >= limit"),
+    );
+    commit(repo);
+    expect(changedSinceMergeBase(repo.root, "")).toEqual(["src/modules/notes/domain/limit.ts"]);
+  });
+
+  it("lists added and edited files and leaves out deleted ones", () => {
+    const repo = branched({ "src/domain/limit.ts": limit, "src/domain/line.ts": listed, "src/old.ts": "export const old = 1;\n" });
+    repo.write("src/domain/limit.ts", limit.replace("count > limit", "count >= limit"));
+    repo.write("src/domain/added.ts", "export const added = 1;\n");
+    repo.remove("src/old.ts");
+    commit(repo);
+    expect(changedSinceMergeBase(repo.root, "")).toEqual(["src/domain/added.ts", "src/domain/limit.ts"]);
+  });
+
+  it("gives a workspace's files relative to it and leaves out other workspaces", () => {
+    const repo = branched({ "apps/web/src/limit.ts": limit, "apps/admin/src/limit.ts": limit });
+    repo.write("apps/web/src/limit.ts", limit.replace("count > limit", "count >= limit"));
+    repo.write("apps/admin/src/limit.ts", limit.replace("count > limit", "count >= limit"));
+    commit(repo);
+    expect(changedSinceMergeBase(repo.root, "apps/web")).toEqual(["src/limit.ts"]);
+  });
+});
