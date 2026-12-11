@@ -112,9 +112,10 @@ New rules, each a finding to fix:
   and, under ESLint only, `no-unnecessary-type-assertion`, a cast that does not change the type.
 - **Tests:** in Vitest tests and fixtures, `harness-vitest/expect-expect`, a test without an assertion,
   and `harness-vitest/no-restricted-matchers`, a matcher such as `toBeTruthy` that passes for almost any
-  value. ESLint reports them once `@vitest/eslint-plugin` is installed; oxlint always, as `vitest/…`.
-  Playwright tests are left out. In every shape that checks imports with dependency-cruiser,
-  `not-to-test` also reports production code that imports a `<name>.fixture.ts`.
+  value. ESLint reports them once `@vitest/eslint-plugin` is installed; oxlint, as `vitest/…`, needs no
+  install but checks only the test and fixture paths its preset lists. Playwright tests are left out. In
+  every shape that checks imports with dependency-cruiser, `not-to-test` also reports production code that
+  imports a `<name>.fixture.ts`.
 - **Folders:** `folder-suffix-sibling` and `one-file-folder` report a folder split by count, and a
   `folder-size` finding says to split by topic.
 - **After a shell command:** the files the command changed and left different from the last commit are
