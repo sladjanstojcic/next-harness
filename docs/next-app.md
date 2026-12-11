@@ -199,8 +199,8 @@ git add -A && git commit -m "Add the harness"
 pnpm run check
 ```
 
-On the fresh scaffold all twelve steps passed on the first run, in under a minute. After pnpm's echo
-of the command it prints one line per step, from `prettier: passed` to `playwright: passed`.
+On a fresh create-next-app 16.5.1 scaffold with `src/`, thirteen steps passed on the first run, in under a minute, and
+`stryker` and `branch-coverage` said `skipped (no merge base)`. After pnpm's echo of the command it prints one line per step, from `prettier: passed` to `playwright: passed`.
 
 ## The backend client
 

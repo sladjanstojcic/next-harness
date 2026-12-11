@@ -115,20 +115,21 @@ Commit, so the tree is clean.
    updated package.json: scripts prepare, lint, typecheck, test, depcruise, knip, jscpd, format, audit, check, harness:blocks, harness:lock, harness:unlock
    created vitest.config.ts: harness preset
    updated tsconfig.json: exclude tooling/harness, eslint.config.ts, prettier.config.ts, vitest.config.ts, knip.config.ts
-   updated .gitignore: *.tsbuildinfo, reports/mutation/, .stryker-tmp/
+   updated .gitignore: *.tsbuildinfo, reports/mutation/, .stryker-tmp/, .playwright-mcp/
    created .prettierignore: pnpm-lock.yaml, tooling/harness, harness.config.ts
    ```
 
-   The `test` script it writes is `vitest run`, the `depcruise` script `depcruise src --config
+   The `.gitignore` line also names `tooling/harness/node_modules/` when no rule of the package's `.gitignore`
+   covers that folder yet. The `test` script it writes is `vitest run`, the `depcruise` script `depcruise src --config
 .dependency-cruiser.json`, and `vitest.config.ts` exports `harnessVitest({ integration: false })`. It then
    prints the CI steps and four numbered steps, which are steps 4 to 7 here.
 
-   The harness needs Zod, which this package installs. A package without it stops here first, as the earlier
-   run of 2026-12-11 did on the same tool without packages; run `pnpm install`, then init again:
+   Before that, init stops once. The harness loads the nearest copy of its own TypeScript 6 and Zod, and this
+   package's TypeScript 7 at the root is not the pinned version. Run `pnpm install`, then init again:
 
    ```text
    created pnpm-workspace.yaml: packages tooling/harness
-   The harness's own dependencies (zod) are not installed. Next steps:
+   The harness's own dependencies (typescript) are not installed. Next steps:
      1. pnpm install
      2. node tooling/harness/cli.ts init
    ```

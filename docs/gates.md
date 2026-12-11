@@ -53,9 +53,9 @@ preset check, the audit, imports, unused code, duplicates and related tests.
 
 ## Before a push and in CI
 
-`pnpm check` runs the CI gate: format check, full typed lint, preset check, Next type generation,
-types, audit, depcruise, knip, jscpd, all unit tests, mutation testing of changed domain files, branch
-coverage of changed files, the production build and the browser smoke test.
+`pnpm check` runs the CI gate: format check, Next type generation, full typed lint, preset check,
+types, audit, depcruise, knip, jscpd, knip without the tests, all unit tests, mutation testing of changed
+domain files, branch coverage of changed files, the production build and the browser smoke test.
 Every step runs, and all failures are reported. Knip runs a second time, as the step `knip-production`,
 with `--production --include exports,files`: it leaves out the tests, so an export or a file that only
 tests or scripts import is a `knip-production` finding. A task that adds an export adds its first

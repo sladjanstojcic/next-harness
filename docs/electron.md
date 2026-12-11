@@ -84,8 +84,9 @@ The scaffold does not make a repository, and you do not need to install yet: ste
     `.vscode/`, `src/main/index.ts`, `src/preload/index.ts` and `index.d.ts`, `App.tsx`, `main.tsx`,
     `components/Versions.tsx`, `tsconfig.node.json` and `tsconfig.web.json`.
 12. `git add -A && git commit -m "Add the harness"`
-13. `pnpm run check`. Ten steps, each ending in `passed`: prettier, eslint, eslint-preset, tsc, audit,
-    depcruise, knip, jscpd, vitest and build. The old findings follow as a count per tool, the first
+13. `pnpm run check`. Eleven steps end in `passed`: prettier, eslint, eslint-preset, tsc, audit,
+    depcruise, knip, jscpd, knip-production, vitest and build. `stryker` and `branch-coverage` say
+    `skipped (no merge base)`: the repository has no remote. The old findings follow as a count per tool, the first
     few in full, and a line that says how many more there are.
 
 ## shadcn

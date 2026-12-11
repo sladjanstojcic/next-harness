@@ -15,9 +15,12 @@ migrations and the checks of [PocketBase rules](pocketbase-rules.md). It is swit
 The steps below were run on macOS on Apple silicon, on a fresh create-next-app 16.4.6 project with
 `src/` whose twelve steps of [An existing Next.js project](next-app.md) had passed, with the
 PocketBase 0.40.5 binary for darwin arm64. The full check then passed sixteen steps and skipped the
-PocketBase test step. An earlier run, on Linux, checked the folder with oxlint and oxfmt. The module
-layout, steps 4 to 8 and 10, was run again on Linux x86-64 on 11 December 2026, on a clone of this
-template with the `linux_amd64` zip; steps 7 and 10 show that run's output.
+PocketBase test step; that run predates the step `knip-production`. An earlier run, on Linux, checked the
+folder with oxlint and oxfmt. The module layout, steps 4 to 8 and 10, was run again on Linux x86-64 on
+11 December 2026, on a clone of this template with the `linux_amd64` zip; steps 7 and 10 show that run's
+output. All ten steps ran once more that day on Linux x86-64, on a fresh create-next-app 16.5.1 project
+with `src/`. Its full check passed seventeen steps and skipped four: the PocketBase test step, and
+`stryker` in the app and in the folder and `branch-coverage` in the app, which have no merge base.
 [What was run](what-was-run.md) lists what was not run.
 
 ## The layout
