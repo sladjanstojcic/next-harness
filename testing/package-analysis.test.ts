@@ -3,11 +3,14 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Finding } from "../core/audit/finding.ts";
 import { analysisSteps, knipStep, productionKnip } from "../core/gates/ci-steps.ts";
+import { runTool } from "../core/gates/run-tool.ts";
 import { runInWorkspace } from "../core/gates/fast-gate.ts";
 import { importedFromPackage } from "../core/package-usage.ts";
 import { resolveHarness } from "../core/path-check.ts";
 import { stateDir } from "../core/state/state-file.ts";
+import { depcruise } from "../tools/analysis.ts";
 import { toolWorkspaces } from "../tools/index.ts";
+import { consumerRepo } from "./template-repo.ts";
 import { adoptedTurbo } from "./turbo-adopted.ts";
 import { TURBO_FILES, turboRepo } from "./turbo-repo.ts";
 
@@ -91,6 +94,31 @@ describe("dependency-cruiser, knip and jscpd in a package (create-turbo in minia
     expect(unused(production.flat()).sort()).toEqual(["unused export fromSpec", "unused export nobody"]);
     expect(unused(await runInWorkspace(root, BILLING, knipStep(root, group, true)))).toEqual(["unused export nobody"]);
   }, 600_000);
+
+  it("lets a test reach a fixture in src/server/, and keeps the other server files and production code from it", async () => {
+    const repo = consumerRepo({
+      "package.json": '{ "name": "@acme/billing", "type": "module" }\n',
+      "tsconfig.json":
+        '{ "compilerOptions": { "strict": true, "module": "nodenext", "noEmit": true, "allowImportingTsExtensions": true }, "include": ["src"] }\n',
+      ".dependency-cruiser.json": '{\n  "extends": "./tooling/harness/presets/dependency-cruiser-package.json"\n}\n',
+      "src/server/store.ts": "export type Store = { id: string };\n",
+      "src/server/store.fixture.ts": 'import type { Store } from "./store.ts";\n\nexport const fakeStore: Store = { id: "a" };\n',
+      "src/domain/check.test.ts": 'import { fakeStore } from "../server/store.fixture.ts";\n\nexport const checked = fakeStore;\n',
+      "src/domain/check.test-d.ts": 'import type { fakeStore } from "../server/store.fixture.ts";\n\nexport type Checked = typeof fakeStore;\n',
+      "src/domain/private.test.ts": 'import type { Store } from "../server/store.ts";\n\nexport type Private = Store;\n',
+      "src/domain/uses-fixture.ts": 'import { fakeStore } from "../server/store.fixture.ts";\n\nexport const usesFixture = fakeStore;\n',
+    });
+    const workspace = { path: "", shape: "package", tools: "eslint-prettier", next: false } as const;
+    const findings = await runTool(
+      repo.root,
+      depcruise.report(repo.root, workspace, new Set(), () => undefined),
+    );
+    expect(findings.map(({ rule, file }) => `${rule} ${file}`).sort()).toEqual([
+      "domain-pure-path src/domain/uses-fixture.ts",
+      "not-to-test src/domain/uses-fixture.ts",
+      "server-public-api src/domain/private.test.ts",
+    ]);
+  }, 120_000);
 
   it("reads what other workspaces import from a package's entries, by name, through its exports", () => {
     const repo = turboRepo({

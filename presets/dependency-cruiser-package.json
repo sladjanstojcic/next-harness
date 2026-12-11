@@ -11,14 +11,14 @@
       "name": "domain-pure-core",
       "comment": "Put Node I/O in src/server/; keep src/domain/ functions pure.",
       "severity": "error",
-      "from": { "path": "^src/domain/", "pathNot": "\\.(?:test|fixture)\\.tsx?$" },
+      "from": { "path": "^src/domain/", "pathNot": "\\.(?:test(?:-d)?|fixture)\\.tsx?$" },
       "to": { "dependencyTypes": ["core"] }
     },
     {
       "name": "domain-pure-path",
       "comment": "Put React UI in src/components/ and Next or I/O code in src/server/; keep src/domain/ functions pure.",
       "severity": "error",
-      "from": { "path": "^src/domain/", "pathNot": "\\.(?:test|fixture)\\.tsx?$" },
+      "from": { "path": "^src/domain/", "pathNot": "\\.(?:test(?:-d)?|fixture)\\.tsx?$" },
       "to": { "path": ["(^|/)(react|react-dom|next)(/|$)", "^src/(components|hooks|server)/", "^src/server\\.ts$"] }
     },
     {
@@ -26,7 +26,7 @@
       "comment": "Import server code through src/server.ts; files in src/server/ are its internals.",
       "severity": "error",
       "from": { "pathNot": ["^src/server/", "^src/server\\.ts$"] },
-      "to": { "path": "^src/server/" }
+      "to": { "path": "^src/server/", "pathNot": "\\.fixture\\.tsx?$" }
     },
     {
       "name": "index-client-safe",

@@ -55,7 +55,7 @@
       "name": "preload-bridge-only",
       "comment": "A preload script is the bridge and nothing more: it imports electron and the contract in src/shared/ (Electron layout).",
       "severity": "error",
-      "from": { "path": "^src/preload/", "pathNot": "\\.(?:test|fixture)\\.ts$" },
+      "from": { "path": "^src/preload/", "pathNot": "\\.(?:test(?:-d)?|fixture)\\.ts$" },
       "to": { "pathNot": ["^electron(/|$)|(^|/)node_modules/electron/", "^src/(shared|preload)/"] }
     },
     {
@@ -110,7 +110,7 @@
       "name": "domain-pure-path",
       "comment": "A domain/ rule is plain TypeScript; React belongs in the module's components/ or hooks/ (Electron layout).",
       "severity": "error",
-      "from": { "path": "^src/renderer/src/modules/[^/]+/domain/", "pathNot": "\\.(?:test|fixture)\\.tsx?$" },
+      "from": { "path": "^src/renderer/src/modules/[^/]+/domain/", "pathNot": "\\.(?:test(?:-d)?|fixture)\\.tsx?$" },
       "to": { "path": ["^(react|react-dom)(/|$)|(^|/)node_modules/(react|react-dom)/", "/(components|hooks)/"] }
     },
     {
