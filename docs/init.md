@@ -26,7 +26,9 @@ as through `pnpm run check`, is not recognised, and the steps are printed again.
 
 **Ignore files.** The root `.gitignore` gets `tooling/harness/node_modules/`, since create-next-app
 ignores only `/node_modules`; the audit reports any committed `node_modules` file as
-`tracked-node-modules`. Beside a `turbo.json` it also gets `.turbo/`, Turborepo's cache and logs.
+`tracked-node-modules`. It also gets `.playwright-mcp/`, where the Playwright MCP browser tool writes its
+logs in the folder the session started in, so the layout check does not report them as `unknown-root`.
+Beside a `turbo.json` it also gets `.turbo/`, Turborepo's cache and logs.
 The root `.prettierignore`, which Prettier and oxfmt read, gets `tooling/harness`
 and `harness.config.ts`, and so does `.eslintignore`, which oxlint reads, when a workspace uses oxc. A
 project's `prettier --write .`, `oxfmt` or `oxlint --fix` then leaves the locked harness alone. A

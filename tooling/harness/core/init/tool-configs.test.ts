@@ -40,7 +40,7 @@ describe("init tool configs", () => {
     expect(repo.read("eslint.config.ts")).toBe(fs.readFileSync(path.join(template, "eslint.config.ts"), "utf8").replace(', harness: "lint"', ""));
     expect(repo.read("vitest.config.ts")).toContain("harnessVitest()");
     expect(repo.read("knip.config.ts")).toContain("harnessKnip()");
-    expect(repo.read(".gitignore")).toBe(".next/\ntest-results/\nreports/mutation/\n.stryker-tmp/\ntooling/harness/node_modules/\n");
+    expect(repo.read(".gitignore")).toBe(".next/\ntest-results/\nreports/mutation/\n.stryker-tmp/\ntooling/harness/node_modules/\n.playwright-mcp/\n");
     expect(repo.read(".prettierignore")).toBe(
       "pnpm-lock.yaml\nsrc/shared/ui\nsrc/backend/*.types.ts\nsrc/backend/*-types.ts\n.next\ntooling/harness\nharness.config.ts\n",
     );
@@ -174,7 +174,7 @@ describe("init tool configs", () => {
       "harness:unlock",
     ]);
     expect(repo.read("apps/dashboard/.gitignore")).toBe(".next/\ntest-results/\nreports/mutation/\n.stryker-tmp/\n");
-    expect(repo.read(".gitignore")).toBe("/.next/\ntooling/harness/node_modules/\n");
+    expect(repo.read(".gitignore")).toBe("/.next/\ntooling/harness/node_modules/\n.playwright-mcp/\n");
     expect(repo.read("apps/dashboard/.prettierignore")).toBe("pnpm-lock.yaml\nsrc/shared/ui\nsrc/backend/*.types.ts\nsrc/backend/*-types.ts\n.next\n");
     expect(repo.read(".prettierignore")).toBe("tooling/harness\nharness.config.ts\n");
     expect(exists(repo.root, ".eslintignore")).toBe(false);

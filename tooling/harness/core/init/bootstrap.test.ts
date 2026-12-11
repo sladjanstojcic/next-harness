@@ -81,11 +81,11 @@ describe("init on a fresh subtree", () => {
     const ignored = () => repo.git("check-ignore", "-q", "--no-index", "tooling/harness/node_modules/.bin/eslint");
     expect(ignored).toThrow();
     expect(initHarness(repo.root, { force: false, starter: false }).report).toContain(
-      "updated .gitignore: test-results/, reports/mutation/, .stryker-tmp/, tooling/harness/node_modules/",
+      "updated .gitignore: test-results/, reports/mutation/, .stryker-tmp/, tooling/harness/node_modules/, .playwright-mcp/",
     );
     expect(ignored).not.toThrow();
     expect(initHarness(repo.root, { force: false, starter: false }).report).toContain(
-      "unchanged .gitignore: .next/, test-results/, reports/mutation/, .stryker-tmp/, tooling/harness/node_modules/",
+      "unchanged .gitignore: .next/, test-results/, reports/mutation/, .stryker-tmp/, tooling/harness/node_modules/, .playwright-mcp/",
     );
   });
 
