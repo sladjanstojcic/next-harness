@@ -102,9 +102,13 @@ const INTEGRATION_FOLDER = /^src\/(?:client|server)\/(?:[^/]+$|app\/|modules\/[^
 /** A test, a type test or a fixture stands for the source file it sits beside. */
 const untested = (path: string): string => path.replace(/(?:\.int)?\.(?:test(?:-d)?|fixture)(\.tsx?)$/, "$1");
 
+/** A fixture is test code: the public entry never re-exports it, or not-to-test reports the entry. */
+const FIXTURE_PLACE = `Put the fixture beside the source it stands in for, in the module's domain/ or data/, as <name>.fixture.ts; tests import it directly and index.ts never exports it ${LAYOUT}`;
+
 /** Test code takes its source's verdict; only the moved file's name, after "no " or a folder, takes its suffix, so entries such as index.ts stay literal. */
 function asTestCode(verdict: PathVerdict, file: string): PathVerdict {
   if (verdict.ok) return verdict;
+  if (file.endsWith(".fixture.ts") && verdict.reason.includes("expose it through index.ts")) return deny(verdict.rule, FIXTURE_PLACE);
   const source = new RegExp(`(?<=no |/)${untested(file).replaceAll(".", "\\.")}(?![\\w.-])`, "g");
   return deny(verdict.rule, verdict.reason.replace(source, file));
 }
