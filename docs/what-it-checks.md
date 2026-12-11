@@ -55,8 +55,9 @@ code beside its source does not count: tests, type tests (`<name>.test-d.ts`) an
 says to split by topic, never by count, and to read `tooling/harness/guides/full-folder.md`. Two shapes of a split by
 count are reported too: `folder-suffix-sibling`, a folder that repeats a sibling's name with a suffix
 (`printer-routes/` beside `printer/`), and `one-file-folder`, an area subfolder or a module that holds one source
-file, checked at the end of the turn. Tests, type tests and fixtures do not count; a folder that also holds the kit's
-files, a workspace's own folder and a route folder are never one.
+file, checked at the end of the turn. Tests, type tests, fixtures and an e2e workspace's Playwright specs do not count
+there. A folder that also holds the kit's files, a workspace's own folder, a route folder and the root folders outside
+code, such as `docs/` and `.github/`, are never one; `tooling/` and `scripts/` are judged.
 
 A function has at most 5 parameters, blocks nested at most 4 deep and a complexity of at most 20, the number of paths
 through it. In a `.ts` file it has at most 80 lines; blank lines and comments do not count. A `.tsx` component is
