@@ -26,8 +26,6 @@ const JS_EXCEPTIONS: readonly string[] = [];
 /** The root ignore files init writes so a project's formatter and oxlint leave the harness alone. */
 const HARNESS_IGNORE_FILES: readonly string[] = [".prettierignore", ".eslintignore"];
 export const ROOT_KEBAB_FOLDERS: readonly string[] = ["tooling", "scripts"];
-/** The root folders that hold no code of the project, such as notes, CI and agent settings: no split rule judges them. */
-export const ROOT_OTHER_FOLDERS: readonly string[] = ROOT_FOLDERS.filter((folder) => !ROOT_KEBAB_FOLDERS.includes(folder));
 export const ROOT_FOLDER_GUIDANCE = "Move cohesive code into a focused subfolder under tooling/ or scripts/.";
 
 export interface RootLayout {

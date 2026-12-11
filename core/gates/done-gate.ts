@@ -3,6 +3,7 @@ import path from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { audit } from "../audit/audit.ts";
 import { isFolderSource } from "../audit/path-rules.ts";
+import { splitJudged } from "../audit/split-by-count.ts";
 import { formatFindings, type Finding } from "../audit/finding.ts";
 import { analysisOf, CONFIG_FILE } from "../../config.ts";
 import { ALWAYS_BLOCKS, classify, HARNESS_RULES, legacyInvalidFindings, harnessLinted, readLegacy, type PathClass } from "../classes.ts";
@@ -83,12 +84,12 @@ async function runDoneGate(directory: string, changed: string[], applied: Applie
   );
   await analysisPhase(gate, affected);
   await testPhase(gate);
-  return verdictOf(gate, all, affected, membershipChanges(directory, changedPaths, start), onAppliedMigration(directory, harness, taskMigrations));
+  return verdictOf(gate, all, affected, membershipChanges(directory, harness, changedPaths, start), onAppliedMigration(directory, harness, taskMigrations));
 }
 
-/** The turn's source files that joined or left their folder: on disk but not in the start tree, or in it but gone. */
-function membershipChanges(directory: string, changedPaths: ReadonlySet<string>, start: string): string[] {
-  const sources = [...changedPaths].filter(isFolderSource);
+/** The turn's source files the split rules count that joined or left their folder: on disk but not in the start tree, or in it but gone. */
+function membershipChanges(directory: string, harness: Harness, changedPaths: ReadonlySet<string>, start: string): string[] {
+  const sources = [...changedPaths].filter((file) => isFolderSource(file) && splitJudged(harness, file));
   if (sources.length === 0) return [];
   const listed = git(directory, ["--literal-pathspecs", "ls-tree", "-r", "--name-only", "-z", start, "--", ...sources]) ?? "";
   const committed = new Set(listed.split("\0"));
