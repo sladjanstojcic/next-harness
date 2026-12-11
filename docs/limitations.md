@@ -233,12 +233,12 @@ and why, is in [Not built, on purpose](not-built.md).
   pre-push hook and CI still run the full gate. Codex's `apply_patch` is judged by the session's checkout only. In the
   same checkout, a file another agent writes while this session's shell command runs counts as this session's.
 - Unit tests spawn git and the real tools; on a heavily loaded machine they can exceed their 30 s budget.
-- The `branch-coverage` step measures the whole changed file. An old branch without a test, in a file
-  the change touched, counts against it. The step runs the tests of all judged files in one Vitest run,
-  so a branch that another judged file's test runs counts too. It runs only those tests, not every test
-  that imports the files: for two harness files that took 2.5 s, where every related test took 400 s.
-  A test file that fails to load, such as one with a broken import, also
-  gives its file a 0 % finding there; the vitest step lists the real error.
+- The `branch-coverage` step measures the whole changed file. An old branch without a test, in a file the change
+  touched, counts against it. The step runs the tests of all judged files in one Vitest run, so a branch that
+  another judged file's test runs counts too. It runs only those tests, not every test that imports the files: for
+  two harness files that took 2.5 s, where every related test took 400 s. A test file that fails to load, such as
+  one with a broken import, also gives its file a 0 % finding there; the vitest step lists the real error.
+- `stryker` reports a nested workspace's file as untested when its test imports it through a root alias such as `@web/*`.
 - A workspace that never installs `@vitest/eslint-plugin` lints without `expect-expect` and
   `no-restricted-matchers`, and the presence check does not ask for them there. The oxlint pass knows
   Vitest's test files by folder (`src/`, `app/`, `modules/`, `shared/`, `scripts/`), since oxlint
