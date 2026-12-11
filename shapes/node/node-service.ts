@@ -39,7 +39,6 @@ const generic = (folder: string): PathVerdict =>
 
 const MODULE: ModuleLayout = {
   areaFolders: ["domain", "data"],
-  flatFolders: [],
   shapeAdvice: `Place module code in domain/ or data/; expose it through index.ts, beside routes.ts, types.ts and schemas.ts ${LAYOUT}`,
   nestingAdvice: `domain/ and data/ permit one area subfolder. Split a new src/modules/<module>/ for more depth ${LAYOUT}`,
   name: () => deny("file-name", `Use kebab-case names in src/modules/ ${LAYOUT}`),
@@ -52,6 +51,7 @@ export const NODE_PROBES: readonly string[] = [
   "src/worker.ts",
   "src/app/app.ts",
   "src/backend/{name}.ts",
+  "src/backend/{name}/{name}.ts",
   ...["index.ts", "routes.ts", "types.ts", "schemas.ts", "domain/{name}.ts", "domain/{name}.test.ts", "domain/{name}/{name}.ts"].map(
     (file) => `src/modules/{name}/${file}`,
   ),
@@ -123,7 +123,7 @@ export const nodeService: Shape = {
   checkPath,
   vendoredPattern: new RegExp(`^src/backend/[^/]+${GENERATED_TYPES.source}`),
   folderGuidance: (folder) =>
-    `${sharedLibAdvice(folder, "src/shared/lib/") ?? "Use one area subfolder in a module's domain/ or data/, or split a new src/modules/<module>/; code several modules use goes to src/shared/lib/; keep src/backend/ flat"} ${LAYOUT}`,
+    `${sharedLibAdvice(folder, "src/shared/lib/") ?? "Use one area subfolder in a module's domain/ or data/, or in src/backend/, or split a new src/modules/<module>/; code several modules use goes to src/shared/lib/"} ${LAYOUT}`,
   sameNameScope(path) {
     if (!path.startsWith("src/modules/") || TEST_FILE.test(path)) return undefined;
     const [module, ...inside] = path.slice("src/modules/".length).split("/");

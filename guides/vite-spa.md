@@ -19,13 +19,13 @@ src/
     components/         feature UI; one optional area subfolder
     domain/             pure .ts, a test beside each file; one optional area subfolder
     data/               calls to the backend; .ts, one optional area subfolder
-    hooks/              flat, use-<name>.ts(x)
-  backend/              optional and flat .ts: the backend client and its generated types
+    hooks/              use-<name>.ts(x); one optional area subfolder
+  backend/              optional .ts: the backend client, one optional area subfolder; generated types at its top
   shared/
     ui/                 generated shadcn primitives
     components/         composed shared UI; one optional area subfolder
     lib/                cross-cutting helpers; one optional area subfolder
-    hooks/              generic React hooks; flat
+    hooks/              generic React hooks; one optional area subfolder
 ```
 
 - A module has one public entry, `index.ts`, which may export data functions. It has no `server.ts`, `server/` or
@@ -53,9 +53,9 @@ src/
 - Need a pure business rule → put it in the module's `domain/` as `.ts`, with `<name>.test.ts` beside it.
 - Need a call to the backend → put it in the module's `data/` as `.ts`, using the client from `src/backend/`, and
   export it from the module's `index.ts`.
-- Need a database or backend client → put it in `src/backend/`: flat `.ts` files, the client and the types the
-  backend's CLI generates. An import of a backend package such as `pocketbase` or `@supabase/supabase-js` anywhere
-  else is `backend-package`, unless it is `import type`.
+- Need a database or backend client → put it in `src/backend/`, with one optional area subfolder; the types the
+  backend's CLI generates stay at its top. An import of a backend package such as `pocketbase` or
+  `@supabase/supabase-js` anywhere else is `backend-package`, unless it is `import type`.
 - Need a hook for one module → put it in the module's `hooks/` as `use-<name>.ts(x)`. A generic hook goes in
   `src/shared/hooks/`.
 - Need a cross-cutting helper or a composed component → put it in `src/shared/lib/` or `src/shared/components/`.

@@ -44,6 +44,10 @@ describe("pocketbase shape", () => {
     "pb_migrations/1700000000_add-index.ts",
     "pb_migrations/.gitkeep",
     "shared/listing-values.ts",
+    "shared/listings/listing-values.ts",
+    "types/hosts/host.d.ts",
+    "types/generated/host.d.ts",
+    "shared/listings/.gitkeep",
     "types/pocketbase-0.40.5.d.ts",
     "types/pocketbase.d.ts",
     "types/contracts.ts",
@@ -90,9 +94,13 @@ describe("pocketbase shape", () => {
     ["pb_migrations/add_index.ts", "module-shape"],
     ["pb_migrations/2026/001_first.ts", "module-shape"],
     ["pb_migrations/001_First.ts", "module-shape"],
-    ["shared/values/listing.ts", "nesting"],
+    ["shared/values/listings/listing.ts", "nesting"],
+    ["shared/utils/listing.ts", "generic-folder"],
+    ["shared/Values/listing.ts", "file-name"],
+    ["types/hosts/a/host.d.ts", "nesting"],
+    ["types/common/host.d.ts", "generic-folder"],
+    ["types/vendor/pocketbase-0.40.5.d.ts", "file-name"],
     ["shared/ListingValues.ts", "file-name"],
-    ["types/generated/host.d.ts", "nesting"],
     ["tests/admission.test.ts", "module-shape"],
     ["tests/a/b/c/d/read.test.ts", "nesting"],
     ["tests/helpers/olx.ts", "generic-folder"],
@@ -102,6 +110,11 @@ describe("pocketbase shape", () => {
     const found = verdict(file);
     expect(found).toMatchObject({ ok: false, rule });
     if (!found.ok && rule !== "js-file" && rule !== "unknown-root") expect(found.reason).toMatch(/\(PocketBase layout\)\.$/);
+  });
+
+  it("keeps pb_migrations/ flat with PocketBase's reason", () => {
+    const found = verdict("pb_migrations/2026/001_first.ts");
+    expect(found.ok ? "" : found.reason).toContain("PocketBase reads only the files directly in pb_migrations/");
   });
 
   it.each([

@@ -11,7 +11,7 @@ e2e/                    browser tests
 src/
   main/                 the Node main process
     index.ts            the entry, and nothing else at this level
-    app/                flat: the window, and the one place that registers each module's handlers
+    app/                the windows, and the one place that registers handlers; one optional area subfolder
     modules/<module>/
       index.ts          the public entry
       handlers.ts       the module's ipcMain handlers
@@ -19,7 +19,7 @@ src/
       domain/           pure .ts, a test beside each file; one optional area subfolder
       data/             I/O: the database, files, devices, the network; one optional area subfolder
     lib/                cross-cutting main helpers, with log.ts and open-external.ts; one optional area subfolder
-  preload/              flat .ts files: the bridge only
+  preload/              .ts files, the bridge only: index.ts and one optional area subfolder
   renderer/
     index.html
     src/
@@ -29,13 +29,13 @@ src/
         index.ts, types.ts, schemas.ts
         components/     feature UI; one optional area subfolder
         domain/         pure .ts, a test beside each file; one optional area subfolder
-        hooks/          flat, use-<name>.ts(x)
+        hooks/          use-<name>.ts(x); one optional area subfolder
       shared/
         ui/             generated shadcn primitives
         components/     composed shared UI; one optional area subfolder
         lib/            renderer helpers; one optional area subfolder
-        hooks/          generic React hooks; flat
-  shared/               the contract between the three: pure .ts, flat, one optional area folder
+        hooks/          generic React hooks; one optional area subfolder
+  shared/               the contract between the three: pure .ts, one optional area folder
 ```
 
 - The renderer imports no `electron`, no Node built-in and nothing from `src/main/` or `src/preload/`.

@@ -51,6 +51,9 @@ const allowed = [
   "src/shared/lib/env.ts",
   "src/shared/components/page-header.tsx",
   "src/shared/hooks/use-media.ts",
+  "src/shared/hooks/layout/use-media.ts",
+  "src/modules/ads/hooks/drafts/use-draft.ts",
+  "src/backend/storage/upload.ts",
   "e2e/smoke.test.ts",
   "public/favicon.svg",
 ];
@@ -70,7 +73,8 @@ const denied: [string, PathRule][] = [
   ["src/modules/ads/data/utils/x.ts", "generic-folder"],
   ["src/modules/ads/hooks/ads.ts", "file-name"],
   ["src/modules/ads/domain/view.tsx", "file-name"],
-  ["src/backend/db/client.ts", "nesting"],
+  ["src/backend/db/pool/client.ts", "nesting"],
+  ["src/backend/helpers/client.ts", "generic-folder"],
   ["src/services/api.ts", "src-shape"],
   ["src/assets/helper.ts", "src-shape"],
   ["src/shared/utils/x.ts", "shared-shape"],
@@ -78,7 +82,11 @@ const denied: [string, PathRule][] = [
   ["src/shared/components/utils/x.tsx", "generic-folder"],
   ["src/modules/ads/foo.ts", "module-shape"],
   ["src/modules/ads/components/a/b/c.tsx", "nesting"],
-  ["src/modules/ads/hooks/a/use-x.ts", "nesting"],
+  ["src/modules/ads/hooks/a/b/use-x.ts", "nesting"],
+  ["src/modules/ads/hooks/utils/use-x.ts", "generic-folder"],
+  ["src/modules/ads/hooks/drafts/draft.ts", "file-name"],
+  ["src/shared/hooks/layout/sizes/use-media.ts", "nesting"],
+  ["src/shared/hooks/misc/use-media.ts", "generic-folder"],
 ];
 
 describe("vite-spa paths", () => {

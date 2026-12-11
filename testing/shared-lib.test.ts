@@ -86,7 +86,7 @@ describe.each(SHAPES)("shared/lib/ in $name", ({ shape, files, lib, layout, hook
   });
 
   it("names in its nesting denial only shared folders the path check takes an area subfolder of", () => {
-    const named = reason(`${lib}dates/iso/x.ts`).match(/\S*shared\/(?:components|lib)\//g) ?? [];
+    const named = reason(`${lib}dates/iso/x.ts`).match(/\S*shared\/(?:components|hooks|lib)\//g) ?? [];
     expect(named.length).toBeGreaterThan(0);
     for (const folder of named) {
       const file = `${folder}dates/x.${folder.endsWith("components/") ? "tsx" : "ts"}`;
@@ -103,8 +103,10 @@ describe.each(SHAPES)("shared/lib/ in $name", ({ shape, files, lib, layout, hook
     expect(reason(`${lib}helpers/x.ts`).startsWith(`Name the ${lib} subfolder after what its helpers are about (dates/, money/)`)).toBe(true);
   });
 
-  it.runIf(hooks)("keeps shared/hooks/ flat", () => {
-    expect(verdict(`${lib.replace(/lib\/$/, "hooks/")}forms/use-x.ts`)).toMatchObject({ ok: false, rule: "nesting" });
+  it.runIf(hooks)("takes one area subfolder in shared/hooks/ and denies a second level", () => {
+    const folder = lib.replace(/lib\/$/, "hooks/");
+    expect(verdict(`${folder}forms/use-x.ts`)).toEqual({ ok: true });
+    expect(verdict(`${folder}forms/text/use-x.ts`)).toMatchObject({ ok: false, rule: "nesting" });
   });
 
   it("tells a full lib/ to move one topic into a subfolder, keeping the files the rules name, at places the path check takes", () => {
@@ -161,11 +163,12 @@ describe("src/main/lib/ in electron-vite", () => {
     });
   });
 
-  it("keeps src/main/app/ flat", () => {
-    expect(verdict("src/main/app/windows/main.ts")).toMatchObject({
+  it("takes one area subfolder in src/main/app/ and denies a second level", () => {
+    expect(verdict("src/main/app/windows/main.ts")).toEqual({ ok: true });
+    expect(verdict("src/main/app/windows/main/frame.ts")).toMatchObject({
       ok: false,
       rule: "nesting",
-      reason: expect.stringContaining("Keep src/main/app/ flat") as unknown,
+      reason: expect.stringContaining("src/main/app/ permits one area subfolder") as unknown,
     });
   });
 

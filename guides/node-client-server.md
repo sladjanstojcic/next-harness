@@ -27,7 +27,7 @@ src/
       index.ts, handlers.ts, types.ts, schemas.ts
       domain/, data/  as on the client
     lib/              as on the client
-  shared/             the contract between the two: pure .ts, flat, one optional area folder
+  shared/             the contract between the two: pure .ts, one optional area folder
 ```
 
 - `src/` takes `client/`, `server/` and `shared/` only, with no file at its top (`src-shape`). Any other folder of a

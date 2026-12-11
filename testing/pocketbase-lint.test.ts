@@ -68,6 +68,7 @@ describe("the pocketbase preset layout", () => {
       "pb_hooks/lib/{name}/{name}.ts",
       "pb_migrations/1_{name}.ts",
       "shared/{name}.ts",
+      "shared/{name}/{name}.ts",
       "tests/{name}/{name}.test.ts",
     ]);
   });
