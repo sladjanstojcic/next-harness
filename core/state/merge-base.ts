@@ -7,6 +7,8 @@ export function mergeBase(root: string): string | null {
   return remote === undefined ? null : git(root, ["merge-base", "HEAD", remote.commit]);
 }
 
+const SCRIPT = /\.[cm]?[jt]sx?$/;
+
 /**
  * A file's source without the imports that bind names, and with the module string of each side-effect import and
  * re-export blanked, so a move that rewrote or merged its imports compares equal. An import that now binds another name
@@ -36,14 +38,14 @@ function blanked(root: string, revision: string, file: string): string | null {
 }
 
 /** Whether a renamed file reads the same, in order, apart from its imports and the module paths of its re-exports. */
-function onlySpecifiersChanged(root: string, base: string, from: string, to: string): boolean {
+function onlyImportsChanged(root: string, base: string, from: string, to: string): boolean {
   const before = blanked(root, `${base}:${from}`, from);
   return before !== null && before === blanked(root, `HEAD:${to}`, to);
 }
 
 /**
  * The workspace-relative files that differ between the merge base and HEAD, deleted files left out; null without a
- * merge base. A file git detects as renamed counts only when a line other than an import or re-export specifier changed.
+ * merge base. A renamed or edited script counts only when something besides its imports and re-export paths changed.
  */
 export function changedSinceMergeBase(root: string, workspacePath: string): string[] | null {
   const base = mergeBase(root);
@@ -54,11 +56,10 @@ export function changedSinceMergeBase(root: string, workspacePath: string): stri
   const changed: string[] = [];
   for (let status = fields.shift(); status !== undefined && status !== ""; status = fields.shift()) {
     const file = fields.shift() ?? "";
-    if (!status.startsWith("R")) changed.push(file);
-    else {
-      const to = fields.shift() ?? "";
-      if (!onlySpecifiersChanged(root, base, file, to)) changed.push(to);
-    }
+    const to = status.startsWith("R") ? (fields.shift() ?? "") : file;
+    // A layout move rewrites the imports of the files that stay too; only a renamed or edited script is compared.
+    const compared = (status.startsWith("R") || status === "M") && SCRIPT.test(to);
+    if (!compared || !onlyImportsChanged(root, base, file, to)) changed.push(to);
   }
   return changed.filter((file) => file.startsWith(prefix)).map((file) => file.slice(prefix.length));
 }
