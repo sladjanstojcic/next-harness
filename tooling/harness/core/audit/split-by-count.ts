@@ -6,7 +6,7 @@ import type { Finding } from "./finding.ts";
 
 /**
  * What the two rules read: the project's own source files directly in each folder, every source file there with the
- * kit's and vendored ones, the files the audit sees, and the files to report on.
+ * kit's and vendored ones, the files to report on, and every file, which a destination must not land on.
  */
 export interface SplitInput {
   harness: Harness;
@@ -136,7 +136,8 @@ function moduleFindings(input: SplitInput, children: Map<string, Set<string>>): 
 
 /** The two shapes a split by count takes: a sibling that repeats a folder's name with a suffix, and a folder for one file. */
 export function splitByCountFindings(input: SplitInput): Finding[] {
-  const children = childrenByParent(input.folders);
+  // Kit folders are siblings and parents too: a suffix beside one is still a split, a folder above one is no leaf.
+  const children = childrenByParent(input.neighbours);
   const areas = areaFindings(input, children);
   // A module whose one file sits in a one-file area is told once, by the area finding, which names a destination.
   const modules = moduleFindings(input, children).filter((finding) => !areas.some(({ file }) => file === finding.file));

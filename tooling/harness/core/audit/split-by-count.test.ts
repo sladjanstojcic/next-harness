@@ -56,6 +56,22 @@ describe("folder-suffix-sibling", () => {
     expect(finding?.message).not.toContain("move this file");
   });
 
+  it("never sends a file onto a kit file, and reports the project's own suffix folder beside a kit folder", () => {
+    const owned = (paths: string[]) => ({
+      "harness.config.ts": `export default { workspaces: [{ path: ".", shape: "next-modules" }], owned: ${JSON.stringify(paths)} };\n`,
+    });
+    const kit = "src/shared/components/card/tag.tsx";
+    const beside = repoOf(
+      [kit, "src/shared/components/card/frame.tsx", "src/shared/components/card-panel/tag.tsx"],
+      owned(["src/shared/components/card/frame.tsx", "src/shared/components/card-panel/"]),
+    );
+    const [finding] = found(beside.root, "folder-suffix-sibling");
+    expect(finding?.file).toBe("src/shared/components/card-panel/tag.tsx");
+    expect(finding?.message).not.toContain(`move this file to ${kit}`);
+    const alone = repoOf([kit, "src/shared/components/card-panel/tag.tsx"], owned(["src/shared/components/card-panel/"]));
+    expect(found(alone.root, "folder-suffix-sibling").map(({ file }) => file)).toEqual(["src/shared/components/card-panel/tag.tsx"]);
+  });
+
   it("leaves alone names that share a prefix without a hyphen, route folders and folders of tests only", () => {
     const repo = repoOf([
       "src/modules/notes/index.ts",
