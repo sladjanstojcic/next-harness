@@ -69,6 +69,16 @@ describe("removals in the temp folder", () => {
     expect(guardOf(root, remove("holder"))).toBe("rm-outside-repo");
   });
 
+  it("keeps a literal file name when the command's own path holds parentheses", () => {
+    const { root } = makeRepo();
+    fs.writeFileSync(path.join(root, ".git)"), "");
+    expect(guardOf(root, '"/opt/tools (local)/rm" -rf ".git)"')).toBeNull();
+    expect(guardOf(root, '"/opt/tools (local)/find" ".git)" -delete')).toBeNull();
+    expect(guardOf(root, 'rm -rf ".git)"')).toBeNull();
+    expect(guardOf(root, "echo $(rm -rf .git)")).toBe("rm-outside-repo");
+    expect(guardOf(root, "echo `find .git -delete`")).toBe("rm-outside-repo");
+  });
+
   it.each(removals)("denies a link in the temp folder that points outside it: %s", (_, remove) => {
     const { root } = makeRepo();
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), "notes-"));
@@ -176,6 +186,14 @@ describe("removals after cd", () => {
       expect(denialAt(root, os.homedir(), `git status ${operator} `, "", `cd ${repo}`, remove("x"))?.reason).toBe(UNKNOWN);
     }
     expect(denialAt(root, os.homedir(), `cd ${repo} &&`, remove("x"))).toBeNull();
+  });
+
+  it.each(removals)("reads a line as going on when a comment follows its operator: %s", (_, remove) => {
+    const { root } = makeRepo();
+    const repo = plainPath(root);
+    expect(denialAt(root, os.homedir(), "false && # skip", `cd ${repo}`, remove("x"))?.reason).toBe(UNKNOWN);
+    expect(denialAt(root, root, "git status && # go", `cd ${os.homedir()}`, remove("x"))?.reason).toBe(UNKNOWN);
+    expect(denialAt(root, os.homedir(), `cd ${repo} && # go`, remove("x"))).toBeNull();
   });
 
   it.each(removals)("keeps the documented limit: a cd that fails and recovers before ; is followed: %s", (_, remove) => {
