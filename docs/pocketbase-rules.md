@@ -41,19 +41,23 @@ pocketbase/pb_hooks/greetings.pb.ts:2 pb-require-path — Require from an entry 
 
 ## The module boundaries
 
-The four rules have the ids the other shapes give them, and the audit checks them in the folder's
-own source, since the folder runs no dependency-cruiser. They read every import, every `import("...")`
+Three of the four rules have the ids the other shapes give them. The test rule is `pb-not-to-test`,
+so that the legacy list treats it as a harness rule, apart from dependency-cruiser's `not-to-test`.
+The audit checks them in the folder's own source, since the folder runs no dependency-cruiser. They read every import, every `import("...")`
 type and every `require` whose path starts with `${__hooks}`, the form an entry uses. Inside a module,
 a relative path is read from the file's own folder.
 
 - `module-public-api`: code anywhere in the folder outside a module, `shared/` and `tests/` included,
   reaches it only through its `index.ts`, or the `index.js` it builds to. A fixture,
-  `<name>.fixture.ts`, is the one other file a test may reach.
-- `not-to-test`: only test code, a test, a fixture or a file in `tests/`, loads a test or a fixture.
+  `<name>.fixture.ts`, is the one other file a test may reach. Outside `pb_hooks/`, the message
+  points to a type-only import from the index, or to `shared/<name>.ts` for a value the app needs too.
+- `pb-not-to-test`: only test code, a test, a fixture or a file in `tests/`, loads a test, a
+  fixture or a file in `tests/`.
 - `lib-not-modules`: `pb_hooks/lib/` requires no module.
 - `domain-pure`: a `domain/` file has no `require`, no PocketBase global, no hook function such as
-  `routerAdd`, `cronAdd` or `onRecordCreate`, and no import from a module's `data/`. A global named
-  only in a type, as in `typeof $app`, is allowed. A test or a fixture beside it is not judged.
+  `routerAdd`, `cronAdd` or `onRecordCreate`, no other value the PocketBase 0.40.5 declarations give
+  a script, such as `sleep` or `MailerMessage`, and no import from a module's `data/`. A global named
+  only in a type, as in `typeof $app`, is allowed; the base a class extends runs, so it is judged. A test or a fixture beside it is not judged.
 
 An entry that requires a module's `handlers.js`:
 
