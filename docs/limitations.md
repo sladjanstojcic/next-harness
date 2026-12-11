@@ -92,8 +92,10 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   `db:reset` script running `pocketbase migrate down`, is not covered.
 - `pb-shared-pure` and the PocketBase `domain-pure` follow identifiers. A PocketBase global reached
   through `globalThis.$app` in `shared/` or a module's `domain/` is not reported. A hook function is
-  known by its name. A name the file declares itself, such as an imported `ValidationError`, is the
-  file's own everywhere in the file, even where only an inner function declares it.
+  known by its name. A name the file declares itself, such as an imported `ValidationError` or a
+  parameter, even one in a type such as `(sleep: number) => number`, hides that global in the whole
+  file. A generic function used as a value, as in `arrayOf<string>`, is not read. A `declare class`
+  whose base is a PocketBase global is reported, though it emits no code.
 - The harness does not add a `pocketbase` workspace to the root `tsconfig.json` `exclude`. Until you
   do, the app's `tsc` also checks the folder, with the app's settings and the ignored
   `pb_data/types.d.ts`; in the run it passed only through `skipLibCheck`.

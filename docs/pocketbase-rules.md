@@ -52,7 +52,9 @@ a relative path is read from the file's own folder.
   `<name>.fixture.ts`, is the one other file a test may reach. Outside `pb_hooks/`, the message
   points to a type-only import from the index, or to `shared/<name>.ts` for a value the app needs too.
 - `pb-not-to-test`: only test code, a test, a fixture or a file in `tests/`, loads a test, a
-  fixture or a file in `tests/`.
+  fixture or a file in `tests/`. The message sends the value where the caller may load it: a module
+  file to the module's `domain/` or `data/`, an entry or a `pb_hooks/lib/` file to `pb_hooks/lib/`,
+  and any other file to `shared/`.
 - `lib-not-modules`: `pb_hooks/lib/` requires no module.
 - `domain-pure`: a `domain/` file has no `require`, no PocketBase global, no hook function such as
   `routerAdd`, `cronAdd` or `onRecordCreate`, no other value the PocketBase 0.40.5 declarations give
