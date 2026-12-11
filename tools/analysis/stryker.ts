@@ -114,6 +114,9 @@ const stryker = {
       reporters: ["json", "clear-text"],
       jsonReporter: { fileName: reportFile },
       tempDirName: sandboxParent(state, root, workspacePath),
+      // A file outside the project turns off Stryker's rewrite of tsconfig paths: it assumes a sandbox two folders below
+      // the workspace, which the mirror is not, and it loads TypeScript's JavaScript API, which TypeScript 7 lacks.
+      tsconfigFile: path.join(state, "none.json"),
       thresholds: { high: THRESHOLD, low: 60, break: THRESHOLD },
       allowEmpty: true,
       allowConsoleColors: false,

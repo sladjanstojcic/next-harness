@@ -186,7 +186,7 @@ describe("mutation testing of changed domain files", () => {
     expect(notes).toEqual([]);
   }, 180_000);
 
-  it("runs in a nested workspace whose Vitest config imports the preset from outside it", async () => {
+  it("runs in a nested workspace whose Vitest and TypeScript configs reach outside it", async () => {
     const nested = 'import { harnessVitest } from "../../tooling/harness/presets/vitest.ts";\n\nexport default harnessVitest();\n';
     const repo = templateRepo({
       "harness.config.ts": 'export default { workspaces: [{ path: "apps/web", shape: "next-modules" }, { path: "apps/api", shape: "next-modules" }] };\n',
@@ -194,6 +194,7 @@ describe("mutation testing of changed domain files", () => {
         ["web", "api"].flatMap((app) => [
           [`apps/${app}/package.json`, `{ "name": "${app}" }\n`],
           [`apps/${app}/vitest.config.ts`, nested],
+          [`apps/${app}/tsconfig.json`, '{ "extends": "../../tsconfig.json" }\n'],
         ]),
       ),
     });
