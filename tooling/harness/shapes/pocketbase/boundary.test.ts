@@ -22,7 +22,7 @@ const FORMS: readonly ((specifier: string) => string)[] = [
   (specifier) => `let x: import("${specifier}").X;\n`,
 ];
 
-const INTO_HOOKS = "../../../../pocketbase/pb_hooks/sessions/end-session.ts";
+const INTO_HOOKS = "../../../../pocketbase/pb_hooks/modules/sessions/handlers.ts";
 const OUT_TO_APP = "../../src/modules/listings/domain/status.ts";
 const APP_MESSAGE =
   "Import only pocketbase/shared/ from the app: hooks, migrations and declarations run inside PocketBase, not in the app (PocketBase layout).";
@@ -49,8 +49,8 @@ describe("the pocketbase import boundary", () => {
     [APP_FILE, 'import { x } from "../../../../pocketbase/shared/x.ts";\n'],
     [APP_FILE, 'import type { X } from "../../../../pocketbase/shared/x.ts";\n'],
     ["pocketbase/tests/sessions/end.test.ts", 'import { x } from "../../shared/x.ts";\n'],
-    ["pocketbase/pb_hooks/sessions.pb.ts", 'let x: import("./sessions/a.ts").X;\n'],
-    ["pocketbase/pb_hooks/sessions.pb.ts", "const x = require(`${__hooks}/sessions/a.ts`);\n"],
+    ["pocketbase/pb_hooks/sessions.pb.ts", 'let x: import("./modules/sessions/index.ts").X;\n'],
+    ["pocketbase/pb_hooks/sessions.pb.ts", "const x = require(`${__hooks}/modules/sessions/index.js`);\n"],
     [APP_FILE, 'import PocketBase from "pocketbase";\n'],
     [SHARED_FILE, 'import type { X } from "pocketbase";\n'],
     [APP_FILE, 'import { x } from "@/modules/listings/index.ts";\n'],

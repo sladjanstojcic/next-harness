@@ -185,6 +185,7 @@ describe("whole-repository audits", () => {
       "main-lib-not-modules",
       "main-domain-no-node",
       "main-domain-pure",
+      "module-public-api",
       "lib-not-modules",
       "domain-no-node",
       "domain-pure",

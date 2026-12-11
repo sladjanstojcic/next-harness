@@ -65,7 +65,7 @@ const rawControlsIn = (layout: PresetLayout, shadcn: boolean): { selector: strin
 /** A cast on require's result goes unchecked: TypeScript infers a generic require's type from the cast itself. */
 const requireCast = {
   selector: "TSAsExpression > CallExpression[callee.name='require']",
-  message: 'Give require its type instead of casting its result: require<typeof import("./<area>/<name>.js")>(...) (PocketBase layout).',
+  message: 'Give require its type instead of casting its result: require<typeof import("./modules/<module>/index.js")>(...) (PocketBase layout).',
 };
 /** In a PocketBase backend require() is the module system, and the shape's own rule judges where it sits. */
 const requireBanIn = (layout: PresetLayout) => [layout === "pocketbase" ? requireCast : requireCall];

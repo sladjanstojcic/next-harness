@@ -24,12 +24,13 @@ export const POCKETBASE_PROJECT: Readonly<Record<string, string>> = {
   "pocketbase/tsconfig.json": '{ "compilerOptions": { "strict": true } }\n',
   "pocketbase/pb_hooks/sessions.pb.ts": [
     'routerAdd("POST", "/api/sessions/end", (event: { json(status: number, body: unknown): void }) => {',
-    '  const { endSession } = require(`${__hooks}/sessions/end-session.ts`) as typeof import("./sessions/end-session.ts");',
+    '  const { endSession } = require(`${__hooks}/modules/sessions/index.js`) as typeof import("./modules/sessions/index.js");',
     "  event.json(200, endSession());",
     "});",
     "",
   ].join("\n"),
-  "pocketbase/pb_hooks/sessions/end-session.ts": "export function endSession(): { ended: boolean } {\n  return { ended: true };\n}\n",
+  "pocketbase/pb_hooks/modules/sessions/index.ts": 'export { endSession } from "./handlers.js";\n',
+  "pocketbase/pb_hooks/modules/sessions/handlers.ts": "export function endSession(): { ended: boolean } {\n  return { ended: true };\n}\n",
   [PB_MIGRATION]: "migrate(() => undefined, () => undefined);\n",
 };
 
@@ -41,7 +42,7 @@ const TOOL_STUBS: Readonly<Record<string, string>> = {
   "node_modules/.bin/oxfmt": "",
 };
 
-/** A Next app at the root with its PocketBase backend in pocketbase/: an entry, the code it requires, and one committed migration. */
+/** A Next app at the root with its PocketBase backend in pocketbase/: an entry, the module it requires, and one committed migration. */
 export function pocketbaseRepo(extra: Readonly<Record<string, string>> = {}): RepoFixture {
   return makeRepo({ ...POCKETBASE_PROJECT, ...TOOL_STUBS, ...extra }, { agents: true, stack: true });
 }
@@ -80,12 +81,13 @@ function eslintFolder(folder: string): Record<string, string> {
     [`${folder}/types/require.d.ts`]: "declare function require<T = unknown>(path: string): T;\n",
     [`${folder}/pb_hooks/sessions.pb.ts`]: [
       'routerAdd("POST", "/api/sessions/end", (event) => {',
-      '  const { endSession } = require<typeof import("./sessions/end-session.js")>(`${__hooks}/sessions/end-session.js`);',
+      '  const { endSession } = require<typeof import("./modules/sessions/index.js")>(`${__hooks}/modules/sessions/index.js`);',
       "  event.json(200, endSession());",
       "});",
       "",
     ].join("\n"),
-    [`${folder}/pb_hooks/sessions/end-session.ts`]: POCKETBASE_PROJECT["pocketbase/pb_hooks/sessions/end-session.ts"] ?? "",
+    [`${folder}/pb_hooks/modules/sessions/index.ts`]: POCKETBASE_PROJECT["pocketbase/pb_hooks/modules/sessions/index.ts"] ?? "",
+    [`${folder}/pb_hooks/modules/sessions/handlers.ts`]: POCKETBASE_PROJECT["pocketbase/pb_hooks/modules/sessions/handlers.ts"] ?? "",
     [`${folder}/pb_migrations/001_first_collection.ts`]: "migrate(\n  () => undefined,\n  () => undefined,\n);\n",
   };
 }

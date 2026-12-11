@@ -67,6 +67,7 @@ export const HARNESS_RULES: ReadonlySet<string> = new Set([
   "main-lib-not-modules",
   "main-domain-no-node",
   "main-domain-pure",
+  "module-public-api",
   "lib-not-modules",
   "domain-no-node",
   "domain-pure",

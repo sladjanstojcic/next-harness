@@ -25,7 +25,7 @@ const ALIASES = { renderer: ["@/", "@renderer/"], contract: ["@shared/", "@contr
  * every layout but client-server again when fixtures (`*.fixture.ts`) took the test exemptions; client-server again when
  * its tests moved beside their source on Vitest, took the other layouts' test exemptions and may import the entry they run;
  * every layout again when type tests (`*.test-d.ts`) took the test exemptions, and client-server again when its tests
- * kept the rule against importing the other side
+ * kept the rule against importing the other side; pocketbase again when its typed require named a module's index.js
  */
 const BEFORE: Record<string, string> = {
   app: "a8ec768c0c4b31ecba15f61d35e6a5896a40b3f4e32c4796509417ccc66d8aa7",
@@ -38,8 +38,8 @@ const BEFORE: Record<string, string> = {
   "electron with shadcn": "fa06d9147a294880636a42c91c780f207c6edf4002361f335e492077e04dc161",
   spa: "1513d37a2a791ac599b7b10b4d884d293f1b6c889be3c069bb41c068bc0e8ca4",
   "spa with shadcn": "bb2af36e365f8d1bd91711b0659a2d6a3ab4ca68b416d0bfc80be8c70fa4ede4",
-  pocketbase: "8cda45894a79240a6949ce9568d356ae614eb80146022953e6a705595609d334",
-  "pocketbase with shadcn": "8cda45894a79240a6949ce9568d356ae614eb80146022953e6a705595609d334",
+  pocketbase: "feb996ac62f459c5450e7c9e92c218df63c020868d937a74cfcb0c9ebf78fef3",
+  "pocketbase with shadcn": "feb996ac62f459c5450e7c9e92c218df63c020868d937a74cfcb0c9ebf78fef3",
   e2e: "26e6b76ccb91b89b1944b2850bde3fde886c83b3a20605b98378bc27dc4e8ce3",
   "e2e with shadcn": "26e6b76ccb91b89b1944b2850bde3fde886c83b3a20605b98378bc27dc4e8ce3",
   "electron with aliases": "7a595854a317efdf5d23f282f9b687ceac6ad5a188a93f1e95b395578868bc4c",

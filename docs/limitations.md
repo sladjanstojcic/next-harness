@@ -98,6 +98,8 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
 - Init keeps a `pocketbase` folder out of the root's format check only when the root app uses
   `tools: "eslint-prettier"`. With a root app on `tools: "oxc"`, the root's oxfmt and oxlint also judge
   the folder, its vendored `types/pocketbase-*.d.ts` included. This was not run on a real project.
+- The PocketBase module boundaries read a `require` path only in the form `` `${__hooks}/<path>` `` or a
+  relative string. A path built from a variable, or joined from more than one part, is not judged.
 - `pb-boundary` judges relative specifiers only. An alias or a package name that maps to a
   `pocketbase` workspace, such as a `paths` entry in the app's `tsconfig.json`, is not judged.
 - The test step has a twenty-minute limit. In this template most of that time is the harness's own
