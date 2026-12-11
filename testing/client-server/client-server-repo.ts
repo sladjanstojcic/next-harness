@@ -6,7 +6,7 @@ import { consumerRepo } from "../template-repo.ts";
 
 /**
  * A notes tool in the node-client-server shape: the command `notes` for the user's computer, the server command
- * `notes-server` and the service `notesd`, which share the note and its wire format in src/shared/; two tests and one stand-in.
+ * `notes-server` and the service `notesd`, which share the note and its wire format in src/shared/; three tests and one stand-in.
  */
 const NOTES_TOOL = z.record(z.string(), z.string()).parse(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../fixtures/notes-tool.json"), "utf8")));
 
