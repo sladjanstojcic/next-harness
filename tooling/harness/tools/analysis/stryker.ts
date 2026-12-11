@@ -72,12 +72,35 @@ function survivors(dir: string, reportFile: string): Finding[] {
   );
 }
 
+/**
+ * The folder Stryker makes its sandbox in. A nested workspace's sandbox sits where the workspace sits, in a copy of the
+ * git root's folders on its path made of links to their other entries, so an import that leaves the workspace, such as
+ * the Vitest preset at `../../tooling/`, resolves as it does in the checkout.
+ */
+function sandboxParent(state: string, root: string, workspacePath: string): string {
+  if (workspacePath === "") return path.join(state, "tmp");
+  let mirror = path.join(state, "root");
+  // Removes the links themselves, never what they point to.
+  fs.rmSync(mirror, { recursive: true, force: true });
+  let real = root;
+  for (const segment of workspacePath.split("/")) {
+    fs.mkdirSync(mirror, { recursive: true });
+    for (const entry of fs.readdirSync(real)) {
+      if (entry !== segment && entry !== ".git") fs.symlinkSync(path.join(real, entry), path.join(mirror, entry));
+    }
+    real = path.join(real, segment);
+    mirror = path.join(mirror, segment);
+  }
+  return path.dirname(mirror);
+}
+
 const stryker = {
   /**
    * Stryker on the given workspace-relative files, with its config, report and sandbox in the state dir. Below the
    * threshold every surviving mutant is a finding; at or above it the run passes and `onPass` receives the survivors.
    */
-  changed: (dir: string, files: readonly string[], onPass: (survived: Finding[]) => void): ToolStep => {
+  changed: (root: string, workspacePath: string, files: readonly string[], onPass: (survived: Finding[]) => void): ToolStep => {
+    const dir = path.join(root, workspacePath);
     // Vitest finds no test related to a mutated file when the sandbox path passes through a symlink, as /var does on macOS.
     const state = path.join(fs.realpathSync(stateDir(dir)), NAME);
     const reportFile = path.join(state, "mutation.json");
@@ -90,7 +113,7 @@ const stryker = {
       mutate: files,
       reporters: ["json", "clear-text"],
       jsonReporter: { fileName: reportFile },
-      tempDirName: path.join(state, "tmp"),
+      tempDirName: sandboxParent(state, root, workspacePath),
       thresholds: { high: THRESHOLD, low: 60, break: THRESHOLD },
       allowEmpty: true,
       allowConsoleColors: false,
@@ -133,7 +156,7 @@ export async function mutationStep(root: string, { dir, workspace }: WorkspaceTo
   if (counted?.length === 0) return [{ name: NAME, skipped: "no mutants in changed domain files" }];
   const name = workspace.path === "" ? NAME : `${NAME} (${workspace.path})`;
   return [
-    stryker.changed(dir, counted ?? changed, (survived) =>
+    stryker.changed(root, workspace.path, counted ?? changed, (survived) =>
       note(
         `${name}: ${String(survived.length)} surviving mutant${survived.length === 1 ? "" : "s"}, at or above ${String(THRESHOLD)} % killed:\n${formatFindings(survived.map((finding) => ({ ...finding, file: path.posix.join(workspace.path, finding.file) })))}`,
       ),
