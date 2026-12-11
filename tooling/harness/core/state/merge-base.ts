@@ -6,21 +6,31 @@ export function mergeBase(root: string): string | null {
   return remote === undefined ? null : git(root, ["merge-base", "HEAD", remote.commit]);
 }
 
-/** A line that only names a module: an import, a re-export, or the `} from "..."` line that closes a multi-line list. */
-const SPECIFIER_LINE = /^(?:(?:import|export)\b.*\bfrom\s*|\}\s*from\s*|import\s*)(["'])[^"']+\1;?$/;
+/** The module string of an import or re-export, wherever it sits in the line. */
+const MODULE_STRING = /(\bfrom\s*|^import\s*)(["'])[^"']*\2/;
 
-/** Whether a renamed file's changed lines all name modules, as when a layout move rewrote only its imports. */
+/** A changed line with its module string blanked and its closing semicolon dropped, so a path-only rewrite compares equal. */
+const blanked = (line: string): string =>
+  line
+    .trim()
+    .replace(MODULE_STRING, '$1""')
+    .replace(/;(\s*(?:\/\/.*)?)$/, "$1");
+
+/** Whether a renamed file's removed and added lines are the same once their module paths are blanked. */
 function onlySpecifiersChanged(root: string, base: string, from: string, to: string): boolean {
   const diff = git(root, ["diff", "--no-ext-diff", "--no-color", "--text", "-U0", `${base}:${from}`, `HEAD:${to}`]);
-  return (
-    diff !== null &&
-    diff
-      .split("\n@@")
-      .slice(1)
-      .flatMap((hunk) => hunk.split("\n").slice(1))
-      .filter((line) => /^[+-]/.test(line))
-      .every((line) => SPECIFIER_LINE.test(line.slice(1).trim()))
-  );
+  if (diff === null) return false;
+  const changed = diff
+    .split("\n@@")
+    .slice(1)
+    .flatMap((hunk) => hunk.split("\n").slice(1));
+  const side = (sign: string): string =>
+    changed
+      .filter((line) => line.startsWith(sign))
+      .map((line) => blanked(line.slice(1)))
+      .sort()
+      .join("\n");
+  return side("-") === side("+");
 }
 
 /**
@@ -31,9 +41,8 @@ export function changedSinceMergeBase(root: string, workspacePath: string): stri
   const base = mergeBase(root);
   if (base === null) return null;
   const prefix = workspacePath === "" ? "" : `${workspacePath}/`;
-  const fields = (
-    git(root, ["diff", "--name-status", "-M", "--diff-filter=d", "-z", base, "HEAD", "--", workspacePath === "" ? "." : workspacePath]) ?? ""
-  ).split("\0");
+  // The whole repository, so a move into the workspace from another one is seen as a rename.
+  const fields = (git(root, ["diff", "--name-status", "-M", "--diff-filter=d", "-z", base, "HEAD"]) ?? "").split("\0");
   const changed: string[] = [];
   for (let status = fields.shift(); status !== undefined && status !== ""; status = fields.shift()) {
     const file = fields.shift() ?? "";

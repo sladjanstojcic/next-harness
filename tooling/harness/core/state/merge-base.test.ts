@@ -88,6 +88,37 @@ describe("files changed since the merge base", () => {
     expect(changedSinceMergeBase(repo.root, "")).toEqual(["src/modules/notes/domain/limit.ts"]);
   });
 
+  it.each([
+    ["a re-export of another binding", 'export { overLimit } from "./limit.ts";', 'export { noteLine as overLimit } from "./rules/limit.ts";'],
+    ["an added side-effect import", 'import "./register.ts";', 'import "../register.ts";\nimport "../extra.ts";'],
+  ])("lists a moved file with %s", (_case, before, after) => {
+    const repo = branched({ "src/domain/line.ts": listed });
+    move(repo, "src/domain/line.ts", "src/modules/notes/domain/line.ts");
+    repo.write("src/modules/notes/domain/line.ts", listed.replace(before, after));
+    commit(repo);
+    expect(changedSinceMergeBase(repo.root, "")).toEqual(["src/modules/notes/domain/line.ts"]);
+  });
+
+  it("leaves out a path-only rewrite that keeps a comment or an import attribute after the path", () => {
+    const text = 'import data from "./data.json" with { type: "json" };\nimport { a } from "./a.ts"; // Public entry\n' + limit.split("\n").slice(2).join("\n");
+    const repo = branched({ "src/domain/b.ts": text });
+    move(repo, "src/domain/b.ts", "src/modules/notes/domain/b.ts");
+    repo.write("src/modules/notes/domain/b.ts", text.replace('"./data.json"', '"../data.json"').replace('"./a.ts"', '"../a.ts"'));
+    commit(repo);
+    expect(changedSinceMergeBase(repo.root, "")).toEqual([]);
+  });
+
+  it.each([
+    ["leaves out", (text: string) => text, []],
+    ["lists", (text: string) => text.replace("count > limit", "count >= limit"), ["new/limit.ts"]],
+  ])("%s a file moved into the workspace from another one", (_case, edit, expected) => {
+    const repo = branched({ "apps/other/old/limit.ts": limit });
+    move(repo, "apps/other/old/limit.ts", "apps/web/new/limit.ts");
+    repo.write("apps/web/new/limit.ts", edit(repo.read("apps/web/new/limit.ts")));
+    commit(repo);
+    expect(changedSinceMergeBase(repo.root, "apps/web")).toEqual(expected);
+  });
+
   it("lists added and edited files and leaves out deleted ones", () => {
     const repo = branched({ "src/domain/limit.ts": limit, "src/domain/line.ts": listed, "src/old.ts": "export const old = 1;\n" });
     repo.write("src/domain/limit.ts", limit.replace("count > limit", "count >= limit"));
