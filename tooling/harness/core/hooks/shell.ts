@@ -33,9 +33,13 @@ function expandHome(word: string): string {
 const baseName = (word: string): string => word.split("/").at(-1) ?? word;
 /** Whether a word runs the command: `$(rm`, `` `rm `` and `(rm` run `rm`, however the substitution is spaced. */
 const runs = (word: string | undefined, command: string): boolean => baseName((word ?? "").replace(/^.*[(`]/, "")) === command;
-/** A word without the `)` or backtick that closes a substitution; dropping them never moves a path inward. */
-const unclosed = (word: string): string => word.replace(/[)`]+$/, "");
-const notAPath = new Set(["{}", "\\;", ";", "+"]);
+const CLOSERS: Record<string, RegExp> = { "(": /\)+$/, "`": /`+$/ };
+/** Drops the `)` or backtick that closes what the command word opened, as in `$(rm -rf x)`; a literal name keeps every character. */
+function closing(command = ""): (word: string) => string {
+  const close = CLOSERS[command.replace(/[^(`]/g, "").at(-1) ?? ""];
+  return (word) => (close ? word.replace(close, "") : word);
+}
+const notAPath = new Set(["", "{}", "\\;", ";", "+"]);
 const isTarget = (word: string): boolean => !word.startsWith("-") && !notAPath.has(word);
 
 function rmTargets(tokens: string[]): string[] {
@@ -44,16 +48,17 @@ function rmTargets(tokens: string[]): string[] {
     ? []
     : tokens
         .slice(rm + 1)
-        .map(unclosed)
+        .map(closing(tokens[rm]))
         .filter(isTarget);
 }
 
 function findStarts(tokens: string[]): string[] {
   const find = tokens.findIndex((word) => runs(word, "find"));
-  const deletes = tokens.some((word, at) => unclosed(word) === "-delete" || (/^-exec(dir)?$/.test(word) && runs(tokens[at + 1], "rm")));
+  const closed = closing(tokens[find]);
+  const deletes = tokens.some((word, at) => closed(word) === "-delete" || (/^-exec(dir)?$/.test(word) && runs(tokens[at + 1], "rm")));
   if (find < 0 || !deletes) return [];
   const starts: string[] = [];
-  for (const word of tokens.slice(find + 1).map(unclosed)) {
+  for (const word of tokens.slice(find + 1).map(closed)) {
     if (!isTarget(word) || word === "(" || word === "!") break;
     starts.push(word);
   }
@@ -107,12 +112,18 @@ function quoteAfter(char: string, quote: string): string {
   return !quote && (char === "'" || char === '"') ? char : quote;
 }
 
+/** Whether the text so far ends with `&&`, `||` or `|`, after which bash reads the next line as the same command. */
+function goesOn(out: string): boolean {
+  const end = out.trimEnd();
+  return end.endsWith("&&") || end.endsWith("|");
+}
+
 /** A character outside escapes and heredocs: the quote left open, the text it adds, and how many characters it takes. */
-function plainStep(text: string, at: number, quote: string): { quote: string; out: string; length: number } {
+function plainStep(text: string, at: number, quote: string, out: string): { quote: string; out: string; length: number } {
   const char = text.charAt(at);
   if (!quote && char === "$" && text[at + 1] === "'") return { quote: ANSI_C, out: ANSI_C, length: 2 };
   const next = quoteAfter(char, quote);
-  const newline = next ? " " : " ;";
+  const newline = next || goesOn(out) ? " " : " ;";
   return { quote: next, out: char === "\n" ? newline : char, length: 1 };
 }
 
@@ -129,7 +140,7 @@ function heredocBody(text: string, at: number, heredocs: Heredoc[], out: string,
 }
 
 /**
- * The command on one line: a line break outside quotes and heredoc bodies becomes ` ;`, the space so that a flag
+ * The command on one line: a line break outside quotes and heredoc bodies, and not after `&&`, `||` or `|`, becomes ` ;`, the space so that a flag
  * ending the line still ends a word, and a quoted newline or a heredoc body stays, as spaces, in its segment.
  * Inside a quote opened by a `remote` command, or its heredoc body, `;`, `&` and `|` become spaces too, so the script stays with it.
  */
@@ -158,7 +169,7 @@ export function shellLines(text: string, remote: readonly string[] = []): string
       at = end - 1;
       heredocs = [];
     } else {
-      const step = plainStep(text, at, quote);
+      const step = plainStep(text, at, quote, out);
       if (!quote && step.quote) quoteRemote = isRemote(commandAt(out), remote);
       out += quote && quoteRemote && SEPARATOR.test(char) ? " " : step.out;
       quote = step.quote;
@@ -178,6 +189,8 @@ const ENDS_LIST = new Set([undefined, ";", "&"]);
 /** A `cd` argument the guard reads without evaluating it; quotes, escapes, globs and expansions are not. */
 const PLAIN = /^[\p{L}\p{N}_./@%+=:,-]*$/u;
 const HOME_PREFIX = /^(~|\$HOME|\$\{HOME\})(?=\/|$)/;
+/** A `cd` whose argument runs a command substitution, quoted or not: the guard reads its words unquoted and its folder as unknown. */
+const CD_SUBSTITUTION = /^\s*cd\s.*(\$\(|`)/;
 
 function cdFolder(word: string): string | null {
   if (word.startsWith("-") || !PLAIN.test(word.replace(HOME_PREFIX, ""))) return null;
@@ -241,7 +254,9 @@ export function removesOutside(command: string, cwd: string, repositoryRoot: str
     enter(state, parts[at - 1]);
     const segment = parts[at] ?? "";
     if (isRemote(segment, remote) && !LOCAL_EXPANSION.test(segment)) continue;
-    const tokens = shellWords(segment);
+    const substituted = CD_SUBSTITUTION.test(segment);
+    if (substituted) state.folder = null;
+    const tokens = shellWords(substituted ? segment.replace(/["']/g, " ") : segment);
     const filtered = tokens.some((token) => ["-name", "-path", "-iname"].includes(token));
     const targets = [...rmTargets(tokens).map((token) => judge(token, true)), ...findStarts(tokens).map((token) => judge(token, !filtered))];
     const denied = targets.find((removal) => removal !== null);

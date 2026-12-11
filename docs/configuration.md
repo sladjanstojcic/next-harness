@@ -122,12 +122,14 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
   `remoteCommands: ["mm exec", "mm run"]`. The guard `rm-outside-repo` denies a removal by `rm` or
   `find … -delete` outside the checkout or in `.git`, and a temp folder (`/tmp`, or the folder `os.tmpdir()`
   names) or a folder that holds one, even inside the checkout. It allows a target strictly inside the temp
-  folder unless it holds the checkout, and judges a removal inside `$(…)` or backticks. It follows a `cd`
-  the shell must have run first: one joined to the removal by `&&`, or one that starts its command before
-  `;` or a new line. After a `cd` the shell may skip or run in a subshell (behind `&&` or `||`, in a pipe,
+  folder unless it holds the checkout, and judges a removal inside an unquoted `$(…)` or backticks. It
+  follows a `cd` the shell must have run first: one joined to the removal by `&&`, or one that starts its
+  command before `;` or a new line; a line that ends with `&&`, `||` or `|` goes on to the next, as in the
+  shell. After a `cd` the shell may skip or run in a subshell (behind `&&` or `||`, in a pipe,
   or before `||`, `|` or `&`), or one it cannot read, such as `cd "$DIR"`, `cd "notes"`, `cd a\ b`,
   `cd -`, `pushd` or `popd`, a relative target is denied with "The harness cannot tell which folder this
-  command is in after that `cd`; remove by absolute path." until a `cd` to an absolute path. The guard does not
+  command is in after that `cd`; remove by absolute path." until a `cd` to an absolute path. When a `cd`
+  argument holds `$(` or a backtick, quoted or not, a relative removal inside it is denied the same way. The guard does not
   judge a command with one of these prefixes: not its arguments, not a quoted script and not its
   heredoc body. A prefix matches whole words at the start of a command, so `mm exec` takes
   `mm exec vm -- rm -rf ~/x` but not `mm execute`. A remote command that holds `$(`, a backtick, `<(`
