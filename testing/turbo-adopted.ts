@@ -30,9 +30,9 @@ const PACKAGES = ["packages/ui", "packages/billing"];
 const versions = z.record(z.string(), z.string()).optional();
 const packageJson = z.looseObject({ dependencies: versions, devDependencies: versions });
 
-/** create-turbo's project before any legacy list, with the workspace packages linked as an install leaves them. */
-export function turboProject() {
-  const repo = consumerRepo(Object.fromEntries(Object.entries(TURBO_FILES).filter(([file]) => file !== TURBO_LEGACY)));
+/** create-turbo's project before any legacy list, with the workspace packages linked as an install leaves them; `files` adds to or replaces its files. */
+export function turboProject(files: Record<string, string> = {}) {
+  const repo = consumerRepo({ ...Object.fromEntries(Object.entries(TURBO_FILES).filter(([file]) => file !== TURBO_LEGACY)), ...files });
   linkWorkspacePackages(repo.root);
   return repo;
 }
@@ -42,8 +42,8 @@ export function turboProject() {
  * starter files' runtime packages, Tailwind through the Turbopack loader and a components.json in each app, the two lines
  * in each kept ESLint config, and one format run.
  */
-export function adoptedTurbo() {
-  const repo = turboProject();
+export function adoptedTurbo(files: Record<string, string> = {}) {
+  const repo = turboProject(files);
   const { report, ok } = initHarness(repo.root, { force: false, starter: true });
   expect(ok, report).toBe(true);
   for (const workspace of [...TURBO_APPS, ...PACKAGES]) {

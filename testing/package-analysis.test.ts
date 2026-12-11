@@ -2,14 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Finding } from "../core/audit/finding.ts";
-import { analysisSteps } from "../core/gates/ci-steps.ts";
+import { analysisSteps, knipStep, productionKnip } from "../core/gates/ci-steps.ts";
 import { runInWorkspace } from "../core/gates/fast-gate.ts";
 import { importedFromPackage } from "../core/package-usage.ts";
 import { resolveHarness } from "../core/path-check.ts";
 import { stateDir } from "../core/state/state-file.ts";
 import { toolWorkspaces } from "../tools/index.ts";
 import { adoptedTurbo } from "./turbo-adopted.ts";
-import { turboRepo } from "./turbo-repo.ts";
+import { TURBO_FILES, turboRepo } from "./turbo-repo.ts";
 
 const BILLING = "packages/billing";
 const copied = (name: string): string =>
@@ -68,6 +68,28 @@ describe("dependency-cruiser, knip and jscpd in a package (create-turbo in minia
       .filter(({ rule }) => rule.startsWith("knip-"))
       .map(({ file, message }) => `${file.slice(BILLING.length + 1)} ${message.split(". ")[0] ?? ""}`);
     expect(unused.sort()).toEqual(["src/components/price-tag.ts unused export priceTag", "src/index.ts unused export priceTag"]);
+  }, 600_000);
+
+  it("counts a Playwright spec of an e2e workspace as a caller of a package in the ordinary knip step only", async () => {
+    const repo = adoptedTurbo({
+      "harness.config.ts":
+        TURBO_FILES["harness.config.ts"]
+          ?.replace('{ path: "packages/*", shape: "package" },', '{ path: "packages/*", shape: "package" },\n    { path: "e2e", shape: "e2e" },')
+          .replace('"turbo.json"]', '"turbo.json", "e2e"]') ?? "",
+    });
+    repo.write(`${BILLING}/src/index.ts`, "export type Price = { cents: number };\nexport const fromSpec = 1;\nexport const nobody = 2;\n");
+    repo.write(
+      "e2e/tests/login.spec.ts",
+      'import { expect, test } from "@playwright/test";\nimport { fromSpec } from "@repo/billing";\n\ntest("shows the price", () => {\n  expect(fromSpec).toBe(1);\n});\n',
+    );
+    const root = fs.realpathSync(repo.root);
+    const harness = resolveHarness(root);
+    const group = toolWorkspaces(root, harness.workspaces).find(({ workspace }) => workspace.path === BILLING);
+    if (group === undefined) throw new Error(`${BILLING} runs no tools`);
+    const unused = (findings: Finding[]) => findings.filter(({ file }) => file === `${BILLING}/src/index.ts`).map(({ message }) => message.split(". ")[0]);
+    const production = await Promise.all(productionKnip(root, harness, group).map((step) => runInWorkspace(root, BILLING, step)));
+    expect(unused(production.flat()).sort()).toEqual(["unused export fromSpec", "unused export nobody"]);
+    expect(unused(await runInWorkspace(root, BILLING, knipStep(root, group, true)))).toEqual(["unused export nobody"]);
   }, 600_000);
 
   it("reads what other workspaces import from a package's entries, by name, through its exports", () => {
