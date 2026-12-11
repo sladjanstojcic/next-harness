@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { FULL_FOLDER_SKILL, MAX_FOLDER_FILES } from "../../../shapes/limits.ts";
-import { CODEX_SKILL } from "../../root-layout.ts";
+import { CODEX_SKILLS } from "../../root-layout.ts";
 import { writer, type Step } from "../files.ts";
 import { readGuide } from "./guides.ts";
 
@@ -16,9 +16,10 @@ description: Split a folder by topic when it reaches ${String(MAX_FOLDER_FILES)}
 
 ${MARKER}
 
-${readGuide(FULL_FOLDER_SKILL)}
+${readGuide(FULL_FOLDER_SKILL).replace(/\r\n/g, "\n")}
 `;
-  return [`.claude/skills/${FULL_FOLDER_SKILL}/SKILL.md`, CODEX_SKILL].map((target): Step => {
+  return [".claude/skills", CODEX_SKILLS].map((folder): Step => {
+    const target = `${folder}/${FULL_FOLDER_SKILL}/SKILL.md`;
     let file = root;
     for (const part of target.split("/")) {
       file = path.join(file, part);

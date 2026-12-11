@@ -72,7 +72,9 @@ created .agents/skills/full-folder/SKILL.md: full-folder skill
 Init builds both files from `tooling/harness/guides/full-folder.md`. It reports `unchanged` on a rerun
 and `updated` when it replaces an older generated copy. Edits to a generated copy are lost on update.
 It reports `kept` for a file without the harness marker or a path through a symbolic link. In that
-case, move your own skill to another name or move the link before you run init again.
+case, move the link or rename your skill's folder and its `name` in `SKILL.md` before you run init
+again. For example, you can keep your skill and its supporting files in `.agents/skills/custom/`
+or `.claude/skills/custom/` without changing the root layout.
 
 **Design rules.** A project with an interface and neither `DESIGN_RULES.md` nor `docs/DESIGN_RULES.md`
 gets a default `DESIGN_RULES.md` at its root: what the interface never and always does, and the

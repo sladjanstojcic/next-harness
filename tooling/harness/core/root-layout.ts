@@ -1,7 +1,6 @@
 import { CONFIG_FILE, type HarnessConfig } from "../config.ts";
-import { FULL_FOLDER_SKILL } from "../shapes/limits.ts";
 
-export const CODEX_SKILL = `.agents/skills/${FULL_FOLDER_SKILL}/SKILL.md`;
+export const CODEX_SKILLS = ".agents/skills";
 const ROOT_FOLDERS: readonly string[] = ["tooling", "scripts", "docs", ".github", ".githooks", ".claude", ".codex"];
 const ROOT_ENTRIES: readonly string[] = [
   ...ROOT_FOLDERS,
@@ -51,6 +50,6 @@ export function rootEntries(config: HarnessConfig, hasConfigFile = false): RootL
     ]),
     folders: new Set([...ROOT_FOLDERS, ...extra]),
     jsExceptions,
-    allow: [CODEX_SKILL, ...(config.root?.allow ?? [])],
+    allow: [`${CODEX_SKILLS}/*/**`, ...(config.root?.allow ?? [])],
   };
 }
