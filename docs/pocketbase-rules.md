@@ -7,12 +7,12 @@ parent: Adopt it
 # PocketBase rules
 
 A `pocketbase` folder, set up as in [A PocketBase backend](pocketbase.md), is held to the rules below:
-two for what PocketBase requires of an entry file, three for the boundaries of its modules, a test
+three for what PocketBase requires of an entry file, four for the boundaries of its modules, a test
 beside each `domain/` file, a lock on applied migrations and two denied commands.
 
-## The two entry rules
+## The three entry rules
 
-PocketBase runs an entry as a script, and each handler in its own VM. The compiler accepts both
+PocketBase runs an entry as a script, and each handler in its own VM. The compiler accepts the
 mistakes below; PocketBase does not. A top-level `export` in an entry is `pb-entry-module`:
 
 ```text
@@ -31,17 +31,29 @@ pocketbase/pb_hooks/greetings.pb.ts:1 pb-require-scope — Call require() inside
 Built and served anyway, the server starts, and the route answers 400 with
 `ReferenceError: greeting is not defined` in the log.
 
+PocketBase resolves a relative `require` in an entry from the folder it was started in, not from
+the entry, so the type and the file loaded can differ. A relative `require` in an entry is
+`pb-require-path`:
+
+```text
+pocketbase/pb_hooks/greetings.pb.ts:2 pb-require-path — Require from an entry through the hooks folder, as in `${__hooks}/modules/<module>/index.js`: PocketBase resolves a relative path from the folder it was started in, not from the entry (PocketBase layout).
+```
+
 ## The module boundaries
 
-The three rules have the ids the other shapes give them, and the audit checks them in the folder's
+The four rules have the ids the other shapes give them, and the audit checks them in the folder's
 own source, since the folder runs no dependency-cruiser. They read every import, every `import("...")`
-type and every `require` whose path starts with `${__hooks}`, the form an entry uses.
+type and every `require` whose path starts with `${__hooks}`, the form an entry uses. Inside a module,
+a relative path is read from the file's own folder.
 
-- `module-public-api`: code outside a module reaches it only through its `index.ts`, or the
-  `index.js` it builds to. A fixture, `<name>.fixture.ts`, is the one other file it may reach.
+- `module-public-api`: code anywhere in the folder outside a module, `shared/` and `tests/` included,
+  reaches it only through its `index.ts`, or the `index.js` it builds to. A fixture,
+  `<name>.fixture.ts`, is the one other file a test may reach.
+- `not-to-test`: only test code, a test, a fixture or a file in `tests/`, loads a test or a fixture.
 - `lib-not-modules`: `pb_hooks/lib/` requires no module.
-- `domain-pure`: a `domain/` file has no `require`, no PocketBase global and no import from a
-  module's `data/`. A test or a fixture beside it is not judged.
+- `domain-pure`: a `domain/` file has no `require`, no PocketBase global, no hook function such as
+  `routerAdd`, `cronAdd` or `onRecordCreate`, and no import from a module's `data/`. A global named
+  only in a type, as in `typeof $app`, is allowed. A test or a fixture beside it is not judged.
 
 An entry that requires a module's `handlers.js`:
 
@@ -50,8 +62,11 @@ pocketbase/pb_hooks/greetings.pb.ts:2 module-public-api — Require a module thr
 ```
 
 A `domain/` file without `<name>.test.ts` beside it is `domain-test`. The tests are pure and run under
-Vitest without PocketBase, and the folder's `tsconfig.build.json` leaves them out of the build. Like the
-tests against a running server, they run in the gates only through the workspace's `test` script.
+Vitest without PocketBase, and the folder's `tsconfig.build.json` leaves them out of the build. A type
+test, `<name>.test-d.ts`, is denied, since that build would ship it. The gates run the tests in two
+steps. The test step runs only the workspace's `test` script, and is skipped without one. The mutation
+step runs only without one: with Stryker installed and a merge base with the remote default branch,
+Stryker mutates the `domain/` files the branch changed and runs their tests.
 
 ## The lock, denied commands and tests
 

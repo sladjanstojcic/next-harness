@@ -35,14 +35,17 @@ passed and what was not run. The limits of the rules themselves are in [Known li
   passed. The first run, on Linux x86-64 with the `oxc` tool set, failed three steps on its first pass:
   oxfmt and oxlint judged the vendored declarations, and the root knip reported the folder. The second,
   on macOS arm64 with ESLint and Prettier, failed one: the folder's ESLint judged the gitignored
-  `dist/` and `pb_data/`. Each was fixed before the next pass. Not run: tests with a `test` script,
-  `shared/`, an agent session, PocketBase on Windows, ESLint and Prettier on Linux, and the `oxc`
-  tool set again since the default changed. The folder's format step now names
+  `dist/` and `pb_data/`. Each was fixed before the next pass. After these two runs, six things were
+  not run: tests with a `test` script, `shared/`, an agent session, PocketBase on Windows, ESLint and
+  Prettier on Linux, and the `oxc` tool set again since the default changed. The folder's format step now names
   `../node_modules/.bin/prettier`, since pnpm 10 runs `pnpm exec` in the root for a folder without
   `package.json`; that line was tested on fixtures, not rerun there. A third run, on Linux x86-64 with
-  ESLint and Prettier on a clone of this template, built and served the module layout with a test beside
-  `domain/`. Its first pass failed the folder's ESLint, which could not find a test `tsconfig.json`
-  excluded; `tsconfig.build.json` now leaves the tests out, and the second pass passed every folder step.
+  ESLint and Prettier on a clone of this template, covered ESLint and Prettier on Linux. It built and
+  served the module layout with a test beside `domain/`. Its first pass failed the folder's ESLint, which
+  could not find a test `tsconfig.json` excluded; `tsconfig.build.json` now leaves the tests out. In the
+  second pass four folder steps passed: Prettier, ESLint, the ESLint preset check and `tsc`. Two were
+  skipped: the tests, since the folder has no `test` script, and Stryker, since the clone had no merge
+  base. The other five items above are still not run.
   The template's own test of its `AGENTS.md` length failed, since init added the PocketBase guide there.
 - The `node-service` shape was run on a pnpm monorepo: a Hono service in `apps/api` beside a package
   whose `exports` point at its `.ts` source. Init's five printed steps, then all seventeen gate steps

@@ -90,8 +90,9 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   printed: `next build`, then both browser tests passed. The layout without `src/` was not rerun.
 - The `pocketbase` guards match the binary's name. A project script that wraps it, such as a
   `db:reset` script running `pocketbase migrate down`, is not covered.
-- `pb-shared-pure` follows identifiers. A PocketBase global reached through `globalThis.$app` in
-  `shared/` is not reported.
+- `pb-shared-pure` and the PocketBase `domain-pure` follow identifiers. A PocketBase global reached
+  through `globalThis.$app` in `shared/` or a module's `domain/` is not reported. A hook function is
+  known by its name, so a local function named like one, such as `onRecordSaved`, is reported.
 - The harness does not add a `pocketbase` workspace to the root `tsconfig.json` `exclude`. Until you
   do, the app's `tsc` also checks the folder, with the app's settings and the ignored
   `pb_data/types.d.ts`; in the run it passed only through `skipLibCheck`.
