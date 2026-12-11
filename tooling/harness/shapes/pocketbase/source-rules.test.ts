@@ -64,6 +64,8 @@ describe("pocketbase source rules", () => {
     ['export * from "node:fs";\n', 1],
     ['export const load = () => import("node:fs");\n', 1],
     ['import fs = require("node:fs");\n', 1],
+    ["export const pause = () => sleep(5);\n", 1],
+    ["export class Problem extends base($app) {}\n", 1],
   ])("reports what makes shared/ unloadable on one side: %s", (text, line) => {
     expect(rules("shared/listing-values.ts", text)).toEqual([["pb-shared-pure", line]]);
   });
@@ -80,6 +82,7 @@ describe("pocketbase source rules", () => {
     'export const load = () => import("./other-values.ts");\n',
     'import other = require("./other-values");\n',
     'export type Fs = typeof import("node:fs");\n',
+    "export class Problem extends Base<typeof $app> implements Shape<typeof sleep> {}\n",
   ])("accepts a relative re-export, dynamic import or import assignment, and an import() type, in shared/: %s", (text) => {
     expect(rules("shared/listing-values.ts", text)).toEqual([]);
   });

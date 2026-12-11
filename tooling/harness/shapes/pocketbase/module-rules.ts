@@ -2,7 +2,7 @@ import { posix } from "node:path";
 import type ts from "typescript";
 import { TEST_FILE, type SourceFinding } from "../shape.ts";
 import { specifierOf } from "./boundary.ts";
-import { isGlobalValue, isRequire, POCKETBASE_LAYOUT as LAYOUT } from "./source-rules.ts";
+import { declaredNames, erasedType, isGlobalValue, isRequire, POCKETBASE_LAYOUT as LAYOUT } from "./source-rules.ts";
 
 type Compiler = typeof ts;
 
@@ -56,6 +56,7 @@ export function pocketbaseModuleRules(path: string, source: ts.SourceFile, ts: C
   };
   const testCode = TEST_FILE.test(path) || path.startsWith("tests/");
   const pureDomain = DOMAIN_FILE.test(path) && !testCode;
+  const declared = declaredNames(ts, source);
   const visit = (node: ts.Node, inType: boolean): void => {
     const entryLoad = ENTRY_FILE.test(path) && isRequire(ts, node) && specifierOf(ts, node)?.startsWith(".") === true;
     if (entryLoad) add("pb-require-path", node, ENTRY_REQUIRE);
@@ -63,9 +64,9 @@ export function pocketbaseModuleRules(path: string, source: ts.SourceFile, ts: C
     if (target !== undefined && pastPublicEntry(path, target)) add("module-public-api", node, PUBLIC_API);
     if (target !== undefined && !testCode && TEST_TARGET.test(target)) add("not-to-test", node, NOT_TO_TEST);
     if (target !== undefined && path.startsWith("pb_hooks/lib/") && MODULE_FILE.test(`${target}/`)) add("lib-not-modules", node, LIB_NOT_MODULES);
-    const impure = (target !== undefined && DATA_FILE.test(target)) || isRequire(ts, node) || (!inType && isGlobalValue(ts, node));
+    const impure = (target !== undefined && DATA_FILE.test(target)) || isRequire(ts, node) || (!inType && isGlobalValue(ts, node, declared));
     if (pureDomain && impure) add("domain-pure", node, DOMAIN_PURE);
-    ts.forEachChild(node, (child) => visit(child, inType || ts.isTypeNode(child)));
+    ts.forEachChild(node, (child) => visit(child, inType || erasedType(ts, node, child)));
   };
   visit(source, false);
   return findings;
