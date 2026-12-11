@@ -20,13 +20,13 @@ tests/<suite>/<name>.test.ts   tests against a running PocketBase
 - In an entry, call `require` inside a handler, typed as `require<typeof import("./modules/<module>/index.js")>(...)`:
   no cast; declare it in `types/require.d.ts`. `lib/` requires no module; `domain/` has no `require`, global or `data/`.
 - `shared/` has no `require`, no PocketBase global (`$app`, `$os`) and no Node built-in: the VM and the app load it.
-- A migration the branch's upstream or the remote default branch held when the prompt arrived is applied: it cannot be
-  edited, deleted or moved, by tool or by shell. Without a remote, every migration in the tree when the prompt arrived
-  counts as applied.
+- A migration the branch's upstream or the remote default branch held when the prompt arrived is applied: no edit,
+  delete or move, by tool or shell. Without a remote, every migration in the tree when the prompt arrived is applied.
 - `pocketbase migrate down` and `migrate history-sync` are denied: rewriting the migration history is the user's step.
 - `types/pocketbase*.d.ts` is vendored: no direct edits, no size limits. `pb_migrations/` has no folder-size limit.
 - Type check and lint use the folder's `tsconfig.json`; `tsconfig.build.json` leaves `**/*.test.ts` out of the build.
-  The test step runs only a workspace `test` script; without one, Stryker mutates changed `domain/` files. Lint-disable and `@ts-` are reported.
+  The test step runs only a workspace `test` script. Without it, an installed Stryker mutates the `domain/` files
+  changed since the merge base with the remote default branch; with no merge base it skips. Lint-disable and `@ts-` are reported.
 - The typed lint rules report a call on `any`, so a PocketBase type widened to `any` (an `Omit` over `core.App`, whose
   index signature is `any`) is reported at every call: extend the type with `&` instead.
 
