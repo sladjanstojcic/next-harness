@@ -15,7 +15,9 @@ migrations and the checks of [PocketBase rules](pocketbase-rules.md). It is swit
 The steps below were run on macOS on Apple silicon, on a fresh create-next-app 16.4.6 project with
 `src/` whose twelve steps of [An existing Next.js project](next-app.md) had passed, with the
 PocketBase 0.40.5 binary for darwin arm64. The full check then passed sixteen steps and skipped the
-PocketBase test step. An earlier run, on Linux, checked the folder with oxlint and oxfmt.
+PocketBase test step. An earlier run, on Linux, checked the folder with oxlint and oxfmt. The module
+layout, steps 4 to 8 and 10, was run again on Linux x86-64 on 11 December 2026, on a clone of this
+template with the `linux_amd64` zip; steps 7 and 10 show that run's output.
 [What was run](what-was-run.md) lists what was not run.
 
 ## The layout
@@ -191,7 +193,8 @@ pnpm exec tsc -p tsconfig.build.json
 ../../bin/pocketbase serve --dir pb_data --hooksDir dist/pb_hooks --migrationsDir dist/pb_migrations --http 127.0.0.1:28090
 ```
 
-The build writes the three files to `dist/` in the same folders. With the server up:
+The build writes four files to `dist/` in the same folders, the entry, the module's `index.js` and
+`domain/greeting.js`, and the migration, and leaves the test out. With the server up:
 
 ```text
 $ curl -s http://127.0.0.1:28090/api/greetings/harness
@@ -222,8 +225,8 @@ git add -A && git commit -m "Add the PocketBase backend"
 node tooling/harness/cli.ts check ci
 ```
 
-The folder's steps sit between the app's `tsc` and `audit`, its test step after `vitest`; all other
-steps passed. The folder's ESLint leaves `dist/` and `pb_data/` alone:
+The folder's steps sit between the app's `tsc` and `audit`, its test and mutation steps after `vitest`.
+The folder's ESLint leaves `dist/` and `pb_data/` alone, and lints the test through `tsconfig.json`:
 
 ```text
 prettier (pocketbase): passed
@@ -231,7 +234,11 @@ eslint (pocketbase): passed
 eslint-preset (pocketbase): passed
 tsc (pocketbase): passed
 test (pocketbase): skipped (no test script)
+stryker (pocketbase): skipped (no merge base)
 ```
+
+In the template clone the app's `vitest` failed one test of the template itself, which holds its own
+`AGENTS.md` to 200 lines: init added the PocketBase guide there. A create-next-app project has no such test.
 
 ## The rules
 
