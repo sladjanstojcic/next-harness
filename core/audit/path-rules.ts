@@ -22,11 +22,14 @@ function folderDestination(found: { entry: Harness["workspaces"][number]; path: 
   return atRoot ? ROOT_FOLDER_GUIDANCE : found.entry.shapeImpl.folderGuidance(found.path);
 }
 
+/** A file that counts towards its folder's size and split: source code, not a test, type test or fixture. */
+export const isFolderSource = (file: string): boolean => /\.(?:tsx?|jsx?|mjs|cjs)$/.test(file) && !TEST_FILE.test(file);
+
 /** The source files, without tests, directly in each folder. */
 function sourceFolders(files: string[]): Map<string, string[]> {
   const folders = new Map<string, string[]>();
   for (const file of files) {
-    if (!/\.(?:tsx?|jsx?|mjs|cjs)$/.test(file) || TEST_FILE.test(file)) continue;
+    if (!isFolderSource(file)) continue;
     const folder = posix.dirname(file);
     const members = folders.get(folder) ?? [];
     members.push(file);

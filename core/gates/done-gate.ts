@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { audit } from "../audit/audit.ts";
+import { isFolderSource } from "../audit/path-rules.ts";
 import { formatFindings, type Finding } from "../audit/finding.ts";
 import { analysisOf, CONFIG_FILE } from "../../config.ts";
 import { ALWAYS_BLOCKS, classify, HARNESS_RULES, legacyInvalidFindings, harnessLinted, readLegacy, type PathClass } from "../classes.ts";
@@ -11,6 +12,7 @@ import { lintConfigFindings } from "../hooks/lint-config-guard.ts";
 import { type Applied, migrationFindings, taskApplied } from "../hooks/migration-guard.ts";
 import { lockFindings } from "../lock.ts";
 import { resolveHarness, type Harness } from "../path-check.ts";
+import { git } from "../state/applied-refs.ts";
 import { withGateLock } from "../state/run-lock.ts";
 import { stateDir } from "../state/state-file.ts";
 import { depcruise, jscpd } from "../../tools/analysis.ts";
@@ -78,7 +80,16 @@ async function runDoneGate(directory: string, changed: string[], applied: Applie
   );
   await analysisPhase(gate, affected);
   await testPhase(gate);
-  return verdictOf(gate, all, affected, onAppliedMigration(directory, harness, taskMigrations));
+  return verdictOf(gate, all, affected, membershipChanges(directory, changedPaths), onAppliedMigration(directory, harness, taskMigrations));
+}
+
+/** The turn's source files that joined or left their folder: on disk but not at HEAD, or at HEAD but gone. */
+function membershipChanges(directory: string, changedPaths: ReadonlySet<string>): string[] {
+  const sources = [...changedPaths].filter(isFolderSource);
+  if (sources.length === 0) return [];
+  const listed = git(directory, ["--literal-pathspecs", "ls-tree", "-r", "--name-only", "-z", "HEAD", "--", ...sources]) ?? "";
+  const committed = new Set(listed.split("\0"));
+  return sources.filter((file) => fs.existsSync(path.join(directory, file)) !== committed.has(file));
 }
 
 interface GateRun {
@@ -145,12 +156,13 @@ function verdictOf(
   { harness, legacy, skipped }: GateRun,
   all: Finding[],
   blockingPaths: ReadonlySet<string>,
+  moved: readonly string[],
   migration: (finding: Finding) => boolean,
 ): GateResult {
   const isHarnessRule = (finding: Finding): boolean => HARNESS_RULES.has(finding.rule);
   const classOf = (finding: Finding): PathClass => classify(finding.file, harness, legacy);
-  // A deleted or moved neighbour leaves its finding on a file the turn did not touch.
-  const changedIn = (folder: string): boolean => [...blockingPaths].some((file) => file.startsWith(`${folder}/`));
+  // A source file added, deleted or moved leaves a split finding on a file the turn did not touch; a test edit does not.
+  const changedIn = (folder: string): boolean => moved.some((file) => file.startsWith(`${folder}/`));
   const ours = (finding: Finding): boolean => blockingPaths.has(finding.file) || finding.folders?.some(changedIn) === true;
   const blocks = (finding: Finding): boolean =>
     ALWAYS_BLOCKS(finding) || (ours(finding) && !migration(finding) && (!isHarnessRule(finding) || classOf(finding) === "owned"));
