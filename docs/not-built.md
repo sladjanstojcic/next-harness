@@ -6,7 +6,8 @@ parent: Reference
 
 # Not built, on purpose
 
-These ideas were weighed and left out. Each item gives the evidence and the research page it comes from.
+These ideas were weighed and left out. Each item under a research page gives the evidence from that page;
+the last section is a choice made while building, with no research behind it.
 The limits of what was built are in [Known limitations](limitations.md).
 
 ## From the review of agent code quality
@@ -61,6 +62,9 @@ The page is [Puni folderi i dubina rasporeda](research/2026-12-09-puni-folderi/i
   `src/main/<area>/<part>/`, since the main process had one level of grouping. On 2026-12-09 the user
   chose modules in `src/main/modules/` instead: they give each unit one entry and the rule that units
   import each other only through it, which a second folder level does not.
+
+## From building the main-process modules
+
 - **A rule that `ipcMain.handle` is called only in a module's `handlers.ts`.** It was left out when the
   main process got modules. The layout and the guide name `handlers.ts` as the place for handlers, and
-  the page measured nothing about where handlers sit. The gap is in [Known limitations](limitations.md).
+  no check enforces it. The gap is in [Known limitations](limitations.md).
