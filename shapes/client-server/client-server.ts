@@ -80,7 +80,7 @@ const moduleLayout = (side: Side): ModuleLayout => ({
 const kebab = (): PathVerdict => deny("file-name", `Use kebab-case file and folder names in src/ and test/ ${LAYOUT}`);
 const tsOnly = (folder: string): PathVerdict =>
   deny("file-name", `Keep ${folder} for pure TypeScript (.ts); a data file belongs in a module's data/ ${LAYOUT}`);
-const TEST_TOP = `Put only <name>.test.ts files at the top of test/; code the tests share belongs in test/support/ ${LAYOUT}`;
+const TEST_TOP = `Put only <name>.test.ts and <name>.fixture.ts files at the top of test/; other code the tests share belongs in test/support/ ${LAYOUT}`;
 
 /** One source path per folder the shape allows code in; `{name}` takes a fresh token on each use. */
 export const CLIENT_SERVER_PROBES: readonly string[] = [
@@ -109,7 +109,13 @@ function checkTest(inside: readonly string[]): PathVerdict {
   const [first = ""] = inside;
   if (inside.length === 1) return TEST_FILE.test(first) ? ok : deny("test-place", TEST_TOP);
   if (inside.length === 2 && first === "support") {
-    return TEST_FILE.test(inside[1] ?? "")
+    const name = inside[1] ?? "";
+    if (name.endsWith(".fixture.ts"))
+      return deny(
+        "test-place",
+        `Put a fixture at the top of test/ as <name>.fixture.ts, beside the tests that use it; test/support/ holds the other code tests share ${LAYOUT}`,
+      );
+    return TEST_FILE.test(name)
       ? deny("test-place", `Put the test at the top of test/ as <name>.test.ts; test/support/ holds the code tests share ${LAYOUT}`)
       : ok;
   }

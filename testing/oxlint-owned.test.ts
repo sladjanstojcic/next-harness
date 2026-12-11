@@ -28,13 +28,13 @@ const PLAN_RULES = [
   "no-nested-ternary",
 ];
 const TEST_FILES = ["**/*.test.ts", "**/*.test.tsx", "**/*.fixture.ts", "**/*.fixture.tsx", "**/*.spec.ts", "**/*.setup.ts"];
-/** The test files the harness's Vitest preset runs; oxlint ignores a `!e2e/**` pattern in an override's files. */
+/** The test files the harness's Vitest preset runs and their fixtures; oxlint ignores a `!e2e/**` pattern in an override's files. */
 const VITEST_FILES = [
-  "**/src/**/*.test.ts",
-  "**/src/**/*.test.tsx",
-  "**/{app,modules,shared}/**/*.test.ts",
-  "**/{app,modules,shared}/**/*.test.tsx",
-  "**/scripts/**/*.test.ts",
+  "**/src/**/*.{test,fixture}.ts",
+  "**/src/**/*.{test,fixture}.tsx",
+  "**/{app,modules,shared}/**/*.{test,fixture}.ts",
+  "**/{app,modules,shared}/**/*.{test,fixture}.tsx",
+  "**/scripts/**/*.{test,fixture}.ts",
 ];
 
 const oxlintConfig = z.object({
@@ -87,9 +87,17 @@ describe("the owned oxlint preset", () => {
     expect(Object.keys(vitest?.rules ?? {})).toEqual(["vitest/expect-expect", "vitest/no-restricted-matchers"]);
     expect(vitest?.rules["vitest/no-restricted-matchers"]).toEqual(["error", WEAK_MATCHERS]);
     const matched = (file: string): boolean => VITEST_FILES.some((glob) => path.posix.matchesGlob(file, glob));
-    const flagged = ["src/a.test.ts", "scripts/a.test.ts", "apps/web/src/a.test.tsx", "src/modules/notes/domain/a.test.ts", "modules/notes/a.test.ts"];
+    const flagged = [
+      "src/a.test.ts",
+      "scripts/a.test.ts",
+      "apps/web/src/a.test.tsx",
+      "src/modules/notes/domain/a.test.ts",
+      "modules/notes/a.test.ts",
+      "src/modules/notes/data/store.fixture.ts",
+      "modules/notes/store.fixture.tsx",
+    ];
     expect(flagged.filter(matched)).toEqual(flagged);
-    expect(["e2e/login.test.ts", "apps/e2e/tests/login/login.test.ts", "test/unit.test.ts"].filter(matched)).toEqual([]);
+    expect(["e2e/login.test.ts", "apps/e2e/tests/login/login.test.ts", "apps/e2e/tests/login.fixture.ts", "test/unit.test.ts"].filter(matched)).toEqual([]);
   });
 
   it("lints with the harness's config, ignoring ignore files, as its own step", () => {

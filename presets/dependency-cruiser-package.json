@@ -39,7 +39,7 @@
       "name": "not-to-test",
       "comment": "No production code imports a test or a fixture: a stand-in tests share is <name>.fixture.ts, used by tests only.",
       "severity": "error",
-      "from": { "pathNot": "\\.(?:test|fixture)\\.tsx?$" },
+      "from": { "pathNot": "\\.(?:test(?:-d)?|fixture)\\.tsx?$" },
       "to": { "path": "\\.(?:test|fixture)\\.tsx?$" }
     }
   ],

@@ -3,7 +3,7 @@ import path from "node:path";
 import { CONFIG_FILE, expandWorkspaces, loadConfig } from "../config.ts";
 import { HARNESS_PACKAGE, harnessIsWorkspace } from "../core/init/bootstrap.ts";
 import { GENERATED_TYPE_GLOBS, generatedTypesIn } from "../shapes/backend-folder.ts";
-import { fromManifest, typeTests } from "./knip/manifest.ts";
+import { fromManifest, testEntries } from "./knip/manifest.ts";
 
 /** Under src/, or at the top of a workspace without it; only the paths that exist are listed. */
 const inSources = (paths: string[]): string[] => ["src/", ""].flatMap((root) => paths.map((file) => `${root}${file}`));
@@ -45,7 +45,7 @@ export function harnessKnipWorkspace({ harness = "ignore" }: HarnessKnipOptions 
   const { configs, lists } = fromManifest(dir, pocketbase.length > 0 ? ["oxfmt", "oxlint"] : []);
   return {
     next: true,
-    entry: [...ENTRY.filter(exists), ...(fs.existsSync(path.join(dir, "scripts")) ? [SCRIPTS] : []), ...typeTests(dir)],
+    entry: [...ENTRY.filter(exists), ...(fs.existsSync(path.join(dir, "scripts")) ? [SCRIPTS] : []), ...testEntries(dir)],
     ignore: [
       ...IGNORE.filter(exists),
       ...configs,
@@ -84,7 +84,7 @@ function appKnip(dir: string, entries: readonly string[], vendored: readonly str
   // harness.config.ts sits at this workspace's top, where such a project has no other workspace, and no file imports it;
   // a project limited to folders leaves it out already, and knip calls the entry stale.
   const workspace = {
-    entry: [...entries.filter(exists), ...typeTests(dir)],
+    entry: [...entries.filter(exists), ...testEntries(dir)],
     ...(project.length === 0 ? {} : { project: project.filter((glob) => fs.existsSync(path.join(dir, glob.split("/")[0] ?? ""))) }),
     ignore: [...[...vendored, ...(project.length === 0 ? ["harness.config.ts"] : [])].filter(exists), ...configs],
     ...lists,
@@ -149,7 +149,7 @@ export function harnessKnipPackage(dir = process.cwd()): KnipPackage {
   return {
     entry: [
       ...[...new Set(exported)].filter((target) => target.includes("*") || fs.existsSync(path.join(dir, target))).map((target) => `${target}!`),
-      ...typeTests(dir),
+      ...testEntries(dir),
     ],
     includeEntryExports: true,
     ignore: [...configs, ...generatedTypesIn(dir, "src/server")],

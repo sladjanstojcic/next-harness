@@ -161,7 +161,13 @@ describe("the node-client-server shape's paths", () => {
 
   it("sends a file at the top of test/ that is not a test to test/support/", () => {
     const verdict = verdictOf("test/a.ts");
-    expect(verdict.ok ? "" : verdict.reason).toMatch(/only <name>\.test\.ts files at the top of test\/.*test\/support\//);
+    expect(verdict.ok ? "" : verdict.reason).toMatch(/only <name>\.test\.ts and <name>\.fixture\.ts files at the top of test\/.*test\/support\//);
+  });
+
+  it("sends a fixture in test/support/ to the top of test/, where the tests that use it are", () => {
+    const verdict = verdictOf("test/support/store.fixture.ts");
+    expect(verdict).toMatchObject({ ok: false, rule: "test-place" });
+    expect(verdict.ok ? "" : verdict.reason).toMatch(/^Put a fixture at the top of test\/ as <name>\.fixture\.ts, beside the tests that use it/);
   });
 
   it("sends a test in test/support/ to the top of test/", () => {

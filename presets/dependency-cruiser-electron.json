@@ -65,7 +65,7 @@
       "from": { "path": "^src/renderer/src/(?:modules/([^/]+)/|[^/]+\\.tsx?$)" },
       "to": {
         "path": "^src/renderer/src/modules/([^/]+)/",
-        "pathNot": ["^src/renderer/src/modules/$1/", "^src/renderer/src/modules/[^/]+/index\\.ts$"]
+        "pathNot": ["^src/renderer/src/modules/$1/", "^src/renderer/src/modules/[^/]+/index\\.ts$", "\\.fixture\\.tsx?$"]
       }
     },
     {
@@ -82,7 +82,7 @@
       "from": { "path": "^src/main/(?:modules/([^/]+)/|app/|[^/]+\\.ts$)" },
       "to": {
         "path": "^src/main/modules/([^/]+)/",
-        "pathNot": ["^src/main/modules/$1/", "^src/main/modules/[^/]+/index\\.ts$"]
+        "pathNot": ["^src/main/modules/$1/", "^src/main/modules/[^/]+/index\\.ts$", "\\.fixture\\.ts$"]
       }
     },
     {
@@ -117,7 +117,7 @@
       "name": "not-to-test",
       "comment": "No production code imports a test or a fixture: a stand-in tests share is <name>.fixture.ts, used by tests only (Electron layout).",
       "severity": "error",
-      "from": { "pathNot": "\\.(?:test|fixture)\\.tsx?$" },
+      "from": { "pathNot": "\\.(?:test(?:-d)?|fixture)\\.tsx?$" },
       "to": { "path": "\\.(?:test|fixture)\\.tsx?$" }
     }
   ],

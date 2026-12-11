@@ -146,11 +146,23 @@ describe("knip in production mode", () => {
     expect(await production({ "src/shared/lib/x.ts": helper, "src/app/page.tsx": page("title, sample") })).toEqual([]);
   }, 60_000);
 
-  it("judges no fixture, whose exports only tests use", async () => {
-    const fixtureTest =
-      'import { expect, it } from "vitest";\nimport { stand } from "./x.fixture";\n\nit("stands in", () => {\n  expect(stand()).toBe("notes");\n});\n';
+  const fixtureTest =
+    'import { expect, it } from "vitest";\nimport { stand } from "./x.fixture";\n\nit("stands in", () => {\n  expect(stand()).toBe("notes");\n});\n';
+
+  it("judges no fixture, whose exports only tests use, and the step passes", async () => {
     const found = await production({ "src/shared/lib/x.test.ts": fixtureTest, "src/shared/lib/x.fixture.ts": 'export const stand = (): string => "notes";\n' });
     expect(found).toEqual([]);
+  }, 60_000);
+
+  it("still reports a production export that only a fixture imports", async () => {
+    const fixture = 'import { sample } from "./x";\n\nexport const stand = (): string => sample();\n';
+    const found = await production({
+      "src/shared/lib/x.test.ts": fixtureTest,
+      "src/shared/lib/x.fixture.ts": fixture,
+      "src/shared/lib/x.ts": helper,
+      "src/app/page.tsx": page("title"),
+    });
+    expect(placed(found)).toEqual([{ rule: "knip-production", file: "src/shared/lib/x.ts", line: 2 }]);
   }, 60_000);
 
   it("judges no script in scripts/ that no production entry imports, where the project's knip config is the preset alone", async () => {

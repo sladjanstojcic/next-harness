@@ -14,7 +14,7 @@
       "from": { "path": "^(?:src/)?(?:(app|modules/([^/]+))/|[^/]+\\.ts$)" },
       "to": {
         "path": "^(?:src/)?modules/([^/]+)/",
-        "pathNot": ["^(?:src/)?modules/$2/", "^(?:src/)?modules/[^/]+/(?:index\\.ts|server\\.ts|actions/[^/]+-action\\.ts)$"]
+        "pathNot": ["^(?:src/)?modules/$2/", "^(?:src/)?modules/[^/]+/(?:index\\.ts|server\\.ts|actions/[^/]+-action\\.ts)$", "\\.fixture\\.tsx?$"]
       }
     },
     {
@@ -63,7 +63,7 @@
       "name": "not-to-test",
       "comment": "No production code imports a test or a fixture: a stand-in tests share is <name>.fixture.ts, used by tests only.",
       "severity": "error",
-      "from": { "pathNot": "\\.(?:test|fixture)\\.tsx?$" },
+      "from": { "pathNot": "\\.(?:test(?:-d)?|fixture)\\.tsx?$" },
       "to": { "path": "\\.(?:test|fixture)\\.tsx?$" }
     }
   ],

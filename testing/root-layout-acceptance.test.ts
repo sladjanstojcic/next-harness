@@ -161,15 +161,22 @@ describe("init --starter in that project", () => {
     expect(findings.find(({ rule }) => rule === "shared-not-modules")?.message).toContain("cross-cutting code belongs in shared/lib/.");
   }, 120_000);
 
-  it("with src/, the same proxy.ts is the same finding", async () => {
+  it("with src/, the same proxy.ts is the same finding, and another module's fixture is for its tests only", async () => {
     const repo = initialised(APP);
     repo.write("src/modules/billing/server/adapter.ts", 'import "server-only";\n\nexport const adapt = (value: unknown): number => value as number;\n');
+    repo.write("src/modules/billing/server/adapter.fixture.ts", "export const fakeAdapt = (): number => 1;\n");
+    const usesFixture = (name: string) => `import { fakeAdapt } from "@/modules/billing/server/adapter.fixture";\n\nexport const ${name} = fakeAdapt;\n`;
+    repo.write("src/modules/cart/server/cart.test.ts", usesFixture("cartTest"));
+    repo.write("src/modules/cart/server/cart.ts", usesFixture("cart"));
     repo.write("src/proxy.ts", PROXY);
     const findings = await runner.runTool(
       repo.root,
       depcruise.report(repo.root, { ...WORKSPACE, sourceRoot: "src/" }, new Set(), () => undefined),
     );
-    expect(findings.map(({ file, rule }) => `${file} ${rule}`)).toEqual(["src/proxy.ts module-public-api"]);
+    expect(findings.map(({ file, rule }) => `${file} ${rule}`).sort()).toEqual([
+      "src/modules/cart/server/cart.ts not-to-test",
+      "src/proxy.ts module-public-api",
+    ]);
   }, 120_000);
 });
 

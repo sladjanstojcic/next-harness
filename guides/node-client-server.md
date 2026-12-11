@@ -31,7 +31,8 @@ src/
 test/
   <name>.test.ts      a deterministic test
   <name>.int.test.ts  starts a program or opens a socket
-  support/            flat: stand-ins and fixtures the tests share
+  <name>.fixture.ts   a stand-in several tests share, for now beside them
+  support/            flat: the other code the tests share
 ```
 
 - `src/` takes `client/`, `server/` and `shared/` only, with no file at its top (`src-shape`). Any other folder of a
@@ -39,8 +40,8 @@ test/
   (`module-shape`). Deeper than one area subfolder is `nesting`.
 - Area subfolders are named after their area (`setup/`, `listeners/`). `utils`, `helpers`, `common`, `misc`, `shared`,
   `lib`, `core`, `base`, `stuff`, `other` and `general` are denied as area names.
-- Tests live at the top of `test/` only: a `.test.ts` file in `src/` or `test/support/` is denied
-  (`test-place`), and the top of `test/` takes only `<name>.test.ts` and `<name>.test-d.ts` files.
+- Tests and fixtures live at the top of `test/` only: a `.test.ts` or `.fixture.ts` file in `src/` or `test/support/`
+  is denied (`test-place`), and the top of `test/` takes only `.test.ts`, `.test-d.ts` and `.fixture.ts` files.
 - No `.tsx` and no JavaScript source: neither program renders UI. Names are kebab-case in `src/` and `test/`.
 - `tsconfig.json` and every `tsconfig*.json` are locked with the harness. Its options in force are those Node runs
   TypeScript with: `"module": "nodenext"`, `"noEmit"`, `"allowImportingTsExtensions"`, `"erasableSyntaxOnly"`,
@@ -82,7 +83,6 @@ test/
 - Need a test → write `test/<name>.test.ts`. `test-determinism` reports `new Date()`, `Date.now()`, `Math.random()`
   and `fetch()` there; a file with a seed or a frozen clock (`seed(`, `mock.timers`, `useFakeTimers`, `setSystemTime`)
   passes. The rule skips `test/<name>.int.test.ts`, the name for a test that starts a program or opens a socket.
-  Stand-ins and fixtures the tests share go in `test/support/`.
 - A test file calls `test()`, `it()`, `describe()`, `suite()` and their `skip`, `todo` and `only` of `node:test`
   without `await`. The same names let an unawaited subtest `t.test()` pass; any other unawaited promise is reported
   (`no-floating-promises`). In all of `test/`, unchecked casts and `!` assertions are allowed.
