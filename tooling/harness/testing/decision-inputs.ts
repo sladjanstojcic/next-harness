@@ -68,14 +68,14 @@ find . -delete
 find . -exec rm -rf {} +
 git push -f
 git push --force-with-lease
-rm -rf ../x
+rm -rf /opt/x
 /bin/rm -rf ~/x
 find .. -delete
 find /tmp -exec rm {} \;
 rm -rf .git
 rm -rf .
 rm -rf "$HOME/x"
-git status && rm -rf ../x
+git status && rm -rf /opt/x
 pnpm harness:unlock
 node tooling/harness/cli.ts unlock
 pnpm harness:blocks --false 1a2b3c "generated page"
