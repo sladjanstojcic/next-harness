@@ -149,8 +149,11 @@ function verdictOf(
 ): GateResult {
   const isHarnessRule = (finding: Finding): boolean => HARNESS_RULES.has(finding.rule);
   const classOf = (finding: Finding): PathClass => classify(finding.file, harness, legacy);
+  // A deleted or moved neighbour leaves its finding on a file the turn did not touch.
+  const changedIn = (folder: string): boolean => [...blockingPaths].some((file) => file.startsWith(`${folder}/`));
+  const ours = (finding: Finding): boolean => blockingPaths.has(finding.file) || finding.folders?.some(changedIn) === true;
   const blocks = (finding: Finding): boolean =>
-    ALWAYS_BLOCKS(finding) || (blockingPaths.has(finding.file) && !migration(finding) && (!isHarnessRule(finding) || classOf(finding) === "owned"));
+    ALWAYS_BLOCKS(finding) || (ours(finding) && !migration(finding) && (!isHarnessRule(finding) || classOf(finding) === "owned"));
   const findings = all.filter(blocks);
   // Upstream tool findings outside this turn's files are the kit's, not the agent's: dropped rather than reported.
   const preExisting = all.filter((finding) => !blocks(finding) && (isHarnessRule(finding) || classOf(finding) !== "upstream"));

@@ -60,7 +60,8 @@ function suffixFindings(input: SplitInput, children: Map<string, Set<string>>): 
       const folder = posix.join(parent, name);
       for (const file of input.selected) {
         if (input.existing.has(file) && file.startsWith(`${folder}/`) && sourceIn(input, file)) {
-          findings.push({ rule: "folder-suffix-sibling", file, message: suffixMessage(input, file, folder, posix.join(parent, base)) });
+          const sibling = posix.join(parent, base);
+          findings.push({ rule: "folder-suffix-sibling", file, message: suffixMessage(input, file, folder, sibling), folders: [folder, sibling] });
         }
       }
     }
@@ -100,6 +101,7 @@ function areaFindings(input: SplitInput, children: Map<string, Set<string>>): Fi
       rule: "one-file-folder",
       file,
       message: `${folder}/ holds one source file. ${ONE_FILE}${example}, or move a whole topic into this folder.`,
+      folders: [folder],
     });
   }
   return findings;
@@ -118,7 +120,7 @@ function moduleFindings(input: SplitInput, children: Map<string, Set<string>>): 
       if (sourcesUnder(input, folder) > 1) continue;
       if (!namedFreely(input.harness, folder, file)) continue;
       const message = `${folder}/ holds one source file. ${ONE_FILE} in the module whose topic it shares, or move a whole topic into this module.`;
-      findings.push({ rule: "one-file-folder", file, message });
+      findings.push({ rule: "one-file-folder", file, message, folders: [folder] });
     }
   }
   return findings;
