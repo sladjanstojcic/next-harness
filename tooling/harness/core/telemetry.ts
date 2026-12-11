@@ -67,11 +67,12 @@ export function recordBlock(root: string, event: HookEvent, outcome: Outcome, no
 
 /** A later allowed write of a blocked file, or a passing Done gate, clears the session's open blocks once. A denial is never cleared: it stopped the call before anything was written. */
 function clearBlocks(root: string, event: HookEvent, now: Date): void {
-  if (event.event !== "post-tool" && event.event !== "stop") return;
   const by = event.event;
+  if (by !== "post-tool" && by !== "stop") return;
+  if (by === "post-tool" && event.paths.length === 0) return;
   for (const record of readBlocks(root)) {
     if (record.tracked !== true || record.cleared !== null || record.session !== event.sessionId || record.event === "pre-tool") continue;
-    if (by === "post-tool" && !record.files.some((file) => event.paths.includes(file))) continue;
+    if (by === "post-tool" && (record.event !== "post-tool" || !record.files.some((file) => event.paths.includes(file)))) continue;
     append(root, { type: "cleared", id: record.id, at: now.toISOString(), by });
   }
 }
