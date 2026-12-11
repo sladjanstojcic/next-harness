@@ -60,9 +60,10 @@ In each workspace where the gate runs Vitest, it asks Vitest for the full list o
 finding, even on the legacy list. This fails the `vitest` step in CI and blocks Done even when the
 related tests pass. Move the test beside its source or correct the workspace's Vitest config.
 
-The check leaves out the harness's own tests, Playwright tests and the `*.int.test.ts` files that
-Node services, client-server projects and Vite apps run separately. It skips workspaces where the
-gate runs the project's own test script.
+The check leaves out the harness's own tests, separate Playwright workspaces and the `*.int.test.ts`
+files that Node services, client-server projects and Vite apps run separately. It leaves out browser
+tests in `e2e/` only where the shape has that folder. It skips workspaces where the gate runs the
+project's own test script.
 
 ## Before a push and in CI
 
@@ -104,10 +105,10 @@ Next, the step `branch-coverage` runs the tests beside the changed files in one 
 how many branches of each changed file they run, so a branch that another changed file's test runs counts
 too. It takes the workspace's `.ts` files, not `.tsx`, tests, fixtures or vendored files, that differ between HEAD and the
 same merge base and have `<name>.test.ts` beside them, a moved file whose only change is its imports
-left out as above. Of those it judges only the files whose test the
-workspace's own Vitest config includes: it asks Vitest with `vitest list --filesOnly`. In a project, the
-harness's own files and a helper in `e2e/` beside a Playwright test are therefore not judged. When that
-call fails, the step runs it once more and fails with Vitest's output under the line "Vitest could not
+left out as above. Of those it judges only the files whose test the workspace's own Vitest config
+includes. It reuses the full list from the `vitest` step. If that list failed, the `vitest` step fails
+and coverage skips. Without a full list, coverage asks Vitest about the changed files' tests with
+`vitest list --filesOnly`. When that call fails, the step runs it once more and fails with Vitest's output under the line "Vitest could not
 list the workspace's test files:". When only the second call succeeds, the step still fails, with the
 first call's output under "Vitest listed the workspace's test files only on a second try, so no branch
 coverage was measured. The first try:". It runs only the included tests, in one Vitest run under V8

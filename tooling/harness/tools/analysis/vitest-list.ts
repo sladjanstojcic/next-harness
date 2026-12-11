@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
@@ -8,6 +9,7 @@ import type { ToolStep } from "../../core/gates/run-tool.ts";
 import { HARNESS_PACKAGE } from "../../core/init/bootstrap.ts";
 import { isLintOnly } from "../../core/init/shapes/lint-only.ts";
 import type { Harness } from "../../core/path-check.ts";
+import { stateDir } from "../../core/state/state-file.ts";
 import { E2E_TESTS } from "../../presets/e2e.ts";
 import { shapeOf } from "../../shapes/index.ts";
 import { workspaceTools } from "../index.ts";
@@ -16,14 +18,17 @@ import { bin, relativePath, TEST_TIMEOUT_MS } from "../tool-set.ts";
 const NAME = "test-not-run";
 const UNIT_TEST = /\.test\.tsx?$/;
 
-const listed = z.array(z.object({ file: z.string() }));
+const listed = z.array(z.object({ file: z.string().min(1) }));
 
-/** Vitest's own list of the given test files its config includes, or of all of them; `--json` comes last, as a value after it is its output file. */
-export const listCommand = (dir: string, tests: string[]): string[] => [bin(dir, "vitest"), "list", "--filesOnly", ...tests, "--json"];
+/** A config or plugin can print to stdout even when Vitest writes JSON. */
+export function listCommand(dir: string, tests: string[]) {
+  const reportFile = path.join(stateDir(dir), `vitest-list-${randomUUID()}.json`);
+  return { command: [bin(dir, "vitest"), "list", "--filesOnly", ...tests, "--json", reportFile], reportFile };
+}
 
-export const listedTests = (dir: string, stdout: string): Set<string> => {
+export const listedTests = (dir: string, report: string): Set<string> => {
   const real = fs.realpathSync(dir);
-  return new Set(listed.parse(JSON.parse(stdout)).map(({ file }) => relativePath(real, file)));
+  return new Set(listed.parse(JSON.parse(report)).map(({ file }) => relativePath(real, file)));
 };
 
 function testPlace(workspace: WorkspaceEntry): string {
@@ -31,26 +36,34 @@ function testPlace(workspace: WorkspaceEntry): string {
   return sourceRootOf(workspace) === "" ? "app/, modules/ or shared/" : "src/";
 }
 
+interface VitestList extends ToolStep {
+  included: ReadonlySet<string> | null;
+}
+
 /** Compare the whole workspace even in Done, where the run itself selects only related tests. */
-export function vitestLists(root: string, harness: Harness): Map<string, ToolStep> {
-  const lists = new Map<string, ToolStep>();
+export function vitestLists(root: string, harness: Harness): Map<string, VitestList> {
+  const lists = new Map<string, VitestList>();
   const candidates = listFiles(root).filter((file) => UNIT_TEST.test(file) && !file.startsWith(`${HARNESS_PACKAGE}/`));
   for (const { workspace, dir, files } of workspaceTools(root, harness.workspaces, candidates)) {
     if (workspace.test !== undefined || isLintOnly(workspace)) continue;
-    const integration = shapeOf(workspace.shape, sourceRootOf(workspace)).content.integrationTests;
-    const tests = files.filter((file) => !integration?.test(file) && !path.matchesGlob(file, E2E_TESTS));
+    const shape = shapeOf(workspace.shape, sourceRootOf(workspace));
+    const browser = shape.topFolders.includes("e2e");
+    const tests = files.filter((file) => !shape.content.integrationTests?.test(file) && !(browser && path.matchesGlob(file, E2E_TESTS)));
     if (tests.length === 0) continue;
-    lists.set(workspace.path, {
+    const step: VitestList = {
       name: NAME,
-      command: listCommand(dir, []),
+      ...listCommand(dir, []),
+      included: null,
       timeoutMs: TEST_TIMEOUT_MS,
-      findings: (stdout, code): Finding[] => {
+      findings: (report, code): Finding[] => {
         if (code !== 0) return [];
-        const included = listedTests(dir, stdout);
+        const included = listedTests(dir, report);
+        step.included = included;
         const message = `Vitest does not include this test, so no test step runs it. Put it beside its source in ${testPlace(workspace)}.`;
         return tests.filter((test) => !included.has(test)).map((file) => ({ rule: NAME, file, message }));
       },
-    });
+    };
+    lists.set(workspace.path, step);
   }
   return lists;
 }

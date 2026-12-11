@@ -25,14 +25,20 @@ const testOf = (file: string): string => file.replace(/\.ts$/, ".test.ts");
 
 /** The tests among `tests` the workspace's Vitest config includes, workspace-relative, or the failed call's output. */
 function includedTests(root: string, dir: string, tests: string[]): Set<string> | string {
-  const [command = "", ...args] = listCommand(dir, tests);
-  const result = spawnSync(command, args, { cwd: dir, encoding: "utf8", env: childEnvironment(root), timeout: TEST_TIMEOUT_MS });
-  const output = `${result.error === undefined ? "" : `${result.error.message}\n`}${result.stdout}${result.stderr}`;
-  if (result.status !== 0) return output;
+  const {
+    command: [command = "", ...args],
+    reportFile,
+  } = listCommand(dir, tests);
+  let output = "";
   try {
-    return listedTests(dir, result.stdout);
+    const result = spawnSync(command, args, { cwd: dir, encoding: "utf8", env: childEnvironment(root), timeout: TEST_TIMEOUT_MS });
+    output = `${result.error === undefined ? "" : `${result.error.message}\n`}${result.stdout}${result.stderr}`;
+    if (result.status !== 0) return output;
+    return listedTests(dir, fs.readFileSync(reportFile, "utf8"));
   } catch (error) {
     return `Cannot parse the list: ${error instanceof Error ? error.message : String(error)}\n${output}`;
+  } finally {
+    fs.rmSync(reportFile, { force: true });
   }
 }
 
@@ -42,10 +48,10 @@ function includedTests(root: string, dir: string, tests: string[]): Set<string> 
  */
 const listFailure = (dir: string, tests: string[], first: string): ToolStep => ({
   name: NAME,
-  command: listCommand(dir, tests),
+  ...listCommand(dir, tests),
   timeoutMs: TEST_TIMEOUT_MS,
-  findings: (stdout) => {
-    listedTests(dir, stdout);
+  findings: (report) => {
+    listedTests(dir, report);
     return [
       {
         rule: `${NAME}-failed`,
@@ -120,7 +126,7 @@ export const coverage = {
  * A checkout without a merge base, a workspace without the provider or with its own test script skips it; a workspace
  * whose unit tests the gate does not run has no step.
  */
-export function coverageStep(root: string, { dir, workspace }: WorkspaceTools): (ToolStep | SkippedStep)[] {
+export function coverageStep(root: string, { dir, workspace }: WorkspaceTools, listed?: ReadonlySet<string> | null): (ToolStep | SkippedStep)[] {
   if (skippedTest(workspace) !== undefined) return [];
   if (workspace.test !== undefined) return [{ name: NAME, skipped: "own test script" }];
   const files = changedTestedSources(root, dir);
@@ -130,7 +136,8 @@ export function coverageStep(root: string, { dir, workspace }: WorkspaceTools): 
   // the git root, where init's install line stops, so the step runs exactly where init no longer asks for the provider.
   if (packageFolder(dir, PROVIDER, root) === undefined) return [{ name: NAME, skipped: `no ${PROVIDER}` }];
   // A test the workspace's Vitest does not run, such as the harness's own in a project, would put its file at 0 %.
-  const included = includedTests(root, dir, files.map(testOf));
+  if (listed === null) return [{ name: NAME, skipped: "Vitest could not list the tests" }];
+  const included = listed ?? includedTests(root, dir, files.map(testOf));
   if (typeof included === "string") return [listFailure(dir, files.map(testOf), included)];
   const judged = files.filter((file) => included.has(testOf(file)));
   if (judged.length === 0) return [{ name: NAME, skipped: "no changed files whose test Vitest includes" }];
