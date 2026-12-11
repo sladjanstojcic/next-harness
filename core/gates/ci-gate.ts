@@ -77,7 +77,7 @@ async function runCiGate(directory: string, harness: Harness, ratchet: boolean, 
   }
   for (const group of groups) await run(group.workspace.path, [testStep(directory, group)], true);
   for (const group of groups) await run(group.workspace.path, await mutationStep(directory, group, skip));
-  for (const group of groups) await run(group.workspace.path, coverageStep(directory, group));
+  for (const group of groups) await run(group.workspace.path, coverageStep(directory, group, ci.lists.get(group.workspace.path)?.included));
   await nextBuildPhase(ci, groups);
   for (const { workspace, dir } of groups) {
     if (workspace.shape === "electron-vite") await run(workspace.path, [electronBuild(dir)]);
@@ -90,6 +90,7 @@ async function runCiGate(directory: string, harness: Harness, ratchet: boolean, 
 }
 
 interface CiRun {
+  lists: ReturnType<typeof vitestLists>;
   directory: string;
   harness: Harness;
   findings: Finding[];
@@ -117,8 +118,8 @@ function ciRun(directory: string, harness: Harness, untouched: ReadonlySet<strin
   let pinned: Applied | undefined;
   const applied = (): Applied => (pinned ??= remoteApplied(directory));
   const migration = onAppliedMigration(directory, harness, applied);
-  const lists = vitestLists(directory, harness);
   const ci: CiRun = {
+    lists: vitestLists(directory, harness),
     directory,
     harness,
     findings: [],
@@ -166,13 +167,14 @@ function ciRun(directory: string, harness: Harness, untouched: ReadonlySet<strin
         const placed = placeStep(directory, workspacePath, step);
         const name = workspacePath === "" ? step.name : `${step.name} (${workspacePath})`;
         if ("finding" in placed) {
+          if (step.name === "vitest") ci.lists.delete(workspacePath);
           if (optional) ci.skip(`${name}: skipped`);
           else await ci.record(name, () => [placed.finding], workspacePath);
           continue;
         }
         const check = async (): Promise<Finding[]> => {
           const result = await runTool(directory, placed);
-          const list = step.name === "vitest" ? lists.get(workspacePath) : undefined;
+          const list = step.name === "vitest" ? ci.lists.get(workspacePath) : undefined;
           if (list !== undefined) result.push(...(await runInWorkspace(directory, workspacePath, list)));
           return result;
         };

@@ -3,6 +3,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DASHBOARD_LEGACY, DASHBOARD_LEGACY_FILES, dashboardRepo } from "../../testing/repos/dashboard-repo.ts";
 import type { RepoFixture } from "../../testing/temp-repo.ts";
+import { templateRepo } from "../../testing/template-repo.ts";
 import { ciGate } from "./ci-gate.ts";
 import { doneGate } from "./done-gate.ts";
 import * as runner from "./run-tool.ts";
@@ -33,6 +34,41 @@ function vitestListsSrc(repo: RepoFixture): void {
 const summary = (findings: { file: string; rule: string }[]): string[] => findings.map(({ file, rule }) => `${file} ${rule}`);
 
 describe("a test that runs in no test step", () => {
+  it.each(["success", "failure"])(
+    "lists once in CI and measures only changed files whose tests were listed (%s)",
+    async (outcome) => {
+      const config = `import fs from "node:fs";
+import { harnessVitest } from "./tooling/harness/presets/vitest.ts";
+if (process.argv.includes("list")) {
+  fs.appendFileSync("lists.log", "list\\n");
+  ${outcome === "failure" ? 'throw new Error("broken list");' : ""}
+}
+export default harnessVitest();
+`;
+      const repo = templateRepo({ "vitest.config.ts": config });
+      repo.git("update-ref", "refs/remotes/origin/main", "HEAD");
+      const source = "src/shared/lib/count.ts";
+      repo.write(source, "export const count = (n: number) => n > 0 ? n : 0;\n");
+      repo.write("src/shared/lib/count.test.ts", TEST);
+      repo.write("e2e/sign-in.ts", "export const signIn = () => true;\n");
+      repo.write("e2e/sign-in.test.ts", TEST);
+      repo.git("add", "src", "e2e");
+      repo.git("commit", "-qm", "Add tested files");
+      const run = runner.runTool;
+      const tools = vi
+        .spyOn(runner, "runTool")
+        .mockImplementation(async (root, step) => (step.name === "test-not-run" || step.name === "branch-coverage" ? run(root, step) : []));
+      const result = await ciGate(repo.root);
+      expect(repo.read("lists.log")).toBe("list\n");
+      const coverage = tools.mock.calls.find(([, step]) => step.name === "branch-coverage")?.[1];
+      const failed = outcome === "failure";
+      expect(coverage?.command.filter((arg) => arg.startsWith("--coverage.include="))).toEqual(failed ? undefined : [`--coverage.include=${source}`]);
+      expect(result.report).toContain(failed ? "vitest: failed" : "vitest: passed");
+      expect(result.report).toContain(failed ? "broken list" : `${source}:1 branch-coverage`);
+    },
+    120_000,
+  );
+
   it("fails CI on the legacy test in test/ and not on the one in src/", async () => {
     const repo = dashboardWithOldTests();
     vitestListsSrc(repo);

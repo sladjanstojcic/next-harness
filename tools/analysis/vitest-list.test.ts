@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { runTool } from "../../core/gates/run-tool.ts";
 import { resolveHarness } from "../../core/path-check.ts";
@@ -34,11 +35,26 @@ describe("tests the workspace's Vitest does not include", () => {
     expect(found[0]?.message).toBe("Vitest does not include this test, so no test step runs it. Put it beside its source in src/.");
   }, 120_000);
 
-  it("finds nothing when Vitest includes every unit test", async () => {
-    const repo = templateRepo({ "vitest.config.ts": VITEST, [IN_SRC]: TEST });
+  it("finds nothing when Vitest includes every unit test and its config prints a banner", async () => {
+    const repo = templateRepo({ "vitest.config.ts": `console.log("Loading notes");\n${VITEST}`, [IN_SRC]: TEST });
+    const step = lists(repo.root).get("");
+    if (step?.reportFile === undefined) throw new Error("the workspace has no report");
+    expect(await runTool(repo.root, step)).toEqual([]);
+    expect(fs.existsSync(step.reportFile)).toBe(false);
+  }, 120_000);
+
+  it("reports a legacy unit test in e2e/ when the shape has no browser folder", async () => {
+    const file = "e2e/sign-in.test.ts";
+    const repo = templateRepo({
+      "vitest.config.ts": VITEST,
+      "harness.config.ts": 'export default { workspaces: [{ path: ".", shape: "node-client-server" }], legacy: "tooling/harness-legacy.json" };\n',
+      "tooling/harness-legacy.json": JSON.stringify({ version: 1, files: [file] }),
+      [file]: TEST,
+      "src/shared/count.test.ts": TEST,
+    });
     const step = lists(repo.root).get("");
     if (step === undefined) throw new Error("the workspace has no step");
-    expect(await runTool(repo.root, step)).toEqual([]);
+    expect(await runTool(repo.root, step)).toEqual([expect.objectContaining({ rule: "test-not-run", file })]);
   }, 120_000);
 
   it("reports a whole suite outside src/ even when the preset passes with no tests", async () => {
@@ -64,6 +80,24 @@ describe("tests the workspace's Vitest does not include", () => {
     const step = lists(repo.root).get("");
     expect(step?.findings("[]", 1)).toEqual([]);
     expect(() => step?.findings("{}", 0)).toThrow();
+  });
+
+  it.each([
+    ["missing", "console.log('[]')"],
+    ["invalid JSON", "require('node:fs').writeFileSync(process.argv[1], '{')"],
+    ["invalid entry", "require('node:fs').writeFileSync(process.argv[1], '[{}]')"],
+    ["failed command", "require('node:fs').writeFileSync(process.argv[1], '[]'); process.exit(1)"],
+  ])("fails and removes the list when the report is unusable (%s)", async (_reason, script) => {
+    const repo = makeRepo({ [IN_SRC]: TEST });
+    const step = lists(repo.root).get("");
+    if (step?.reportFile === undefined) throw new Error("the workspace has no report");
+    expect(lists(repo.root).get("")?.reportFile).not.toBe(step.reportFile);
+    const command = [process.execPath, "-e", script, step.reportFile];
+    const found = await runTool(repo.root, { ...step, command });
+    expect(found.map(({ rule }) => rule)).toEqual(["test-not-run-failed"]);
+    expect(found[0]?.message).not.toContain(step.reportFile);
+    expect(fs.existsSync(step.reportFile)).toBe(false);
+    expect(step.included).toBeNull();
   });
 
   it("ignores a workspace's own test script, lint-only shapes and workspaces without unit tests", () => {

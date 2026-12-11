@@ -114,7 +114,8 @@ function normalize(value: unknown, root: string): unknown {
     JSON.stringify(value ?? null)
       .replaceAll(real, "<root>")
       .replaceAll(root, "<root>")
-      .replace(/jscpd-[A-Za-z0-9]+/g, "jscpd-<tmp>"),
+      .replace(/jscpd-[A-Za-z0-9]+/g, "jscpd-<tmp>")
+      .replace(/vitest-list-[a-f0-9-]+\.json/g, "vitest-list-<tmp>.json"),
   );
   return JSON.parse(text);
 }
