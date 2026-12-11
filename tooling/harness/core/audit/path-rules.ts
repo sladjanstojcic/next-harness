@@ -22,12 +22,11 @@ function folderDestination(found: { entry: Harness["workspaces"][number]; path: 
   return atRoot ? ROOT_FOLDER_GUIDANCE : found.entry.shapeImpl.folderGuidance(found.path);
 }
 
-/** The source files directly in each folder, without tests, vendored files and routes: what a folder's size and split are judged on. */
-function sourceFolders(harness: Harness, inventory: string[]): Map<string, string[]> {
+/** The source files, without tests, directly in each folder. */
+function sourceFolders(files: string[]): Map<string, string[]> {
   const folders = new Map<string, string[]>();
-  for (const file of inventory) {
+  for (const file of files) {
     if (!/\.(?:tsx?|jsx?|mjs|cjs)$/.test(file) || TEST_FILE.test(file)) continue;
-    if (isVendoredIn(harness, file) || isRoute(harness, file)) continue;
     const folder = posix.dirname(file);
     const members = folders.get(folder) ?? [];
     members.push(file);
@@ -97,12 +96,16 @@ export function auditPaths(root: string, files: string[]): Finding[] {
   }
   // The kit's files are not the project's to move: they count neither towards a folder's size nor as a duplicate name.
   const legacy = readLegacy(root, harness.config);
-  const inventory = listFiles(root).filter((file) => classify(file, harness, legacy) !== "upstream");
-  const folders = sourceFolders(harness, inventory);
+  const listed = listFiles(root);
+  const inventory = listed.filter((file) => classify(file, harness, legacy) !== "upstream");
+  // A folder's size and split are judged on its own files: vendored files and routes are not the project's to split.
+  const folders = sourceFolders(inventory.filter((file) => !isVendoredIn(harness, file) && !isRoute(harness, file)));
+  // A folder that holds the kit's or vendored files beside one own file was not made for that file.
+  const neighbours = sourceFolders(listed);
   return [
     ...findings,
     ...folderFindings(harness, folders, selected),
-    ...splitByCountFindings({ harness, folders, selected, existing: new Set(inventory) }),
+    ...splitByCountFindings({ harness, folders, neighbours, selected, existing: new Set(inventory) }),
     ...duplicateFindings(harness, inventory, selected),
   ];
 }

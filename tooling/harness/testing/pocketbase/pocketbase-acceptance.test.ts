@@ -72,6 +72,7 @@ describe("a Next app with its PocketBase backend in pocketbase/", () => {
     const repo = pocketbaseRepo({
       [`${PB}/tests/sessions/health.test.ts`]: health,
       [status]: 'export const isLive = (status: string): boolean => status === "live";\n',
+      [`${LISTINGS}/index.ts`]: 'export { isLive } from "./domain/status.ts";\n',
       [statusTest]: health.replace("answers", "reads live"),
     });
     expect(found(repo.root)).toEqual([`${statusTest} test-determinism`]);

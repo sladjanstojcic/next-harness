@@ -132,6 +132,7 @@ describe("next-modules content without src/", () => {
     "modules/billing/actions/save-price-action.ts": '"use server";\nexport async function savePrice() {}\n',
     "modules/billing/components/form.tsx": "export const Form = () => null;\n",
     "modules/cart/components/form.tsx": '"use client";\nimport { getPrices } from "@/modules/billing/server";\nexport const Form = () => getPrices();\n',
+    "modules/cart/index.ts": 'export { Form } from "./components/form";\n',
   };
 
   it("applies every content rule to the folders at the top, and none to the config files", () => {

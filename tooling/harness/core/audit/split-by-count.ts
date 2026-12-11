@@ -3,18 +3,22 @@ import { FOLDER_SPLIT_ADVICE } from "../../shapes/limits.ts";
 import { checkPath, type Harness } from "../path-check.ts";
 import type { Finding } from "./finding.ts";
 
-/** What the two rules read: the source files directly in each folder, the files the audit sees, and the files to report on. */
+/**
+ * What the two rules read: the project's own source files directly in each folder, every source file there with the
+ * kit's and vendored ones, the files the audit sees, and the files to report on.
+ */
 export interface SplitInput {
   harness: Harness;
   folders: Map<string, string[]>;
+  neighbours: Map<string, string[]>;
   selected: Set<string>;
   existing: Set<string>;
 }
 
 /** A name no layout fixes, put in place of a folder's own: the folder is named freely when the path check takes both. */
 const AREA_PROBE = "area-probe";
-/** The entry a tool loads from a folder of its own, such as a Supabase Edge Function's index.ts. */
-const TOOL_ENTRY = /^index\.tsx?$/;
+/** A file a tool loads by its fixed name from a folder of its own: a Supabase Edge Function's index.ts, a Next route's page.tsx. */
+const TOOL_ENTRY = /^(?:index|page|layout|route|loading|error|not-found|template|default)\.(?:tsx?|jsx?)$/;
 
 /** Every folder that holds source files at any depth, by its parent. */
 function childrenByParent(folders: Map<string, string[]>): Map<string, Set<string>> {
@@ -75,11 +79,19 @@ function namedFreely(harness: Harness, folder: string, file: string): boolean {
 
 const ONE_FILE = "A folder for one file is a split by count: keep the file beside its neighbours";
 
+/** The source files at any depth under `folder`, the kit's and vendored ones included. */
+const sourcesUnder = (input: SplitInput, folder: string): number =>
+  [...input.neighbours].reduce((sum, [at, members]) => sum + (`${at}/`.startsWith(`${folder}/`) ? members.length : 0), 0);
+
+/** A workspace's own folder is never an area, even when it holds only its configs. */
+const isWorkspace = (input: SplitInput, folder: string): boolean => input.harness.workspaces.some(({ path }) => path === folder);
+
 /** An area subfolder with one source file and no folder below it, unless that file is a tool's fixed entry. */
 function areaFindings(input: SplitInput, children: Map<string, Set<string>>): Finding[] {
   const findings: Finding[] = [];
   for (const [folder, [file, ...others] = []] of input.folders) {
     if (file === undefined || others.length > 0 || children.has(folder) || !input.selected.has(file)) continue;
+    if ((input.neighbours.get(folder)?.length ?? 0) > 1 || isWorkspace(input, folder)) continue;
     if (posix.basename(posix.dirname(folder)) === "modules" || TOOL_ENTRY.test(posix.basename(file))) continue;
     if (!namedFreely(input.harness, folder, file)) continue;
     const place = freePlace(input, [posix.join(posix.dirname(folder), posix.basename(file))]);
@@ -103,6 +115,7 @@ function moduleFindings(input: SplitInput, children: Map<string, Set<string>>): 
       const files = [...input.folders].flatMap(([at, members]) => (`${at}/`.startsWith(`${folder}/`) ? members : []));
       const [file, ...others] = files;
       if (file === undefined || others.length > 0 || posix.dirname(file) === folder || !input.selected.has(file)) continue;
+      if (sourcesUnder(input, folder) > 1) continue;
       if (!namedFreely(input.harness, folder, file)) continue;
       const message = `${folder}/ holds one source file. ${ONE_FILE} in the module whose topic it shares, or move a whole topic into this module.`;
       findings.push({ rule: "one-file-folder", file, message });
