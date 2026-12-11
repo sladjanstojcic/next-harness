@@ -164,6 +164,7 @@ async function initCommand(flags: string[], root: string, io: CliIo): Promise<nu
       `Codex user hooks: ${String(user.added)} added in ${user.file}. They run only inside linked git worktrees; review them once in Codex with /hooks.\n`,
     );
   }
+  for (const line of result.closing) io.stdout(`${line}\n`);
   return result.ok ? 0 : 1;
 }
 

@@ -141,18 +141,18 @@ describe("init in an existing app", () => {
     expect(initHarness(dashboard({}).root, OFF).report).not.toContain(step);
   });
 
-  it("ends with the repair path when an update replaces or moves the harness block, and not on a first adoption", () => {
+  it("closes with the repair path when an update replaces or moves the harness block, and not on a first adoption", () => {
     const repair =
       "The harness changed. On this update branch, run node tooling/harness/cli.ts check ci and give its findings to an agent; merge the branch when the gate passes.";
-    const lastLine = (files: Record<string, string>): string => initHarness(dashboard(files).root, OFF).report.split("\n").at(-1) ?? "";
+    const closing = (files: Record<string, string>): string[] => initHarness(dashboard(files).root, OFF).closing;
     const old = `${BLOCK_START}\nold rules\n${BLOCK_END}\n`;
     const adopted = { ".githooks/pre-push": PRE_PUSH };
-    expect(lastLine({ ...adopted, "AGENTS.md": old })).toBe(repair);
-    expect(lastLine({ ...adopted, "AGENTS.md": `# Dashboard\n\n${old}` })).toBe(repair);
-    expect(lastLine({ "AGENTS.md": old })).not.toBe(repair);
+    expect(closing({ ...adopted, "AGENTS.md": old })).toEqual([repair]);
+    expect(closing({ ...adopted, "AGENTS.md": `# Dashboard\n\n${old}` })).toEqual([repair]);
+    expect(closing({ "AGENTS.md": old })).toEqual([]);
 
     const current = dashboard(adopted);
     initHarness(current.root, OFF);
-    expect(initHarness(current.root, OFF).report).not.toContain(repair);
+    expect(initHarness(current.root, OFF).closing).toEqual([]);
   });
 });

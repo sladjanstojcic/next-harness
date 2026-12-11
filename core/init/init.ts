@@ -204,8 +204,9 @@ export interface InitOptions {
 /**
  * Writes the harness wiring every consumer shares and each eslint-prettier workspace's tool configs, but a config-only package's; nothing is written
  * while a step conflicts and force is off. The git config step applies first, so a git failure precedes any file write.
+ * `closing` holds the lines the CLI prints after everything else, the user-hook result included.
  */
-export function initHarness(root: string, { force, starter }: InitOptions): { report: string; ok: boolean } {
+export function initHarness(root: string, { force, starter }: InitOptions): { report: string; ok: boolean; closing: string[] } {
   const harness = resolveHarness(root);
   const all = harness.workspaces;
   const workspaces = all.filter((workspace) => workspace.tools === "eslint-prettier" && !isConfigOnly(root, workspace));
@@ -236,7 +237,7 @@ export function initHarness(root: string, { force, starter }: InitOptions): { re
   ];
   const lines = steps.map((step) => `${step.status} ${step.target}: ${step.detail}`);
   if (steps.some((step) => step.status === "conflict")) {
-    return { report: [...lines, "Nothing was written. Rerun with --force to replace the conflicting wiring."].join("\n"), ok: false };
+    return { report: [...lines, "Nothing was written. Rerun with --force to replace the conflicting wiring."].join("\n"), ok: false, closing: [] };
   }
   const updated = isAdopted(root) && blockChanged(root);
   for (const step of steps) step.apply?.();
@@ -251,12 +252,12 @@ export function initHarness(root: string, { force, starter }: InitOptions): { re
       ...agentsSizeNote(root),
       ciReport(root, harness.config.legacy !== undefined, browserCommand(root, workspaces, "install --with-deps chromium")),
       ...nextSteps(root, harness, workspaces, steps, starter),
-      ...(updated
-        ? [
-            `The harness changed. On this update branch, run node ${HARNESS_PACKAGE}/cli.ts check ci and give its findings to an agent; merge the branch when the gate passes.`,
-          ]
-        : []),
     ].join("\n"),
     ok: true,
+    closing: updated
+      ? [
+          `The harness changed. On this update branch, run node ${HARNESS_PACKAGE}/cli.ts check ci and give its findings to an agent; merge the branch when the gate passes.`,
+        ]
+      : [],
   };
 }
