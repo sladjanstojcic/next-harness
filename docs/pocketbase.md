@@ -91,7 +91,7 @@ Its first four numbered steps are the folder's, sections 3 to 5 here; 5 holds tw
 
 ```text
   1. Install the harness's tools (init does not install): (cd pocketbase && pnpm add -D @eslint/js@10.0.1 jiti@2.7.0)
-  2. Give pocketbase/ its own tsconfig.json with "strict": true, "moduleDetection": "legacy", the folders pb_hooks, pb_migrations, shared and types in "include" and "**/*.test.ts" in "exclude" (init does not write it).
+  2. Give pocketbase/ its own tsconfig.json with "strict": true, "moduleDetection": "legacy" and the folders pb_hooks, pb_migrations, shared and types in "include" (init does not write it).
   3. Copy pb_data/types.d.ts, which PocketBase writes at its first serve, to pocketbase/types/pocketbase-<version>.d.ts.
   4. Declare require for the hooks in pocketbase/types/require.d.ts: declare function require<T = unknown>(path: string): T;
 ```
@@ -121,15 +121,23 @@ root's: in the run both packages went into its `devDependencies`, saved without 
     "rootDir": ".",
     "outDir": "dist"
   },
-  "include": ["pb_hooks", "pb_migrations", "shared", "types"],
+  "include": ["pb_hooks", "pb_migrations", "shared", "types"]
+}
+```
+
+`pocketbase/tsconfig.build.json`, the build's, leaves the tests beside `domain/` out of `dist/`:
+
+```json
+{
+  "extends": "./tsconfig.json",
   "exclude": ["**/*.test.ts"]
 }
 ```
 
 `moduleDetection: "legacy"` keeps an entry without `import` or `export` a script, as PocketBase runs it.
 `module: "commonjs"` emits the `exports.name = …` form that PocketBase's `require` reads. `"types": []`
-keeps the app's `@types/node` out, and `exclude` keeps the tests beside `domain/` out of the build. The
-harness type-checks the folder with this file, and the audit rule `tsconfig-strict` holds it to `strict: true`. `pocketbase/.gitignore` holds `pb_data/` and `dist/`.
+keeps the app's `@types/node` out. The harness type-checks and lints the folder, tests included, with
+`tsconfig.json`, and the audit rule `tsconfig-strict` holds it to `strict: true`. `pocketbase/.gitignore` holds `pb_data/` and `dist/`.
 
 ## 5. Vendor the declarations
 
@@ -179,7 +187,7 @@ migrate(
 In `pocketbase/`:
 
 ```sh
-pnpm exec tsc -p tsconfig.json
+pnpm exec tsc -p tsconfig.build.json
 ../../bin/pocketbase serve --dir pb_data --hooksDir dist/pb_hooks --migrationsDir dist/pb_migrations --http 127.0.0.1:28090
 ```
 

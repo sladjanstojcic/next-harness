@@ -7,7 +7,7 @@ import { POCKETBASE_LAYOUT as LAYOUT, pocketbaseSourceRules } from "./source-rul
 
 const ok: PathVerdict = { ok: true };
 const topFolders = ["pb_hooks", "pb_migrations", "shared", "types", "tests"];
-const topEntries = [...topFolders, "tsconfig.json", "package.json", "README.md", "AGENTS.md", "CLAUDE.md", ".gitignore", ...toolConfigs];
+const topEntries = [...topFolders, "tsconfig.json", "tsconfig.build.json", "package.json", "README.md", "AGENTS.md", "CLAUDE.md", ".gitignore", ...toolConfigs];
 
 const ENTRY = /^[a-z0-9]+(?:-[a-z0-9]+)*\.pb\.ts$/;
 const KEBAB_TS = /^[a-z0-9]+(?:-[a-z0-9]+)*\.ts$/;

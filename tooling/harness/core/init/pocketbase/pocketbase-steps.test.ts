@@ -11,7 +11,7 @@ const template = path.resolve(import.meta.dirname, "../../../../..");
 const LOOSE = "export const a = {x:1}\n";
 
 const STEPS = [
-  'Give pocketbase/ its own tsconfig.json with "strict": true, "moduleDetection": "legacy", the folders pb_hooks, pb_migrations, shared and types in "include" and "**/*.test.ts" in "exclude" (init does not write it).',
+  'Give pocketbase/ its own tsconfig.json with "strict": true, "moduleDetection": "legacy" and the folders pb_hooks, pb_migrations, shared and types in "include" (init does not write it).',
   "Copy pb_data/types.d.ts, which PocketBase writes at its first serve, to pocketbase/types/pocketbase-<version>.d.ts.",
   "Install the tools this folder is checked with, at exact versions: pnpm add -D --save-exact oxlint oxfmt",
 ];

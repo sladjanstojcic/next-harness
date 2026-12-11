@@ -50,7 +50,7 @@ pocketbase/pb_hooks/greetings.pb.ts:2 module-public-api — Require a module thr
 ```
 
 A `domain/` file without `<name>.test.ts` beside it is `domain-test`. The tests are pure and run under
-Vitest without PocketBase, and the folder's `tsconfig.json` leaves them out of the build. Like the
+Vitest without PocketBase, and the folder's `tsconfig.build.json` leaves them out of the build. Like the
 tests against a running server, they run in the gates only through the workspace's `test` script.
 
 ## The lock, denied commands and tests
@@ -84,5 +84,5 @@ Move each area with `git mv`, which the hooks allow, then sort its files:
 | an area several areas use, such as `pb_hooks/lookups/`                                       | `pb_hooks/lib/lookups/` for a helper, or a module of its own for a feature           |
 | `` `${__hooks}/<area>/<name>.js` `` in an entry, and its `import("./<area>/<name>.js")` type | `` `${__hooks}/modules/<area>/index.js` `` and `import("./modules/<area>/index.js")` |
 
-Add `"exclude": ["**/*.test.ts"]` to the folder's `tsconfig.json`, so the build leaves the new tests
-out, and rebuild.
+Add `tsconfig.build.json` as in [step 4](pocketbase.md#4-give-the-folder-its-tsconfigjson-and-gitignore),
+so the build leaves the new tests out, and build with `tsc -p tsconfig.build.json`.
