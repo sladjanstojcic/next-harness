@@ -36,7 +36,9 @@ preset check, the audit, imports, unused code, duplicates and related tests.
 - It judges only the files this session recorded as touched. A file another agent changes in the same
   checkout is left to that agent. What is recorded, and its limits, is under
   [parallel agents](reference.md#parallel-agents).
-- Those files and the files that import them block.
+- Those files and the files that import them block. A `one-file-folder` or `folder-suffix-sibling` finding also
+  blocks when this turn added, deleted or moved a file in the folder it names, so deleting a neighbour blocks the
+  file it leaves alone.
 - Findings outside that scope are reported separately and do not block.
 - Scope alone does not prove when a finding was introduced.
 - Task and shell snapshots are kept per agent session. The Done gate takes a lock under
