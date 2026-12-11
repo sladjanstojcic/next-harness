@@ -205,6 +205,7 @@ describe("the shared lib/ advice of a full folder", () => {
     expect(library?.message).toContain("Move the helpers of one topic into a subfolder named after it (src/shared/lib/dates/)");
     const [area] = auditPaths(repo.root, [`${workspace}/src/shared/lib/dates/file-0.ts`]);
     expect(area?.message).not.toContain(ROOT_FOLDER_GUIDANCE);
+    expect(area?.message).toContain("Split a second area in src/shared/lib/");
   });
 
   it("keeps the root guidance for a full root tooling folder beside a service", () => {
