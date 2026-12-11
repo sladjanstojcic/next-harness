@@ -5,9 +5,9 @@ The rules above are enforced; a denial or a finding says where the code goes ins
 - Before a write, the hooks deny a path or name the layout does not take, `.env` files other than `.env.example` (with
   `env: "local"` in `harness.config.ts`, only the `.env*.local` files), `pnpm-lock.yaml` (edit `package.json` and run
   `pnpm install`), vendored files, applied migrations and named destructive or deploying shell commands.
-- After a write or a shell command, the files it changed are formatted, linted and audited.
-- At the end of a turn the Done gate runs types, lint, the audit, import rules, unused code, duplicates and related
-  tests on what this turn's edits and shell commands changed. A finding there or in a file importing one blocks.
+- After a write or a shell command, the files it changed are formatted, linted and audited; unused names and file size
+  are judged at the end of the turn, when the Done gate runs types, lint, the audit, import rules, unused code,
+  duplicates and related tests on what this turn changed. A finding there or in a file importing one blocks.
 - Size limits: a file at most 250 lines, comments not counted; split by responsibility, never by deleting comments. A
   route's `page.tsx` at most 60, comments counted; a folder at most 10 source files, not counting tests beside it; split
   it by topic, never by count. Outside tests a function takes at most 5 parameters, nests blocks 4 deep, has complexity

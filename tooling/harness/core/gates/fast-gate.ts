@@ -34,6 +34,12 @@ export async function runInWorkspace(root: string, workspacePath: string, step: 
 }
 
 /**
+ * Rules the Done gate and CI judge but the check after a write leaves alone: an edit in several steps passes through an
+ * import before its use, and a file grows past the limit before the agent can see how to split it.
+ */
+const END_OF_TURN_RULES: ReadonlySet<string> = new Set(["@typescript-eslint/no-unused-vars", "no-unused-vars", "max-lines"]);
+
+/**
  * `budgetMs` bounds all tool steps together: each one gets the time left as its timeout, an overrun is a `*-failed`
  * finding, and no step starts once the budget is spent.
  */
@@ -59,6 +65,8 @@ export async function fastGate(root: string, paths: string[], budgetMs?: number)
     }
     findings.push(...auditChanged(directory, files));
   }
-  const scoped = dropUnownedHarnessFindings(directory, findings).filter((finding) => finding.file === "" || files.includes(finding.file));
+  const scoped = dropUnownedHarnessFindings(directory, findings).filter(
+    (finding) => (finding.file === "" || files.includes(finding.file)) && !END_OF_TURN_RULES.has(finding.rule),
+  );
   return { passed: scoped.length === 0, findings: scoped, preExisting: [], report: formatFindings(scoped) };
 }

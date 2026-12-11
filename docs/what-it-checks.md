@@ -41,7 +41,8 @@ harness says   generic-folder: Name the domain/ subfolder after its area (e.g. p
 This check runs before the write. The file is never created.
 
 The checks below run after the write, so their findings name the file and line first:
-`file:line rule — message`.
+`file:line rule — message`. Unused names and the file line limit wait for the end of the turn: the Done
+gate and `check ci` report them, the check after a write does not.
 
 A shell command gets the same checks: the files it changed are formatted, linted and audited. A file
 the command left equal to HEAD, as after a checkout or a pull, is skipped. On the template this adds
