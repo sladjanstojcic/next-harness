@@ -18,7 +18,10 @@ const PUBLIC_API = `Require a module through its index.js, as in \`\${__hooks}/m
 const OUTSIDE_API = `Outside pb_hooks/, reach a module only through its index, as in \`import type { Note } from "../pb_hooks/modules/<module>/index.js"\`; a value the app and a module both need goes in shared/<name>.ts ${LAYOUT}.`;
 const LIB_NOT_MODULES = `pb_hooks/lib/ holds the helpers every module uses and requires no module; code that needs a module belongs in pb_hooks/modules/<module>/ ${LAYOUT}.`;
 const ENTRY_REQUIRE = `Require from an entry through the hooks folder, as in \`\${__hooks}/modules/<module>/index.js\`: PocketBase resolves a relative path from the folder it was started in, not from the entry ${LAYOUT}.`;
-const NOT_TO_TEST = `Only test code loads a test, a fixture or a file in tests/: move the value production needs into the module's domain/ or data/, as in pb_hooks/modules/<module>/domain/<name>.ts ${LAYOUT}.`;
+const TEST_ONLY = "Only test code loads a test, a fixture or a file in tests/";
+const NOT_TO_TEST = `${TEST_ONLY}: move the value production needs into the module's domain/ or data/, as in pb_hooks/modules/<module>/domain/<name>.ts ${LAYOUT}.`;
+const NOT_TO_TEST_LIB = `${TEST_ONLY}: move the helper production needs into pb_hooks/lib/<name>.ts, which an entry requires as \`\${__hooks}/lib/<name>.js\` ${LAYOUT}.`;
+const NOT_TO_TEST_SHARED = `${TEST_ONLY}: move the plain value production needs into shared/<name>.ts, which tests may load too ${LAYOUT}.`;
 const DOMAIN_PURE = `Keep a module's domain/ rule plain TypeScript: require, PocketBase globals ($app, $http, $os and the rest) and the module's data/ belong in data/ or handlers.ts ${LAYOUT}.`;
 
 /** A require through the hooks folder's absolute path, `${__hooks}/<rest>`, as the folder path it names. */
@@ -44,11 +47,17 @@ function pastPublicEntry(path: string, target: string): boolean {
   return !PUBLIC_ENTRY.test(target) && !FIXTURE.test(target);
 }
 
+/** Where a production caller at `path` can move what it loaded from test code and still load it. */
+function notToTest(path: string): string {
+  if (MODULE_FILE.test(path)) return NOT_TO_TEST;
+  return path.startsWith("pb_hooks/") ? NOT_TO_TEST_LIB : NOT_TO_TEST_SHARED;
+}
+
 /** The rules a load of `target` from `path` breaks, each with its message. */
 function targetRules(path: string, target: string, testCode: boolean): [rule: string, message: string][] {
   const broken: [string, string][] = [];
   if (pastPublicEntry(path, target)) broken.push(["module-public-api", path.startsWith("pb_hooks/") ? PUBLIC_API : OUTSIDE_API]);
-  if (!testCode && (TEST_TARGET.test(target) || target.startsWith("tests/"))) broken.push(["pb-not-to-test", NOT_TO_TEST]);
+  if (!testCode && (TEST_TARGET.test(target) || target.startsWith("tests/"))) broken.push(["pb-not-to-test", notToTest(path)]);
   if (path.startsWith("pb_hooks/lib/") && MODULE_FILE.test(`${target}/`)) broken.push(["lib-not-modules", LIB_NOT_MODULES]);
   return broken;
 }
