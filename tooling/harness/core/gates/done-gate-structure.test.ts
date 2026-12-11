@@ -17,6 +17,18 @@ describe("Done judges a split by count that this turn's edit made", () => {
     expect(result.findings).toContainEqual(expect.objectContaining({ rule: "one-file-folder", file: "src/shared/lib/dates/format.ts" }));
   });
 
+  it("leaves the one-file finding outside this turn's files when the turn edited only the folder's test", async () => {
+    const repo = makeRepo(
+      { "src/shared/lib/dates/format.ts": source("format"), "src/shared/lib/dates/format.test.ts": 'import { it } from "vitest";\nit("formats", () => {});\n' },
+      { agents: true },
+    );
+    repo.write("src/shared/lib/dates/format.test.ts", 'import { it } from "vitest";\nit("formats a date", () => {});\n');
+    vi.spyOn(runner, "runTool").mockResolvedValue([]);
+    const result = await doneGate(repo.root, ["src/shared/lib/dates/format.test.ts"]);
+    expect(result.findings).toEqual([]);
+    expect(result.preExisting).toContainEqual(expect.objectContaining({ rule: "one-file-folder", file: "src/shared/lib/dates/format.ts" }));
+  });
+
   it("blocks the longer sibling's files when the turn added the shorter sibling", async () => {
     const repo = makeRepo(
       {
