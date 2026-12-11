@@ -31,20 +31,29 @@ function expandHome(word: string): string {
 }
 
 const baseName = (word: string): string => word.split("/").at(-1) ?? word;
+/** Whether a word runs the command: `$(rm`, `` `rm `` and `(rm` run `rm`, however the substitution is spaced. */
+const runs = (word: string | undefined, command: string): boolean => baseName((word ?? "").replace(/^.*[(`]/, "")) === command;
+/** A word without the `)` or backtick that closes a substitution; dropping them never moves a path inward. */
+const unclosed = (word: string): string => word.replace(/[)`]+$/, "");
 const notAPath = new Set(["{}", "\\;", ";", "+"]);
 const isTarget = (word: string): boolean => !word.startsWith("-") && !notAPath.has(word);
 
 function rmTargets(tokens: string[]): string[] {
-  const rm = tokens.findIndex((word) => baseName(word) === "rm");
-  return rm < 0 ? [] : tokens.slice(rm + 1).filter(isTarget);
+  const rm = tokens.findIndex((word) => runs(word, "rm"));
+  return rm < 0
+    ? []
+    : tokens
+        .slice(rm + 1)
+        .map(unclosed)
+        .filter(isTarget);
 }
 
 function findStarts(tokens: string[]): string[] {
-  const find = tokens.findIndex((word) => baseName(word) === "find");
-  const deletes = tokens.includes("-delete") || tokens.some((word, at) => /^-exec(dir)?$/.test(word) && baseName(tokens[at + 1] ?? "") === "rm");
+  const find = tokens.findIndex((word) => runs(word, "find"));
+  const deletes = tokens.some((word, at) => unclosed(word) === "-delete" || (/^-exec(dir)?$/.test(word) && runs(tokens[at + 1], "rm")));
   if (find < 0 || !deletes) return [];
   const starts: string[] = [];
-  for (const word of tokens.slice(find + 1)) {
+  for (const word of tokens.slice(find + 1).map(unclosed)) {
     if (!isTarget(word) || word === "(" || word === "!") break;
     starts.push(word);
   }
@@ -164,18 +173,39 @@ export type Removal = "outside" | "unknown-folder";
 
 /** `&&`, `||`, `;`, `|` or `&`, captured, but not the `&` of a redirection such as `2>&1` or `&> log`. */
 const OPERATOR = /(&&|\|\||;|\||(?<!>)&(?!>))/;
-/** After these the shell may run the next command in another folder: a skipped `cd`, or a subshell's. */
-const FORKS = new Set(["||", "|", "&"]);
+/** `;` and `&` end a list of commands joined by `&&`, `||` and `|`; the first command of a list always runs. */
+const ENDS_LIST = new Set([undefined, ";", "&"]);
 /** A `cd` argument the guard reads without evaluating it; quotes, escapes, globs and expansions are not. */
 const PLAIN = /^[\p{L}\p{N}_./@%+=:,-]*$/u;
-const DOUBLE_QUOTED = /^"([^"$`\\]+)"$/;
 const HOME_PREFIX = /^(~|\$HOME|\$\{HOME\})(?=\/|$)/;
 
 function cdFolder(word: string): string | null {
-  const quoted = DOUBLE_QUOTED.exec(word)?.[1];
-  if (quoted !== undefined) return quoted;
   if (word.startsWith("-") || !PLAIN.test(word.replace(HOME_PREFIX, ""))) return null;
   return expandHome(word);
+}
+
+/** The folder of the current command, the folder the next list starts in, and whether this list has a `cd`. */
+type Folders = { folder: string | null; settled: string | null; moved: boolean };
+
+/** The folder a command runs in, from the operator before it; `null` when a `cd` before it in its list may not have run. */
+function enter(state: Folders, before: string | undefined): void {
+  if (ENDS_LIST.has(before)) {
+    if (before === "&" && state.moved) state.settled = null;
+    [state.folder, state.moved] = [state.settled, false];
+  } else if (state.moved && before !== "&&") {
+    state.folder = null;
+  }
+}
+
+/**
+ * A `cd` to `target`: the commands joined to it by `&&` run there, and so does the next list when the `cd` starts its
+ * list. A `cd` the shell may skip, or runs in a pipe's subshell, leaves the folder unknown.
+ */
+function move(state: Folders, target: string | null, before: string | undefined, after: string | undefined): void {
+  const piped = before === "|" || after === "|";
+  state.folder = before === "||" || piped ? null : target;
+  state.settled = ENDS_LIST.has(before) && !piped ? target : null;
+  state.moved = true;
 }
 
 /** The folder a segment moves to: `undefined` when it does not move, `null` when the guard cannot read where. */
@@ -190,32 +220,25 @@ function movesTo(segment: string, folder: string | null): string | null | undefi
   return folder === null ? null : path.resolve(folder, word);
 }
 
-/**
- * Whether a target is the client's scratch space: strictly inside a temp folder, but neither a temp folder nor one
- * that holds a temp folder or the checkout.
- */
-function isScratch(target: string, root: string): boolean {
-  const temps = [os.tmpdir(), "/tmp", "/private/tmp"].map(realPath);
-  const holds = (inner: string): boolean => isInside(target, inner);
-  return temps.some((temp) => isInside(temp, target)) && !temps.some(holds) && !holds(root);
-}
+/** Whether a target is the client's scratch space: inside a temp folder, but not holding the checkout. */
+const isScratch = (target: string, root: string, temps: string[]): boolean => temps.some((temp) => isInside(temp, target)) && !isInside(target, root);
 
 /** Ported target inspection, not a shell interpreter; no command is executed. */
 export function removesOutside(command: string, cwd: string, repositoryRoot: string, remote: readonly string[] = []): Removal | null {
   const root = realPath(repositoryRoot);
   const gitDir = path.join(root, ".git");
-  let folder: string | null = cwd;
-  let changed = false;
+  const temps = [os.tmpdir(), "/tmp", "/private/tmp"].map(realPath);
+  const state: Folders = { folder: cwd, settled: cwd, moved: false };
   const judge = (token: string, rootToo: boolean): Removal | null => {
     const word = expandHome(token);
-    if (folder === null && !path.isAbsolute(word)) return "unknown-folder";
-    const target = realPath(path.resolve(folder ?? "/", word));
-    const outside = (!isInside(root, target) && !isScratch(target, root)) || isInside(gitDir, target);
-    return outside || (rootToo && target === root) ? "outside" : null;
+    if (state.folder === null && !path.isAbsolute(word)) return "unknown-folder";
+    const target = realPath(path.resolve(state.folder ?? "/", word));
+    const guarded = temps.some((temp) => isInside(target, temp)) || isInside(gitDir, target) || (rootToo && target === root);
+    return guarded || !(isInside(root, target) || isScratch(target, root, temps)) ? "outside" : null;
   };
   const parts = shellLines(command, remote).split(OPERATOR);
   for (let at = 0; at < parts.length; at += 2) {
-    if (changed && FORKS.has(parts[at - 1] ?? "")) folder = null;
+    enter(state, parts[at - 1]);
     const segment = parts[at] ?? "";
     if (isRemote(segment, remote) && !LOCAL_EXPANSION.test(segment)) continue;
     const tokens = shellWords(segment);
@@ -223,8 +246,8 @@ export function removesOutside(command: string, cwd: string, repositoryRoot: str
     const targets = [...rmTargets(tokens).map((token) => judge(token, true)), ...findStarts(tokens).map((token) => judge(token, !filtered))];
     const denied = targets.find((removal) => removal !== null);
     if (denied) return denied;
-    const moved = movesTo(segment.trim(), folder);
-    if (moved !== undefined) [folder, changed] = [moved, true];
+    const target = movesTo(segment.trim(), state.folder);
+    if (target !== undefined) move(state, target, parts[at - 1], parts[at + 1]);
   }
   return null;
 }
