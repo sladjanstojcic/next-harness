@@ -71,9 +71,9 @@ this step.
 After the unit tests, the step `stryker` runs mutation testing with Stryker in each workspace. It takes
 the domain files, the ones the `domain-test` rule asks a test for, that differ between HEAD and its
 merge base with the remote default branch. A file that git detects as moved, even from another
-workspace, and whose only change is the module path of its imports and re-exports, is left out (two imports whose order the
-move also swapped are not told apart), so a layout move with `git mv` is not judged
-again. Stryker changes each file in small ways, such as `>` into
+workspace, and whose only change is in its imports and the module paths of its re-exports, is left out, so a
+layout move with `git mv` is not judged again. Two side-effect imports the move swapped, or an import that now binds
+another name, are not seen. Stryker changes each file in small ways, such as `>` into
 `>=`, and runs the related tests against each change, a mutant. Below 80 % of the mutants killed by a
 failing test, each surviving mutant is a `stryker` finding with its file, line and kind. At 80 % or
 more the step passes and the report lists the survivors. Its config, report and sandbox stay in the
