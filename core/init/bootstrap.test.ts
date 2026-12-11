@@ -48,6 +48,15 @@ describe("init on a fresh subtree", () => {
     expect(init(repo.root).stdout).toContain(`The harness's own dependencies (${missing}) are not installed.`);
   });
 
+  it("goes by the nearest copy, not a matching one further up", () => {
+    const manifest = (version: string) => JSON.stringify({ name: "typescript", version });
+    const repo = freshSubtree({
+      "node_modules/typescript/package.json": manifest("6.0.3"),
+      "tooling/harness/node_modules/typescript/package.json": manifest("7.0.2"),
+    });
+    expect(init(repo.root).stdout).toContain("The harness's own dependencies (typescript, zod) are not installed.");
+  });
+
   it.each([
     ["a block list", "packages:\n  - apps/*\n\nallowBuilds:\n  sharp: false\n", "packages:\n  - apps/*\n  - tooling/harness\n\nallowBuilds:\n  sharp: false\n"],
     ["a list that already holds it", "packages:\n  - 'tooling/*'\n", "packages:\n  - 'tooling/*'\n"],
