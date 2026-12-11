@@ -32,6 +32,9 @@ export const SOURCE_PROBES: readonly string[] = [
   ...MODULE_ENTRIES.map((file) => `src/modules/{name}/${file}`),
   ...STARTER_HELPERS.map((file) => `src/shared/lib/${file}`),
   "src/shared/lib/{name}/{name}.ts",
+  "src/modules/{name}/actions/{name}/{name}-action.ts",
+  "src/backend/{name}/{name}.ts",
+  "src/shared/hooks/{name}/{name}.ts",
 ];
 
 export const sourceProbes = (root: SourceRoot): string[] => SOURCE_PROBES.map((probe) => probe.replace(/^src\//, root));

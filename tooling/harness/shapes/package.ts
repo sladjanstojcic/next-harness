@@ -25,7 +25,6 @@ const ACTIONS_ADVICE = `Server Actions live in an app's module (under apps/<app>
 /** A package is one module of the app, moved: the same folders without actions/, plus hooks/ and lib/, each with one area subfolder. */
 const PACKAGE_LAYOUT: ModuleLayout = {
   areaFolders,
-  flatFolders: [],
   shapeAdvice: `Place package code in src/components/, server/, domain/, hooks/ or lib/; expose it through src/index.ts or src/server.ts ${LAYOUT}`,
   nestingAdvice: `src/components/, server/, domain/, hooks/ and lib/ permit one area subfolder. Split a second package for more depth ${LAYOUT}`,
   name: () => deny("file-name", `Use kebab-case file and folder names in src/ ${LAYOUT}`),

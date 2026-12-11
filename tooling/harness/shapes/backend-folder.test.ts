@@ -11,11 +11,27 @@ describe("checkBackendFolder", () => {
     expect(check(file)).toEqual({ ok: true });
   });
 
-  it("denies a subfolder, naming the folder and the layout", () => {
-    const verdict = check("db", "client.ts");
+  it.each([
+    ["db", "client.ts"],
+    ["db", "client.test.ts"],
+    ["storage", ".gitkeep"],
+  ])("accepts one area subfolder: %s/%s", (...inside) => {
+    expect(check(...inside)).toEqual({ ok: true });
+  });
+
+  it("denies a second level, naming the folder and the layout", () => {
+    const verdict = check("db", "pool", "client.ts");
     expect(verdict).toMatchObject({ ok: false, rule: "nesting" });
-    expect(verdict.ok ? "" : verdict.reason).toContain("src/backend/");
+    expect(verdict.ok ? "" : verdict.reason).toContain("src/backend/ permits one area subfolder");
     expect(verdict.ok ? "" : verdict.reason.endsWith(LAYOUT)).toBe(true);
+  });
+
+  it("denies a generic area name and generated types inside an area", () => {
+    expect(check("utils", "client.ts")).toMatchObject({ ok: false, rule: "generic-folder" });
+    expect(check("Db", "client.ts")).toMatchObject({ ok: false, rule: "file-name" });
+    const types = check("db", "database.types.ts");
+    expect(types).toMatchObject({ ok: false, rule: "src-shape" });
+    expect(types.ok ? "" : types.reason).toContain("directly in src/backend/");
   });
 
   it("denies a name that is not kebab-case", () => {

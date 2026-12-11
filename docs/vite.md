@@ -173,10 +173,10 @@ src/
     index.ts, types.ts, schemas.ts
     components/            one optional area subfolder
     domain/                pure .ts, a test beside each file, one optional area subfolder
-    hooks/                 flat, use-<name>.ts(x)
+    hooks/                 use-<name>.ts(x); one optional area subfolder
     data/                  calls to the backend; .ts, one optional area subfolder
-  backend/                 the backend client and the generated types; flat .ts
-  shared/                  ui/ (generated shadcn); components/ and lib/ with one optional area subfolder; flat hooks/
+  backend/                 the backend client, one optional area subfolder; generated types at its top
+  shared/                  ui/ (generated shadcn); components/, hooks/ and lib/ with one optional area subfolder
 ```
 
 - A module has one public entry, `index.ts`, which may export data functions. It has no `server.ts`,

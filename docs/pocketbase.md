@@ -30,9 +30,9 @@ pocketbase/
       domain/             pure rules, a <name>.test.ts beside each file; one optional area subfolder
       data/               I/O: $app records, $http, $os, files, mail; one optional area subfolder
     lib/                  helpers every module uses; one optional area subfolder
-  pb_migrations/<digits>_<name>.ts   flat; they run in file-name order
-  shared/<name>.ts        pure values and types the hooks and the app both read; flat
-  types/                  the vendored pocketbase-<version>.d.ts and your own declarations; flat
+  pb_migrations/<digits>_<name>.ts   flat, since PocketBase reads only this folder; they run in file-name order
+  shared/<name>.ts        pure values and types the hooks and the app both read; one optional area subfolder
+  types/                  the vendored pocketbase-<version>.d.ts at its top; one optional area subfolder
   tests/<suite>/<name>.test.ts   tests against a running PocketBase; no type tests (*.test-d.ts)
   tsconfig.json, package.json, README.md, .gitignore
 ```

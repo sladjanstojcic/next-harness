@@ -1,7 +1,18 @@
 import { checkTests, type TestsLayout } from "../e2e.ts";
 import { checkModuleFiles, type ModuleLayout } from "../next-modules.ts";
 import { JS_TOOL_CONFIG_NAMES, OWN_TOOL_CONFIGS as toolConfigs } from "../tool-config-names.ts";
-import { checkLibArea, deny, KEBAB, onlyGitkeepHidden, PLAIN_SHAPE, untested, type ContentProfile, type PathVerdict, type Shape } from "../shape.ts";
+import {
+  checkLibArea,
+  deny,
+  GENERIC_FOLDERS,
+  KEBAB,
+  onlyGitkeepHidden,
+  PLAIN_SHAPE,
+  untested,
+  type ContentProfile,
+  type PathVerdict,
+  type Shape,
+} from "../shape.ts";
 import { pocketbaseModuleRules } from "./module-rules.ts";
 import { POCKETBASE_LAYOUT as LAYOUT, pocketbaseSourceRules } from "./source-rules.ts";
 
@@ -12,8 +23,9 @@ const topEntries = [...topFolders, "tsconfig.json", "tsconfig.build.json", "pack
 const ENTRY = /^[a-z0-9]+(?:-[a-z0-9]+)*\.pb\.ts$/;
 const KEBAB_TS = /^[a-z0-9]+(?:-[a-z0-9]+)*\.ts$/;
 const MIGRATION = /^\d+_[a-z0-9]+(?:[_-][a-z0-9]+)*\.ts$/;
-/** The project's own declarations, and the vendored pocketbase*.d.ts whose stem may hold the release, as in pocketbase-0.40.5.d.ts. */
-const DECLARATION = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*(?:\.d)?\.ts|pocketbase[a-z0-9.-]*\.d\.ts|[^/]+\.md)$/;
+/** The project's own declarations, and directly in types/ the vendored pocketbase*.d.ts whose stem may hold the release, as in pocketbase-0.40.5.d.ts. */
+const OWN_DECLARATION = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*(?:\.d)?\.ts|[^/]+\.md)$/;
+const DECLARATION = new RegExp(`${OWN_DECLARATION.source}|^pocketbase[a-z0-9.-]*\\.d\\.ts$`);
 
 const ENTRY_ADVICE = `Only entry files, kebab-case <name>.pb.ts, sit directly in pb_hooks/; a feature's code belongs in pb_hooks/modules/<module>/ (handlers.ts, domain/, data/, exposed through index.ts), and a helper every module uses in pb_hooks/lib/ ${LAYOUT}.`;
 const ENTRY_NAME_ADVICE = `Name entry files in kebab-case, as in pb_hooks/<name>.pb.ts ${LAYOUT}.`;
@@ -21,11 +33,9 @@ const HOOKS_SHAPE = `pb_hooks/ takes its entries, modules/<module>/ and lib/: a 
 const TS_ONLY = `A module and lib/ hold the .ts files an entry requires; entries stay at the top of pb_hooks/, where PocketBase loads them ${LAYOUT}.`;
 const TYPE_TEST = `Check types in the unit test beside the code, as in pb_hooks/modules/<module>/domain/<name>.test.ts: the build leaves out *.test.ts, while a type test would reach the hooks PocketBase loads ${LAYOUT}.`;
 const NAME_ADVICE = `Use kebab-case names in pb_hooks/, as in pb_hooks/modules/renewals/handlers.ts ${LAYOUT}.`;
-const MIGRATION_ADVICE = `Keep pb_migrations/ flat, with files named <digits>_<name>.ts in lower case, as in 1700000000_add-index.ts ${LAYOUT}.`;
-const SHARED_NESTING_ADVICE = `Keep shared/ flat: shared/<name>.ts ${LAYOUT}.`;
-const SHARED_NAME_ADVICE = `Use kebab-case .ts files in shared/, as in shared/listing-values.ts ${LAYOUT}.`;
-const TYPES_NESTING_ADVICE = `Keep types/ flat: types/<name>.d.ts ${LAYOUT}.`;
-const TYPES_NAME_ADVICE = `Use kebab-case .ts or .d.ts files in types/, beside the vendored pocketbase*.d.ts and any .md ${LAYOUT}.`;
+const MIGRATION_ADVICE = `Keep pb_migrations/ flat, since PocketBase reads only the files directly in pb_migrations/, named <digits>_<name>.ts in lower case, as in 1700000000_add-index.ts ${LAYOUT}.`;
+const SHARED_NAME_ADVICE = `Use kebab-case .ts files in shared/, as in shared/listing-values.ts or shared/listings/values.ts ${LAYOUT}.`;
+const TYPES_NAME_ADVICE = `Use kebab-case .ts or .d.ts files in types/ or one area subfolder of it; the vendored pocketbase*.d.ts stays directly in types/ ${LAYOUT}.`;
 
 const POCKETBASE_TESTS: TestsLayout = {
   layout: LAYOUT,
@@ -34,7 +44,6 @@ const POCKETBASE_TESTS: TestsLayout = {
 
 const MODULE: ModuleLayout = {
   areaFolders: ["domain", "data"],
-  flatFolders: [],
   shapeAdvice: `Place module code in domain/ or data/; expose it through index.ts, beside handlers.ts, types.ts and schemas.ts ${LAYOUT}.`,
   nestingAdvice: `domain/ and data/ permit one area subfolder. Split a new pb_hooks/modules/<module>/ for more depth ${LAYOUT}.`,
   name: () => deny("file-name", NAME_ADVICE),
@@ -91,11 +100,22 @@ function checkHooks(inside: readonly string[]): PathVerdict {
   return first === "lib" ? checkLib(rest) : checkModule(rest);
 }
 
-/** One flat folder whose files match `name`. */
-function flat(inside: readonly string[], name: RegExp, nesting: PathVerdict, misnamed: PathVerdict): PathVerdict {
+/** pb_migrations/, flat, since PocketBase reads only the files directly in it. */
+function checkMigration(inside: readonly string[]): PathVerdict {
   const [file = "", ...deeper] = inside;
-  if (deeper.length > 0) return nesting;
-  return file === ".gitkeep" || name.test(file) ? ok : misnamed;
+  return deeper.length === 0 && (file === ".gitkeep" || MIGRATION.test(file)) ? ok : deny("module-shape", MIGRATION_ADVICE);
+}
+
+/** A folder with one area subfolder named after its topic, whose files match `top` directly in it and `area` in the subfolder. */
+function withArea(inside: readonly string[], folder: string, top: RegExp, area: RegExp, misnamed: string): PathVerdict {
+  const [first = "", ...deeper] = inside;
+  const file = inside.at(-1) ?? "";
+  if (deeper.length > 1) return deny("nesting", `${folder} permits one area subfolder, named after its topic ${LAYOUT}.`);
+  if (deeper.length === 1 && !KEBAB.test(first)) return deny("file-name", misnamed);
+  if (deeper.length === 1 && GENERIC_FOLDERS.includes(first)) {
+    return deny("generic-folder", `Name the ${folder} subfolder after its topic, as in ${folder}listings/ ${LAYOUT}.`);
+  }
+  return file === ".gitkeep" || (deeper.length === 0 ? top : area).test(file) ? ok : deny("file-name", misnamed);
 }
 
 function checkPath(path: string): PathVerdict {
@@ -105,11 +125,11 @@ function checkPath(path: string): PathVerdict {
     case "pb_hooks":
       return checkHooks(inside);
     case "pb_migrations":
-      return flat(inside, MIGRATION, deny("module-shape", MIGRATION_ADVICE), deny("module-shape", MIGRATION_ADVICE));
+      return checkMigration(inside);
     case "shared":
-      return flat(inside, KEBAB_TS, deny("nesting", SHARED_NESTING_ADVICE), deny("file-name", SHARED_NAME_ADVICE));
+      return withArea(inside, "shared/", KEBAB_TS, KEBAB_TS, SHARED_NAME_ADVICE);
     case "types":
-      return flat(inside, DECLARATION, deny("nesting", TYPES_NESTING_ADVICE), deny("file-name", TYPES_NAME_ADVICE));
+      return withArea(inside, "types/", DECLARATION, OWN_DECLARATION, TYPES_NAME_ADVICE);
     case "tests":
       return checkTests(inside, POCKETBASE_TESTS);
     default:
@@ -129,6 +149,7 @@ export const POCKETBASE_PROBES: readonly string[] = [
   "pb_hooks/lib/{name}/{name}.ts",
   "pb_migrations/1_{name}.ts",
   "shared/{name}.ts",
+  "shared/{name}/{name}.ts",
   "tests/{name}/{name}.test.ts",
 ];
 

@@ -46,6 +46,8 @@ describe("next-modules paths without src/", () => {
     "shared/ui/button.tsx",
     "shared/components/nav/menu.tsx",
     "shared/hooks/use-toggle.ts",
+    "shared/hooks/forms/use-field.ts",
+    "modules/billing/actions/invoices/send-invoice-action.ts",
     "proxy.ts",
     "instrumentation.ts",
     "instrumentation-client.ts",
@@ -75,6 +77,11 @@ describe("next-modules paths without src/", () => {
     ["modules/billing/domain/utils/x.ts", "generic-folder"],
     ["shared/x.ts", "shared-shape"],
     ["shared/lib/money/iso/format.ts", "nesting"],
+    ["shared/hooks/forms/text/use-field.ts", "nesting"],
+    ["shared/hooks/helpers/use-field.ts", "generic-folder"],
+    ["modules/billing/actions/invoices/drafts/send-invoice-action.ts", "nesting"],
+    ["modules/billing/actions/misc/send-invoice-action.ts", "generic-folder"],
+    ["modules/billing/actions/invoices/send-invoice.ts", "module-shape"],
     ["shared/components/common/x.tsx", "generic-folder"],
     ["app/.secret.ts", "hidden-file"],
     ["modules/billing/x.js", "js-file"],
@@ -204,7 +211,8 @@ describe("the backend folder", () => {
     ["", nextModulesAtRoot],
   ])("holds the one client under %j and treats its generated types as vendored", (root, shape) => {
     expect(shape.checkPath(`${root}backend/client.ts`)).toEqual({ ok: true });
-    expect(shape.checkPath(`${root}backend/db/client.ts`)).toMatchObject({ ok: false, rule: "nesting" });
+    expect(shape.checkPath(`${root}backend/db/client.ts`)).toEqual({ ok: true });
+    expect(shape.checkPath(`${root}backend/db/pool/client.ts`)).toMatchObject({ ok: false, rule: "nesting" });
     expect(shape.vendoredPattern?.test(`${root}backend/database.types.ts`)).toBe(true);
     expect(shape.vendoredPattern?.test(`${root}backend/client.ts`)).toBe(false);
     expect(shape.content.backend?.allowed.test(`${root}backend/client.ts`)).toBe(true);

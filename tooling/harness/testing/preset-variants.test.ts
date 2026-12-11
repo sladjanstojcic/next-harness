@@ -26,8 +26,9 @@ const OFF_ANY = `"${ANY}": "off"`;
 const ALL = SOURCE_PROBES.map((probe) => probe.replaceAll("{name}", "N"));
 const [APP_TS, APP_TSX, MODULE_TOP, COMPONENT_TS, COMPONENT_TSX, SERVER, ACTION, DOMAIN, COMPONENT_AREA, SERVER_AREA, DOMAIN_AREA, DOMAIN_TEST] = ALL;
 const [SHARED_COMPONENT, , HOOK, , SCRIPT, APP_PAGE, APP_LAYOUT, APP_ROUTE, DEEP_PAGE, GROUP_PAGE, DYNAMIC_PAGE] = ALL.slice(12);
-// The last probe is shared/lib/ one area level down, after the starter helpers.
-const [MODULE_INDEX, MODULE_SERVER, MODULE_SCHEMAS, MODULE_TYPES, ...STARTER] = ALL.slice(23, -1);
+// After the starter helpers come the area levels of shared/lib/, actions/, backend/ and shared/hooks/.
+const [MODULE_INDEX, MODULE_SERVER, MODULE_SCHEMAS, MODULE_TYPES, ...STARTER] = ALL.slice(23, -4);
+const [, ACTION_AREA, , HOOK_AREA] = ALL.slice(-4);
 const LOG = STARTER.at(-1);
 const MODULE_CODE = ALL.filter((probe) => probe.startsWith("src/modules/"));
 const SHORT_NAMED_MODULE_CODE = MODULE_CODE.filter((probe) => ALL.indexOf(probe) % 2 === 0);
@@ -69,7 +70,7 @@ describe("the presence check after the preset", () => {
       ),
     ],
     ["a rule off in domain/", `{ files: ["src/modules/*/domain/**"], rules: { ${OFF_ANY} } }`, expected([ANY], [DOMAIN, DOMAIN_AREA, DOMAIN_TEST])],
-    ["a rule off in actions/", `{ files: ["src/modules/*/actions/**"], rules: { ${OFF_ANY} } }`, expected([ANY], [ACTION])],
+    ["a rule off in actions/", `{ files: ["src/modules/*/actions/**"], rules: { ${OFF_ANY} } }`, expected([ANY], [ACTION, ACTION_AREA])],
     ["a rule off for .ts components", `{ files: ["src/modules/*/components/**/*.ts"], rules: { ${OFF_ANY} } }`, expected([ANY], [COMPONENT_TS])],
     ["a rule off for .ts route files", `{ files: ["src/app/**/*.ts"], rules: { ${OFF_ANY} } }`, expected([ANY], [APP_TS, APP_ROUTE])],
     [
@@ -80,7 +81,7 @@ describe("the presence check after the preset", () => {
     [
       "a rule off in shared components and hooks",
       `{ files: ["src/shared/components/**", "src/shared/hooks/**"], rules: { ${OFF_ANY} } }`,
-      expected([ANY], [SHARED_COMPONENT, HOOK]),
+      expected([ANY], [SHARED_COMPONENT, HOOK, HOOK_AREA]),
     ],
     ["domain/ ignored globally", '{ ignores: ["src/modules/*/domain/**"] }', everyRule([DOMAIN, DOMAIN_AREA, DOMAIN_TEST])],
     [

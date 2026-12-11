@@ -44,6 +44,7 @@ const allowed = [
   "src/backend/database.types.ts",
   "src/backend/client.test.ts",
   "src/backend/client.int.test.ts",
+  "src/backend/storage/upload.ts",
   "src/shared/lib/env.ts",
   "src/shared/lib/log.ts",
 ];
@@ -66,7 +67,8 @@ const denied: [string, PathRule][] = [
   ["src/modules/ads/data/a/b/c.ts", "nesting"],
   ["src/modules/ads/data/utils/x.ts", "generic-folder"],
   ["src/modules/Ads/index.ts", "file-name"],
-  ["src/backend/db/client.ts", "nesting"],
+  ["src/backend/db/pool/client.ts", "nesting"],
+  ["src/backend/utils/client.ts", "generic-folder"],
   ["src/shared/components/x.ts", "shared-shape"],
   ["src/shared/hooks/use-x.ts", "shared-shape"],
   ["src/shared/lib/area/sub/x.ts", "nesting"],
@@ -101,7 +103,7 @@ describe("the node-service shape's paths", () => {
       `Split a second area in src/shared/lib/, or move code that one feature alone uses into its module ${NODE_LAYOUT}`,
     );
     expect(nodeService.folderGuidance("src/modules/ads/domain")).toBe(
-      `Use one area subfolder in a module's domain/ or data/, or split a new src/modules/<module>/; code several modules use goes to src/shared/lib/; keep src/backend/ flat ${NODE_LAYOUT}`,
+      `Use one area subfolder in a module's domain/ or data/, or in src/backend/, or split a new src/modules/<module>/; code several modules use goes to src/shared/lib/ ${NODE_LAYOUT}`,
     );
   });
 

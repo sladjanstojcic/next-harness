@@ -73,7 +73,6 @@ const generic = (folder: string, shared: string): PathVerdict =>
 /** A module of either side is a node-service module: its own file beside index.ts, and domain/ and data/ with one area subfolder. */
 const moduleLayout = (side: Side): ModuleLayout => ({
   areaFolders: ["domain", "data"],
-  flatFolders: [],
   shapeAdvice: `Place module code in domain/ or data/; expose it through index.ts, beside ${SIDE_TEXT[side].own}, types.ts and schemas.ts ${LAYOUT}`,
   nestingAdvice: `domain/ and data/ permit one area subfolder. Split a new src/${side}/modules/<module>/ for more depth ${LAYOUT}`,
   name: kebab,

@@ -44,12 +44,11 @@ const name = (): PathVerdict => deny("file-name", `Use kebab-case file and folde
 const generic = (folder: string, shared: string): PathVerdict =>
   deny("generic-folder", `Name the ${folder} subfolder after its area (e.g. storage/, notes/); code used across areas belongs in ${shared} ${LAYOUT}`);
 
-/** A renderer module is a next-modules module without the server: no server.ts, server/ or actions/, and flat hooks/. */
+/** A renderer module is a next-modules module without the server: no server.ts, server/ or actions/. */
 const MODULE: ModuleLayout = {
-  areaFolders: ["components", "domain"],
-  flatFolders: ["hooks"],
+  areaFolders: ["components", "domain", "hooks"],
   shapeAdvice: `Place module code in components/, domain/ or hooks/; expose it through index.ts, beside types.ts and schemas.ts ${LAYOUT}`,
-  nestingAdvice: `Keep hooks/ flat; components/ and domain/ permit one area subfolder. Split a new ${RENDERER}modules/<module>/ for more depth ${LAYOUT}`,
+  nestingAdvice: `components/, domain/ and hooks/ permit one area subfolder. Split a new ${RENDERER}modules/<module>/ for more depth ${LAYOUT}`,
   name,
   generic: (folder) => generic(`${folder}/`, `${RENDERER}shared/lib/`),
 };
@@ -59,7 +58,6 @@ const MAIN_SHAPE = `src/main/ takes index.ts, app/, modules/<module>/ and lib/: 
 /** A main-process module is a node-service module whose routes are channels: handlers.ts in place of routes.ts. */
 const MAIN_MODULE: ModuleLayout = {
   areaFolders: ["domain", "data"],
-  flatFolders: [],
   shapeAdvice: `Place main-process module code in domain/ or data/; expose it through index.ts, beside handlers.ts, types.ts and schemas.ts. UI belongs in ${RENDERER}modules/<module>/ ${LAYOUT}`,
   nestingAdvice: `domain/ and data/ permit one area subfolder. Split a new src/main/modules/<module>/ for more depth ${LAYOUT}`,
   name,
@@ -73,6 +71,7 @@ const MAIN_MODULE: ModuleLayout = {
 export const ELECTRON_PROBES: readonly string[] = [
   "src/main/index.ts",
   "src/main/app/{name}.ts",
+  "src/main/app/{name}/{name}.ts",
   "src/main/lib/{name}.ts",
   "src/main/lib/{name}/{name}.ts",
   ...["index.ts", "handlers.ts", "types.ts", "schemas.ts", "domain/{name}.ts", "domain/{name}.test.ts", "domain/{name}/{name}.ts"].map(
@@ -81,6 +80,7 @@ export const ELECTRON_PROBES: readonly string[] = [
   ...["data/{name}.ts", "data/{name}/{name}.ts"].map((file) => `src/main/modules/{name}/${file}`),
   "src/preload/index.ts",
   "src/preload/{name}.ts",
+  "src/preload/{name}/{name}.ts",
   "src/shared/{name}.ts",
   "src/shared/{name}/{name}.ts",
   "src/shared/{name}.test.ts",
@@ -89,8 +89,8 @@ export const ELECTRON_PROBES: readonly string[] = [
   ...["components/{name}.ts", "components/{name}.tsx", "components/{name}/{name}.tsx", "domain/{name}.ts", "domain/{name}/{name}.ts"].map(
     (file) => `${RENDERER}modules/{name}/${file}`,
   ),
-  ...["domain/{name}.test.ts", "hooks/use-{name}.ts", "hooks/use-{name}.tsx"].map((file) => `${RENDERER}modules/{name}/${file}`),
-  ...["components/{name}.tsx", "components/{name}/{name}.tsx", "lib/{name}.ts", "lib/{name}/{name}.ts", "hooks/{name}.ts"].map(
+  ...["domain/{name}.test.ts", "hooks/use-{name}.ts", "hooks/use-{name}.tsx", "hooks/{name}/use-{name}.ts"].map((file) => `${RENDERER}modules/{name}/${file}`),
+  ...["components/{name}.tsx", "components/{name}/{name}.tsx", "lib/{name}.ts", "lib/{name}/{name}.ts", "hooks/{name}.ts", "hooks/{name}/{name}.ts"].map(
     (file) => `${RENDERER}shared/${file}`,
   ),
   "e2e/{name}.test.ts",
@@ -115,20 +115,21 @@ function checkMainLib(rest: readonly string[]): PathVerdict {
   return rest.length === 2 ? checkLibArea(rest[0] ?? "", "src/main/lib/", NAME_ADVICE, ` ${LAYOUT}`) : ok;
 }
 
-/** The main process: the entry, flat app/, lib/ with one area subfolder, and modules laid out as a Node service's. */
+/** A folder of the main process or the bridge that is not a module: one area subfolder, named after its topic. */
+function checkArea(rest: readonly string[], folder: string, purpose: string): PathVerdict {
+  if (rest.length > 2) return deny("nesting", `${folder} permits one area subfolder; ${purpose} ${LAYOUT}`);
+  return rest.length === 2 && GENERIC_FOLDERS.includes(rest[0] ?? "") ? generic(folder, "src/main/lib/ or src/shared/") : ok;
+}
+
+/** The main process: the entry, and app/, lib/ and modules laid out as a Node service's, each with one area subfolder. */
 function checkMain(inside: readonly string[]): PathVerdict {
   const [folder = "", ...rest] = inside;
   const file = untested(inside.at(-1) ?? "");
   if (!file.endsWith(".ts")) return tsOnly("src/main/");
   if (rest.length === 0) return file === "index.ts" ? ok : deny("src-shape", MAIN_SHAPE);
   if (folder === "lib") return checkMainLib(rest);
-  if (folder === "app") {
-    if (rest.length === 1) return ok;
-    return deny(
-      "nesting",
-      `Keep src/main/app/ flat: it holds the window and the registration of handlers; a feature belongs in src/main/modules/<module>/ ${LAYOUT}`,
-    );
-  }
+  if (folder === "app")
+    return checkArea(rest, "src/main/app/", "it holds the windows and the registration of handlers, and a feature belongs in src/main/modules/<module>/");
   if (folder !== "modules" || rest.length === 1) return deny("src-shape", MAIN_SHAPE);
   const [module = "", ...files] = rest;
   if (!KEBAB.test(module)) return name();
@@ -146,10 +147,10 @@ const MODULE_TEXT: ClientModuleText = {
 
 const SHARED_TEXT: SharedFolderText = {
   shape: `Put shared renderer code in ${RENDERER}shared/components/, lib/ or hooks/; generated primitives belong in shared/ui/ ${LAYOUT}`,
-  nesting: `Keep ${RENDERER}shared/hooks/ flat; ${RENDERER}shared/components/ and ${RENDERER}shared/lib/ permit one area subfolder. Move feature code into ${RENDERER}modules/<module>/ ${LAYOUT}`,
+  nesting: `${RENDERER}shared/components/, ${RENDERER}shared/hooks/ and ${RENDERER}shared/lib/ permit one area subfolder. Move feature code into ${RENDERER}modules/<module>/ ${LAYOUT}`,
   name: NAME_ADVICE,
   generic: (folder) =>
-    folder === "lib" ? libGenericDenial(`${RENDERER}shared/lib/`, ` ${LAYOUT}`) : generic(`${RENDERER}shared/components/`, `${RENDERER}shared/lib/`),
+    folder === "lib" ? libGenericDenial(`${RENDERER}shared/lib/`, ` ${LAYOUT}`) : generic(`${RENDERER}shared/${folder}/`, `${RENDERER}shared/lib/`),
 };
 
 function checkRenderer(inside: readonly string[]): PathVerdict {
@@ -181,9 +182,8 @@ function checkPath(path: string): PathVerdict {
   if (inside.length > 0) {
     if (area === "main") return checkMain(inside);
     if (area === "preload") {
-      return inside.length === 1 && inside[0]?.endsWith(".ts") === true
-        ? ok
-        : deny("nesting", `Keep src/preload/ flat and in TypeScript (.ts): it holds the bridge only; ${WHERE}`);
+      if (!(inside.at(-1) ?? "").endsWith(".ts")) return tsOnly("src/preload/");
+      return checkArea(inside, "src/preload/", `it holds the bridge only, and ${WHERE.replace(` ${LAYOUT}`, "")}`);
     }
     if (area === "renderer") return checkRenderer(inside);
     if (area === "shared") return checkContract(inside);
@@ -225,10 +225,10 @@ export const electronVite: Shape = {
     const area = /(?:^|\/)src\/main\/modules\/[^/]+\/(domain|data)\/[^/]+$/.exec(folder);
     if (area)
       return `An area permits no subfolder: move part of it into a second area beside it in ${area[1]}/, or split a new src/main/modules/<module>/; ${sharing} ${LAYOUT}`;
-    if (/(?:^|\/)src\/main\/app$/.test(folder)) return `Move feature code into src/main/modules/<module>/; ${sharing} ${LAYOUT}`;
+    if (/(?:^|\/)src\/main\/app$/.test(folder)) return `Use one area subfolder, and move feature code into src/main/modules/<module>/; ${sharing} ${LAYOUT}`;
     const lib = sharedLibAdvice(folder, "src/main/lib/", "log.ts and open-external.ts") ?? sharedLibAdvice(folder, `${RENDERER}shared/lib/`, "utils.ts");
     if (lib !== undefined) return `${lib} ${LAYOUT}`;
-    return `Use one area subfolder (in src/shared/, or a module's components/ or domain/), or split a new ${RENDERER}modules/<module>/; code several renderer modules use goes to ${RENDERER}shared/, and code the main process needs too to src/shared/; keep src/preload/ and hooks/ flat ${LAYOUT}`;
+    return `Use one area subfolder (in src/shared/, src/preload/, or a module's components/, domain/ or hooks/), or split a new ${RENDERER}modules/<module>/; code several renderer modules use goes to ${RENDERER}shared/, and code the main process needs too to src/shared/ ${LAYOUT}`;
   },
   sameNameScope(path) {
     if (!path.startsWith(`${RENDERER}modules/`) || TEST_FILE.test(path)) return undefined;

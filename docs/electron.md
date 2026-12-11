@@ -118,25 +118,25 @@ build/ and resources/ (packaging assets), e2e/
 src/
   main/                    the Node main process
     index.ts               the entry, and nothing else at this level
-    app/                   flat: the window, and the one place that registers each module's handlers
+    app/                   the windows, and the one place that registers handlers; one optional area subfolder
     modules/<module>/      index.ts, handlers.ts, types.ts, schemas.ts; domain/, data/
     lib/                   cross-cutting main helpers, with log.ts and open-external.ts; one optional area subfolder
-  preload/                 flat .ts files: the bridge only
+  preload/                 .ts files, the bridge only: index.ts and one optional area subfolder
   renderer/
     index.html
     src/
       main.tsx, app.tsx, *.d.ts, *.css
       assets/              images, fonts and CSS; no code
       modules/<module>/    index.ts, types.ts, schemas.ts; components/, domain/, hooks/
-      shared/              ui/ (generated shadcn); components/ and lib/ with one optional area subfolder; flat hooks/
-  shared/                  the contract between the three: pure .ts, flat, one optional area folder
+      shared/              ui/ (generated shadcn); components/, hooks/ and lib/ with one optional area subfolder
+  shared/                  the contract between the three: pure .ts, one optional area folder
 ```
 
 - A main module is laid out as a Node service's, with its channel handlers in `handlers.ts` where a
   service has `routes.ts`: pure rules in `domain/`, and the database, files, devices and the network in
   `data/`, each with one optional area subfolder. `index.ts` is its public entry.
 - A renderer module follows the rules of a Next module without the server: no `server.ts`, `server/` or
-  `actions/`, and flat `hooks/` named `use-<name>.ts(x)`. The aliases are the project's own: whatever
+  `actions/`, and `hooks/` named `use-<name>.ts(x)` with one optional area subfolder. The aliases are the project's own: whatever
   its tsconfig projects map to `src/renderer/src/` (`@/` or `@renderer/`) and to `src/shared/`
   (`@shared/`). Every denial ends with "(Electron layout)".
 - **Boundaries.** The renderer imports no `electron`, no Node built-in and nothing from `main/` or

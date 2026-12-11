@@ -9,6 +9,12 @@ const ok: PathVerdict = { ok: true };
 
 const MIGRATION_ADVICE = "Name migrations <14-digit timestamp>_<name>.sql; create them with supabase migration new <name>.";
 const SCHEMA_ADVICE = `Name declarative schema files <2-digit order>-<name>.sql in schemas/ ${LAYOUT}.`;
+/** Why each SQL folder stays flat: the Supabase CLI decides which files it reads, and in what order. */
+const FLAT_REASON: Record<string, string> = {
+  migrations: `Keep migrations/ flat: the Supabase CLI reads only the files directly in migrations/ ${LAYOUT}.`,
+  schemas: `Keep schemas/ flat: the Supabase CLI applies schema files in the byte order of their paths, so only a flat folder keeps the <2-digit order> prefix in charge ${LAYOUT}.`,
+  seeds: `Keep seeds/ flat: [db.seed] sql_paths in config.toml loads the seed files in order, as in ./seeds/*.sql, which reads only this folder ${LAYOUT}.`,
+};
 const TESTS_ADVICE = `Put pgTAP tests in tests/database/<name>.test.sql ${LAYOUT}.`;
 const SQL_NAME = /^[a-z0-9][a-z0-9_-]*\.sql$/;
 
@@ -21,6 +27,8 @@ function flatSql(inside: readonly string[], name: RegExp, rule: "module-shape" |
 
 function checkPath(path: string): PathVerdict {
   const [top = "", ...inside] = path.split("/");
+  const reason = FLAT_REASON[top];
+  if (reason !== undefined && inside.length > 1) return deny("nesting", reason);
   switch (top) {
     case "migrations":
       return flatSql(inside, /^\d{14}_[a-z0-9_-]+\.sql$/, "module-shape", MIGRATION_ADVICE);

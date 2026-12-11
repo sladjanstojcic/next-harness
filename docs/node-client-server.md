@@ -47,7 +47,7 @@ src/
       index.ts, handlers.ts, types.ts, schemas.ts
       domain/, data/  as on the client
     lib/              as on the client
-  shared/             the contract between the two: pure .ts, flat, one optional area folder
+  shared/             the contract between the two: pure .ts, one optional area folder
 ```
 
 A test sits beside its source as `<name>.test.ts` and runs on Vitest. A test that starts a program or opens a

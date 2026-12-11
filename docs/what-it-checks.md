@@ -18,10 +18,12 @@ in `src/shared/`. Nothing else goes under `src/`, and nothing new goes at the re
 
 Inside a module the folders are fixed too: `components/`, `server/`, `domain/` and `actions/`, with `index.ts`
 and `server.ts` as its public entries. A module needs an entry only once something outside it imports it. An
-optional, flat `src/backend/` holds the connection to a database or hosted backend: the client and the types its
-CLI generates. A folder named `utils`, `helpers`, `common` or `misc` is refused wherever it appears. Area folders
-go one level deep, in `src/shared/lib/` too, whose `env.ts`, `log.ts` and other files the rules name stay at its
-top; past that, the agent splits a new module when the responsibility warrants it, and says why in its report.
+optional `src/backend/` holds the connection to a database or hosted backend: the client and, at its top, the types
+its CLI generates. A folder named `utils`, `helpers`, `common` or `misc` is refused wherever it appears. Area folders
+go one level deep in every folder that holds code, `src/shared/lib/` too, whose `env.ts`, `log.ts` and other files the
+rules name stay at its top. A folder a tool reads flat, such as Supabase's `migrations/` or PocketBase's
+`pb_migrations/`, stays flat, and its denial says why. Past that, the agent splits a new module when the
+responsibility warrants it, and says why in its report.
 
 A closed shape means there is one answer to "where does this go?". Without it, every helper folder
 becomes a second architecture beside the first.
@@ -109,16 +111,14 @@ harness says   src/modules/billing/server/load-invoices.ts:1 backend-package —
 
 ## No copies, no workarounds
 
-The same function body may not exist under two names. Unused exports and files are reported. So are
-pasted blocks. `any`, `as never`, `@ts-ignore` and comments that switch off a lint rule are errors.
-A type test, named `<name>.test-d.ts` as Vitest's type tests are, may use `@ts-expect-error`, since an
-expected type error is what it checks. `@ts-ignore` and `@ts-nocheck` stay errors there too.
-A cast that does not change the type, such as `String(id) as string`, is
-`no-unnecessary-type-assertion`; ESLint reports it, and the `oxc` tool set does not.
+The same function body may not exist under two names. Unused exports and files are reported. So are pasted blocks.
+`any`, `as never`, `@ts-ignore` and comments that switch off a lint rule are errors. A type test, named
+`<name>.test-d.ts` as Vitest's type tests are, may use `@ts-expect-error`, since an expected type error is what it
+checks. `@ts-ignore` and `@ts-nocheck` stay errors there too. A cast that does not change the type, such as
+`String(id) as string`, is `no-unnecessary-type-assertion`; ESLint reports it, and the `oxc` tool set does not.
 
-Copies are how a project ends up with one price formatter in three modules. The copy check runs when
-the agent says it is done. Workarounds are how
-a failing check turns into a passing one without the problem being fixed.
+Copies are how a project ends up with one price formatter in three modules. The copy check runs when the agent says it
+is done. Workarounds are how a failing check turns into a passing one without the problem being fixed.
 
 ```text
 agent writes   formatMoney in src/modules/reports/domain/totals.ts, with the body of formatPrice
@@ -167,12 +167,12 @@ harness says   src/modules/notes/domain/note-label.ts:2 no-nested-ternary — Do
                expressions.
 ```
 
-A Vitest test without an assertion is `harness-vitest/expect-expect`; a call to an `expect…` or
-`assert…` helper counts as one. `toBeDefined`, `toBeTruthy` and `toBeFalsy`, also after `.not`,
-`.resolves` or `.rejects`, and `.not.toBeUndefined` are `harness-vitest/no-restricted-matchers`,
-since they pass for almost any wrong value; `.not.toBeNull` passes. Both rules come
-from `@vitest/eslint-plugin` once the workspace has installed it, and skip Playwright tests in `e2e/`;
-the oxlint pass runs them on tests in `src/`, `app/`, `modules/`, `shared/` and `scripts/`.
+A Vitest test without an assertion is `harness-vitest/expect-expect`; a call to an `expect…` or `assert…` helper
+counts as one. `toBeDefined`, `toBeTruthy` and `toBeFalsy`, also after `.not`, `.resolves` or `.rejects`, and
+`.not.toBeUndefined` are `harness-vitest/no-restricted-matchers`, since they pass for almost any wrong value;
+`.not.toBeNull` passes. Both rules come from `@vitest/eslint-plugin` once the workspace has installed it, and skip
+Playwright tests in `e2e/`; the oxlint pass runs them on tests in `src/`, `app/`, `modules/`, `shared/` and
+`scripts/`.
 
 ## React and shadcn
 

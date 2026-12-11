@@ -50,7 +50,6 @@ function checkApp(parts: string[], root: SourceRoot): PathVerdict {
 /** Where a module keeps its code, and the words of each denial: an app's module and a shared package share the rule, not the text. */
 export interface ModuleLayout {
   areaFolders: readonly string[];
-  flatFolders: readonly string[];
   shapeAdvice: string;
   nestingAdvice: string;
   name(): PathVerdict;
@@ -62,9 +61,8 @@ export function checkModuleFiles(inside: readonly string[], layout: ModuleLayout
   const file = (inside.at(-1) ?? "").replace(TEST_FILE, ".ts");
   if (inside.length === 1 && MODULE_ENTRIES.includes(file)) return ok;
   const folder = inside[0] ?? "";
-  const flat = layout.flatFolders.includes(folder);
-  if ((!flat && !layout.areaFolders.includes(folder)) || inside.length < 2) return deny("module-shape", layout.shapeAdvice);
-  if (inside.length > (flat ? 2 : 3)) return deny("nesting", layout.nestingAdvice);
+  if (!layout.areaFolders.includes(folder) || inside.length < 2) return deny("module-shape", layout.shapeAdvice);
+  if (inside.length > 3) return deny("nesting", layout.nestingAdvice);
   if (inside.slice(0, -1).some((part) => !KEBAB.test(part))) return layout.name();
   if (inside.length === 3 && GENERIC_FOLDERS.includes(inside[1] ?? "")) return layout.generic(folder);
   return ok;
@@ -96,16 +94,18 @@ function checkModule(parts: string[], root: SourceRoot): PathVerdict {
   const [module, ...inside] = parts;
   if (module && !KEBAB.test(module)) return nameDenial(root);
   const verdict = checkModuleFiles(inside, {
-    areaFolders: MODULE_FOLDERS.filter((folder) => folder !== "actions"),
-    flatFolders: ["actions"],
+    areaFolders: MODULE_FOLDERS,
     shapeAdvice: "Place module code in components/, server/, actions/ or domain/; expose it through index.ts, server.ts or actions/<name>-action.ts.",
-    nestingAdvice: `Keep actions/ flat; components/, server/ and domain/ permit one area subfolder. Split a new ${root}modules/<module>/ for more depth.`,
+    nestingAdvice: `components/, server/, actions/ and domain/ permit one area subfolder. Split a new ${root}modules/<module>/ for more depth.`,
     name: () => nameDenial(root),
     generic: (folder) => genericDenial(root, folder),
   });
   if (!verdict.ok) return verdict;
   if (inside[0] === "actions" && !/^[a-z0-9]+(?:-[a-z0-9]+)*-action\.ts$/.test((inside.at(-1) ?? "").replace(TEST_FILE, ".ts"))) {
-    return deny("module-shape", "Put Server Actions in actions/<kebab>-action.ts and their tests beside them as <kebab>-action.test.ts(x).");
+    return deny(
+      "module-shape",
+      "Put Server Actions in actions/<kebab>-action.ts or actions/<area>/<kebab>-action.ts, and their tests beside them as <kebab>-action.test.ts(x).",
+    );
   }
   return ok;
 }
@@ -116,22 +116,22 @@ function checkShared(parts: string[], root: SourceRoot): PathVerdict {
   if (!folder || !SHARED_FOLDERS.includes(folder) || parts.length < 2) {
     return deny("shared-shape", `Put shared code in ${root}shared/components/, lib/ or hooks/; generated primitives belong in ${root}shared/ui/.`);
   }
-  if (parts.length > (folder === "hooks" ? 2 : 3)) {
+  if (parts.length > 3) {
     return deny(
       "nesting",
-      `Keep ${root}shared/hooks/ flat; ${root}shared/components/ and ${root}shared/lib/ permit one area subfolder. Move feature code into ${root}modules/<module>/.`,
+      `${root}shared/components/, ${root}shared/hooks/ and ${root}shared/lib/ permit one area subfolder. Move feature code into ${root}modules/<module>/.`,
     );
   }
   if (parts.slice(0, -1).some((part) => !KEBAB.test(part))) return nameDenial(root);
   if (parts.length < 3 || !GENERIC_FOLDERS.includes(parts[1] ?? "")) return ok;
-  return folder === "lib" ? libGenericDenial(`${root}shared/lib/`, ".") : genericDenial(root, `${root}shared/components`);
+  return folder === "lib" ? libGenericDenial(`${root}shared/lib/`, ".") : genericDenial(root, `${root}shared/${folder}`);
 }
 
 function content(root: SourceRoot): ContentProfile {
   const under = (pattern: string): RegExp => new RegExp(`^${root}${pattern}`);
   const envScope = root === "" ? /^(?:(?:app|modules|shared|backend)\/|(?:proxy|instrumentation(?:-client)?)\.ts$)/ : /^src\//;
   return {
-    actionFile: under("modules/[^/]+/actions/[^/]+-action\\.ts$"),
+    actionFile: under("modules/[^/]+/actions/(?:[^/]+/)?[^/]+-action\\.ts$"),
     actionBuilders: ["defineAction"],
     serverFile: under("modules/[^/]+/server(?:\\.ts$|/)"),
     clientFile: under("(?:modules/[^/]+/components/|shared/(?:components|ui|hooks)/|app/(?:.*/)?error\\.tsx$|app/global-error\\.tsx$)"),
@@ -166,15 +166,16 @@ function codeIndex(workspaceDir: string, root: SourceRoot): string[] {
   };
   lines.push("", "## shared/lib", "");
   const shared = join(workspaceDir, `${root}shared/lib`);
-  for (const file of codeIndexBuilder(workspaceDir).withAreas(`${root}shared/lib`)) append(shared, file);
+  const { withAreas } = codeIndexBuilder(workspaceDir);
+  for (const file of withAreas(`${root}shared/lib`)) append(shared, file);
   const modules = join(workspaceDir, `${root}modules`);
   for (const entry of sortedEntries(modules).filter((entry) => entry.isDirectory())) {
     lines.push("", `## ${entry.name}`, "");
     const base = join(modules, entry.name);
     append(base, "index.ts");
     append(base, "server.ts");
-    for (const action of sortedEntries(join(base, "actions")).filter((entry) => entry.isFile() && entry.name.endsWith("-action.ts"))) {
-      append(base, `actions/${action.name}`);
+    for (const action of withAreas(`${root}modules/${entry.name}/actions`).filter((file) => file.endsWith("-action.ts"))) {
+      append(base, `actions/${action}`);
     }
   }
   return lines;
@@ -230,7 +231,7 @@ function nextModulesShape(root: SourceRoot): Shape {
     limits: { fileLines: MAX_FILE_LINES, folderFiles: MAX_FOLDER_FILES, pageLines: MAX_PAGE_LINES },
     folderGuidance: (folder) =>
       sharedLibAdvice(folder, `${root}shared/lib/`) ??
-      `Use one area subfolder in components/, server/ or domain/, or split feature code into a new ${root}modules/<module>/; code several modules use goes to ${root}shared/; keep actions/ and hooks/ flat.`,
+      `Use one area subfolder in components/, server/, actions/ or domain/, or split feature code into a new ${root}modules/<module>/; code several modules use goes to ${root}shared/.`,
     sameNameScope(path) {
       const parts = path.split("/");
       const [area, module] = parts.slice(depth);

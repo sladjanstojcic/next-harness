@@ -153,7 +153,7 @@ src/
     index.ts, routes.ts, types.ts, schemas.ts
     domain/              pure .ts, a test beside each file, one optional area subfolder
     data/                I/O: backend and model calls, rendering, files; one optional area subfolder
-  backend/               the clients and their generated types; flat .ts
+  backend/               the clients, one optional area subfolder; their generated types at its top
   shared/lib/            env.ts, log.ts, cross-cutting helpers; one optional area subfolder
 ```
 

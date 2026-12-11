@@ -42,14 +42,15 @@ describe("supabase shape", () => {
     ["migrations/2022121519_schema.sql", "module-shape"],
     ["migrations/20221215192558_Schema.sql", "module-shape"],
     ["migrations/20221215192558_schema.ts", "module-shape"],
-    ["migrations/old/20221215192558_schema.sql", "module-shape"],
+    ["migrations/old/20221215192558_schema.sql", "nesting"],
     ["schemas/privileges.sql", "module-shape"],
     ["schemas/1-privileges.sql", "module-shape"],
     ["schemas/00_privileges.sql", "module-shape"],
     ["tests/access.test.sql", "nesting"],
     ["tests/database/Access.test.sql", "file-name"],
     ["tests/database/nested/access.test.sql", "file-name"],
-    ["seeds/sub/x.sql", "file-name"],
+    ["seeds/sub/x.sql", "nesting"],
+    ["schemas/auth/00-privileges.sql", "nesting"],
     ["volume/Volume.sql", "file-name"],
     ["migrations/.env", "hidden-file"],
     ["README.txt", "unknown-root"],
@@ -66,6 +67,15 @@ describe("supabase shape", () => {
       rule: "module-shape",
       reason: "Name migrations <14-digit timestamp>_<name>.sql; create them with supabase migration new <name>.",
     });
+  });
+
+  it.each([
+    ["migrations/old/20221215192558_schema.sql", "the Supabase CLI reads only the files directly in migrations/"],
+    ["schemas/auth/00-privileges.sql", "the Supabase CLI applies schema files in the byte order of their paths"],
+    ["seeds/demo/x.sql", "[db.seed] sql_paths in config.toml"],
+  ])("keeps %s flat with the tool's reason", (file, reason) => {
+    const found = verdict(file);
+    expect(found.ok ? "" : found.reason).toContain(reason);
   });
 
   it("judges a root supabase workspace the same way", () => {

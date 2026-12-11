@@ -10,9 +10,9 @@ pb_hooks/
     index.ts, handlers.ts, types.ts   a feature; an entry requires it only through index.ts
     domain/, data/      pure rules with a test beside each, and I/O; one area subfolder each
   lib/                  helpers every module uses; one area subfolder
-pb_migrations/<digits>_<name>.ts   flat; they run in file-name order
-shared/<name>.ts        pure values and types the hooks and the app both read; flat
-types/                  the vendored pocketbase-<version>.d.ts and your own declarations; flat
+pb_migrations/<digits>_<name>.ts   flat, since PocketBase reads only this folder; they run in file-name order
+shared/<name>.ts        pure values and types the hooks and the app both read; one optional area subfolder
+types/                  the vendored pocketbase-<version>.d.ts at its top; one optional area subfolder
 tests/<suite>/<name>.test.ts   tests against a running PocketBase
 ```
 

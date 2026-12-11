@@ -205,8 +205,8 @@ of the command it prints one line per step, from `prettier: passed` to `playwrig
 ## The backend client
 
 A connection to a database or hosted backend lives in `src/backend/`, or `backend/` beside `app/`
-without `src/`. The folder is optional and flat: the client, its test, and the types the backend's CLI
-generates, named `*.types.ts` or `*-types.ts`. Those are vendored: the Write tool does not edit them,
+without `src/`. The folder is optional: the client and its test, with one optional area subfolder, and at
+its top the types the backend's CLI generates, named `*.types.ts` or `*-types.ts`. Those are vendored: the Write tool does not edit them,
 so regenerate them through the shell. `shared/` and `domain/` do not import the folder, and it imports
 only `shared/lib/`.
 
