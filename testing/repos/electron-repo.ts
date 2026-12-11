@@ -71,7 +71,7 @@ const TOOLS = { "dependency-cruiser": "18.7.2", jscpd: "5.4.2", knip: "6.44.1", 
 const manifest = z.looseObject({ devDependencies: z.record(z.string(), z.string()) });
 
 /** A kept ESLint config with the two lines init printed for it: the import first, the spread as the last argument of its exported call. */
-function withPresetLines(config: string, report: string): string {
+export function withPresetLines(config: string, report: string): string {
   const lines = report.split("\n").map((line) => line.trim());
   const at = lines.findIndex((line) => line.startsWith("import { harnessEslint }"));
   const [importLine, spread] = at === -1 ? [] : lines.slice(at, at + 2);
