@@ -14,6 +14,11 @@ that is not on it is yours and gets the harness rules, so a new feature package 
 being named anywhere. The kit's `.oxlintrc.json`, `turbo.json` and other files are not edited by init, and
 your kit updates merge as before.
 
+The Makerkit shapes have no `modules/`, though every other app shape groups feature code in modules
+with a public entry. Makerkit has its own way of organizing an app and a feature package: a feature
+lives in its own package under `packages/features/`, whose `exports` are its public entry. A layout
+that fought the kit's would make each kit update harder to merge, so the harness keeps the kit's.
+
 ```ts
 import { defineHarness } from "./tooling/harness/config.ts";
 

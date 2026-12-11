@@ -187,7 +187,8 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
 
 **`supabase`.** The database folder: `migrations/` named `<14 digits>_<name>.sql`, `schemas/NN-name.sql`,
 seeds, tests and templates. An applied migration under its `migrations/` cannot be edited, deleted or
-moved, by tool or by shell; add a new one with `supabase migration new <name>`.
+moved, by tool or by shell; add a new one with `supabase migration new <name>`. It holds SQL and no
+feature code, so it has no modules.
 
 - Applied means the branch's upstream or the remote default branch held it when the prompt arrived.
   Those commits are pinned, so a push during the task changes nothing. Without either, it means the
@@ -202,7 +203,7 @@ moved, by tool or by shell; add a new one with `supabase migration new <name>`.
   [A PocketBase backend](pocketbase.md).
 
 **`e2e`.** A folder of Playwright tests beside the apps, such as `apps/e2e`: browser tests and tests
-through the real API.
+through the real API. It holds test suites and no feature code, so it has no modules.
 
 - Its top takes `package.json`, `playwright.config.ts`, `tsconfig.json`, `.gitignore`, the `.env`
   files, `README*.md`, `AGENTS.md`, `CLAUDE.md`, its own ESLint and Prettier configs, `.prettierignore`
