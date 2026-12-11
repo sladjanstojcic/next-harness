@@ -31,7 +31,7 @@ tsconfig.json         the options Node runs TypeScript with; locked, like every 
 vitest.config.ts      the harness's Vitest preset, without the integration tests
 src/
   client/
-    <program>.ts      the command's entry, one file per program, and nothing else at this level
+    <program>.ts      the command's entry, one file per program; beside it only that program's tests
     app/              reads the arguments and calls each module's commands; one optional area subfolder
     modules/<module>/
       index.ts        the public entry
@@ -41,7 +41,7 @@ src/
       data/           I/O: ssh, files, processes, the network; one optional area subfolder
     lib/              helpers every module uses, log.ts and env.ts among them; one optional area subfolder
   server/
-    <program>.ts      each program's entry (the service, its own CLI), and nothing else at this level
+    <program>.ts      each program's entry (the service, its own CLI); beside it only that program's tests
     app/              the listeners and the one place that registers each module's handlers; one optional area subfolder
     modules/<module>/
       index.ts, handlers.ts, types.ts, schemas.ts
@@ -173,15 +173,9 @@ folder and ran there:
 $ pnpm install --prod --frozen-lockfile
 ```
 
-It exited with 0 and installed `zod` alone. The service and the command then ran from that folder as above. In a
-project that uses npm the command is `npm ci --omit=dev`. It needs npm's `package-lock.json`; in this pnpm project
-it stopped:
-
-```text
-npm error The `npm ci` command can only install with an existing package-lock.json or
-npm error npm-shrinkwrap.json with lockfileVersion >= 1. Run an install with npm@5 or
-npm error later to generate a package-lock.json file, then try again.
-```
+It exited with 0 and installed `zod` alone. The service and the command then ran from that folder as above. The
+shape takes `pnpm-lock.yaml` at the top and no other lockfile, as the `node-service` shape takes none: the programs'
+packages are installed with pnpm.
 
 ## Moving an older client-server project
 
@@ -208,8 +202,7 @@ goes to its place:
 - Each stand-in in `test/support/` goes beside the code it stands in for, as `<name>.fixture.ts`.
 - The `test` script becomes `vitest run`; init writes `vitest.config.ts` but keeps a script that exists. The `test`
   key in `harness.config.ts` is ignored and can go.
-- Where the programs run, their packages are installed with `npm ci --omit=dev`, or with
-  `pnpm install --prod --frozen-lockfile` in a pnpm project.
+- Where the programs run, their packages are installed with `pnpm install --prod --frozen-lockfile`.
 - A type both sides use stays in `src/shared/`.
 - `git mv` leaves `bin/` and `test/` behind empty; remove them with `rmdir`. In `package.json`, take `bin` and
   `test` out of the `depcruise` script. The older init wrote `depcruise src bin test --config
@@ -218,14 +211,16 @@ goes to its place:
   script becomes `depcruise src --config .dependency-cruiser.json`.
 
 Update the imports as each file moves: `tsc` names each path that no longer resolves. The `node-import` rule
-reports only a relative import written without its `.ts` extension.
+reports a relative import written without its `.ts` extension, and a `#/` or `@/` import that Node loads; an
+`import type` of an alias, and a `package.json` `imports` name such as `#contract`, pass.
 
 ## Limits
 
 - ESLint does not report a path that goes up and back down (`../client/../server/store/todo-list.ts`), a
   path that starts with `./../` (`./../server/store/todo-list.ts`) or a literal `import()` of the other
   side. dependency-cruiser reports all three as `client-not-server`.
-- Every `.ts` file at the top of a side is an entry. A feature file left there is reported once a file in `src/`
+- Every `.ts` file at the top of a side is an entry, except a test, a type test or a fixture: a test of a whole
+  program sits there, beside its entry. A feature file left there is reported once a file in `src/`
   imports it (`entry-side`, `src-not-entry`); one that only tests import, or nothing, passes as one more program.
 - Nothing judges `package.json` `imports` itself.
 - Not run: an agent session, a `.int.test.ts` file under a Vitest config of its own, this shape as one workspace

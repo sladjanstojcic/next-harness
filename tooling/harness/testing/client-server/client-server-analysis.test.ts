@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { analysisOf } from "../../config.ts";
 import { runTool } from "../../core/gates/run-tool.ts";
 import { harnessKnipClientServer } from "../../presets/knip.ts";
-import { depcruise } from "../../tools/analysis.ts";
+import { depcruise, knip } from "../../tools/analysis.ts";
 import { makeRepo } from "../temp-repo.ts";
 import { consumerRepo } from "../template-repo.ts";
+import { clientServerFiles, clientServerProject } from "./client-server-repo.ts";
 
 const WORKSPACE = { path: "", shape: "node-client-server", tools: "eslint-prettier", next: false } as const;
 
@@ -65,6 +67,9 @@ const BREAKING: Record<string, string> = {
   "src/client/app/uses-entry.ts": 'import { tool } from "../tool.ts";\n\nexport const usesEntry = tool;\n',
   "src/client/app/run.test.ts": 'import { run } from "./run.ts";\n\nexport const ran = run({ id: "1" });\n',
   "src/client/app/uses-test.ts": 'import { ran } from "./run.test.ts";\n\nexport const usesTest = ran;\n',
+  "src/client/app/run.test-d.ts": "export const probe = 1;\n",
+  "src/client/app/uses-type-test.ts": 'import { probe } from "./run.test-d.ts";\n\nexport const usesTypeTest = probe;\n',
+  "src/client/app/type-test-user.test.ts": 'import { probe } from "./run.test-d.ts";\n\nexport const typeTestUser = probe;\n',
   "src/server/uses-fixture.ts": `import { fakeStore } from "./modules/notebook/data/store.fixture.ts";\n\nexport const usesFixture = fakeStore;\n`,
   // An entry that imports another entry: depcruise and the source rule entry-side both report it.
   "src/server/uses-entry.ts": 'import { main } from "./serve.ts";\n\nexport const usesEntry = main;\n',
@@ -127,6 +132,7 @@ describe("dependency-cruiser for a node-client-server workspace", () => {
         "src-not-entry src/server/uses-entry.ts",
         "src-not-entry src/client/app/uses-entry.ts",
         "not-to-test src/client/app/uses-test.ts",
+        "not-to-test src/client/app/uses-type-test.ts",
         "not-to-test src/server/uses-fixture.ts",
       ].sort(),
     );
@@ -139,6 +145,20 @@ describe("dependency-cruiser for a node-client-server workspace", () => {
 });
 
 describe("the knip preset for a node-client-server workspace", () => {
+  it("counts a Vitest config of the project's own as test code, in ordinary and production knip", async () => {
+    const files = clientServerFiles();
+    const manifest = JSON.stringify({
+      ...z.record(z.string(), z.unknown()).parse(JSON.parse(files["package.json"] ?? "")),
+      scripts: { test: "vitest run", "test:int": "vitest run --config vitest.int.config.ts" },
+      devDependencies: { vitest: "5.1.0" },
+    });
+    const integration = 'import { defineConfig } from "vitest/config";\n\nexport default defineConfig({ test: { include: ["src/**/*.int.test.ts"] } });\n';
+    const config = 'import { harnessKnipClientServer } from "./tooling/harness/presets/knip.ts";\n\nexport default harnessKnipClientServer();\n';
+    const { root } = clientServerProject(true, { ...files, "package.json": manifest, "vitest.int.config.ts": integration, "knip.config.ts": config });
+    for (const step of [knip.report(root), knip.production(root)]) expect(await runTool(root, step), step.name).toEqual([]);
+    expect(harnessKnipClientServer(root)).toMatchObject({ entry: expect.arrayContaining(["vitest.*.config.ts"]) as unknown });
+  }, 240_000);
+
   it("starts from the entries at each side's top and the fixtures, and ignores harness.config.ts", () => {
     const files = {
       "src/client/tool.ts": "",

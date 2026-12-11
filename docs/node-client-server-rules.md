@@ -42,7 +42,8 @@ A server module has no `commands.ts`, with the mirror of the second `module-shap
 got the same `test-place` line as `test/todo-list.test.ts`. A test, a type test and a fixture are judged as the
 source beside them, so `src/client/format.test.ts`, `src/server/todod.int.test.ts`,
 `src/server/modules/todo/data/store.int.test.ts` and `src/server/lib/clock.fixture.ts` passed. Any `.ts` file at
-the top of a side is taken as an entry; the path rules cannot tell a feature file there from a program.
+the top of a side that is not test code is taken as an entry; the path rules cannot tell a feature file there from
+a program.
 
 The audit alone counts files. It reported an eleventh file in a module's `domain/` once for each file there:
 

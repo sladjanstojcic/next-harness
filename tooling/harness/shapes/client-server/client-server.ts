@@ -82,12 +82,32 @@ const moduleLayout = (side: Side): ModuleLayout => ({
 const kebab = (): PathVerdict => deny("file-name", `Use kebab-case file and folder names in src/ ${LAYOUT}`);
 const tsOnly = (folder: string): PathVerdict =>
   deny("file-name", `Keep ${folder} for pure TypeScript (.ts); a data file belongs in a module's data/ ${LAYOUT}`);
-const TEST_GONE = `Put the test beside its source as <name>.test.ts, and a stand-in tests share beside the code it stands in for as <name>.fixture.ts ${LAYOUT}`;
 const INTEGRATION_PLACE = `Put a test that starts a program or opens a socket beside the data/ or app/ file it tests, or beside the program's entry at the top of its side, as <name>.int.test.ts ${LAYOUT}`;
+
+/** A file in the retired test/ goes beside its source as the same kind of test code. */
+function testGone(path: string): string {
+  if (INTEGRATION_TEST.test(path)) return INTEGRATION_PLACE;
+  if (path.endsWith(".test-d.ts")) return `Put the type test beside its source as <name>.test-d.ts ${LAYOUT}`;
+  return `Put the test beside its source as <name>.test.ts, and a stand-in tests share beside the code it stands in for as <name>.fixture.ts ${LAYOUT}`;
+}
+
+/** bin/ and test/ answer from checkHidden too, which runs before the extension check, so each file there gets only its new place. */
+function retired(path: string): PathVerdict | undefined {
+  const top = path.split("/")[0];
+  if (top === OLD_BIN) return deny("src-shape", BIN_GONE);
+  return top === OLD_TEST ? deny("test-place", testGone(path)) : undefined;
+}
 /** An integration test sits beside a program's entry, or in app/ or a module's data/ of its side. */
 const INTEGRATION_FOLDER = /^src\/(?:client|server)\/(?:[^/]+$|app\/|modules\/[^/]+\/data\/)/;
 /** A test, a type test or a fixture stands for the source file it sits beside. */
 const untested = (path: string): string => path.replace(/(?:\.int)?\.(?:test(?:-d)?|fixture)(\.tsx?)$/, "$1");
+
+/** Test code takes its source's verdict, with the advice naming the test code's own file. */
+function asTestCode(verdict: PathVerdict, file: string): PathVerdict {
+  if (verdict.ok) return verdict;
+  const source = new RegExp(`(?<![\\w.-])${untested(file).replaceAll(".", "\\.")}(?![\\w.-])`, "g");
+  return deny(verdict.rule, verdict.reason.replace(source, file));
+}
 
 /** One source path per folder the shape allows code in; `{name}` takes a fresh token on each use. */
 export const CLIENT_SERVER_PROBES: readonly string[] = [
@@ -140,16 +160,18 @@ function checkSource(path: string): PathVerdict {
   const parts = path.split("/");
   const [top = "", ...inside] = parts;
   const file = parts.at(-1) ?? "";
-  if (top === OLD_BIN) return deny("src-shape", BIN_GONE);
-  if (top === OLD_TEST) return deny("test-place", TEST_GONE);
+  const old = retired(path);
+  if (old !== undefined) return old;
   if (file === ".gitkeep" || !FOLDERS.includes(top)) return ok;
   if (INTEGRATION_TEST.test(file) && !INTEGRATION_FOLDER.test(path)) return deny("test-place", INTEGRATION_PLACE);
-  if (TEST_FILE.test(file)) return checkSource(untested(path));
+  if (TEST_FILE.test(file)) return asTestCode(checkSource(untested(path)), file);
   const [side = "", ...rest] = inside;
   if (side === "shared" && rest.length > 0) return file.endsWith(".ts") ? checkArea("src/shared/", rest, "src/shared/ itself") : tsOnly("src/shared/");
   if (rest.length === 0 || (side !== "client" && side !== "server")) return deny("src-shape", `src/ takes client/, server/ and shared/ only: ${WHERE}`);
   return checkSide(side, rest);
 }
+
+const hiddenInSrc = onlyGitkeepHidden(FOLDERS, () => `Keep visible files in src/; only .gitkeep may be hidden ${LAYOUT}`);
 
 /** The folder rules first, so a test or a stray file is sent to its place; then a .tsx file anywhere else. */
 function checkPath(path: string): PathVerdict {
@@ -183,13 +205,14 @@ export const nodeClientServer: Shape = {
   topEntries,
   topEntryPattern: new RegExp(`${NODE_CONFIGS.source}|${OWN_VITEST_CONFIG.source}`),
   topFolders: [...FOLDERS, OLD_BIN, OLD_TEST],
+  unlimitedFolders: [OLD_TEST],
   topAdvice: `Use an approved entry: code and its tests belong in src/; the top takes package.json, the tsconfig files and the tool configs ${LAYOUT}`,
   jsAdvice: `Use TypeScript (.ts); only a tool config that cannot be TypeScript may be JavaScript ${LAYOUT}`,
   nameAdvice: `Use kebab-case file and folder names in src/ ${LAYOUT}`,
   kebabFolders: FOLDERS,
   isNameExempt: (parts, index) => parts[index] === ".gitkeep",
   jsExceptions: JS_TOOL_CONFIG_NAMES,
-  checkHidden: onlyGitkeepHidden(FOLDERS, () => `Keep visible files in src/; only .gitkeep may be hidden ${LAYOUT}`),
+  checkHidden: (path) => retired(path) ?? hiddenInSrc(path),
   checkPath,
   folderGuidance(folder) {
     const side = /(?:^|\/)src\/(client|server)\//.exec(`${folder}/`)?.[1];

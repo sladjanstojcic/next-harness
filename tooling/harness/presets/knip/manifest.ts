@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { TOOL_CONFIG_NAMES } from "../../shapes/tool-config-names.ts";
+import { OWN_VITEST_CONFIG, TOOL_CONFIG_NAMES } from "../../shapes/tool-config-names.ts";
 
 // What every knip preset reads from a workspace: its package.json, the folders above it and its source files.
 
@@ -85,11 +85,13 @@ function sourceFiles(dir: string): string[] {
 
 /**
  * Test code knip's Vitest plugin does not know, as plain entries, each listed once a file exists: type tests, which the
- * Vitest preset's include leaves out, and fixtures, which production mode then leaves out of its entries and project.
+ * Vitest preset's include leaves out, fixtures, and a Vitest config of the project's own, which production mode would
+ * otherwise call unused; production mode leaves plain entries out of its entries and project.
  */
 export function testEntries(dir: string): string[] {
   const files = sourceFiles(dir);
   return [
+    ...(fs.readdirSync(dir).some((name) => OWN_VITEST_CONFIG.test(name)) ? ["vitest.*.config.ts"] : []),
     ...(files.some((file) => /\.test-d\.tsx?$/.test(file)) ? ["**/*.test-d.{ts,tsx}"] : []),
     ...(files.some((file) => /\.fixture\.tsx?$/.test(file)) ? ["**/*.fixture.{ts,tsx}"] : []),
   ];

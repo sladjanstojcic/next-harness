@@ -11,7 +11,7 @@ package.json          its test script runs Vitest; bin names the entries in src/
 tsconfig.json         nodenext, noEmit, no paths; locked
 src/
   client/
-    <name>.ts         the command's entry, one file per program, and nothing else at this level
+    <name>.ts         the command's entry, one file per program; beside it only that program's tests
     app/              reads the arguments and calls each module's commands; one optional area subfolder
     modules/<module>/
       index.ts        the public entry
@@ -21,7 +21,7 @@ src/
       data/           I/O: ssh, files, processes, the network; one optional area subfolder
     lib/              helpers every module uses, log.ts and env.ts among them; one optional area subfolder
   server/
-    <name>.ts         each program's entry (the service, its own CLI), and nothing else at this level
+    <name>.ts         each program's entry (the service, its own CLI); beside it only that program's tests
     app/              the listeners and the one place that registers each module's handlers; one optional area subfolder
     modules/<module>/
       index.ts, handlers.ts, types.ts, schemas.ts
@@ -53,7 +53,7 @@ src/
 - Only a test or a fixture imports an entry (`src-not-entry`), and only a test or a fixture imports a test or a fixture
   (`not-to-test`). No cycles, type-only ones included.
 - A relative import names its file with `.ts` or `.json` (`node-import`): Node resolves the path as written. Tsconfig
-  `paths` are reported (`tsconfig-node`), and in `src/` a `#/` or `@/` import is `node-import`.
+  `paths` are reported (`tsconfig-node`), and in `src/` a `#/` or `@/` import other than `import type` is `node-import`.
 - "use client", "use server" and "server-only" are reported: they belong to Next.js.
 
 ## Where code goes
@@ -69,7 +69,7 @@ src/
 - Need console output or `process.env` → each side's `src/<side>/lib/log.ts` and `src/<side>/lib/env.ts`, the only
   files that use them (`no-restricted-properties`, `env-access`); `src/shared/` throws and takes values as arguments.
 - Need a package → list it in `dependencies` and import it, Zod in `schemas.ts` and `env.ts` among them. Install the
-  programs' packages where they run with `npm ci --omit=dev`, or `pnpm install --prod --frozen-lockfile` with pnpm.
+  programs' packages where they run with `pnpm install --prod --frozen-lockfile`.
 - Need to read unknown data → narrow it with a type guard or a parser. No folder allows a cast: in `src/`,
   `{...} as T`, `x as unknown as T` and an unchecked cast are reported.
 - Need a pure rule → put it in the module's `domain/` with `<name>.test.ts` beside it (`domain-test`).

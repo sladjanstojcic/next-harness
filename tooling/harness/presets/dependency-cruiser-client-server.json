@@ -74,7 +74,7 @@
       "comment": "No production code imports a test or a fixture: a stand-in tests share is <name>.fixture.ts, used by tests only (client-server layout).",
       "severity": "error",
       "from": { "pathNot": "\\.(?:test(?:-d)?|fixture)\\.ts$" },
-      "to": { "path": "\\.(?:test|fixture)\\.ts$" }
+      "to": { "path": "\\.(?:test(?:-d)?|fixture)\\.ts$" }
     }
   ],
   "options": {

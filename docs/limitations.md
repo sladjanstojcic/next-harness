@@ -178,7 +178,8 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   exist at that moment, and `shared` with `--starter`, because both tools fail on a missing path. Add
   `modules` to them once it exists; the gates work out the paths themselves on every run. A new app
   under `apps/*` is judged with `src/` until git lists a file under its `app/` folder.
-- In a `node-client-server` workspace every `.ts` file at the top of `src/client/` or `src/server/` is an entry. A
+- In a `node-client-server` workspace every `.ts` file at the top of `src/client/` or `src/server/` is an entry,
+  except a test, a type test or a fixture, which tests a whole program beside its entry. A
   feature file left there is reported once a file in `src/` imports it (`entry-side`, `src-not-entry`); one that
   only tests import, or nothing, passes as one more program.
 - The layout follows the files git lists under `app/` and `src/app/`. The Write tool cannot switch it,

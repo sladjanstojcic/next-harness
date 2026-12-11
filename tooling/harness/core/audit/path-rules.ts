@@ -36,7 +36,7 @@ function folderFindings(harness: Harness, inventory: string[], selected: Set<str
     const found = workspaceOf(harness.workspaces, folder);
     const shape = found?.entry.shapeImpl;
     const local = found?.path ?? folder;
-    if (shape?.unlimitedFolders?.includes(local)) continue;
+    if (shape?.unlimitedFolders?.some((unlimited) => `${local}/`.startsWith(`${unlimited}/`))) continue;
     const limit = shape?.limits.folderFiles ?? MAX_FOLDER_FILES;
     if (members.length <= limit) continue;
     const destination = folderDestination(found, folder);

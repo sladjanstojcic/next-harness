@@ -34,7 +34,7 @@ export interface Shape {
   jsExceptions: readonly string[];
   routeRoot?: string;
   limits: { fileLines: number; folderFiles: number; pageLines: number };
-  /** Workspace-relative folders with no folder-size limit. */
+  /** Workspace-relative folders, and the folders below them, with no folder-size limit. */
   unlimitedFolders?: readonly string[];
   /** The way out of a full folder, given its workspace-relative path. */
   folderGuidance(folder: string): string;

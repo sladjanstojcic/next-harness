@@ -61,6 +61,10 @@ const ROWS: [file: string, code: string, expected: string[]][] = [
   ["src/server/modules/notes/data/to-entry.ts", importing("../../../notesd.ts"), RESTRICTED],
   ["src/server/notesd.int.test.ts", importing("./notesd.ts"), []],
   ["src/server/modules/notes/data/to-entry.int.test.ts", importing("../../../notesd.ts"), []],
+  ["src/server/app/to-entry.fixture.ts", importing("../notesd.ts"), []],
+  ["src/client/to-server.test.ts", importing("../server/lib/b.ts"), RESTRICTED],
+  ["src/client/app/to-server.fixture.ts", importing("../../server/lib/b.ts"), RESTRICTED],
+  ["src/server/app/to-client.test-d.ts", importing("../../client/lib/b.ts"), RESTRICTED],
   ["src/server/files.ts", builtin("node:fs"), []],
   ["src/shared/to-client.ts", importing("../client/lib/b.ts"), RESTRICTED],
   ["src/shared/to-server.ts", importing("../server/lib/b.ts"), RESTRICTED],
@@ -93,6 +97,7 @@ const ROWS: [file: string, code: string, expected: string[]][] = [
   ["src/server/floats.test.ts", `import { test } from "vitest";\n\n${WORK}test("x", () => {\n  work();\n});\n`, ["harness-vitest/expect-expect", ...FLOATING]],
   ["src/server/floats.ts", `${WORK}work();\n`, FLOATING],
   ["src/server/lib/fake.fixture.ts", BANG, []],
+  ["src/server/lib/fake.test-d.ts", BANG, []],
   ["src/server/bang.ts", BANG, ["@typescript-eslint/no-non-null-assertion"]],
   // No folder holds adapter casts: the two sides are nearly all the code. Tests keep their exemption from no-unsafe-type-assertion.
   ["src/server/object-cast.ts", OBJECT_CAST, OBJECT_CAST_RULES],

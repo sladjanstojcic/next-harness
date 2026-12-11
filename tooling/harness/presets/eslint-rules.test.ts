@@ -23,28 +23,30 @@ const ALIASES = { renderer: ["@/", "@renderer/"], contract: ["@shared/", "@contr
  * from bin/ to the top of src/client/ and src/server/, and again when console output was allowed in each side's
  * lib/log.ts alone and src/shared/ took five Node built-ins, and again when that message stopped promising no I/O;
  * every layout but client-server again when fixtures (`*.fixture.ts`) took the test exemptions; client-server again when
- * its tests moved beside their source on Vitest, took the other layouts' test exemptions and may import the entry they run
+ * its tests moved beside their source on Vitest, took the other layouts' test exemptions and may import the entry they run;
+ * every layout again when type tests (`*.test-d.ts`) took the test exemptions, and client-server again when its tests
+ * kept the rule against importing the other side
  */
 const BEFORE: Record<string, string> = {
-  app: "e2f3098de3124b5f50ccbc496f20e348447c446ff59bc4d93b2afa8da6053ce9",
-  "app with shadcn": "e42f826f5de8e49f441afc8debdde7a2afaa5af34680566c8ad73e250665630a",
-  "app-root": "7fb60e627a288c5e628be8addfc163e06244c80c49070d1e98df19298cfd8d99",
-  "app-root with shadcn": "b8f2556a68f035670b84bdffe2b8746a351955a075915221895aaf4207284fe8",
-  package: "070eec6aae1ee3ff0e5133a8577053e1175a5c65d1af2fcbd7ad05c1413a3d6b",
-  "package with shadcn": "070eec6aae1ee3ff0e5133a8577053e1175a5c65d1af2fcbd7ad05c1413a3d6b",
-  electron: "a92082dc94743ad14abd90cf8996f90382e1bb508657a96da13189573ecbff4f",
-  "electron with shadcn": "263647323cc2927fd8843bfb0efc5ae55efcecb280a08838d69ee63aab881cd1",
-  spa: "086fd6a5bc6072092784b055b5e98e5b8817dd3cc9d11c6842c16607e50216c8",
-  "spa with shadcn": "d1ff8750972ef0e557321bb3124e7b56cf4b701bf9befe01fd6d182fd42a20e9",
-  pocketbase: "58655819b3dcf05fbae20953f0c2e5f9d37fe94d5514a8b837c4016076bafae3",
-  "pocketbase with shadcn": "58655819b3dcf05fbae20953f0c2e5f9d37fe94d5514a8b837c4016076bafae3",
-  e2e: "c4d83fdb2055d0782aa9cbfec64d7ee7e900763637689e57c263cceb7ed86c57",
-  "e2e with shadcn": "c4d83fdb2055d0782aa9cbfec64d7ee7e900763637689e57c263cceb7ed86c57",
-  "electron with aliases": "c65a3b1f31ae02dc4e8aed8bd451411e26145b4ff249fe01470be25d367b4f40",
-  service: "89d6b810c9e7b8a8ea31a78fdd7726aaaac834e52ed7c590986929aa9b22ae48",
-  "service with shadcn": "89d6b810c9e7b8a8ea31a78fdd7726aaaac834e52ed7c590986929aa9b22ae48",
-  "client-server": "92de243b1e63cb4416731b1e36534d653d30e41acb6da1d95bb07bd48e38c9c2",
-  "client-server with shadcn": "92de243b1e63cb4416731b1e36534d653d30e41acb6da1d95bb07bd48e38c9c2",
+  app: "a8ec768c0c4b31ecba15f61d35e6a5896a40b3f4e32c4796509417ccc66d8aa7",
+  "app with shadcn": "eddcecfe5779ed52b047c96b09621347db1e8c4a9cccfe68a918efab28112f72",
+  "app-root": "9bdee425aab4fa346d70ca93c207a9eb7731fa382ba2457625a242681bd9dc4c",
+  "app-root with shadcn": "2ed7676b9f75324d3e66708083362b02bae7d20511cb5c5e523e9a62cfc90cd1",
+  package: "ff396c3800b284909fbe46f2dd72fdfbb8875e32849a9a771ff73031fc26ebca",
+  "package with shadcn": "ff396c3800b284909fbe46f2dd72fdfbb8875e32849a9a771ff73031fc26ebca",
+  electron: "d5f9b232bde7619f85e36f19ff6dcaeab252447ac687d0faf98730c9ad0f1fa7",
+  "electron with shadcn": "fa06d9147a294880636a42c91c780f207c6edf4002361f335e492077e04dc161",
+  spa: "1513d37a2a791ac599b7b10b4d884d293f1b6c889be3c069bb41c068bc0e8ca4",
+  "spa with shadcn": "bb2af36e365f8d1bd91711b0659a2d6a3ab4ca68b416d0bfc80be8c70fa4ede4",
+  pocketbase: "8cda45894a79240a6949ce9568d356ae614eb80146022953e6a705595609d334",
+  "pocketbase with shadcn": "8cda45894a79240a6949ce9568d356ae614eb80146022953e6a705595609d334",
+  e2e: "26e6b76ccb91b89b1944b2850bde3fde886c83b3a20605b98378bc27dc4e8ce3",
+  "e2e with shadcn": "26e6b76ccb91b89b1944b2850bde3fde886c83b3a20605b98378bc27dc4e8ce3",
+  "electron with aliases": "7a595854a317efdf5d23f282f9b687ceac6ad5a188a93f1e95b395578868bc4c",
+  service: "b5cbae934ed609d5c5d00aa588e46ce7739c9533ac8c913f92aac9cb0a574cbd",
+  "service with shadcn": "b5cbae934ed609d5c5d00aa588e46ce7739c9533ac8c913f92aac9cb0a574cbd",
+  "client-server": "6efe8269c4f77f334ed0d9512d50ecaf696c15e57610c0fd90a13484a3238d9d",
+  "client-server with shadcn": "6efe8269c4f77f334ed0d9512d50ecaf696c15e57610c0fd90a13484a3238d9d",
 };
 
 const sha = (value: unknown): string => createHash("sha256").update(JSON.stringify(value)).digest("hex");
