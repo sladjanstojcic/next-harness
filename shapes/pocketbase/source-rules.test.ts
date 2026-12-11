@@ -11,20 +11,20 @@ function rules(name: string, text: string): [string, number][] {
 
 describe("pocketbase source rules", () => {
   it.each([
-    ['import { end } from "./sessions/end-session.ts";\n', [["pb-entry-module", 1]]],
+    ['import { end } from "./modules/sessions/handlers.ts";\n', [["pb-entry-module", 1]]],
     ['import type { Session } from "../types/contracts.ts";\n', [["pb-entry-module", 1]]],
     ["export const version = 1;\n", [["pb-entry-module", 1]]],
     ["export type Mode = 'a';\n", [["pb-entry-module", 1]]],
     ["const x = 1;\nexport {};\n", [["pb-entry-module", 2]]],
-    ['import api = require("./sessions/api");\n', [["pb-entry-module", 1]]],
-    ['import type api = require("./sessions/api");\n', [["pb-entry-module", 1]]],
+    ['import api = require("./modules/sessions/index");\n', [["pb-entry-module", 1]]],
+    ['import type api = require("./modules/sessions/index");\n', [["pb-entry-module", 1]]],
   ])("reports top-level module syntax in an entry: %s", (text, expected) => {
     expect(rules(ENTRY, text)).toEqual(expected);
   });
 
   it("accepts an entry that takes its types through import() expressions and requires inside the handler", () => {
     const text =
-      'routerAdd("POST", "/x", (e) => {\n  const s: import("./sessions/end-session.ts").Api = require(`${__hooks}/sessions/end-session.js`);\n  return s.end(e);\n});\n';
+      'routerAdd("POST", "/x", (e) => {\n  const s: import("./modules/sessions/index.ts").Api = require(`${__hooks}/modules/sessions/index.js`);\n  return s.end(e);\n});\n';
     expect(rules(ENTRY, text)).toEqual([]);
   });
 
@@ -49,7 +49,7 @@ describe("pocketbase source rules", () => {
   });
 
   it("leaves a required module alone: it is a CommonJS module and may import and export", () => {
-    expect(rules("pb_hooks/sessions/end-session.ts", 'import type { A } from "../../types/contracts.ts";\nexport function end() {}\n')).toEqual([]);
+    expect(rules("pb_hooks/modules/sessions/handlers.ts", 'import type { A } from "../../../types/contracts.ts";\nexport function end() {}\n')).toEqual([]);
   });
 
   it.each([

@@ -101,7 +101,7 @@ describe("Done tool results", () => {
   it("runs no tests for a pocketbase workspace without a test script and says so", async () => {
     const repo = pocketbaseRepo({ "node_modules/.bin/vitest": "" });
     const run = vi.spyOn(runner, "runTool").mockResolvedValue([]);
-    const result = await doneGate(repo.root, [`${PB}/pb_hooks/sessions/end-session.ts`]);
+    const result = await doneGate(repo.root, [`${PB}/pb_hooks/modules/sessions/handlers.ts`]);
     expect(result.report.split("\n")).toContain(`test (${PB}): skipped (no test script)`);
     expect(run.mock.calls.some(([, step]) => step.name === "vitest" && step.cwd?.endsWith(`/${PB}`) === true)).toBe(false);
   });

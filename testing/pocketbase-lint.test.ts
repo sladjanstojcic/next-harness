@@ -29,24 +29,24 @@ const RUN = "interface Done {\n  done: boolean;\n}\n\nexport function run(e: Req
 
 /** One file per case of the brief, with the rule ids ESLint must report there. */
 const ROWS: [file: string, code: string, expected: string[]][] = [
-  ["pb_hooks/a.pb.ts", 'routerAdd("GET", "/a", (e) => require<typeof import("./a/run.js")>(`${__hooks}/a/run.js`).run(e));\n', []],
+  ["pb_hooks/a.pb.ts", 'routerAdd("GET", "/a", (e) => require<typeof import("./modules/a/index.js")>(`${__hooks}/modules/a/index.js`).run(e));\n', []],
   [
     "pb_hooks/b.pb.ts",
-    'routerAdd("GET", "/b", (e) => (require<typeof import("./a/run.js")>(`${__hooks}/a/run.js`) as { run: (event: RequestEvent) => unknown }).run(e));\n',
+    'routerAdd("GET", "/b", (e) => (require<typeof import("./modules/a/index.js")>(`${__hooks}/modules/a/index.js`) as { run: (event: RequestEvent) => unknown }).run(e));\n',
     ["no-restricted-syntax"],
   ],
-  ["pb_hooks/a/run.ts", RUN, []],
+  ["pb_hooks/modules/a/index.ts", RUN, []],
   [
-    "pb_hooks/a/read.ts",
+    "pb_hooks/modules/a/handlers.ts",
     "interface Command {\n  name: string;\n}\n\nexport function read(e: RequestEvent): Command {\n  const command = e.requestInfo() as unknown as Command;\n  return command;\n}\n",
     ["no-restricted-syntax", "@typescript-eslint/no-unsafe-type-assertion"],
   ],
   [
-    "pb_hooks/a/host.ts",
+    "pb_hooks/modules/a/data/host.ts",
     'type Host = Omit<App, "x">;\n\nexport function find(app: App): void {\n  (app as Host).findRecordById("s", "1");\n}\n',
     ["@typescript-eslint/no-unsafe-call"],
   ],
-  ["pb_hooks/a/log.ts", "export function log(): void {\n  console.log(1);\n}\n", ["no-console"]],
+  ["pb_hooks/lib/log.ts", "export function log(): void {\n  console.log(1);\n}\n", ["no-console"]],
 ];
 
 interface Result {
@@ -59,7 +59,13 @@ describe("the pocketbase preset layout", () => {
     expect(layoutOf({ path: "pocketbase", shape: "pocketbase", next: false })).toBe("pocketbase");
     expect(PRESET_PROBES.pocketbase).toEqual([
       "pb_hooks/{name}.pb.ts",
-      "pb_hooks/{name}/{name}.ts",
+      "pb_hooks/modules/{name}/index.ts",
+      "pb_hooks/modules/{name}/handlers.ts",
+      "pb_hooks/modules/{name}/domain/{name}.ts",
+      "pb_hooks/modules/{name}/domain/{name}.test.ts",
+      "pb_hooks/modules/{name}/data/{name}/{name}.ts",
+      "pb_hooks/lib/{name}.ts",
+      "pb_hooks/lib/{name}/{name}.ts",
       "pb_migrations/1_{name}.ts",
       "shared/{name}.ts",
       "tests/{name}/{name}.test.ts",
@@ -67,7 +73,7 @@ describe("the pocketbase preset layout", () => {
   });
 
   it("keeps the typed rules, the cast rules and no-console on hook code, and lets require be", () => {
-    const hook = expectedRules("pb_hooks/a/b.ts", "pocketbase");
+    const hook = expectedRules("pb_hooks/modules/a/handlers.ts", "pocketbase");
     for (const rule of ["@typescript-eslint/no-unsafe-call", "@typescript-eslint/no-unsafe-type-assertion", "no-console"])
       expect(hook[rule], rule).toBe("error");
     expect(JSON.stringify(hook["no-restricted-syntax"])).not.toContain(JSON.stringify(REQUIRE));
@@ -112,12 +118,12 @@ describe("the pocketbase preset layout", () => {
       expect(ignored?.ruleId, file).toBeNull();
       expect(ignored?.message, file).toMatch(/ignore/i);
     }
-    for (const file of ["pb_hooks/a/read.ts", "pb_hooks/b.pb.ts"])
+    for (const file of ["pb_hooks/modules/a/handlers.ts", "pb_hooks/b.pb.ts"])
       for (const { ruleId, message } of found(file)) if (ruleId === "no-restricted-syntax") expect(message, file).toMatch(/\(PocketBase layout\)\.$/);
     expect(
       found("pb_hooks/b.pb.ts")
         .map(({ message }) => message)
         .join(),
-    ).toContain('require<typeof import("./<area>/<name>.js")>(...)');
+    ).toContain('require<typeof import("./modules/<module>/index.js")>(...)');
   }, 120_000);
 });

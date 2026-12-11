@@ -24,7 +24,7 @@ function workspaceTodo(root: string, workspace: WorkspaceEntry): string[] {
   const tsconfig = fs.existsSync(path.join(dir, "tsconfig.json"))
     ? []
     : [
-        `Give ${workspace.path}/ its own tsconfig.json with "strict": true, "moduleDetection": "legacy" and the folders pb_hooks, pb_migrations, shared and types in "include" (init does not write it).`,
+        `Give ${workspace.path}/ its own tsconfig.json with "strict": true, "moduleDetection": "legacy", the folders pb_hooks, pb_migrations, shared and types in "include" and "**/*.test.ts" in "exclude" (init does not write it).`,
       ];
   const declared = fs.existsSync(types) && fs.readdirSync(types).some((file) => VENDORED.test(file));
   const declarations = declared

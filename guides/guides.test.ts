@@ -112,7 +112,15 @@ describe("the guides", () => {
 
   it("pocketbase types require by its type argument, declared in types/require.d.ts, and names the widened any", () => {
     const text = readGuide("pocketbase").replace(/\s+/g, " ");
-    for (const named of ['require<typeof import("./<area>/<name>.js")>(...)', "no cast", "types/require.d.ts", "console is denied by lint.", "`Omit`", "`&`"]) {
+    for (const named of [
+      'require<typeof import("./modules/<module>/index.js")>(...)',
+      "`lib/` requires no module",
+      "no cast",
+      "types/require.d.ts",
+      "console is denied by lint.",
+      "`Omit`",
+      "`&`",
+    ]) {
       expect(text).toContain(named);
     }
     expect(text).not.toContain("lint pass");

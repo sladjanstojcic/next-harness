@@ -21,7 +21,7 @@ const GLOBALS: ReadonlySet<string> = new Set([
   "__hooks",
 ]);
 
-const ENTRY_MODULE = `PocketBase loads an entry as a script, not a module: move this into pb_hooks/<area>/ and require it inside the handler; take types through import("...") expressions or ambient declarations in types/ ${POCKETBASE_LAYOUT}.`;
+const ENTRY_MODULE = `PocketBase loads an entry as a script, not a module: move this into pb_hooks/modules/<module>/ and require its index.js inside the handler; take types through import("...") expressions or ambient declarations in types/ ${POCKETBASE_LAYOUT}.`;
 const REQUIRE_SCOPE = `Call require() inside the handler: PocketBase runs each handler in its own VM, where a value from the file's top level does not exist ${POCKETBASE_LAYOUT}.`;
 const SHARED_PURE = `Keep shared/ to plain values and types: the PocketBase VM and the app both load this file, so it may not use require, a package, Node or a PocketBase global ${POCKETBASE_LAYOUT}.`;
 
@@ -32,7 +32,7 @@ function isModuleSyntax(ts: Compiler, statement: ts.Statement): boolean {
   return ts.canHaveModifiers(statement) && ts.getModifiers(statement)?.some(({ kind }) => kind === ts.SyntaxKind.ExportKeyword) === true;
 }
 
-function isRequire(ts: Compiler, node: ts.Node): boolean {
+export function isRequire(ts: Compiler, node: ts.Node): boolean {
   return ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "require";
 }
 
@@ -44,7 +44,7 @@ function runtimeSpecifier(ts: Compiler, node: ts.Node): ts.Expression | undefine
 }
 
 /** A PocketBase global read as a value, not a property name, a renamed key or the name a declaration gives; the caller skips types. */
-function isGlobalValue(ts: Compiler, node: ts.Node): boolean {
+export function isGlobalValue(ts: Compiler, node: ts.Node): boolean {
   if (!ts.isIdentifier(node) || !GLOBALS.has(node.text)) return false;
   const { parent } = node;
   const renamedKey = (ts.isBindingElement(parent) || ts.isImportSpecifier(parent) || ts.isExportSpecifier(parent)) && parent.propertyName === node;

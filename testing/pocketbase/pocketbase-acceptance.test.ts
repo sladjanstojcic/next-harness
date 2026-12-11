@@ -54,7 +54,10 @@ describe("a Next app with its PocketBase backend in pocketbase/", () => {
   it.each([
     [`${PB}/pb_hooks/commands.ts`, "export const run = 1;\n", "module-shape"],
     [ENTRY, "export const route = 1;\n", "pb-entry-module"],
-    [ENTRY, 'const { endSession } = require(`${__hooks}/sessions/end-session.ts`);\nrouterAdd("POST", "/x", () => endSession());\n', "pb-require-scope"],
+    [ENTRY, 'const { endSession } = require(`${__hooks}/modules/sessions/index.js`);\nrouterAdd("POST", "/x", () => endSession());\n', "pb-require-scope"],
+    [ENTRY, 'routerAdd("POST", "/x", () => require(`${__hooks}/modules/sessions/handlers.js`));\n', "module-public-api"],
+    [`${PB}/pb_hooks/lib/stamp.ts`, 'import { endSession } from "../modules/sessions/index.js";\n\nexport const stamp = endSession;\n', "lib-not-modules"],
+    [`${PB}/pb_hooks/modules/sessions/domain/title.ts`, "export const title = (name: string): string => name;\n", "domain-test"],
     [`${PB}/shared/x.ts`, 'import fs from "node:fs";\n\nexport const read = fs.readFileSync;\n', "pb-shared-pure"],
     [ENTRY, '// oxlint-disable-next-line no-undef\nrouterAdd("GET", "/x", () => undefined);\n', "inline-disable"],
   ])("reports %s as %s's one finding", (file, text, rule) => {
@@ -74,10 +77,22 @@ describe("a Next app with its PocketBase backend in pocketbase/", () => {
     expect(found(repo.root)).toEqual([`${statusTest} test-determinism`]);
   });
 
-  it("denies a generic folder in pb_hooks/", async () => {
-    const outcome = await session(pocketbaseRepo()).write(`${PB}/pb_hooks/utils/a.ts`);
+  it("denies a generic folder in pb_hooks/lib/", async () => {
+    const outcome = await session(pocketbaseRepo()).write(`${PB}/pb_hooks/lib/utils/a.ts`);
     expect(outcome).toMatchObject({ kind: "deny", guard: "structure-write" });
     expect(outcome.reason).toContain("generic-folder");
+  });
+
+  it("denies an older project's area folder with a message that names its module", async () => {
+    const outcome = await session(pocketbaseRepo()).write(`${PB}/pb_hooks/sessions/end-session.ts`);
+    expect(outcome).toMatchObject({ kind: "deny", guard: "structure-write" });
+    expect(outcome.reason).toContain("a feature's code belongs in pb_hooks/modules/sessions/ (handlers.ts, domain/, data/, exposed through index.ts)");
+  });
+
+  it("lets an older project move an area into modules/ with git mv", async () => {
+    const older = pocketbaseRepo({ [`${PB}/pb_hooks/sessions/end-session.ts`]: "export const end = 1;\n" });
+    const command = `mkdir -p ${PB}/pb_hooks/modules/sessions && git mv ${PB}/pb_hooks/sessions/end-session.ts ${PB}/pb_hooks/modules/sessions/handlers.ts`;
+    expect(await session(older).shell(command)).toEqual({ kind: "allow" });
   });
 
   it("denies an edit of a committed migration", async () => {
@@ -114,7 +129,7 @@ describe("imports across the app and pocketbase/", () => {
   it.each([
     [
       `${LISTINGS}/server/load.ts`,
-      'import "server-only";\nimport { endSession } from "../../../../pocketbase/pb_hooks/sessions/end-session.ts";\n\nexport const end = endSession;\n',
+      'import "server-only";\nimport { endSession } from "../../../../pocketbase/pb_hooks/modules/sessions/index.ts";\n\nexport const end = endSession;\n',
     ],
     [
       `${LISTINGS}/domain/status.ts`,
@@ -132,7 +147,7 @@ describe("imports across the app and pocketbase/", () => {
 
 const LONG = 300_000;
 const CAST =
-  'routerAdd("POST", "/api/sessions/end", (event) => {\n  const { endSession } = require<typeof import("./sessions/end-session.js")>(`${__hooks}/sessions/end-session.js`) as { endSession: () => unknown };\n  event.json(200, endSession());\n});\n';
+  'routerAdd("POST", "/api/sessions/end", (event) => {\n  const { endSession } = require<typeof import("./modules/sessions/index.js")>(`${__hooks}/modules/sessions/index.js`) as { endSession: () => unknown };\n  event.json(200, endSession());\n});\n';
 
 /** The CI gate with the real tools in `folder` and every other step stubbed as passing: the root app is the template's own. */
 async function gateOn(repo: RepoFixture, folder: string) {
@@ -151,6 +166,7 @@ describe.each([PB, "services/pocketbase"])("the CI gate on %s/ with ESLint and P
       expect(result.lines).toEqual([
         ...["prettier", "eslint", "eslint-preset", "tsc"].map((step) => `${step} (${folder}): passed`),
         `test (${folder}): skipped (no test script)`,
+        `stryker (${folder}): skipped (no merge base)`,
       ]);
       expect(result.report).not.toMatch(/oxlint|oxfmt/);
       expect(result.passed, result.report).toBe(true);

@@ -21,8 +21,19 @@ describe("pocketbase shape", () => {
     "pb_hooks/sessions.pb.ts",
     "pb_hooks/listing-sync.pb.ts",
     "pb_hooks/.gitkeep",
-    "pb_hooks/sessions/end-session.ts",
-    "pb_hooks/renewals/commands.ts",
+    "pb_hooks/modules/sessions/index.ts",
+    "pb_hooks/modules/sessions/handlers.ts",
+    "pb_hooks/modules/sessions/types.ts",
+    "pb_hooks/modules/sessions/schemas.ts",
+    "pb_hooks/modules/sessions/domain/title.ts",
+    "pb_hooks/modules/sessions/domain/title.test.ts",
+    "pb_hooks/modules/sessions/domain/title.fixture.ts",
+    "pb_hooks/modules/sessions/domain/pricing/total.ts",
+    "pb_hooks/modules/sessions/data/notes.ts",
+    "pb_hooks/modules/sessions/data/notes/find.ts",
+    "pb_hooks/modules/sessions/.gitkeep",
+    "pb_hooks/lib/stamp.ts",
+    "pb_hooks/lib/dates/stamp.ts",
     "pb_migrations/001_first_collection.ts",
     "pb_migrations/1700000000_add-index.ts",
     "pb_migrations/.gitkeep",
@@ -47,11 +58,21 @@ describe("pocketbase shape", () => {
     ["pb_public/index.html", "unknown-root"],
     ["release.json", "unknown-root"],
     ["pb_hooks/commands.ts", "module-shape"],
-    ["pb_hooks/renewals/renewals.pb.ts", "module-shape"],
+    ["pb_hooks/modules/renewals/renewals.pb.ts", "module-shape"],
     ["pb_hooks/Sessions.pb.ts", "file-name"],
-    ["pb_hooks/renewals/deep/commands.ts", "nesting"],
-    ["pb_hooks/utils/format.ts", "generic-folder"],
-    ["pb_hooks/sessions/readme.md", "module-shape"],
+    ["pb_hooks/modules/sessions/readme.md", "module-shape"],
+    ["pb_hooks/modules/sessions/routes.ts", "module-shape"],
+    ["pb_hooks/modules/sessions/server.ts", "module-shape"],
+    ["pb_hooks/modules/sessions/domain/a/b/title.ts", "nesting"],
+    ["pb_hooks/modules/sessions/domain/utils/title.ts", "generic-folder"],
+    ["pb_hooks/modules/Sessions/index.ts", "file-name"],
+    ["pb_hooks/modules/index.ts", "module-shape"],
+    ["pb_hooks/lib/dates/a/stamp.ts", "nesting"],
+    ["pb_hooks/lib/utils/stamp.ts", "generic-folder"],
+    ["pb_hooks/lib/Dates/stamp.ts", "file-name"],
+    ["pb_hooks/lib/readme.md", "module-shape"],
+    ["pb_hooks/renewals/commands.ts", "module-shape"],
+    ["pb_hooks/renewals/deep/commands.ts", "module-shape"],
     ["pb_migrations/add_index.ts", "module-shape"],
     ["pb_migrations/2026/001_first.ts", "module-shape"],
     ["pb_migrations/001_First.ts", "module-shape"],
@@ -69,6 +90,18 @@ describe("pocketbase shape", () => {
     if (!found.ok && rule !== "js-file" && rule !== "unknown-root") expect(found.reason).toMatch(/\(PocketBase layout\)\.$/);
   });
 
+  it.each([
+    ["pb_hooks/sessions/end-session.ts", "pb_hooks/modules/sessions/", "pb_hooks/modules/sessions/handlers.ts"],
+    ["pb_hooks/renewals/deep/commands.ts", "pb_hooks/modules/renewals/", "pb_hooks/modules/renewals/data/deep/commands.ts"],
+    ["pb_hooks/Old_Area/a.ts", "pb_hooks/modules/<module>/", "pb_hooks/modules/old-area/handlers.ts"],
+    ["pb_hooks/commands.ts", "pb_hooks/modules/<module>/", "pb_hooks/modules/renewals/handlers.ts"],
+  ])("sends %s to %s, a place the layout takes", (file, place, accepted) => {
+    const found = verdict(file);
+    expect(found.ok ? "" : found.reason).toContain(place);
+    expect(found.ok ? "" : found.reason).toContain("pb_hooks/lib/");
+    expect(verdict(accepted)).toEqual({ ok: true });
+  });
+
   it("counts no folder size in pb_migrations", () => {
     const files = Object.fromEntries(Array.from({ length: 12 }, (_, n) => [`pocketbase/pb_migrations/${String(n + 2).padStart(3, "0")}_step.ts`, "\n"]));
     expect(audit(pocketbaseRepo(files).root).filter(({ rule }) => rule === "folder-size")).toEqual([]);
@@ -81,12 +114,31 @@ describe("pocketbase shape", () => {
     expect(found[0]?.message).toContain("(PocketBase layout)");
   });
 
-  it("sends hook code several areas use to an area of its own, since shared/ takes no PocketBase global", () => {
-    const files = Object.fromEntries(Array.from({ length: 11 }, (_, n) => [`pocketbase/pb_hooks/sessions/step-${String(n)}.ts`, "\n"]));
+  it("sends a full module to a second module and hook code every module uses to pb_hooks/lib/, since shared/ takes no PocketBase global", () => {
+    const files = Object.fromEntries(Array.from({ length: 11 }, (_, n) => [`pocketbase/pb_hooks/modules/sessions/data/step-${String(n)}.ts`, "\n"]));
     const message = audit(pocketbaseRepo(files).root).find(({ rule }) => rule === "folder-size")?.message ?? "";
-    expect(message).toContain("hook code several areas use gets an area of its own, as in pb_hooks/lookups/");
+    expect(message).toContain("split a module that has grown past the limit into a second one in pb_hooks/modules/");
+    expect(message).toContain("hook code every module uses belongs in pb_hooks/lib/, as in pb_hooks/lib/lookups/");
     expect(message).toContain("shared/ takes only plain values and types, with no PocketBase global");
-    expect(verdict("pb_hooks/lookups/find-user.ts")).toEqual({ ok: true });
+    expect(verdict("pb_hooks/lib/lookups/find-user.ts")).toEqual({ ok: true });
+  });
+
+  it("asks for a test beside each domain/ file and not beside its test, fixture or data/ code", () => {
+    const { root } = pocketbaseRepo({
+      "pocketbase/pb_hooks/modules/sessions/domain/title.ts": "export const title = (name: string): string => name;\n",
+      "pocketbase/pb_hooks/modules/sessions/domain/title.fixture.ts": "export const name = 'Acme';\n",
+      "pocketbase/pb_hooks/modules/sessions/domain/total.ts": "export const total = 1;\n",
+      "pocketbase/pb_hooks/modules/sessions/domain/total.test.ts": "export {};\n",
+      "pocketbase/pb_hooks/modules/sessions/data/notes.ts": "export const notes = 1;\n",
+    });
+    const found = audit(root).filter(({ rule }) => rule === "domain-test");
+    expect(found.map(({ file, message }) => [file, message])).toEqual([
+      [
+        "pocketbase/pb_hooks/modules/sessions/domain/title.ts",
+        "Put the domain rule's test beside it at pocketbase/pb_hooks/modules/sessions/domain/title.test.ts (PocketBase layout).",
+      ],
+    ]);
+    expect(checkPath("pocketbase/pb_hooks/modules/sessions/domain/title.test.ts", harness)).toEqual({ ok: true });
   });
 
   it("reports module syntax in an entry through the audit, on the entry's line", () => {
