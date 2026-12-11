@@ -14,6 +14,7 @@ import { MIN_BRANCH_COVERAGE } from "../../shapes/limits.ts";
 import { TEST_FILE } from "../../shapes/shape.ts";
 import type { WorkspaceTools } from "../index.ts";
 import { bin, relativePath, TEST_TIMEOUT_MS } from "../tool-set.ts";
+import { listCommand, listedTests } from "./vitest-list.ts";
 
 const NAME = "branch-coverage";
 const PROVIDER = "@vitest/coverage-v8";
@@ -21,16 +22,6 @@ const PROVIDER = "@vitest/coverage-v8";
 const summary = z.record(z.string(), z.object({ branches: z.object({ total: z.number(), pct: z.number() }) }));
 
 const testOf = (file: string): string => file.replace(/\.ts$/, ".test.ts");
-
-const listed = z.array(z.object({ file: z.string() }));
-
-/** Vitest's own list of the given test files its config includes; `--json` comes last, as a value after it is its output file. */
-const listCommand = (dir: string, tests: string[]): string[] => [bin(dir, "vitest"), "list", "--filesOnly", ...tests, "--json"];
-
-const listedTests = (dir: string, stdout: string): Set<string> => {
-  const real = fs.realpathSync(dir);
-  return new Set(listed.parse(JSON.parse(stdout)).map(({ file }) => relativePath(real, file)));
-};
 
 /** The tests among `tests` the workspace's Vitest config includes, workspace-relative, or the failed call's output. */
 function includedTests(root: string, dir: string, tests: string[]): Set<string> | string {

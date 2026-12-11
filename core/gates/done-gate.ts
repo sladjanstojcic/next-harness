@@ -20,6 +20,7 @@ import { depcruise, jscpd } from "../../tools/analysis.ts";
 import { ALL_TOOL_CONFIG_NAMES } from "../../shapes/tool-config-names.ts";
 import { toolWorkspaces, workspaceTools, type WorkspaceTools } from "../../tools/index.ts";
 import { testScript } from "../../tools/test-script.ts";
+import { vitestLists } from "../../tools/analysis/vitest-list.ts";
 import { relativePath } from "../../tools/tool-set.ts";
 import { typecheckProjects } from "../../tools/typescript.ts";
 import { knipStep, lacksSources, skippedLine, skippedTest, summarizePreExisting } from "./ci-steps.ts";
@@ -147,12 +148,15 @@ async function analysisPhase({ directory, harness, groups, run, skipped }: GateR
   }
 }
 
-async function testPhase({ directory, groups, run, skipped }: GateRun): Promise<void> {
+async function testPhase({ directory, harness, groups, run, skipped }: GateRun): Promise<void> {
+  const lists = vitestLists(directory, harness);
   // A workspace's own test script has no notion of related tests: it runs whole.
   for (const { workspace, tools, dir, files } of groups) {
     const noTests = skippedTest(workspace);
     if (noTests !== undefined) skipped.push(skippedLine(noTests.name, workspace.path, noTests.skipped));
     else await run(workspace.path, workspace.test === undefined ? tools.test.related(dir, files) : testScript(directory, dir, workspace.test), true);
+    const list = lists.get(workspace.path);
+    if (list !== undefined) await run(workspace.path, list, true);
   }
 }
 

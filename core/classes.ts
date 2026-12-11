@@ -75,12 +75,21 @@ export const HARNESS_RULES: ReadonlySet<string> = new Set([
   "lib-not-modules",
   "domain-no-node",
   "domain-pure",
+  "test-not-run",
 ]);
 
 export const ALWAYS_BLOCKS = (finding: Finding): boolean =>
-  ["agents-block", "harness-lock", "legacy-append", "legacy-invalid", "migration-applied", "nested-lint-config", "preset-missing", "server-condition"].includes(
-    finding.rule,
-  ) || finding.rule.endsWith("-failed");
+  [
+    "agents-block",
+    "harness-lock",
+    "legacy-append",
+    "legacy-invalid",
+    "migration-applied",
+    "nested-lint-config",
+    "preset-missing",
+    "server-condition",
+    "test-not-run",
+  ].includes(finding.rule) || finding.rule.endsWith("-failed");
 
 export function classify(file: string, harness: Harness, legacy: ReadonlySet<string>): PathClass {
   if (isVendoredIn(harness, file)) return "vendored";
