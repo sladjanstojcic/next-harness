@@ -81,6 +81,21 @@ describe("commands of several lines", () => {
     expect(shellLines("echo '# x' &&\ncd sub")).toBe("echo '# x' && cd sub");
   });
 
+  it("drops a comment that starts the command or runs to its end, so a removal it names is not judged", () => {
+    expect(shellLines("# note\nls")).toBe(" ;ls");
+    expect(shellLines("ls # /opt/x")).toBe("ls ");
+    expect(guardOf(makeRepo().root, "ls # rm -rf /opt/x")).toBeNull();
+  });
+
+  it("ends a <<- heredoc at a closing word indented with tabs, and a << heredoc only at the bare word", () => {
+    expect(shellLines("cat <<-EOF\nhi\n\tEOF\nls")).toBe("cat <<-EOF hi \tEOF ;ls");
+    expect(shellLines("cat <<EOF\nhi\n\tEOF\nls")).toBe("cat <<EOF hi \tEOF ls");
+  });
+
+  it("reads a find whose -exec ends the command as removing nothing", () => {
+    expect(guardOf(makeRepo().root, "find /opt -exec")).toBeNull();
+  });
+
   it("normalises a long argument without rescanning it", () => {
     const argument = `echo ${"a".repeat(65_536)}`;
     expect(shellLines(argument)).toBe(argument);
