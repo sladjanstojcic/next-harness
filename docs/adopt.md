@@ -158,6 +158,7 @@ Looser, with nothing to repair:
   and CI report them.
 - The removal guard allows a target inside the temp folder and follows `cd`.
 - Init ignores `.playwright-mcp/`, where the browser tool writes its logs.
+- The block log records when a block clears ([Measuring the harness](reference.md#measuring-the-harness)).
 
 Three kinds of project move code, each by a section of its page. The moved code meets rules that the
 old layout did not have, each listed on its rules page with the fix:

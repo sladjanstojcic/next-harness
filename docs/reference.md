@@ -101,6 +101,18 @@ pnpm harness:blocks --false 1a2b3c "why"     # you, not the agent: mark a block 
 After the first real project the table says which rules earn their place. Agents may list blocks;
 marking one false is denied to them.
 
+The log also records when a block clears: a later write of the same file passes in the same session, or
+that session's Done gate passes. A shell command clears nothing, since its event names no files. The
+table splits each rule's blocks after a write or at the Done gate three ways:
+
+- `<1min`: a later write of the same file cleared it within 60 seconds. A rule mostly cleared there
+  fell in the middle of an edit, and is a candidate to wait for the end of the turn.
+- `later`: a later write or the Done gate cleared it.
+- `open`: nothing cleared it.
+
+A denial before a write is never cleared, since it stopped the call before anything was written, and
+shows `-`. So do the blocks written before this version: they have no outcome.
+
 ## Parallel agents
 
 Several agents in one checkout (worktrees, a reviewer beside an implementer) keep separate task and
