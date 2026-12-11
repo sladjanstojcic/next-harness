@@ -120,12 +120,14 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
   [the reference](reference.md#shapes-and-backend-packages).
 - **`remoteCommands`** lists command prefixes whose command runs on another machine, such as
   `remoteCommands: ["mm exec", "mm run"]`. The guard `rm-outside-repo` denies a removal by `rm` or
-  `find … -delete` outside the checkout or in `.git`. It allows a target strictly inside the temp folder
-  (`/tmp`, or the folder `os.tmpdir()` names) unless the target is a temp folder or holds one or the checkout.
-  It follows `cd` across `&&`, `;` and a new line. After `||`, `|` or `&` behind a `cd`, or after a `cd` it
-  cannot read, such as `cd "$DIR"`, `cd '$x'`, `cd a\ b`, `cd -`, `pushd` or `popd`, a relative target is
-  denied with "The harness cannot tell which folder this command is in after that `cd`; remove by absolute
-  path." until a `cd` to an absolute path. A plain name in double quotes, `cd "my notes"`, is read. The guard does not
+  `find … -delete` outside the checkout or in `.git`, and a temp folder (`/tmp`, or the folder `os.tmpdir()`
+  names) or a folder that holds one, even inside the checkout. It allows a target strictly inside the temp
+  folder unless it holds the checkout, and judges a removal inside `$(…)` or backticks. It follows a `cd`
+  the shell must have run first: one joined to the removal by `&&`, or one that starts its command before
+  `;` or a new line. After a `cd` the shell may skip or run in a subshell (behind `&&` or `||`, in a pipe,
+  or before `||`, `|` or `&`), or one it cannot read, such as `cd "$DIR"`, `cd "notes"`, `cd a\ b`,
+  `cd -`, `pushd` or `popd`, a relative target is denied with "The harness cannot tell which folder this
+  command is in after that `cd`; remove by absolute path." until a `cd` to an absolute path. The guard does not
   judge a command with one of these prefixes: not its arguments, not a quoted script and not its
   heredoc body. A prefix matches whole words at the start of a command, so `mm exec` takes
   `mm exec vm -- rm -rf ~/x` but not `mm execute`. A remote command that holds `$(`, a backtick, `<(`

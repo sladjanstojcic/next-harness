@@ -138,20 +138,20 @@ and why, is in [Not built, on purpose](not-built.md).
   heredoc: after a remote command, the local lines up to `EOF` count as remote. On a line that ends in a remote
   command, a local heredoc body whose first line is a remote command counts as remote too. An escaped `>` before
   `&`, as in `mm exec vm -- echo \>& rm -rf ~/x`, reads as a redirection, so the command after it counts as remote.
-  The removal guard does not run a `cd`: after one that fails before `;` or a new line, it judges the next removal
-  in the wrong folder. A path with a link followed by `..` is judged by its text, before the link resolves.
-- The harness keeps its task and shell state in `.git/harness`. A command that names that folder,
-  even to read it, is denied (`harness-state`), and file tools cannot write under `.git/`. That guard
-  ignores prose: a quoted string with whitespace, unless it follows an interpreter's `-c`, `-e` or
-  `--eval` or holds a command substitution (so the heredoc form `git commit -m "$(cat <<'EOF' …)"` is
-  still denied). The Supabase, Prisma and force-push guards keep matching quoted text, because the
-  program that receives a quoted string can execute it (`ssh`, `hc run`, `xargs`). A shell can still
-  reach the state folder indirectly (`cd .git; cd harness`, a symlink, a variable, a script), and a
-  command can feed the hook a forged prompt event, which re-pins the applied migrations. Pre-push and
-  CI run the full gate, but CI does not check migrations, so for migrations the hooks are the only
-  check. A Stop whose task file is gone uses the copy the last shell command took; with no copy either,
-  it judges every path that differs from HEAD plus the commits since the upstream. A clean tree with
-  no such commits passes, and the next task starts fresh.
+  The removal guard does not run a `cd`. After a `cd` that fails before `;` or a new line, the shell removes from the
+  folder before it, while the guard judged a relative target from the `cd`'s destination, so a target allowed there
+  passes. A path with a link followed by `..` is judged by its text: when the text puts the target inside an allowed
+  folder, it passes, though the shell, which resolves the link first, reaches a folder outside it.
+- The harness keeps its task and shell state in `.git/harness`. A command that names that folder, even to read it, is
+  denied (`harness-state`), and file tools cannot write under `.git/`. That guard ignores prose: a quoted string with
+  whitespace, unless it follows an interpreter's `-c`, `-e` or `--eval` or holds a command substitution (so the
+  heredoc form `git commit -m "$(cat <<'EOF' …)"` is still denied). The Supabase, Prisma and force-push guards keep
+  matching quoted text, because the program that receives a quoted string can execute it (`ssh`, `hc run`, `xargs`). A
+  shell can still reach the state folder indirectly (`cd .git; cd harness`, a symlink, a variable, a script), and a
+  command can feed the hook a forged prompt event, which re-pins the applied migrations. Pre-push and CI run the full
+  gate, but CI does not check migrations, so for migrations the hooks are the only check. A Stop whose task file is
+  gone uses the copy the last shell command took; with no copy either, it judges every path that differs from HEAD
+  plus the commits since the upstream. A clean tree with no such commits passes, and the next task starts fresh.
 - A migration edited and committed in the same shell command is caught by the migration check, which
   compares with the applied version (upstream, remote default branch, else the task's start). CI does
   not check migrations, and `cli.ts check done` run by hand compares with HEAD.

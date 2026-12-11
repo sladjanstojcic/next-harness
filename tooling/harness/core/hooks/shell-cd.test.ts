@@ -17,14 +17,20 @@ const removals: [string, (target: string) => string][] = [
   ["rm", (target) => `rm -rf ${target}`],
   ["find -delete", (target) => `find ${target} -delete`],
 ];
+const links: string[] = [];
+afterEach(() => {
+  vi.unstubAllEnvs();
+  for (const link of links.splice(0)) fs.rmSync(link, { recursive: true, force: true });
+});
+/** A path to the checkout that a `cd` reads unquoted: the fixture's own path holds a space. */
+const plainPath = (root: string): string => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "notes-"));
+  links.push(folder);
+  fs.symlinkSync(root, path.join(folder, "repo"));
+  return path.join(folder, "repo");
+};
 
 describe("removals in the temp folder", () => {
-  const links: string[] = [];
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    for (const link of links.splice(0)) fs.rmSync(link, { recursive: true, force: true });
-  });
-
   it.each(removals)("allows a target inside the temp folder: %s", (_, remove) => {
     const { root } = makeRepo();
     for (const target of ["/tmp/work/check.log", path.join(os.tmpdir(), "work", "check.log"), "/private/tmp/work/check.log"]) {
@@ -43,6 +49,14 @@ describe("removals in the temp folder", () => {
     vi.stubEnv("TMPDIR", "/tmp/notes-scratch");
     expect(guardOf(root, remove("/tmp/notes-scratch"))).toBe("rm-outside-repo");
     expect(guardOf(root, remove("/tmp/notes-scratch/check.log"))).toBeNull();
+  });
+
+  it.each(removals)("denies a temp folder inside the checkout and the folder that holds it: %s", (_, remove) => {
+    const { root } = makeRepo();
+    vi.stubEnv("TMPDIR", path.join(root, "scratch", "tmp"));
+    expect(guardOf(root, remove("scratch/tmp"))).toBe("rm-outside-repo");
+    expect(guardOf(root, remove("scratch"))).toBe("rm-outside-repo");
+    expect(guardOf(root, remove("scratch/tmp/check.log"))).toBeNull();
   });
 
   it.each(removals)("denies a link in the temp folder that points outside it: %s", (_, remove) => {
@@ -71,9 +85,10 @@ describe("removals after cd", () => {
   it.each(removals)("follows cd into the repository: %s", (_, remove) => {
     const { root } = makeRepo();
     expect(denialAt(root, os.homedir(), remove(".playwright-mcp"))?.guard).toBe("rm-outside-repo");
-    expect(denialAt(root, os.homedir(), `cd "${root}" && ${remove(".playwright-mcp")}`)).toBeNull();
-    expect(denialAt(root, os.homedir(), `cd "${root}"; ${remove(".playwright-mcp")}`)).toBeNull();
-    expect(denialAt(root, os.homedir(), `cd "${root}"`, "git rm -q test/a.test.ts")).toBeNull();
+    const repo = plainPath(root);
+    expect(denialAt(root, os.homedir(), `cd ${repo} && ${remove(".playwright-mcp")}`)).toBeNull();
+    expect(denialAt(root, os.homedir(), `cd ${repo}; ${remove(".playwright-mcp")}`)).toBeNull();
+    expect(denialAt(root, os.homedir(), `cd ${repo}`, "git rm -q test/a.test.ts")).toBeNull();
   });
 
   it.each(removals)("follows cd out of the repository: %s", (_, remove) => {
@@ -95,25 +110,23 @@ describe("removals after cd", () => {
 
   it.each(removals)("denies a relative target after a cd it cannot read: %s", (_, remove) => {
     const { root } = makeRepo();
-    for (const unread of ['cd "$DIR"', "cd -", "cd $(pwd)", `pushd "${root}"`, "popd", "cd '$HOME'", 'cd "notes;dir"', "cd notes\\ dir", "cd notes*"]) {
+    const repo = plainPath(root);
+    const unreadable = ['cd "$DIR"', "cd -", "cd $(pwd)", `pushd ${repo}`, "popd", "cd '$HOME'", 'cd "notes;dir"', "cd notes\\ dir", "cd notes*"];
+    for (const unread of [...unreadable, 'cd "notes"', "cd 'notes'"]) {
       const denial = denialAt(root, root, `${unread} && ${remove("x")}`);
       expect(denial?.guard).toBe("rm-outside-repo");
       expect(denial?.reason).toBe(UNKNOWN);
       expect(guardOf(root, `${unread} && ${remove(`"${root}/x"`)}`)).toBeNull();
-      expect(guardOf(root, unread, `cd "${root}"`, remove("x"))).toBeNull();
+      expect(guardOf(root, unread, `cd ${repo}`, remove("x"))).toBeNull();
     }
-  });
-
-  it.each(removals)("reads a cd argument in plain double quotes as that folder: %s", (_, remove) => {
-    const { root } = makeRepo();
-    expect(guardOf(root, `cd "notes dir" && ${remove("x")}`)).toBeNull();
   });
 
   it.each(removals)("does not know the folder after a cd followed by ||, a pipe or &: %s", (_, remove) => {
     const { root } = makeRepo();
+    const repo = plainPath(root);
     for (const operator of ["||", "|", "&"]) {
-      expect(denialAt(root, os.homedir(), `cd "${root}" ${operator} ${remove("x")}`)?.reason).toBe(UNKNOWN);
-      expect(denialAt(root, os.homedir(), `cd "${root}" && git status ${operator} ${remove("x")}`)?.reason).toBe(UNKNOWN);
+      expect(denialAt(root, os.homedir(), `cd ${repo} ${operator} ${remove("x")}`)?.reason).toBe(UNKNOWN);
+      expect(denialAt(root, os.homedir(), `cd ${repo} && git status ${operator} ${remove("x")}`)?.reason).toBe(UNKNOWN);
       expect(guardOf(root, `git status ${operator} ${remove("x")}`)).toBeNull();
     }
   });
@@ -121,5 +134,26 @@ describe("removals after cd", () => {
   it.each(removals)("judges a removal inside the argument of a cd: %s", (_, remove) => {
     const { root } = makeRepo();
     expect(guardOf(root, `cd $( ${remove("~/x")} )`)).toBe("rm-outside-repo");
+    expect(guardOf(root, `cd $(${remove("~/x")})`)).toBe("rm-outside-repo");
+    expect(guardOf(root, `cd \`${remove("~/x")}\``)).toBe("rm-outside-repo");
+    expect(guardOf(root, `cd $(${remove("..")})`)).toBe("rm-outside-repo");
+  });
+
+  it.each(removals)("does not know the folder after a cd the shell may skip: %s", (_, remove) => {
+    const { root } = makeRepo();
+    const repo = plainPath(root);
+    for (const skipped of [`git status || cd ${repo}`, `git status && cd ${repo}`, `git status | cd ${repo}`, `cd /tmp && cd ${repo}`]) {
+      expect(denialAt(root, os.homedir(), `${skipped}; ${remove("x")}`)?.reason).toBe(UNKNOWN);
+      expect(denialAt(root, os.homedir(), skipped, remove("x"))?.reason).toBe(UNKNOWN);
+    }
+    expect(denialAt(root, os.homedir(), `git status || cd ${repo} && ${remove("x")}`)?.reason).toBe(UNKNOWN);
+  });
+
+  it.each(removals)("follows a cd the removal depends on or that starts its command: %s", (_, remove) => {
+    const { root } = makeRepo();
+    const repo = plainPath(root);
+    expect(denialAt(root, os.homedir(), `git status && cd ${repo} && ${remove("x")}`)).toBeNull();
+    expect(denialAt(root, os.homedir(), `cd ${repo} || exit 1; ${remove("x")}`)).toBeNull();
+    expect(denialAt(root, os.homedir(), `cd ${repo}; git status || ${remove("x")}`)).toBeNull();
   });
 });

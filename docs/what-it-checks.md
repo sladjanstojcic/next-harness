@@ -45,7 +45,7 @@ Unused names and the file line limit wait for the end of the turn: the Done gate
 
 A shell command gets the same checks on the files it changed, except a file left equal to HEAD, as after a checkout or a
 pull. On the template this adds about 2.6 s to a command that changes one source file, measured on Linux with 4 CPUs.
-Before a command runs, the guard [`rm-outside-repo`](configuration.md#the-other-fields) denies a removal outside the checkout.
+Before a command runs, the guard [`rm-outside-repo`](configuration.md#the-other-fields) checks a removal against the checkout and temp folder.
 
 ## Limits
 
