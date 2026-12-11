@@ -34,9 +34,12 @@ const baseName = (word: string): string => word.split("/").at(-1) ?? word;
 /** Whether a word runs the command: `$(rm`, `` `rm `` and `(rm` run `rm`, however the substitution is spaced. */
 const runs = (word: string | undefined, command: string): boolean => baseName((word ?? "").replace(/^.*[(`]/, "")) === command;
 const CLOSERS: Record<string, RegExp> = { "(": /\)+$/, "`": /`+$/ };
-/** Drops the `)` or backtick that closes what the command word opened, as in `$(rm -rf x)`; a literal name keeps every character. */
+/**
+ * Drops the `)` or backtick that closes what the command word opened, as in `$(rm -rf x)`. Only an opener nothing in the
+ * word closes counts, so a path such as `/opt/tools (local)/rm` opens nothing and a literal name keeps every character.
+ */
 function closing(command = ""): (word: string) => string {
-  const close = CLOSERS[command.replace(/[^(`]/g, "").at(-1) ?? ""];
+  const close = CLOSERS[/[(`](?=[^()`]*$)/.exec(command)?.[0] ?? ""];
   return (word) => (close ? word.replace(close, "") : word);
 }
 const notAPath = new Set(["", "{}", "\\;", ";", "+"]);
@@ -118,13 +121,20 @@ function goesOn(out: string): boolean {
   return end.endsWith("&&") || end.endsWith("|");
 }
 
+/** Whether an unquoted `#` starts a word, and so a comment that bash drops up to the end of the line. */
+const opensComment = (char: string, quote: string, out: string): boolean => !quote && char === "#" && /^$|[\s;&|(]/.test(out.at(-1) ?? "");
+
 /** A character outside escapes and heredocs: the quote left open, the text it adds, and how many characters it takes. */
 function plainStep(text: string, at: number, quote: string, out: string): { quote: string; out: string; length: number } {
   const char = text.charAt(at);
   if (!quote && char === "$" && text[at + 1] === "'") return { quote: ANSI_C, out: ANSI_C, length: 2 };
+  if (opensComment(char, quote, out)) {
+    const end = text.indexOf("\n", at);
+    return { quote, out: "", length: (end < 0 ? text.length : end) - at };
+  }
   const next = quoteAfter(char, quote);
-  const newline = next || goesOn(out) ? " " : " ;";
-  return { quote: next, out: char === "\n" ? newline : char, length: 1 };
+  if (char !== "\n") return { quote: next, out: char, length: 1 };
+  return { quote: next, out: next || goesOn(out) ? " " : " ;", length: 1 };
 }
 
 /**

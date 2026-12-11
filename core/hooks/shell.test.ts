@@ -73,6 +73,18 @@ describe("commands of several lines", () => {
   it("keeps an escaped quote inside ANSI-C quoting in one word", () => {
     expect(shellLines("echo $'it\\'s\ndone'\nls")).toBe("echo $'it\\'s done' ;ls");
   });
+
+  it("drops a comment to the end of its line, so an operator before it keeps the line going on", () => {
+    expect(shellLines("false && # skip\ncd sub")).toBe("false &&  cd sub");
+    expect(shellLines("echo a # don't &&\ncd sub")).toBe("echo a  ;cd sub");
+    expect(shellLines("echo a#b $# &&\ncd sub")).toBe("echo a#b $# && cd sub");
+    expect(shellLines("echo '# x' &&\ncd sub")).toBe("echo '# x' && cd sub");
+  });
+
+  it("normalises a long argument without rescanning it", () => {
+    const argument = `echo ${"a".repeat(65_536)}`;
+    expect(shellLines(argument)).toBe(argument);
+  });
 });
 
 describe("commands that run on another machine", () => {
