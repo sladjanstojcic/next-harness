@@ -196,6 +196,19 @@ describe("whole-repository audits", () => {
     expect(blocking.map(({ rule, file }) => `${file} ${rule}`)).toEqual(rules.map((rule) => `src/modules/mine/x.ts ${rule}`));
   });
 
+  it("reports the PocketBase rules on a legacy handler as pre-existing and keeps a dependency-cruiser finding blocking", () => {
+    const repo = configuredRepo({ [LEGACY]: list(["src/utils/x.ts"]) });
+    const rules = ["pb-entry-module", "pb-require-scope", "pb-require-path", "pb-shared-pure", "pb-boundary", "pb-not-to-test"];
+    const findings = [...rules, "not-to-test"].flatMap((rule) => ["src/utils/x.ts", "src/modules/mine/x.ts"].map((file) => ({ rule, file, message: "" })));
+    const { blocking, preExisting } = splitLegacy(repo.root, findings);
+    expect(preExisting.map(({ rule, file }) => `${file} ${rule}`)).toEqual(rules.map((rule) => `src/utils/x.ts ${rule}`));
+    expect(blocking.map(({ rule, file }) => `${file} ${rule}`)).toEqual([
+      ...rules.map((rule) => `src/modules/mine/x.ts ${rule}`),
+      "src/utils/x.ts not-to-test",
+      "src/modules/mine/x.ts not-to-test",
+    ]);
+  });
+
   it("exits 0 from the audit command when only legacy findings remain", () => {
     const repo = nestedRepo();
     const result = spawnSync(process.execPath, [path.resolve(import.meta.dirname, "../cli.ts"), "audit"], { cwd: repo.root, encoding: "utf8" });

@@ -1,6 +1,7 @@
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { pocketbaseModuleRules } from "./module-rules.ts";
+import { pocketbaseSourceRules } from "./source-rules.ts";
 
 const ENTRY = "pb_hooks/notes.pb.ts";
 const HANDLERS = "pb_hooks/modules/notes/handlers.ts";
@@ -130,8 +131,10 @@ describe("pocketbase module boundaries", () => {
     [HANDLERS, 'import { a } from "./domain/title.fixture.ts";\n'],
     [DOMAIN, 'import { a } from "./title.test.ts";\n'],
     [LIB, "const f = require(`${__hooks}/lib/stamp.fixture.js`);\n"],
-  ])("reports production code that loads a test or a fixture: %s %s", (file, text) => {
-    expect(rules(file, text)).toEqual([["not-to-test", 1]]);
+    ["pb_hooks/modules/notes/schemas.ts", 'export { session } from "../../../tests/sessions/data.ts";\n'],
+    ["shared/values.ts", 'import { session } from "../tests/sessions/data.ts";\n'],
+  ])("reports production code that loads a test, a fixture or a file in tests/: %s %s", (file, text) => {
+    expect(rules(file, text)).toEqual([["pb-not-to-test", 1]]);
   });
 
   it.each([
@@ -143,6 +146,27 @@ describe("pocketbase module boundaries", () => {
     const fixture = file.startsWith("tests/") ? "../../pb_hooks/modules/tags/domain/tag.fixture.ts" : "../../tags/domain/tag.fixture.ts";
     const from = file.endsWith("handlers.test.ts") ? fixture.replace("../../", "../") : fixture;
     expect(rules(file, `import { a } from "${from}";\n`)).toEqual([]);
+  });
+
+  it.each([
+    ["tests/notes/end.test.ts", 'import { session } from "../sessions/data.ts";\n'],
+    ["tests/sessions/data.ts", 'export { tag } from "../../pb_hooks/modules/tags/domain/tag.fixture.ts";\n'],
+  ])("lets test code load a helper in tests/: %s", (file, text) => {
+    expect(rules(file, text)).toEqual([]);
+  });
+
+  it("gives code outside pb_hooks/ advice it can follow, which then passes every PocketBase rule", () => {
+    const all = (file: string, text: string): string[] => {
+      const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+      return [...pocketbaseSourceRules(file, source, ts), ...pocketbaseModuleRules(file, source, ts)].map(({ rule, message }) => `${rule} ${message}`);
+    };
+    const outside =
+      'module-public-api Outside pb_hooks/, reach a module only through its index, as in `import type { Note } from "../pb_hooks/modules/<module>/index.js"`; a value the app and a module both need goes in shared/<name>.ts (PocketBase layout).';
+    expect(all("shared/values.ts", 'export { endNote } from "../pb_hooks/modules/notes/handlers.js";\n')).toEqual([outside]);
+    expect(all("types/host.d.ts", 'type Handlers = import("../pb_hooks/modules/notes/handlers.js").Handlers;\n')).toEqual([outside]);
+    expect(all("shared/values.ts", 'export type { Note } from "../pb_hooks/modules/notes/index.js";\n')).toEqual([]);
+    expect(all("shared/values.ts", "export const endNote = (title: string): string => `${title} (ended)`;\n")).toEqual([]);
+    expect(all(HANDLERS, 'import { endNote } from "../../../shared/values.ts";\nexport const end = endNote;\n')).toEqual([]);
   });
 
   it.each([
@@ -171,7 +195,7 @@ describe("pocketbase module boundaries", () => {
       "Require from an entry through the hooks folder, as in `${__hooks}/modules/<module>/index.js`: PocketBase resolves a relative path from the folder it was started in, not from the entry (PocketBase layout).",
     ]);
     expect(messages(HANDLERS, 'import { a } from "./domain/title.fixture.ts";\n')).toEqual([
-      "Only test code loads a test or a fixture: move the value production needs into the module's domain/ or data/, as in pb_hooks/modules/<module>/domain/<name>.ts (PocketBase layout).",
+      "Only test code loads a test, a fixture or a file in tests/: move the value production needs into the module's domain/ or data/, as in pb_hooks/modules/<module>/domain/<name>.ts (PocketBase layout).",
     ]);
     expect(messages(DOMAIN, "export const a = $app;\n")).toEqual([
       "Keep a module's domain/ rule plain TypeScript: require, PocketBase globals ($app, $http, $os and the rest) and the module's data/ belong in data/ or handlers.ts (PocketBase layout).",
