@@ -6,31 +6,18 @@ export function mergeBase(root: string): string | null {
   return remote === undefined ? null : git(root, ["merge-base", "HEAD", remote.commit]);
 }
 
-/** The module string of an import or re-export, wherever it sits in the line. */
-const MODULE_STRING = /(\bfrom\s*|^import\s*)(["'])[^"']*\2/;
+/** A static import, or an export with `from`, up to and including its module string and closing semicolon. */
+const DECLARATION = /(^|\n)(\s*(?:import\b[^;'"=(]*?|export\b[^;'"=(]*?\bfrom\s*))(["'])[^"'\n]*\3;?/g;
 
-/** A changed line with its module string blanked and its closing semicolon dropped, so a path-only rewrite compares equal. */
-const blanked = (line: string): string =>
-  line
-    .trim()
-    .replace(MODULE_STRING, '$1""')
-    .replace(/;(\s*(?:\/\/.*)?)$/, "$1");
+/** A file's source with the module string of each import and re-export blanked, so a path-only rewrite compares equal. */
+function blanked(root: string, revision: string): string | null {
+  return git(root, ["show", revision])?.replace(DECLARATION, '$1$2""') ?? null;
+}
 
-/** Whether a renamed file's removed and added lines are the same once their module paths are blanked. */
+/** Whether a renamed file reads the same, in order, once the module paths of its imports and re-exports are blanked. */
 function onlySpecifiersChanged(root: string, base: string, from: string, to: string): boolean {
-  const diff = git(root, ["diff", "--no-ext-diff", "--no-color", "--text", "-U0", `${base}:${from}`, `HEAD:${to}`]);
-  if (diff === null) return false;
-  const changed = diff
-    .split("\n@@")
-    .slice(1)
-    .flatMap((hunk) => hunk.split("\n").slice(1));
-  const side = (sign: string): string =>
-    changed
-      .filter((line) => line.startsWith(sign))
-      .map((line) => blanked(line.slice(1)))
-      .sort()
-      .join("\n");
-  return side("-") === side("+");
+  const before = blanked(root, `${base}:${from}`);
+  return before !== null && before === blanked(root, `HEAD:${to}`);
 }
 
 /**
