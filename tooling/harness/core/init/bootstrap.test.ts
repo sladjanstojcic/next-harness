@@ -41,6 +41,14 @@ describe("init on a fresh subtree", () => {
   });
 
   it.each([
+    ["7.0.2", "typescript, zod"],
+    ["6.0.3", "zod"],
+  ])("counts a project's own TypeScript %s at its root as the harness's only at the pinned version", (version, missing) => {
+    const repo = freshSubtree({ "node_modules/typescript/package.json": JSON.stringify({ name: "typescript", version }) });
+    expect(init(repo.root).stdout).toContain(`The harness's own dependencies (${missing}) are not installed.`);
+  });
+
+  it.each([
     ["a block list", "packages:\n  - apps/*\n\nallowBuilds:\n  sharp: false\n", "packages:\n  - apps/*\n  - tooling/harness\n\nallowBuilds:\n  sharp: false\n"],
     ["a list that already holds it", "packages:\n  - 'tooling/*'\n", "packages:\n  - 'tooling/*'\n"],
   ])("adds the harness to %s in pnpm-workspace.yaml", (_case, before, after) => {

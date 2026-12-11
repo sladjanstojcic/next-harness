@@ -165,17 +165,22 @@ export function harnessIsWorkspace(dir: string): boolean {
   return lists(workspacePatterns(readJson(path.join(dir, "package.json"), "package.json")?.workspaces) ?? []);
 }
 
-/** The harness's own dependencies that no node_modules folder from the harness up to the filesystem root provides. */
+/**
+ * The harness's own dependencies that the nearest node_modules folder from the harness up does not provide at the pinned
+ * version: Node loads the nearest copy, so a project's own TypeScript 7 at its root does not stand in for the harness's 6.
+ */
 function missingDependencies(): string[] {
   const dependencies = readJson(path.join(HARNESS, "package.json"), "package.json")?.dependencies;
-  const names = isObject(dependencies) ? Object.keys(dependencies) : [];
-  const reachable = (name: string): boolean => {
+  const pins = isObject(dependencies) ? Object.entries(dependencies) : [];
+  const provided = (name: string, spec: unknown): boolean => {
+    const pinned = String(spec).replace(/^npm:.+@/, "");
     for (let dir = HARNESS; ; dir = path.dirname(dir)) {
-      if (fs.existsSync(path.join(dir, "node_modules", name, "package.json"))) return true;
+      const manifest = path.join(dir, "node_modules", name, "package.json");
+      if (fs.existsSync(manifest)) return readJson(manifest, manifest)?.version === pinned;
       if (dir === path.dirname(dir)) return false;
     }
   };
-  return names.filter((name) => !reachable(name));
+  return pins.filter(([name, spec]) => !provided(name, spec)).map(([name]) => name);
 }
 
 /**
