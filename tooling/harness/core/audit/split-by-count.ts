@@ -6,7 +6,8 @@ import type { Finding } from "./finding.ts";
 
 /**
  * What the two rules read: the project's own source files directly in each folder, every source file there with the
- * kit's and vendored ones, the files to report on, and every file, which a destination must not land on.
+ * kit's and vendored ones, the files to report on, and every file, which a destination must not land on and which
+ * holds the tool entries that are no source, such as a static sitemap.xml.
  */
 export interface SplitInput {
   harness: Harness;
@@ -60,7 +61,7 @@ function suffixMessage(input: SplitInput, file: string, folder: string, sibling:
 
 /** A folder a tool reads by its name, a route segment or an Edge Function, holds that tool's entry at some depth. */
 const namesToolFolder = (input: SplitInput, folder: string): boolean =>
-  [...input.neighbours].some(([at, members]) => `${at}/`.startsWith(`${folder}/`) && members.some((file) => isToolEntry(input.harness, file)));
+  [...input.existing].some((file) => file.startsWith(`${folder}/`) && isToolEntry(input.harness, file));
 
 /** A folder named after a sibling plus a suffix (printer-routes/ beside printer/): each selected source file under it. */
 function suffixFindings(input: SplitInput, children: Map<string, Set<string>>): Finding[] {

@@ -29,6 +29,15 @@ describe("folder-suffix-sibling", () => {
     expect(found(repo.root, "folder-suffix-sibling").map(({ file }) => file)).toEqual([`${MAKERKIT_ROUTE}/_components/card-old/frame.tsx`]);
   });
 
+  it("leaves a Makerkit route whose only fixed entry is a static sitemap, since a move would change its URL", () => {
+    const repo = makerkitRepo({
+      [`${MAKERKIT_ROUTE}/articles/page.tsx`]: "export default function Page() {\n  return null;\n}\n",
+      [`${MAKERKIT_ROUTE}/articles-old/sitemap.xml`]: '<?xml version="1.0" encoding="UTF-8"?>\n<urlset></urlset>\n',
+      [`${MAKERKIT_ROUTE}/articles-old/_components/title.tsx`]: "export const title = 1;\n",
+    });
+    expect(found(repo.root, "folder-suffix-sibling")).toEqual([]);
+  });
+
   it("reports a folder that repeats a sibling's name with a suffix, with a destination the path check takes", () => {
     const repo = repoOf([
       "src/modules/printer/index.ts",
