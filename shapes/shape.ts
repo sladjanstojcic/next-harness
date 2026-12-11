@@ -33,6 +33,8 @@ export interface Shape {
   vendoredAdvice?: string;
   jsExceptions: readonly string[];
   routeRoot?: string;
+  /** A file a tool loads by its fixed name from a folder of its own, by its workspace-relative path: a route's page.tsx. */
+  toolEntry?(path: string): boolean;
   limits: { fileLines: number; folderFiles: number; pageLines: number };
   /** Workspace-relative folders, and the folders below them, with no folder-size limit. */
   unlimitedFolders?: readonly string[];
