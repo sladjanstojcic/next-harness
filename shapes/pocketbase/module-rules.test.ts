@@ -78,6 +78,12 @@ describe("pocketbase module boundaries", () => {
     ["export const boot = (): void => onBootstrap(() => undefined);\n", 1],
     ["export const hook = onRecordAfterCreateSuccess;\n", 1],
     ['export const at = (): void => cronAdd("notes", "* * * * *", () => undefined);\n', 1],
+    ["export const hook = onRecordAuthWithOAuth2Request;\n", 1],
+    ["export const wait = (): void => sleep(5);\n", 1],
+    ["export const mail = (): unknown => new MailerMessage();\n", 1],
+    ["export const fail = (): Error => new ValidationError({});\n", 1],
+    ["export const record = (): unknown => Record;\n", 1],
+    ["export class Problem extends baseFor($app) {}\n", 1],
   ])("reports what makes a domain/ rule impure: %s", (text, count) => {
     expect(rules(DOMAIN, text).filter(([rule]) => rule === "domain-pure")).toHaveLength(1);
     expect(rules(DOMAIN, text)).toHaveLength(count);
@@ -90,6 +96,12 @@ describe("pocketbase module boundaries", () => {
     "export type Host = typeof $app;\n",
     "export type Hook = typeof routerAdd;\n",
     "export const run = (onRecord: () => void): void => onRecord();\n",
+    "export type Counts = Record<string, number>;\n",
+    "export class Problem extends Base<typeof $app> implements Shape<typeof $app> {}\n",
+    "export interface Hooked extends Shape<typeof $app> {}\n",
+    'import { ValidationError } from "./errors.ts";\nexport const fail = (): Error => new ValidationError();\n',
+    "export const wait = (sleep: (ms: number) => void): void => sleep(5);\n",
+    "class Field {}\nexport const field = (): Field => new Field();\n",
   ])("accepts a pure domain/ rule: %s", (text) => {
     expect(rules(DOMAIN, text)).toEqual([]);
   });
