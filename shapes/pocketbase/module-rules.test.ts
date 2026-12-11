@@ -1,4 +1,5 @@
 import ts from "typescript";
+import { posix } from "node:path";
 import { describe, expect, it } from "vitest";
 import { pocketbaseModuleRules } from "./module-rules.ts";
 import { pocketbaseSourceRules } from "./source-rules.ts";
@@ -167,6 +168,27 @@ describe("pocketbase module boundaries", () => {
     expect(all("shared/values.ts", 'export type { Note } from "../pb_hooks/modules/notes/index.js";\n')).toEqual([]);
     expect(all("shared/values.ts", "export const endNote = (title: string): string => `${title} (ended)`;\n")).toEqual([]);
     expect(all(HANDLERS, 'import { endNote } from "../../../shared/values.ts";\nexport const end = endNote;\n')).toEqual([]);
+  });
+
+  it.each([
+    [HANDLERS, "the module's domain/ or data/", "./domain/session.ts", DOMAIN.replace("title", "session")],
+    [LIB, "pb_hooks/lib/", "./session.ts", "pb_hooks/lib/session.ts"],
+    [ENTRY, "pb_hooks/lib/", "${__hooks}/lib/session.js", "pb_hooks/lib/session.ts"],
+    ["shared/read.ts", "shared/", "./session.ts", "shared/session.ts"],
+  ])("tells %s that loads a tests/ helper to move it into %s, which then passes every PocketBase rule", (file, place, specifier, moved) => {
+    const all = (path: string, text: string): string[] => {
+      const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+      return [...pocketbaseSourceRules(path, source, ts), ...pocketbaseModuleRules(path, source, ts)].map(({ rule, message }) => `${rule} ${message}`);
+    };
+    const load = (from: string): string =>
+      file === ENTRY ? handler(`const s = require(\`${from}\`).session;`) : `import { session } from "${from}";\nexport const s = session;\n`;
+    const helper = posix.relative(posix.dirname(file), "tests/sessions/data.ts");
+    const [finding, ...rest] = all(file, load(file === ENTRY ? "${__hooks}/../tests/sessions/data.js" : helper));
+    expect(rest).toEqual([]);
+    expect(finding).toMatch(/^pb-not-to-test /);
+    expect(finding).toContain(place);
+    expect(all(file, load(specifier))).toEqual([]);
+    expect(all(moved, 'export const session = "s1";\n')).toEqual([]);
   });
 
   it.each([
