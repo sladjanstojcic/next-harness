@@ -3,7 +3,7 @@ import path from "node:path";
 import { expect } from "vitest";
 import { z } from "zod";
 import { initHarness } from "../../core/init/init.ts";
-import { run } from "../preset-fixture.ts";
+import { printedPresetLines, run } from "../preset-fixture.ts";
 import type { RepoFixture } from "../temp-repo.ts";
 import { consumerRepo } from "../template-repo.ts";
 
@@ -72,10 +72,7 @@ const manifest = z.looseObject({ devDependencies: z.record(z.string(), z.string(
 
 /** A kept ESLint config with the two lines init printed for it: the import first, the spread as the last argument of its exported call. */
 export function withPresetLines(config: string, report: string): string {
-  const lines = report.split("\n").map((line) => line.trim());
-  const at = lines.findIndex((line) => line.startsWith("import { harnessEslint }"));
-  const [importLine, spread] = at === -1 ? [] : lines.slice(at, at + 2);
-  if (importLine === undefined || spread === undefined) throw new Error(`init printed no ESLint lines:\n${report}`);
+  const [importLine, spread] = printedPresetLines(report);
   const end = config.lastIndexOf(")");
   const before = config.slice(0, end).trimEnd();
   return `${importLine}\n${before}${before.endsWith(",") ? "" : ","}\n  ${spread}\n${config.slice(end)}`;
@@ -91,7 +88,7 @@ export function adoptedElectron(files: Readonly<Record<string, string>>, config 
   expect(ok, report).toBe(true);
   const own = manifest.parse(JSON.parse(repo.read("package.json")));
   repo.write("package.json", `${JSON.stringify({ ...own, devDependencies: { ...TOOLS, ...own.devDependencies } }, null, 2)}\n`);
-  const eslint = ["eslint.config.ts", "eslint.config.mjs"].find((name) => fs.existsSync(path.join(repo.root, name))) ?? "";
+  const eslint = "eslint.config.mjs";
   repo.write(eslint, withPresetLines(repo.read(eslint), report));
   const format = run(repo.root, "prettier", ["--write", eslint, "package.json"]);
   expect(format.status, format.output).toBe(0);

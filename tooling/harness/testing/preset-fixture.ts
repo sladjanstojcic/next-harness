@@ -33,15 +33,21 @@ export const APP_WITHOUT_SRC: Record<string, string> = Object.fromEntries(
   Object.entries(APP).map(([file, text]) => [file.replace(/^src\//, ""), file === "tsconfig.json" ? text.replace('"./src/*"', '"./*"') : text]),
 );
 
+/** The lines init printed for a kept ESLint config, from its harnessEslint import on, at most three. */
+export function printedPresetLines(report: string): [string, string, string | undefined] {
+  const lines = report.split("\n").map((line) => line.trim());
+  const at = lines.findIndex((line) => line.startsWith("import { harnessEslint }"));
+  const [importLine, second, third] = at === -1 ? [] : lines.slice(at, at + 3);
+  if (importLine === undefined || second === undefined) throw new Error(`init printed no ESLint lines:\n${report}`);
+  return [importLine, second, third];
+}
+
 /**
  * A kept config with the lines init printed for it: the import first, then the spread as the last entry of the exported
  * array, or the two printed lines in place of the config's own `export default` when it exports a variable.
  */
 export function withPresetLines(config: string, report: string): string {
-  const lines = report.split("\n").map((line) => line.trim());
-  const at = lines.findIndex((line) => line.startsWith("import { harnessEslint }"));
-  const [importLine, second, third] = at === -1 ? [] : lines.slice(at, at + 3);
-  if (importLine === undefined || second === undefined) throw new Error(`init printed no ESLint lines:\n${report}`);
+  const [importLine, second, third] = printedPresetLines(report);
   if (second.startsWith("const ")) return `${importLine}\n${config.replace(/^export default [\w$]+;?[ \t]*$/m, `${second}\n${third ?? ""}`)}`;
   const end = config.lastIndexOf("]");
   return `${importLine}\n${config.slice(0, end)}  ${second}\n${config.slice(end)}`;
