@@ -37,10 +37,9 @@ describe("pocketbase module boundaries", () => {
     'import { a } from "./domain/title.ts";\n',
     'import { a } from "../../lib/stamp.ts";\n',
     'import type { Tags } from "../tags/index.ts";\n',
-    'import { a } from "../tags/domain/tag.fixture.ts";\n',
     "const tags = require(`${__hooks}/modules/tags/index.js`);\n",
     'import { a } from "./data/notes.ts";\n',
-  ])("accepts a module that imports its own files, a helper, another module's index or a fixture: %s", (text) => {
+  ])("accepts a module that imports its own files, a helper or another module's index: %s", (text) => {
     expect(rules(HANDLERS, text)).toEqual([]);
   });
 
@@ -75,6 +74,10 @@ describe("pocketbase module boundaries", () => {
     ['import { notes } from "../data/notes.ts";\n', 1],
     ['import type { Note } from "../data/notes.ts";\n', 1],
     ['import { tags } from "../../tags/data/tags.ts";\n', 2],
+    ['routerAdd("GET", "/api/notes", () => undefined);\n', 1],
+    ["export const boot = (): void => onBootstrap(() => undefined);\n", 1],
+    ["export const hook = onRecordAfterCreateSuccess;\n", 1],
+    ['export const at = (): void => cronAdd("notes", "* * * * *", () => undefined);\n', 1],
   ])("reports what makes a domain/ rule impure: %s", (text, count) => {
     expect(rules(DOMAIN, text).filter(([rule]) => rule === "domain-pure")).toHaveLength(1);
     expect(rules(DOMAIN, text)).toHaveLength(count);
@@ -84,6 +87,9 @@ describe("pocketbase module boundaries", () => {
     'import { stamp } from "../../../lib/stamp.ts";\nexport const title = (n: string): string => stamp(n);\n',
     'import { tag } from "./tag.ts";\nexport type Tag = typeof tag;\n',
     "export const { $app: alias } = { $app: 1 };\n",
+    "export type Host = typeof $app;\n",
+    "export type Hook = typeof routerAdd;\n",
+    "export const run = (onRecord: () => void): void => onRecord();\n",
   ])("accepts a pure domain/ rule: %s", (text) => {
     expect(rules(DOMAIN, text)).toEqual([]);
   });
@@ -95,9 +101,49 @@ describe("pocketbase module boundaries", () => {
     },
   );
 
-  it("judges nothing outside pb_hooks/", () => {
-    expect(rules("tests/notes/end.test.ts", 'import { h } from "../../pb_hooks/modules/notes/handlers.ts";\n')).toEqual([]);
-    expect(rules("shared/values.ts", 'import { h } from "../pb_hooks/modules/notes/handlers.ts";\n')).toEqual([]);
+  it.each([
+    ["shared/values.ts", 'export { endNote } from "../pb_hooks/modules/notes/handlers.js";\n'],
+    ["types/host.d.ts", 'type Handlers = import("../pb_hooks/modules/notes/handlers.js").Handlers;\n'],
+    ["tests/notes/end.test.ts", 'import { h } from "../../pb_hooks/modules/notes/handlers.ts";\n'],
+  ])("reports the rest of the workspace reaching past a module's index: %s", (file, text) => {
+    expect(rules(file, text)).toEqual([["module-public-api", 1]]);
+  });
+
+  it("accepts the rest of the workspace reaching a module through its index", () => {
+    expect(rules("shared/values.ts", 'export type { Note } from "../pb_hooks/modules/notes/index.js";\n')).toEqual([]);
+  });
+
+  it.each([
+    [HANDLERS, 'import { a } from "../tags/domain/tag.fixture.ts";\n'],
+    [HANDLERS, 'import { a } from "./domain/title.fixture.ts";\n'],
+    [DOMAIN, 'import { a } from "./title.test.ts";\n'],
+    [LIB, "const f = require(`${__hooks}/lib/stamp.fixture.js`);\n"],
+  ])("reports production code that loads a test or a fixture: %s %s", (file, text) => {
+    expect(rules(file, text)).toEqual([["not-to-test", 1]]);
+  });
+
+  it.each([
+    "pb_hooks/modules/notes/domain/title.test.ts",
+    "pb_hooks/modules/notes/handlers.test.ts",
+    "pb_hooks/modules/notes/domain/title.fixture.ts",
+    "tests/notes/end.test.ts",
+  ])("lets test code load another module's fixture: %s", (file) => {
+    const fixture = file.startsWith("tests/") ? "../../pb_hooks/modules/tags/domain/tag.fixture.ts" : "../../tags/domain/tag.fixture.ts";
+    const from = file.endsWith("handlers.test.ts") ? fixture.replace("../../", "../") : fixture;
+    expect(rules(file, `import { a } from "${from}";\n`)).toEqual([]);
+  });
+
+  it.each([
+    handler('const notes = require("./modules/notes/index.js");'),
+    handler('const tags = require<typeof import("./modules/tags/index.js")>("./dist/pb_hooks/modules/tags/handlers.js");'),
+    handler('const stamp = require("../lib/stamp.js");'),
+  ])("reports an entry's relative require, which PocketBase resolves from its working folder: %s", (text) => {
+    expect(rules(ENTRY, text)).toEqual([["pb-require-path", 2]]);
+  });
+
+  it("keeps a module's relative require file-relative", () => {
+    expect(rules(HANDLERS, 'const t = require("./domain/title.js");\n')).toEqual([]);
+    expect(rules(HANDLERS, 'const t = require("../tags/handlers.js");\n')).toEqual([["module-public-api", 1]]);
   });
 
   it("gives each rule a message that names the place the code belongs", () => {
@@ -108,6 +154,12 @@ describe("pocketbase module boundaries", () => {
     ]);
     expect(messages(LIB, "require(`${__hooks}/modules/notes/index.js`);\n")).toEqual([
       "pb_hooks/lib/ holds the helpers every module uses and requires no module; code that needs a module belongs in pb_hooks/modules/<module>/ (PocketBase layout).",
+    ]);
+    expect(messages(ENTRY, handler('require("./modules/notes/index.js");'))).toEqual([
+      "Require from an entry through the hooks folder, as in `${__hooks}/modules/<module>/index.js`: PocketBase resolves a relative path from the folder it was started in, not from the entry (PocketBase layout).",
+    ]);
+    expect(messages(HANDLERS, 'import { a } from "./domain/title.fixture.ts";\n')).toEqual([
+      "Only test code loads a test or a fixture: move the value production needs into the module's domain/ or data/, as in pb_hooks/modules/<module>/domain/<name>.ts (PocketBase layout).",
     ]);
     expect(messages(DOMAIN, "export const a = $app;\n")).toEqual([
       "Keep a module's domain/ rule plain TypeScript: require, PocketBase globals ($app, $http, $os and the rest) and the module's data/ belong in data/ or handlers.ts (PocketBase layout).",

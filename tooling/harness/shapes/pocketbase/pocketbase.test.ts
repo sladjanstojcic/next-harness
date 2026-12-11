@@ -33,6 +33,11 @@ describe("pocketbase shape", () => {
     "pb_hooks/modules/sessions/data/notes.ts",
     "pb_hooks/modules/sessions/data/notes/find.ts",
     "pb_hooks/modules/sessions/.gitkeep",
+    "pb_hooks/modules/.gitkeep",
+    "pb_hooks/modules/sessions/domain/.gitkeep",
+    "pb_hooks/modules/sessions/data/notes/.gitkeep",
+    "pb_hooks/lib/.gitkeep",
+    "pb_hooks/lib/dates/.gitkeep",
     "pb_hooks/lib/stamp.ts",
     "pb_hooks/lib/dates/stamp.ts",
     "pb_migrations/001_first_collection.ts",
@@ -72,6 +77,14 @@ describe("pocketbase shape", () => {
     ["pb_hooks/lib/utils/stamp.ts", "generic-folder"],
     ["pb_hooks/lib/Dates/stamp.ts", "file-name"],
     ["pb_hooks/lib/readme.md", "module-shape"],
+    ["pb_hooks/modules/sessions/domain/title.test-d.ts", "file-name"],
+    ["pb_hooks/lib/dates/stamp.test-d.ts", "file-name"],
+    ["pb_hooks/modules/Sessions/.gitkeep", "file-name"],
+    ["pb_hooks/modules/sessions/routes/.gitkeep", "module-shape"],
+    ["pb_hooks/modules/sessions/domain/utils/.gitkeep", "generic-folder"],
+    ["pb_hooks/modules/sessions/domain/utils/extra/.gitkeep", "nesting"],
+    ["pb_hooks/lib/utils/.gitkeep", "generic-folder"],
+    ["pb_hooks/lib/dates/a/.gitkeep", "nesting"],
     ["pb_hooks/renewals/commands.ts", "module-shape"],
     ["pb_hooks/renewals/deep/commands.ts", "module-shape"],
     ["pb_migrations/add_index.ts", "module-shape"],
@@ -101,6 +114,12 @@ describe("pocketbase shape", () => {
     expect(found.ok ? "" : found.reason).toContain(place);
     expect(found.ok ? "" : found.reason).toContain("pb_hooks/lib/");
     expect(verdict(accepted)).toEqual({ ok: true });
+  });
+
+  it("sends a type test to the unit test beside the code, which the build leaves out", () => {
+    const found = verdict("pb_hooks/modules/sessions/domain/title.test-d.ts");
+    expect(found.ok ? "" : found.reason).toContain("pb_hooks/modules/<module>/domain/<name>.test.ts");
+    expect(verdict("pb_hooks/modules/sessions/domain/title.test.ts")).toEqual({ ok: true });
   });
 
   it("counts no folder size in pb_migrations", () => {
@@ -146,6 +165,12 @@ describe("pocketbase shape", () => {
     const { root } = pocketbaseRepo({ "pocketbase/pb_hooks/sessions.pb.ts": "export const a = 1;\n" });
     const found = audit(root).filter(({ rule }) => rule === "pb-entry-module");
     expect(found.map(({ file, line }) => ({ file, line }))).toEqual([{ file: "pocketbase/pb_hooks/sessions.pb.ts", line: 1 }]);
+  });
+
+  it("reports shared/ code that hands a module's private handler to the app, through the audit", () => {
+    const { root } = pocketbaseRepo({ "pocketbase/shared/read.ts": 'export { endSession } from "../pb_hooks/modules/sessions/handlers.js";\n' });
+    const found = audit(root).filter(({ rule }) => rule === "module-public-api");
+    expect(found.map(({ file, line }) => ({ file, line }))).toEqual([{ file: "pocketbase/shared/read.ts", line: 1 }]);
   });
 
   it("denies a write to the vendored declarations with the shape's own reason", () => {
