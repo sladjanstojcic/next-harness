@@ -33,7 +33,9 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   counts as Electron's, not a destructuring from `electron` itself. A constant as the address is reported,
   though it may hold a literal. `ipc-channel` does not see a literal passed through a generic bridge such
   as `window.api.invoke("…")`.
-- Supabase `schemas/` and `seeds/` stay flat, as the CLI's defaults read them; nested paths in `config.toml` go unchecked.
+- The move advice of `folder-suffix-sibling` and `one-file-folder` sees only files git does not ignore,
+  so it can name the path of a git-ignored local file.
+- Supabase `schemas/` and `seeds/` must stay flat, the layout the harness checks. It reads no custom path from `config.toml`.
 - The console rule reads the identifier `console`, so `globalThis.console.log` passes in every shape.
 - The environment check reads `process.env` as a property access, so `const { env } = process` passes in every shape.
 - In an Electron main process, no rule reports an `ipcMain.handle` outside a module's `handlers.ts`, and
@@ -216,8 +218,7 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   Prettier. The same holds for any binary a workspace script runs from a folder above, such as
   `turbo`. Vitest must be listed in the workspace itself, as init's install line does, or knip calls
   the test files unused. In a workspace with `.tsx` files where no file imports React, the preset does
-  not report `react` and `@types/react` as unused: JSX with the automatic runtime needs them and
-  imports nothing.
+  not report `react` and `@types/react` as unused: JSX with the automatic runtime needs them and imports nothing.
 - Inside a workspace, denials name paths relative to that workspace: `src/shared/lib/`, not
   `apps/dashboard/src/shared/lib/`. A stray top-level file in a Makerkit app or feature package still gets the
   next-modules advice that application code belongs in `src/`.
@@ -231,8 +232,7 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   hooks: they compare the session's own checkout before and after. Edit and Write calls there are
   judged, and that worktree's pre-push hook and CI still run the full gate. Codex's `apply_patch` is
   judged by the session's checkout only.
-- Unit tests spawn git and the real tools; on a heavily loaded machine they can exceed their 30 s
-  budget.
+- Unit tests spawn git and the real tools; on a heavily loaded machine they can exceed their 30 s budget.
 - The `branch-coverage` step measures the whole changed file. An old branch without a test, in a file
   the change touched, counts against it. The step runs the tests of all judged files in one Vitest run,
   so a branch that another judged file's test runs counts too. It runs only those tests, not every test
