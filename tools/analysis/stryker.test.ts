@@ -5,24 +5,18 @@ import { describe, expect, it } from "vitest";
 import type { Finding } from "../../core/audit/finding.ts";
 import { runTool, type SkippedStep, type ToolStep } from "../../core/gates/run-tool.ts";
 import { resolveHarness } from "../../core/path-check.ts";
-import { makeRepo, type RepoFixture } from "../../testing/temp-repo.ts";
+import { makeRepo } from "../../testing/temp-repo.ts";
 import { templateRepo } from "../../testing/template-repo.ts";
 import { toolWorkspaces, type WorkspaceTools } from "../index.ts";
-import { placeStep } from "../tool-set.ts";
+import { isAbove, KILLING_CASES, onFeature, PRICE, PRICE_TEST, priceTest } from "./stryker.fixture.ts";
 import { mutationStep } from "./stryker.ts";
 
-const PRICE = "src/modules/pricing/domain/price.ts";
-const PRICE_TEST = "src/modules/pricing/domain/price.test.ts";
 const VITEST = 'import { harnessVitest } from "./tooling/harness/presets/vitest.ts";\n\nexport default harnessVitest();\n';
-const KILLING_CASES = "  expect(isAbove(10, 5)).toBe(true);\n  expect(isAbove(1, 5)).toBe(false);\n  expect(isAbove(5, 5)).toBe(false);\n";
-const isAbove = "export const isAbove = (price: number, limit: number): boolean => price > limit;\n";
 const MONEY = {
   "src/modules/pricing/domain/money.ts": "export type Money = { amount: number };\n",
   "src/modules/pricing/domain/money.test.ts":
     'import { expect, it } from "vitest";\nimport type { Money } from "./money";\n\nit("holds an amount", () => {\n  const money: Money = { amount: 5 };\n  expect(money.amount).toBe(5);\n});\n',
 };
-const priceTest = (cases: string): string =>
-  `import { expect, it } from "vitest";\nimport { isAbove } from "./price";\n\nit("compares a price with the limit", () => {\n${cases}});\n`;
 
 const step = async (root: string, notes: string[] = [], change = (group: WorkspaceTools) => group): Promise<ToolStep | SkippedStep> => {
   const [group] = toolWorkspaces(root, resolveHarness(root).workspaces);
@@ -37,19 +31,6 @@ const run = async (root: string): Promise<Finding[]> => {
   if ("skipped" in mutation) throw new Error(mutation.skipped);
   return runTool(root, mutation);
 };
-
-/** A remote whose main is the fixture's first commit, and a feature branch on top that holds `files`. */
-function onFeature(repo: RepoFixture, files: Record<string, string>): void {
-  const remote = path.join(path.dirname(repo.root), "origin.git");
-  repo.git("init", "-q", "--bare", remote);
-  repo.git("remote", "add", "origin", remote);
-  repo.git("push", "-q", "origin", "HEAD:refs/heads/main");
-  repo.git("fetch", "-q", "origin");
-  repo.git("checkout", "-q", "-b", "feature");
-  for (const [file, text] of Object.entries(files)) repo.write(file, text);
-  repo.git("add", "-A");
-  repo.git("commit", "-q", "-m", "feature");
-}
 
 describe("mutation testing of changed domain files", () => {
   it("skips without changed domain files", async () => {
@@ -184,32 +165,6 @@ describe("mutation testing of changed domain files", () => {
     if ("skipped" in mutation) throw new Error(mutation.skipped);
     expect(await runTool(repo.root, mutation)).toEqual([]);
     expect(notes).toEqual([]);
-  }, 180_000);
-
-  it("runs in a nested workspace whose Vitest and TypeScript configs reach outside it", async () => {
-    const nested = 'import { harnessVitest } from "../../tooling/harness/presets/vitest.ts";\n\nexport default harnessVitest();\n';
-    const repo = templateRepo({
-      "harness.config.ts": 'export default { workspaces: [{ path: "apps/web", shape: "next-modules" }, { path: "apps/api", shape: "next-modules" }] };\n',
-      ...Object.fromEntries(
-        ["web", "api"].flatMap((app) => [
-          [`apps/${app}/package.json`, `{ "name": "${app}" }\n`],
-          [`apps/${app}/vitest.config.ts`, nested],
-          [`apps/${app}/tsconfig.json`, '{ "extends": "../../tsconfig.json" }\n'],
-        ]),
-      ),
-    });
-    onFeature(repo, { [`apps/web/${PRICE}`]: isAbove, [`apps/web/${PRICE_TEST}`]: priceTest(KILLING_CASES) });
-    const group = toolWorkspaces(repo.root, resolveHarness(repo.root).workspaces).find(({ workspace }) => workspace.path === "apps/web");
-    if (group === undefined) throw new Error("the fixture has no apps/web workspace");
-    const [mutation] = await mutationStep(repo.root, group, () => undefined);
-    if (mutation === undefined || "skipped" in mutation) throw new Error(mutation?.skipped ?? "no mutation step");
-    const placed = placeStep(repo.root, "apps/web", mutation);
-    if ("finding" in placed) throw new Error(placed.finding.message);
-    expect(await runTool(repo.root, placed)).toEqual([]);
-    const report: unknown = JSON.parse(fs.readFileSync(path.join(path.dirname(mutation.command[2] ?? ""), "mutation.json"), "utf8"));
-    expect(report).toMatchObject({ files: { [PRICE]: { mutants: expect.arrayContaining([expect.objectContaining({ status: "Killed" })]) } } });
-    await mutationStep(repo.root, group, () => undefined);
-    expect(["apps/api/package.json", "tooling/harness/presets/vitest.ts"].filter((file) => !fs.existsSync(path.join(repo.root, file)))).toEqual([]);
   }, 180_000);
 
   it("passes at the threshold and names the survivors in a note", async () => {
