@@ -48,14 +48,14 @@ a program.
 The audit alone counts files. It reported an eleventh file in a module's `domain/` once for each file there:
 
 ```text
-src/server/modules/todo/domain/rule-1.ts:1 folder-size — src/server/modules/todo/domain/ has 11 source files (maximum 10). Use one area subfolder, or split a new src/server/modules/<module>/; code several modules of one side use goes to src/server/lib/, and the contract both sides use to src/shared/ (client-server layout). Split by topic, not by count: move the files of one topic into a folder named after it, never a folder that repeats this one's name with a suffix (printer-routes/ beside printer/). Code that several modules use gets a module of its own or goes where this layout keeps shared code. Read tooling/harness/guides/full-folder.md before you move files.
+src/server/modules/todo/domain/rule-1.ts:1 folder-size — src/server/modules/todo/domain/ has 11 source files (maximum 10). Use one area subfolder, or split a new src/server/modules/<module>/; code several modules of one side use goes to src/server/lib/, and the contract both sides use to src/shared/ (client-server layout). Split by topic, not by count: move the files of one topic into a folder named after it, never a folder that repeats this one's name with a suffix (printer-routes/ beside printer/). Code that several modules use gets a module of its own or goes where this layout keeps shared code. Use the full-folder skill before you move files.
 ```
 
-An eleventh file in an area of `data/` gets the advice to start a second area beside it. This line is from the run
-of [the move of an older project](node-client-server.md#moving-an-older-client-server-project) on the notes tool:
+An eleventh file in an area of `data/` gets the advice to start a second area beside it. Both examples were rerun
+with the paths from the to-do tool and [the notes tool](node-client-server.md#moving-an-older-client-server-project).
 
 ```text
-src/server/modules/notebook/data/files/file-0.ts:1 folder-size — src/server/modules/notebook/data/files/ has 11 source files (maximum 10). An area permits no subfolder: move part of it into a second area beside it in data/, or split a new src/server/modules/<module>/; code several modules of one side use goes to src/server/lib/, and the contract both sides use to src/shared/ (client-server layout). Split by topic, not by count: move the files of one topic into a folder named after it, never a folder that repeats this one's name with a suffix (printer-routes/ beside printer/). Code that several modules use gets a module of its own or goes where this layout keeps shared code. Read tooling/harness/guides/full-folder.md before you move files.
+src/server/modules/notebook/data/files/file-0.ts:1 folder-size — src/server/modules/notebook/data/files/ has 11 source files (maximum 10). An area permits no subfolder: move part of it into a second area beside it in data/, or split a new src/server/modules/<module>/; code several modules of one side use goes to src/server/lib/, and the contract both sides use to src/shared/ (client-server layout). Split by topic, not by count: move the files of one topic into a folder named after it, never a folder that repeats this one's name with a suffix (printer-routes/ beside printer/). Code that several modules use gets a module of its own or goes where this layout keeps shared code. Use the full-folder skill before you move files.
 ```
 
 ## Boundaries

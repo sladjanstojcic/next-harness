@@ -51,8 +51,8 @@ Before a command runs, the guard [`rm-outside-repo`](configuration.md#the-other-
 
 A file has at most 250 lines. Blank lines count and comments do not, so deleting a comment never brings a file under the
 limit. A route's `page.tsx` has at most 60 lines, comments included. A folder has at most 10 source files; test code
-beside its source does not count: tests, type tests (`<name>.test-d.ts`) and fixtures. A `folder-size` finding says to
-split by topic, never by count, and to read `tooling/harness/guides/full-folder.md`. Two splits by count are reported:
+beside its source does not count, including type tests (`<name>.test-d.ts`) and fixtures. When you reach the limit,
+use the `full-folder` skill [init installs](init.md). The `folder-size` finding names it. Two splits by count are reported:
 `folder-suffix-sibling`, a folder named after a sibling plus a suffix (`printer-routes/` beside `printer/`), and
 `one-file-folder`, an area subfolder or a module with one source file, checked when the turn ends. Test code and an e2e
 workspace's Playwright specs do not count there. A folder that also holds kit files, a workspace's or route's folder and

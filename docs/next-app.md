@@ -82,9 +82,9 @@ node tooling/harness/cli.ts init --starter
 ```
 
 This run writes the wiring and prints what it did, one line per file: the hooks for Claude Code and
-Codex, the pre-push hook, the package scripts, and a config for Prettier, Vitest, knip, Playwright and
-dependency-cruiser. `--starter` also copies the `shared/lib/` helpers that the content rules point at,
-under `src/` or beside `app/`, and two browser tests: `e2e/smoke.test.ts` and `e2e/accessibility.test.ts`.
+Codex, the `full-folder` skill for both, the pre-push hook, package scripts, and configs for Prettier,
+Vitest, knip, Playwright and dependency-cruiser. `--starter` copies the `shared/lib/` helpers under `src/`
+or beside `app/`. It also adds two browser tests, `e2e/smoke.test.ts` and `e2e/accessibility.test.ts`.
 
 It also sets git's `core.hooksPath`, writes `.prettierignore`, adds two entries to `.gitignore`, and
 adds `allowImportingTsExtensions` and an `exclude` list to `tsconfig.json`.

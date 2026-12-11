@@ -50,11 +50,8 @@ dodavati".
 
 The page is [Puni folderi i dubina rasporeda](research/2026-12-09-puni-folderi/index.md).
 
-- **A skill that carries the layout rules.** The block in `AGENTS.md` is always loaded; a skill loads
-  only when the agent decides it needs one. The `folder-size` finding arrives at the moment the advice
-  is needed and names `tooling/harness/guides/full-folder.md`, which every agent can read and which
-  comes with the harness. A skill would be a second copy of that text, with an install step for each
-  agent.
+- **A skill for the entire layout.** The layout stays in `AGENTS.md`. For the narrower question of
+  how to split a full folder, [init installs](init.md) the `full-folder` skill from one guide.
 - **A deeper folder level inside a module.** A module elsewhere already has three levels of grouping:
   the module, a part such as `components/`, and an area subfolder. On nine projects, seven full area
   subfolders in five projects had no suffixed folder beside them, so no module showed a split by count.

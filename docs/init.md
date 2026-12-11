@@ -61,6 +61,19 @@ prints a step to give it one that names `tests` and `playwright.config.ts`.
 **Agent rules.** `AGENTS.md` gets the harness's rules for the agent, and `CLAUDE.md` the line that
 brings them to Claude Code; see [below](#agentsmd-and-claudemd).
 
+**Splitting a full folder.** Init installs the `full-folder` skill at the repository root for
+[both clients](research/2026-12-11-full-folder-skill/index.md). Commit both files.
+
+```text
+created .claude/skills/full-folder/SKILL.md: full-folder skill
+created .agents/skills/full-folder/SKILL.md: full-folder skill
+```
+
+Init builds both files from `tooling/harness/guides/full-folder.md`. It reports `unchanged` on a rerun
+and `updated` when it replaces an older generated copy. Edits to a generated copy are lost on update.
+It reports `kept` for a file without the harness marker or a path through a symbolic link. In that
+case, move your own skill to another name or move the link before you run init again.
+
 **Design rules.** A project with an interface and neither `DESIGN_RULES.md` nor `docs/DESIGN_RULES.md`
 gets a default `DESIGN_RULES.md` at its root: what the interface never and always does, and the
 screenshots in light and dark mode and at 390 px to take before interface work is done. A project has

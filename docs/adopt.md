@@ -75,9 +75,16 @@ ESLint whose installed ESLint is older than 10.0.0 gets `eslint-version` on its 
 its command has run. That finding fails the pre-push hook and CI unless the file is on the legacy list, so
 do not push the branch before then.
 
-Commit what init wrote, `AGENTS.md` with it. Init has already refreshed the rules in your working copy,
-which is what the local gates read. CI reads the commit, and an `AGENTS.md` that still holds the old
-rules there fails with `agents-block`.
+The first update with the `full-folder` skill installs it for Claude Code and Codex.
+
+```text
+created .claude/skills/full-folder/SKILL.md: full-folder skill
+created .agents/skills/full-folder/SKILL.md: full-folder skill
+```
+
+Commit both [generated files](init.md) with `AGENTS.md` and the rest of what init wrote. The local
+gates read the updated rules in your working copy. CI reads the commit, where an `AGENTS.md` with
+the old rules fails with `agents-block`.
 
 When init replaced or moved the harness rules in a project that a commit already holds, its last line
 says what comes next:
@@ -117,7 +124,7 @@ New rules, each a finding to fix:
   every shape that checks imports with dependency-cruiser, `not-to-test` also reports production code that
   imports a `<name>.fixture.ts`.
 - **Folders:** `folder-suffix-sibling` and `one-file-folder` report a folder split by count, and a
-  `folder-size` finding says to split by topic.
+  `folder-size` finding points to the `full-folder` skill for a split by topic.
 - **After a shell command:** the files the command changed and left different from the last commit are
   formatted, linted and audited, as after an edit. A file the same command commits is left to the Done
   gate ([Known limitations](limitations.md)).
