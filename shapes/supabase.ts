@@ -9,12 +9,11 @@ const ok: PathVerdict = { ok: true };
 
 const MIGRATION_ADVICE = "Name migrations <14-digit timestamp>_<name>.sql; create them with supabase migration new <name>.";
 const SCHEMA_ADVICE = `Name declarative schema files <2-digit order>-<name>.sql in schemas/ ${LAYOUT}.`;
-/** Why each SQL folder stays flat: the Supabase CLI decides which files it reads, and the harness reads no config.toml. */
-const OUTSIDE = "nested paths listed in config.toml are outside what the harness checks";
+/** Why each SQL folder stays flat: the Supabase CLI reads migrations/ flat; schemas/ and seeds/ are flat because the harness reads no config.toml. */
 const FLAT_REASON: Record<string, string> = {
   migrations: `Keep migrations/ flat: the Supabase CLI reads only the files directly in migrations/ ${LAYOUT}.`,
-  schemas: `Keep schemas/ flat: the Supabase CLI's default schema path reads only the files directly in schemas/, in the order of their <2-digit order> prefix; ${OUTSIDE} ${LAYOUT}.`,
-  seeds: `Keep seeds/ flat: the seed path Supabase documents, ./seeds/*.sql, reads only the files directly in seeds/; ${OUTSIDE} ${LAYOUT}.`,
+  schemas: `Keep schemas/ flat, the layout the harness checks; it does not read schema paths from config.toml ${LAYOUT}.`,
+  seeds: `Keep seeds/ flat, the layout the harness checks; it does not read seed paths from config.toml ${LAYOUT}.`,
 };
 const TESTS_ADVICE = `Put pgTAP tests in tests/database/<name>.test.sql ${LAYOUT}.`;
 const SQL_NAME = /^[a-z0-9][a-z0-9_-]*\.sql$/;

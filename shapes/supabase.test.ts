@@ -71,10 +71,9 @@ describe("supabase shape", () => {
 
   it.each([
     ["migrations/old/20221215192558_schema.sql", "the Supabase CLI reads only the files directly in migrations/"],
-    ["schemas/auth/00-privileges.sql", "the Supabase CLI's default schema path reads only the files directly in schemas/"],
-    ["seeds/demo/x.sql", "the seed path Supabase documents, ./seeds/*.sql, reads only the files directly in seeds/"],
-    ["seeds/demo/x.sql", "nested paths listed in config.toml are outside what the harness checks"],
-  ])("keeps %s flat with the tool's reason", (file, reason) => {
+    ["schemas/auth/00-privileges.sql", "Keep schemas/ flat, the layout the harness checks; it does not read schema paths from config.toml"],
+    ["seeds/demo/x.sql", "Keep seeds/ flat, the layout the harness checks; it does not read seed paths from config.toml"],
+  ])("keeps %s flat with its reason", (file, reason) => {
     const found = verdict(file);
     expect(found.ok ? "" : found.reason).toContain(reason);
   });
