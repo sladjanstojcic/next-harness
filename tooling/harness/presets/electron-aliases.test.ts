@@ -30,6 +30,16 @@ describe("electronAliases", () => {
     expect(aliases.paths["@assets"]).toEqual([path.join(root, "src/renderer/src/assets")]);
   });
 
+  it("keeps electron-vite's two aliases when the TypeScript module given cannot parse a tsconfig", () => {
+    const { root } = makeRepo({ "tsconfig.json": json({ compilerOptions: { paths: { "@ui/*": ["src/renderer/src/*"] } } }) });
+    expect(electronAliases({}, root)).toEqual(DEFAULT_ALIASES);
+  });
+
+  it("gives an alias whose targets are not a list no target", () => {
+    const { root } = makeRepo({ "tsconfig.json": json({ compilerOptions: { paths: { "@ui/*": "src/renderer/src/*" } } }) });
+    expect(electronAliases(ts, root)).toEqual({ ...DEFAULT_ALIASES, paths: { "@ui/*": [] } });
+  });
+
   it("keeps the default prefix of a side no alias points into", () => {
     const { root } = makeRepo({ "tsconfig.json": json({ compilerOptions: { paths: { "@ui/*": ["src/renderer/src/*"] } } }) });
     expect(electronAliases(ts, root)).toMatchObject({ renderer: ["@ui/"], contract: ["@shared/"] });
