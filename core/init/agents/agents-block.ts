@@ -133,6 +133,12 @@ export function agentsStep(root: string): Step {
   return { target: AGENTS, status: "updated", detail: "harness rules replaced, your text kept", apply };
 }
 
+/** Whether init replaces or moves a harness block AGENTS.md already holds, as a newer harness's rules do. */
+export function blockChanged(root: string): boolean {
+  const next = nextAgents(root);
+  return !("problem" in next) && next.range !== "none" && next.after !== next.before;
+}
+
 function realPath(file: string): string | undefined {
   try {
     return fs.realpathSync(file);

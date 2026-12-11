@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { agentsSizeNote, agentsStep, claudeStep } from "./agents/agents-block.ts";
+import { agentsSizeNote, agentsStep, blockChanged, claudeStep } from "./agents/agents-block.ts";
 import { designRulesSteps } from "./ui-stack/design-rules-step.ts";
 import { HARNESS_PACKAGE, managerCommands } from "./bootstrap.ts";
 import { codexHooksSetting, withHooksFeature } from "./codex-user.ts";
@@ -22,7 +22,7 @@ import { viteTodo } from "./shapes/vite-steps.ts";
 import { nodeTodo } from "./shapes/node-steps.ts";
 import { clientServerTodo } from "./shapes/client-server-steps.ts";
 import { CONFIG_FILE, isConfigOnly, type WorkspaceEntry } from "../../config.ts";
-import { ciReport, CLAUDE_HOOKS, CODEX_CONFIG, CODEX_HOOKS, HOOKS_PATH, PACKAGE_SCRIPTS, PRE_PUSH, PREPARE } from "./wiring.ts";
+import { ciReport, CLAUDE_HOOKS, CODEX_CONFIG, CODEX_HOOKS, HOOKS_PATH, isAdopted, PACKAGE_SCRIPTS, PRE_PUSH, PREPARE } from "./wiring.ts";
 
 function hooksStep(root: string, label: string, wanted: HooksBlock, force: boolean): Step {
   const file = path.join(root, label);
@@ -238,6 +238,7 @@ export function initHarness(root: string, { force, starter }: InitOptions): { re
   if (steps.some((step) => step.status === "conflict")) {
     return { report: [...lines, "Nothing was written. Rerun with --force to replace the conflicting wiring."].join("\n"), ok: false };
   }
+  const updated = isAdopted(root) && blockChanged(root);
   for (const step of steps) step.apply?.();
   const formatted = formatWritten(
     root,
@@ -250,6 +251,11 @@ export function initHarness(root: string, { force, starter }: InitOptions): { re
       ...agentsSizeNote(root),
       ciReport(root, harness.config.legacy !== undefined, browserCommand(root, workspaces, "install --with-deps chromium")),
       ...nextSteps(root, harness, workspaces, steps, starter),
+      ...(updated
+        ? [
+            `The harness changed. On this update branch, run node ${HARNESS_PACKAGE}/cli.ts check ci and give its findings to an agent; merge the branch when the gate passes.`,
+          ]
+        : []),
     ].join("\n"),
     ok: true,
   };

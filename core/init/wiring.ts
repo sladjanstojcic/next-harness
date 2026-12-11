@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -30,6 +31,10 @@ export const CODEX_HOOKS = hooksBlock(CODEX_COMMAND, "apply_patch", false);
 export const CODEX_CONFIG = "[features]\nhooks = true\n";
 
 export const HOOKS_PATH = ".githooks";
+
+/** Whether a commit already holds the harness: HEAD has the pre-push hook init writes. */
+export const isAdopted = (root: string): boolean =>
+  spawnSync("git", ["cat-file", "-e", `HEAD:${HOOKS_PATH}/pre-push`], { cwd: root, stdio: "ignore" }).status === 0;
 
 export const PRE_PUSH = `#!/bin/sh
 # Call the harness directly, so a changed package.json script cannot weaken the gate.
