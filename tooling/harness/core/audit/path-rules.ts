@@ -14,6 +14,13 @@ function isRoute(harness: Harness, file: string): boolean {
   return routeRoot !== undefined && found !== undefined && found.path.startsWith(routeRoot) && checkPath(file, harness).ok;
 }
 
+/** A service at tooling/api follows its own shape; only tooling/ and scripts/ of the repository take the root advice. */
+function folderDestination(found: { entry: Harness["workspaces"][number]; path: string } | undefined, folder: string): string {
+  if (found === undefined) return ROOT_FOLDER_GUIDANCE;
+  const atRoot = found.entry.path === "" && ROOT_KEBAB_FOLDERS.some((root) => `${folder}/`.startsWith(`${root}/`));
+  return atRoot ? ROOT_FOLDER_GUIDANCE : found.entry.shapeImpl.folderGuidance(found.path);
+}
+
 function folderFindings(harness: Harness, inventory: string[], selected: Set<string>): Finding[] {
   const folders = new Map<string, string[]>();
   for (const file of inventory) {
@@ -32,8 +39,7 @@ function folderFindings(harness: Harness, inventory: string[], selected: Set<str
     if (shape?.unlimitedFolders?.includes(local)) continue;
     const limit = shape?.limits.folderFiles ?? MAX_FOLDER_FILES;
     if (members.length <= limit) continue;
-    const destination =
-      shape === undefined || ROOT_KEBAB_FOLDERS.some((root) => `${folder}/`.startsWith(`${root}/`)) ? ROOT_FOLDER_GUIDANCE : shape.folderGuidance(local);
+    const destination = folderDestination(found, folder);
     for (const file of members.filter((member) => selected.has(member))) {
       findings.push({
         rule: "folder-size",

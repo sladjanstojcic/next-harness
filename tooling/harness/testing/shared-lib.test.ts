@@ -3,6 +3,7 @@ import type { PresetLayout } from "../presets/eslint-layouts.ts";
 import { auditSource } from "../core/audit/content-rules.ts";
 import { auditPaths } from "../core/audit/path-rules.ts";
 import { codeIndex } from "../core/code-index.ts";
+import { ROOT_FOLDER_GUIDANCE } from "../core/root-layout.ts";
 import { checkPath, resolveHarness } from "../core/path-check.ts";
 import { makeRepo } from "./temp-repo.ts";
 import { expectedRules } from "../tools/eslint-preset.ts";
@@ -194,13 +195,25 @@ describe("the shared lib/ advice of a full folder", () => {
   const full = (folder: string): Record<string, string> =>
     Object.fromEntries(Array.from({ length: 11 }, (_, index) => [`${folder}/file-${index}.ts`, "export {};\n"]));
 
-  it("reaches the library of a workspace below the root", () => {
+  it.each(["apps/api", "tooling/api", "scripts/api"])("reaches the library of a workspace at %s", (workspace) => {
     const repo = makeRepo({
-      "harness.config.ts": 'export default { workspaces: [{ path: "apps/api", shape: "node-service" }] };\n',
-      ...full("apps/api/src/shared/lib"),
+      "harness.config.ts": `export default { workspaces: [{ path: "${workspace}", shape: "node-service" }] };\n`,
+      ...full(`${workspace}/src/shared/lib`),
+      ...full(`${workspace}/src/shared/lib/dates`),
     });
-    const [finding] = auditPaths(repo.root, ["apps/api/src/shared/lib/file-0.ts"]);
-    expect(finding?.message).toContain("Move the helpers of one topic into a subfolder named after it (src/shared/lib/dates/)");
+    const [library] = auditPaths(repo.root, [`${workspace}/src/shared/lib/file-0.ts`]);
+    expect(library?.message).toContain("Move the helpers of one topic into a subfolder named after it (src/shared/lib/dates/)");
+    const [area] = auditPaths(repo.root, [`${workspace}/src/shared/lib/dates/file-0.ts`]);
+    expect(area?.message).not.toContain(ROOT_FOLDER_GUIDANCE);
+  });
+
+  it("keeps the root guidance for a full root tooling folder beside a service", () => {
+    const repo = makeRepo({
+      "harness.config.ts": 'export default { workspaces: [{ path: "tooling/api", shape: "node-service" }] };\n',
+      ...full("tooling/release"),
+    });
+    const [finding] = auditPaths(repo.root, ["tooling/release/file-0.ts"]);
+    expect(finding?.message).toContain(ROOT_FOLDER_GUIDANCE);
   });
 
   it("does not reach another folder whose path ends with the library's", () => {
