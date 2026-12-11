@@ -1881,7 +1881,7 @@
     },
     "git push -f": { "guard": "git-force-push", "reason": "Push normally; history rewrites belong in the user's own Git workflow." },
     "git push --force-with-lease": { "guard": "git-force-push", "reason": "Push normally; history rewrites belong in the user's own Git workflow." },
-    "rm -rf ../x": {
+    "rm -rf /opt/x": {
       "guard": "rm-outside-repo",
       "reason": "Remove files inside the checkout only; removals outside the repository or in .git belong to the user."
     },
@@ -1909,7 +1909,7 @@
       "guard": "rm-outside-repo",
       "reason": "Remove files inside the checkout only; removals outside the repository or in .git belong to the user."
     },
-    "git status && rm -rf ../x": {
+    "git status && rm -rf /opt/x": {
       "guard": "rm-outside-repo",
       "reason": "Remove files inside the checkout only; removals outside the repository or in .git belong to the user."
     },
