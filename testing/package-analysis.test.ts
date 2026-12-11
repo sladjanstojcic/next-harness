@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
+import { Linter } from "eslint";
+import tseslint from "typescript-eslint";
 import { describe, expect, it } from "vitest";
 import type { Finding } from "../core/audit/finding.ts";
 import { analysisSteps, knipStep, productionKnip } from "../core/gates/ci-steps.ts";
@@ -8,6 +10,7 @@ import { runInWorkspace } from "../core/gates/fast-gate.ts";
 import { importedFromPackage } from "../core/package-usage.ts";
 import { resolveHarness } from "../core/path-check.ts";
 import { stateDir } from "../core/state/state-file.ts";
+import { harnessRuleBlocks } from "../presets/eslint-rules.ts";
 import { depcruise } from "../tools/analysis.ts";
 import { toolWorkspaces } from "../tools/index.ts";
 import { consumerRepo } from "./template-repo.ts";
@@ -15,6 +18,12 @@ import { adoptedTurbo } from "./turbo-adopted.ts";
 import { TURBO_FILES, turboRepo } from "./turbo-repo.ts";
 
 const BILLING = "packages/billing";
+/** Files of src/domain/ that import a fixture of src/server/: a test, a type test and a production file. */
+const FIXTURE_IMPORTERS = {
+  "src/domain/check.test.ts": 'import { fakeStore } from "../server/store.fixture.ts";\n\nexport const checked = fakeStore;\n',
+  "src/domain/check.test-d.ts": 'import type { fakeStore } from "../server/store.fixture.ts";\n\nexport type Checked = typeof fakeStore;\n',
+  "src/domain/uses-fixture.ts": 'import { fakeStore } from "../server/store.fixture.ts";\n\nexport const usesFixture = fakeStore;\n',
+};
 const copied = (name: string): string =>
   `export function ${name}(cents: number, rate: number): number {\n  const gross = cents * rate;\n  const rounded = Math.round(gross);\n  const capped = Math.min(rounded, 1_000_000);\n  const floored = Math.max(capped, 0);\n  const fee = floored > 500 ? 25 : 10;\n  const total = floored + fee;\n  const half = Math.floor(total / 2);\n  const rest = total - half;\n  return half > rest ? half : rest;\n}\n`;
 
@@ -103,10 +112,8 @@ describe("dependency-cruiser, knip and jscpd in a package (create-turbo in minia
       ".dependency-cruiser.json": '{\n  "extends": "./tooling/harness/presets/dependency-cruiser-package.json"\n}\n',
       "src/server/store.ts": "export type Store = { id: string };\n",
       "src/server/store.fixture.ts": 'import type { Store } from "./store.ts";\n\nexport const fakeStore: Store = { id: "a" };\n',
-      "src/domain/check.test.ts": 'import { fakeStore } from "../server/store.fixture.ts";\n\nexport const checked = fakeStore;\n',
-      "src/domain/check.test-d.ts": 'import type { fakeStore } from "../server/store.fixture.ts";\n\nexport type Checked = typeof fakeStore;\n',
+      ...FIXTURE_IMPORTERS,
       "src/domain/private.test.ts": 'import type { Store } from "../server/store.ts";\n\nexport type Private = Store;\n',
-      "src/domain/uses-fixture.ts": 'import { fakeStore } from "../server/store.fixture.ts";\n\nexport const usesFixture = fakeStore;\n',
     });
     const workspace = { path: "", shape: "package", tools: "eslint-prettier", next: false } as const;
     const findings = await runTool(
@@ -119,6 +126,43 @@ describe("dependency-cruiser, knip and jscpd in a package (create-turbo in minia
       "server-public-api src/domain/private.test.ts",
     ]);
   }, 120_000);
+
+  it("lints a test, a type test and a production file of src/domain/ that import a fixture in src/server/ with the package preset", () => {
+    const blocks = harnessRuleBlocks("package").flatMap((block) => {
+      const setting = block.rules["no-restricted-imports"];
+      return setting === undefined ? [] : [{ ...block, rules: { "no-restricted-imports": setting } }];
+    });
+    const linter = new Linter({ cwd: process.cwd() });
+    const config: Linter.Config[] = [{ files: ["**/*.ts"], languageOptions: { parser: tseslint.parser } }, ...blocks];
+    const rules = Object.entries(FIXTURE_IMPORTERS).map(([file, text]) =>
+      [file, ...linter.verify(text, config, path.join(process.cwd(), file)).map(({ ruleId, line }) => `${ruleId ?? "parse"}:${line}`)].join(" "),
+    );
+    expect(rules).toEqual(["src/domain/check.test.ts", "src/domain/check.test-d.ts", "src/domain/uses-fixture.ts no-restricted-imports:1"]);
+  });
+
+  it("leaves out an importer by the workspace that owns it: an e2e workspace at the root, and a service nested in an e2e folder", () => {
+    const configured = (entries: string): string =>
+      TURBO_FILES["harness.config.ts"]?.replace('{ path: "packages/*", shape: "package" },', `{ path: "packages/*", shape: "package" },\n    ${entries}`) ?? "";
+    const importing = (name: string): string => `import { ${name} } from "@repo/billing";\n\nexport const used = ${name};\n`;
+    const used = (root: string, production: boolean): string[] => {
+      const names = importedFromPackage(root, BILLING, production ? resolveHarness(root) : undefined).get("src/index.ts");
+      return [...(names ?? [])].sort();
+    };
+    const atRoot = turboRepo({
+      "harness.config.ts": configured('{ path: ".", shape: "e2e" },'),
+      "tests/login.spec.ts": importing("fromSpec"),
+      "apps/web/modules/pricing/index.ts": importing("fromApp"),
+    });
+    expect(used(atRoot.root, true)).toEqual(["Price", "fromApp"]);
+    expect(used(atRoot.root, false)).toEqual(["Price", "fromApp", "fromSpec"]);
+    const nested = turboRepo({
+      "harness.config.ts": configured('{ path: "e2e", shape: "e2e" },\n    { path: "e2e/service", shape: "node-service" },'),
+      "e2e/tests/login.spec.ts": importing("fromSpec"),
+      "e2e/service/src/main.ts": importing("fromService"),
+    });
+    expect(used(nested.root, true)).toEqual(["Price", "fromService"]);
+    expect(used(nested.root, false)).toEqual(["Price", "fromService", "fromSpec"]);
+  });
 
   it("reads what other workspaces import from a package's entries, by name, through its exports", () => {
     const repo = turboRepo({

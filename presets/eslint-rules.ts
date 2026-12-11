@@ -80,7 +80,7 @@ export const workarounds = workaroundsIn("app");
  */
 const PACKAGE_DOMAIN: RuleBlock = {
   files: ["src/domain/**/*.ts"],
-  ignores: ["**/*.test.ts", "**/*.fixture.ts"],
+  ignores: ["**/*.test.ts", "**/*.test-d.ts", "**/*.fixture.ts"],
   rules: {
     "no-restricted-imports": [
       "error",
