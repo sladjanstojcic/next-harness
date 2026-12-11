@@ -1,0 +1,173 @@
+Source: https://github.com/pocketbase/pocketbase/blob/v0.40.5/plugins/jsvm/jsvm.go
+Copied 2026-12-11 from https://raw.githubusercontent.com/pocketbase/pocketbase/v0.40.5/plugins/jsvm/jsvm.go
+Excerpts, with the file's own line numbers.
+
+   40  const typesFileName = "types.d.ts"
+   41  
+   42  var defaultScriptPath = "pb.js"
+   43  
+   44  func init() {
+   45  	// For backward compatibility and consistency with the Go exposed
+   46  	// methods that operate with relative paths (e.g. `$os.writeFile`),
+   47  	// we define the "current JS module" as if it is a file in the current working directory
+   48  	// (the filename itself doesn't really matter and in our case the hook handlers are executed as separate "programs").
+   49  	//
+   50  	// This is necessary for `require(module)` to properly traverse parents node_modules (goja_nodejs#95).
+   51  	cwd, err := os.Getwd()
+   52  	if err != nil {
+   53  		// truly rare case, log just for debug purposes
+   54  		color.Yellow("Failed to retrieve the current working directory: %v", err)
+   55  	} else {
+   56  		defaultScriptPath = filepath.Join(cwd, defaultScriptPath)
+   57  	}
+   58  }
+  ...
+   73  	// HooksDir specifies the JS app hooks directory.
+   74  	//
+   75  	// If not set it fallbacks to a relative "pb_data/../pb_hooks" directory.
+   76  	HooksDir string
+   77  
+   78  	// HooksFilesPattern specifies a regular expression pattern that
+   79  	// identify which file to load by the hook vm(s).
+   80  	//
+   81  	// If not set it fallbacks to `^.*(\.pb\.js|\.pb\.ts)$`, aka. any
+   82  	// HookdsDir file ending in ".pb.js" or ".pb.ts" (the last one is to enforce IDE linters).
+   83  	HooksFilesPattern string
+   84  
+   85  	// HooksPoolSize specifies how many goja.Runtime instances to prewarm
+   86  	// and keep for the JS app hooks goroutine execution to reuse.
+   87  	//
+   88  	// Zero or negative value means that no pool will be maintained and
+   89  	// instead it will create a new goja.Runtime on every fired goroutine.
+   90  	HooksPoolSize int
+   91  
+   92  	// MigrationsDir specifies the JS migrations directory.
+   93  	//
+   94  	// If not set it fallbacks to a relative "pb_data/../pb_migrations" directory.
+   95  	MigrationsDir string
+   96  
+   97  	// If not set it fallbacks to `^.*(\.js|\.ts)$`, aka. any MigrationDir file
+   98  	// ending in ".js" or ".ts" (the last one is to enforce IDE linters).
+   99  	MigrationsFilesPattern string
+  ...
+  128  // Register registers the jsvm plugin in the provided app instance.
+  129  func Register(app core.App, config Config) error {
+  130  	p := &plugin{app: app, config: config}
+  131  
+  132  	if p.config.HooksDir == "" {
+  133  		p.config.HooksDir = filepath.Join(app.DataDir(), "../pb_hooks")
+  134  	}
+  135  
+  136  	if p.config.MigrationsDir == "" {
+  137  		p.config.MigrationsDir = filepath.Join(app.DataDir(), "../pb_migrations")
+  138  	}
+  139  
+  140  	if p.config.HooksFilesPattern == "" {
+  141  		p.config.HooksFilesPattern = `^.*(\.pb\.js|\.pb\.ts)$`
+  142  	}
+  143  
+  144  	if p.config.MigrationsFilesPattern == "" {
+  145  		p.config.MigrationsFilesPattern = `^.*(\.js|\.ts)$`
+  146  	}
+  ...
+  183  // registerMigrations registers the JS migrations loader.
+  184  func (p *plugin) registerMigrations() error {
+  185  	// fetch all js migrations sorted by their filename
+  186  	files, err := filesContent(p.config.MigrationsDir, p.config.MigrationsFilesPattern)
+  187  	if err != nil {
+  188  		return err
+  189  	}
+  ...
+  244  		if p.config.OnInit != nil {
+  245  			p.config.OnInit(vm)
+  246  		}
+  247  
+  248  		_, err := vm.RunScript(defaultScriptPath, string(content))
+  249  		if err != nil {
+  250  			return fmt.Errorf("failed to run migration %s: %w", file, err)
+  ...
+  257  // registerHooks registers the JS app hooks loader.
+  258  func (p *plugin) registerHooks() error {
+  259  	// fetch all js hooks sorted by their filename
+  260  	files, err := filesContent(p.config.HooksDir, p.config.HooksFilesPattern)
+  261  	if err != nil {
+  262  		return err
+  263  	}
+  ...
+  326  		vm.Set("$app", p.app)
+  327  		vm.Set("$template", templateRegistry)
+  328  		vm.Set("__hooks", absHooksDir)
+  329  
+  330  		if p.config.OnInit != nil {
+  ...
+  360  				}
+  361  			}()
+  362  
+  363  			_, err := loader.RunScript(defaultScriptPath, string(content))
+  364  			if err != nil {
+  365  				panic(err)
+  ...
+  462  
+  463  	// add directories to watch
+  464  	//
+  465  	// @todo replace once recursive watcher is added (https://github.com/fsnotify/fsnotify/issues/18)
+  466  	dirsErr := filepath.WalkDir(watchDir, func(path string, entry fs.DirEntry, err error) error {
+  467  		// ignore access failures and non-dir entries
+  468  		if err != nil || !entry.IsDir() {
+  469  			return nil
+  470  		}
+  471  
+  472  		// skip traversing hidden directories and node_modules
+  473  		if strings.HasPrefix(entry.Name(), ".") || entry.Name() == "node_modules" {
+  474  			return filepath.SkipDir
+  475  		}
+  476  
+  477  		return watcher.Add(path)
+  478  	})
+  479  	if dirsErr != nil {
+  480  		watcher.Close()
+  481  	}
+  482  
+  483  	return dirsErr
+  484  }
+  ...
+  552  // filesContent returns a map with all direct files within the specified dir and their content.
+  553  //
+  554  // If directory with dirPath is missing or no files matching the pattern were found,
+  555  // it returns an empty map and no error.
+  556  //
+  557  // If pattern is empty string it matches all root files.
+  558  func filesContent(dirPath string, pattern string) (map[string][]byte, error) {
+  559  	files, err := os.ReadDir(dirPath)
+  560  	if err != nil {
+  561  		if errors.Is(err, fs.ErrNotExist) {
+  562  			return map[string][]byte{}, nil
+  563  		}
+  564  		return nil, err
+  565  	}
+  566  
+  567  	var exp *regexp.Regexp
+  568  	if pattern != "" {
+  569  		var err error
+  570  		if exp, err = regexp.Compile(pattern); err != nil {
+  571  			return nil, err
+  572  		}
+  573  	}
+  574  
+  575  	result := map[string][]byte{}
+  576  
+  577  	for _, f := range files {
+  578  		if f.IsDir() || (exp != nil && !exp.MatchString(f.Name())) {
+  579  			continue
+  580  		}
+  581  
+  582  		raw, err := os.ReadFile(filepath.Join(dirPath, f.Name()))
+  583  		if err != nil {
+  584  			return nil, err
+  585  		}
+  586  
+  587  		result[f.Name()] = raw
+  588  	}
+  589  
+  590  	return result, nil
+  ...

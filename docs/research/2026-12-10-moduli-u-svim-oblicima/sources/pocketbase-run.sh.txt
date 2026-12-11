@@ -1,0 +1,73 @@
+# The run of 2026-12-11 on macOS arm64, PocketBase 0.40.5, TypeScript from this repository's node_modules.
+# The binary was fetched and checked as docs/pocketbase.md shows (shasum: OK), into ../bin/.
+# The project, as built:
+
+mkdir -p . && cat > tsconfig.json <<'EOF'
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleDetection": "legacy",
+    "strict": true,
+    "skipLibCheck": true,
+    "types": [],
+    "rootDir": ".",
+    "outDir": "dist"
+  },
+  "include": ["pb_hooks", "shared", "types"]
+}
+EOF
+
+mkdir -p types && cat > types/pocketbase.d.ts <<'EOF'
+declare const __hooks: string;
+declare function routerAdd(method: string, path: string, handler: (event: { request: { pathValue(name: string): string }; json(status: number, body: unknown): void }) => void): void;
+declare function require<T = unknown>(path: string): T;
+EOF
+
+mkdir -p pb_hooks && cat > pb_hooks/notes.pb.ts <<'EOF'
+routerAdd("GET", "/api/notes/{name}", (event) => {
+  const notes = require<typeof import("./modules/notes/index.js")>(`${__hooks}/modules/notes/index.js`);
+  event.json(200, notes.greet(event.request.pathValue("name")));
+});
+EOF
+
+mkdir -p pb_hooks/modules/notes && cat > pb_hooks/modules/notes/index.ts <<'EOF'
+export { greet } from "./handlers.js";
+EOF
+
+mkdir -p pb_hooks/modules/notes && cat > pb_hooks/modules/notes/handlers.ts <<'EOF'
+import { title } from "./domain/title.js";
+import { stamp } from "../../lib/stamp.js";
+import { LIMIT } from "../../../shared/limits.js";
+export function greet(name: string): { message: string; limit: number } {
+  return { message: stamp(title(name)), limit: LIMIT };
+}
+EOF
+
+mkdir -p pb_hooks/modules/notes/domain && cat > pb_hooks/modules/notes/domain/title.ts <<'EOF'
+export function title(name: string): string {
+  return `Note for ${name}`;
+}
+EOF
+
+mkdir -p pb_hooks/lib && cat > pb_hooks/lib/stamp.ts <<'EOF'
+export function stamp(text: string): string {
+  return `[lib] ${text}`;
+}
+EOF
+
+mkdir -p shared && cat > shared/limits.ts <<'EOF'
+export const LIMIT = 42;
+EOF
+
+mkdir -p pb_hooks/modules/notes && cat > pb_hooks/modules/notes/nested.pb.ts <<'EOF'
+routerAdd("GET", "/api/nested", (event) => {
+  event.json(200, { loaded: true });
+});
+EOF
+
+tsc -p tsconfig.json
+find dist -type f | sort
+../bin/pocketbase serve --dir pb_data --hooksDir dist/pb_hooks --migrationsDir dist/pb_migrations --http 127.0.0.1:28091 &
+curl -s http://127.0.0.1:28091/api/notes/acme
+curl -s -w ' %{http_code}' http://127.0.0.1:28091/api/nested

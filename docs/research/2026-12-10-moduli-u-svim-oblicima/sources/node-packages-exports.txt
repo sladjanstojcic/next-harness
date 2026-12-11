@@ -1,0 +1,20 @@
+Source: https://nodejs.org/docs/latest-v24.x/api/packages.html
+Copied 2026-12-11 from https://raw.githubusercontent.com/nodejs/node/v24.x/doc/api/packages.md
+
+  281  The [`"exports"`][] provides a modern alternative to [`"main"`][] allowing
+  282  multiple entry points to be defined, conditional entry resolution support
+  283  between environments, and **preventing any other entry points besides those
+  284  defined in [`"exports"`][]**. This encapsulation allows module authors to
+  285  clearly define the public interface for their package.
+  ...
+  369  
+  370  When the [`"exports"`][] field is defined, all subpaths of the package are
+  371  encapsulated and no longer available to importers. For example,
+  372  `require('pkg/subpath.js')` throws an [`ERR_PACKAGE_PATH_NOT_EXPORTED`][]
+  373  error.
+  374  
+  375  This encapsulation of exports provides more reliable guarantees
+  376  about package interfaces for tools and when handling semver upgrades for a
+  377  package. It is not a strong encapsulation since a direct require of any
+  378  absolute subpath of the package such as
+  ...
