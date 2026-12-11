@@ -130,7 +130,7 @@ describe("auditPaths", () => {
 
   it("reports only the requested side of a cross-module duplicate", () => {
     const changed = "src/modules/b/server/get-x.ts";
-    const repo = makeRepo({ "src/modules/a/server/get-x.ts": "", [changed]: "" });
+    const repo = makeRepo({ "src/modules/a/server/get-x.ts": "", [changed]: "", "src/modules/b/index.ts": "" });
     expect(auditPaths(repo.root, [changed])).toEqual([
       expect.objectContaining({ rule: "duplicate-file-name", file: changed, message: expect.stringContaining("src/modules/a/server/get-x.ts") as unknown }),
     ]);

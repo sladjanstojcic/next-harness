@@ -29,6 +29,8 @@ const PATH_RULES: Record<PathRule, true> = {
 export const HARNESS_RULES: ReadonlySet<string> = new Set([
   ...Object.keys(PATH_RULES),
   "folder-size",
+  "folder-suffix-sibling",
+  "one-file-folder",
   "duplicate-file-name",
   "tsconfig-strict",
   "tsconfig-node",

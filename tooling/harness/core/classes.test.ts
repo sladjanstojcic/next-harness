@@ -198,7 +198,16 @@ describe("whole-repository audits", () => {
 
   it("reports the PocketBase rules on a legacy handler as pre-existing and keeps a dependency-cruiser finding blocking", () => {
     const repo = configuredRepo({ [LEGACY]: list(["src/utils/x.ts"]) });
-    const rules = ["pb-entry-module", "pb-require-scope", "pb-require-path", "pb-shared-pure", "pb-boundary", "pb-not-to-test"];
+    const rules = [
+      "pb-entry-module",
+      "pb-require-scope",
+      "pb-require-path",
+      "pb-shared-pure",
+      "pb-boundary",
+      "pb-not-to-test",
+      "folder-suffix-sibling",
+      "one-file-folder",
+    ];
     const findings = [...rules, "not-to-test"].flatMap((rule) => ["src/utils/x.ts", "src/modules/mine/x.ts"].map((file) => ({ rule, file, message: "" })));
     const { blocking, preExisting } = splitLegacy(repo.root, findings);
     expect(preExisting.map(({ rule, file }) => `${file} ${rule}`)).toEqual(rules.map((rule) => `src/utils/x.ts ${rule}`));

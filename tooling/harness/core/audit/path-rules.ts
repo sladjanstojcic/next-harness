@@ -7,6 +7,7 @@ import { checkPath, isVendoredIn, resolveHarness, sourceRootAt, type Harness } f
 import { ROOT_FOLDER_GUIDANCE, ROOT_KEBAB_FOLDERS } from "../root-layout.ts";
 import type { Finding } from "./finding.ts";
 import { listFiles } from "./list-files.ts";
+import { splitByCountFindings } from "./split-by-count.ts";
 
 function isRoute(harness: Harness, file: string): boolean {
   const found = workspaceOf(harness.workspaces, file);
@@ -21,7 +22,8 @@ function folderDestination(found: { entry: Harness["workspaces"][number]; path: 
   return atRoot ? ROOT_FOLDER_GUIDANCE : found.entry.shapeImpl.folderGuidance(found.path);
 }
 
-function folderFindings(harness: Harness, inventory: string[], selected: Set<string>): Finding[] {
+/** The source files directly in each folder, without tests, vendored files and routes: what a folder's size and split are judged on. */
+function sourceFolders(harness: Harness, inventory: string[]): Map<string, string[]> {
   const folders = new Map<string, string[]>();
   for (const file of inventory) {
     if (!/\.(?:tsx?|jsx?|mjs|cjs)$/.test(file) || TEST_FILE.test(file)) continue;
@@ -31,6 +33,10 @@ function folderFindings(harness: Harness, inventory: string[], selected: Set<str
     members.push(file);
     folders.set(folder, members);
   }
+  return folders;
+}
+
+function folderFindings(harness: Harness, folders: Map<string, string[]>, selected: Set<string>): Finding[] {
   const findings: Finding[] = [];
   for (const [folder, members] of folders) {
     const found = workspaceOf(harness.workspaces, folder);
@@ -92,5 +98,11 @@ export function auditPaths(root: string, files: string[]): Finding[] {
   // The kit's files are not the project's to move: they count neither towards a folder's size nor as a duplicate name.
   const legacy = readLegacy(root, harness.config);
   const inventory = listFiles(root).filter((file) => classify(file, harness, legacy) !== "upstream");
-  return [...findings, ...folderFindings(harness, inventory, selected), ...duplicateFindings(harness, inventory, selected)];
+  const folders = sourceFolders(harness, inventory);
+  return [
+    ...findings,
+    ...folderFindings(harness, folders, selected),
+    ...splitByCountFindings({ harness, folders, selected, existing: new Set(inventory) }),
+    ...duplicateFindings(harness, inventory, selected),
+  ];
 }

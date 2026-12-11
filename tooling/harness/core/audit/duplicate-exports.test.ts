@@ -14,10 +14,12 @@ function largeFunction(name: string, parameter: string): string {
 
 const original = "src/modules/a/components/calculate-a.ts";
 const copy = "src/modules/b/components/calculate-b.ts";
+/** Each module's index.ts keeps it from being a one-file module, which a full audit would report too. */
+const entries = { "src/modules/a/index.ts": "export {};\n", "src/modules/b/index.ts": "export {};\n" };
 
 describe("findDuplicateExports", () => {
   it("finds renamed 45-node functions and identifies the original", () => {
-    const repo = makeRepo({ [original]: largeFunction("calculate", "value"), [copy]: largeFunction("compute", "input") }, { agents: true });
+    const repo = makeRepo({ ...entries, [original]: largeFunction("calculate", "value"), [copy]: largeFunction("compute", "input") }, { agents: true });
     const findings = findDuplicateExports(repo.root, [original, copy]);
     expect(findings).toContainEqual({ rule: "duplicate-export", file: copy, line: 1, message: expect.stringContaining(`${original}#calculate`) as unknown });
     expect(findings).toHaveLength(2);
@@ -26,7 +28,7 @@ describe("findDuplicateExports", () => {
   });
 
   it.each([original, copy])("finds a selected copy against the full inventory: %s", (selected) => {
-    const repo = makeRepo({ [original]: largeFunction("calculate", "value"), [copy]: largeFunction("compute", "input") });
+    const repo = makeRepo({ ...entries, [original]: largeFunction("calculate", "value"), [copy]: largeFunction("compute", "input") });
     expect(findDuplicateExports(repo.root, [selected])).toEqual([expect.objectContaining({ rule: "duplicate-export", file: selected })]);
     expect(auditChanged(repo.root, [selected])).toEqual([]);
   });
