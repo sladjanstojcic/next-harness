@@ -167,6 +167,16 @@ describe("files changed since the merge base", () => {
     expect(changedSinceMergeBase(repo.root, "apps/web")).toEqual(expected);
   });
 
+  it("leaves out a file that stayed in place and had only its imports rewritten by the move", () => {
+    const text = ['import { send } from "../sending/send.ts";', 'import { retry } from "../sending/retry.ts";', limit.split("\n").slice(2).join("\n")].join(
+      "\n",
+    );
+    const repo = branched({ "src/main/app/handlers.ts": text });
+    repo.write("src/main/app/handlers.ts", text.replace(/^import[^\n]*\nimport[^\n]*/, 'import { retry, send } from "../modules/sending/index.ts";'));
+    commit(repo);
+    expect(changedSinceMergeBase(repo.root, "")).toEqual([]);
+  });
+
   it("lists added and edited files and leaves out deleted ones", () => {
     const repo = branched({ "src/domain/limit.ts": limit, "src/domain/line.ts": listed, "src/old.ts": "export const old = 1;\n" });
     repo.write("src/domain/limit.ts", limit.replace("count > limit", "count >= limit"));

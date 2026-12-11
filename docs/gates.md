@@ -70,8 +70,8 @@ this step.
 
 After the unit tests, the step `stryker` runs mutation testing with Stryker in each workspace. It takes
 the domain files, the ones the `domain-test` rule asks a test for, that differ between HEAD and its
-merge base with the remote default branch. A file that git detects as moved, even from another
-workspace, and whose only change is in its imports and the module paths of its re-exports, is left out, so a
+merge base with the remote default branch. A script, moved or not, and moved even from another
+workspace, whose only change is in its imports and the module paths of its re-exports, is left out, so a
 layout move with `git mv` is not judged again. Two side-effect imports the move swapped, or an import that now binds
 another name, are not seen. Stryker changes each file in small ways, such as `>` into
 `>=`, and runs the related tests against each change, a mutant. Below 80 % of the mutants killed by a
