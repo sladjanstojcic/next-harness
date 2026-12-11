@@ -22,7 +22,8 @@ the code belongs instead.
 - Typed ESLint rules and duplicate-export detection run in Done and CI, not here.
 - Unused names (`no-unused-vars`) and file size (`max-lines`) are linted here but not reported; Done and
   CI report them. An edit in several steps passes through a state with an import before its use, and a
-  file grows past the limit before the agent can see how to split it.
+  file grows past the limit before the agent can see how to split it. Under oxlint the rule is matched by
+  its name without the plugin, so a project's own plugin rule named `max-lines` waits for Done too.
 - After a shell command, the same fast gate runs on the files changed since the snapshot taken before
   the command. A file the command left equal to HEAD, as after a checkout, pull or merge, is skipped,
   and so is a locked file, which the lock finding covers. With no file left, no tool runs. Its tools
