@@ -77,6 +77,15 @@ describe("handleEvent", () => {
     expect(outcome.reason).toContain("src/x.ts:1 @typescript-eslint/no-explicit-any");
   });
 
+  it("a shell command that leaves an unused import does not block at post-tool", async () => {
+    const repo = makeRepo();
+    vi.spyOn(runner, "runTool").mockResolvedValue([{ rule: "@typescript-eslint/no-unused-vars", file: "src/shared/lib/x.ts", message: "'cn' is unused." }]);
+    const bash = event(repo.root, "pre-tool-bash", "claude", { tool_input: { command: "echo 'import { cn } from \"./cn\";' > src/shared/lib/x.ts" } });
+    await handleEvent(bash, repo.root);
+    repo.write("src/shared/lib/x.ts", 'import { cn } from "./cn";\n');
+    expect(await handleEvent({ ...bash, event: "post-tool" }, repo.root)).toEqual({ kind: "allow" });
+  });
+
   it("skips files a git command made equal to HEAD", async () => {
     const files = Array.from({ length: 50 }, (_, index) => `src/shared/lib/value-${String(index)}.ts`);
     const repo = makeRepo(Object.fromEntries(files.map((file) => [file, "export const value = 1;\n"])));
