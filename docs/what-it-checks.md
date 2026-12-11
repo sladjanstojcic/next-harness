@@ -49,15 +49,14 @@ Before a command runs, the guard [`rm-outside-repo`](configuration.md#the-other-
 
 ## Limits
 
-A file has at most 250 lines. Blank lines count and comments do not, so deleting a comment never brings a file under
-the limit. A route's `page.tsx` has at most 60 lines, comments included. A folder has at most 10 source files; test
-code beside its source does not count: tests, type tests (`<name>.test-d.ts`) and fixtures. A `folder-size` finding
-says to split by topic, never by count, and to read `tooling/harness/guides/full-folder.md`. Two shapes of a split by
-count are reported too: `folder-suffix-sibling`, a folder that repeats a sibling's name with a suffix
-(`printer-routes/` beside `printer/`), and `one-file-folder`, an area subfolder or a module that holds one source
-file, checked at the end of the turn. Tests, type tests, fixtures and an e2e workspace's Playwright specs do not count
-there. A folder that also holds the kit's files, a workspace's own folder, a route folder and the root folders outside
-code, such as `docs/` and `.github/`, are never one; `tooling/` and `scripts/` are judged.
+A file has at most 250 lines. Blank lines count and comments do not, so deleting a comment never brings a file under the
+limit. A route's `page.tsx` has at most 60 lines, comments included. A folder has at most 10 source files; test code
+beside its source does not count: tests, type tests (`<name>.test-d.ts`) and fixtures. A `folder-size` finding says to
+split by topic, never by count, and to read `tooling/harness/guides/full-folder.md`. Two splits by count are reported:
+`folder-suffix-sibling`, a folder named after a sibling plus a suffix (`printer-routes/` beside `printer/`), and
+`one-file-folder`, an area subfolder or a module with one source file, checked when the turn ends. Test code and an e2e
+workspace's Playwright specs do not count there. A folder that also holds kit files, a workspace's or route's folder and
+a root folder outside code, like `docs/` or one in `root.entries`, are never one; `tooling/` and `scripts/` are judged.
 
 A function has at most 5 parameters, blocks nested at most 4 deep and a complexity of at most 20, the number of paths
 through it. In a `.ts` file it has at most 80 lines; blank lines and comments do not count. A `.tsx` component is

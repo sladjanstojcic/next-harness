@@ -199,6 +199,14 @@ describe("one-file-folder", () => {
     expect(found(repo.root, "folder-suffix-sibling")).toEqual([]);
   });
 
+  it("leaves a folder the project registers in root.entries, and still judges the shape's own code the config also lists", () => {
+    const repo = repoOf(["handbook/research/chart.ts", "handbook/research-old/plot.ts", "src/shared/lib/dates/format.ts", "src/shared/lib/money.ts"], {
+      "harness.config.ts": 'export default { workspaces: [{ path: ".", shape: "next-modules" }], root: { entries: ["handbook", "src"] } };\n',
+    });
+    expect(found(repo.root, "one-file-folder").map(({ file }) => file)).toEqual(["src/shared/lib/dates/format.ts"]);
+    expect(found(repo.root, "folder-suffix-sibling")).toEqual([]);
+  });
+
   it("counts no Playwright spec of an e2e workspace as a folder's source file, while folder-size still does", () => {
     const specs = Array.from({ length: 11 }, (_, index) => `apps/e2e/tests/editor/board/card-${index}.spec.ts`);
     const repo = repoOf(

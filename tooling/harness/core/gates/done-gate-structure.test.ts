@@ -45,6 +45,24 @@ describe("Done judges a split by count that this turn's edit made", () => {
     expect(result.findings).toContainEqual(expect.objectContaining({ rule: "folder-suffix-sibling", file: "src/shared/components/card-panel/header.tsx" }));
   });
 
+  it("leaves a page object's one-file finding outside this turn's files when the turn added a Playwright spec beside it", async () => {
+    const repo = makeRepo(
+      {
+        "harness.config.ts":
+          'export default { workspaces: [{ path: ".", shape: "next-modules" }, { path: "apps/e2e", shape: "e2e" }], root: { entries: ["apps"] } };\n',
+        "apps/e2e/tests/editor/menu/menu.po.ts": source("menu"),
+        "apps/e2e/tests/editor/board.po.ts": source("board"),
+      },
+      { agents: true },
+    );
+    repo.write("apps/e2e/tests/editor/menu/open.spec.ts", source("open"));
+    vi.spyOn(runner, "runTool").mockResolvedValue([]);
+    const result = await doneGate(repo.root, ["apps/e2e/tests/editor/menu/open.spec.ts"]);
+    const onPageObject = { rule: "one-file-folder", file: "apps/e2e/tests/editor/menu/menu.po.ts" };
+    expect(result.findings).not.toContainEqual(expect.objectContaining(onPageObject));
+    expect(result.preExisting).toContainEqual(expect.objectContaining(onPageObject));
+  });
+
   it("leaves a one-file folder elsewhere outside this turn's files", async () => {
     const repo = makeRepo({ "src/shared/lib/dates/format.ts": source("format"), "src/shared/lib/money.ts": source("money") }, { agents: true });
     repo.write("src/shared/lib/cost.ts", source("cost"));
