@@ -6,7 +6,7 @@ A `folder-size` finding means the folder holds more source files than its limit.
 
 - Write down what each file in the folder is about, in one line each.
 - Name the topics as a user of the code would: `printing`, `invoices`, `sync`, not `handlers` or `misc`.
-- Files that belong to one topic move together. A file that fits no topic is a topic of its own.
+- Files that belong to one topic move together. A file that fits no topic stays beside its neighbours.
 
 ## 2. Choose an exit, in this order
 
@@ -19,8 +19,8 @@ A `folder-size` finding means the folder holds more source files than its limit.
 
 These moves make the number fit and leave the folder harder to read:
 
-- A sibling that repeats the folder's name with a suffix: `printer-routes/` beside `printer/`.
-- A folder made for the one file that did not fit.
+- A sibling that repeats the folder's name with a suffix: `printer-routes/` beside `printer/` (`folder-suffix-sibling`).
+- A folder made for the one file that did not fit, or a module that holds one file (`one-file-folder`).
 - A helper parked in another module because that module had room.
 - Two files joined into one to make room.
 

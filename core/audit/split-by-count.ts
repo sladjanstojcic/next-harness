@@ -1,0 +1,121 @@
+import { posix } from "node:path";
+import { FOLDER_SPLIT_ADVICE } from "../../shapes/limits.ts";
+import { checkPath, type Harness } from "../path-check.ts";
+import type { Finding } from "./finding.ts";
+
+/** What the two rules read: the source files directly in each folder, the files the audit sees, and the files to report on. */
+export interface SplitInput {
+  harness: Harness;
+  folders: Map<string, string[]>;
+  selected: Set<string>;
+  existing: Set<string>;
+}
+
+/** A name no layout fixes, put in place of a folder's own: the folder is named freely when the path check takes both. */
+const AREA_PROBE = "area-probe";
+/** The entry a tool loads from a folder of its own, such as a Supabase Edge Function's index.ts. */
+const TOOL_ENTRY = /^index\.tsx?$/;
+
+/** Every folder that holds source files at any depth, by its parent. */
+function childrenByParent(folders: Map<string, string[]>): Map<string, Set<string>> {
+  const children = new Map<string, Set<string>>();
+  for (const start of folders.keys()) {
+    for (let folder = start; folder !== "."; folder = posix.dirname(folder)) {
+      const parent = posix.dirname(folder);
+      const names = children.get(parent) ?? new Set<string>();
+      names.add(posix.basename(folder));
+      children.set(parent, names);
+    }
+  }
+  return children;
+}
+
+/** The first place for `file` that the path check takes and no file holds yet. */
+function freePlace(input: SplitInput, candidates: (string | undefined)[]): string | undefined {
+  return candidates.find((candidate) => candidate !== undefined && !input.existing.has(candidate) && checkPath(candidate, input.harness).ok);
+}
+
+function suffixMessage(input: SplitInput, file: string, folder: string, sibling: string): string {
+  const suffix = posix.basename(folder).slice(posix.basename(sibling).length + 1);
+  const inside = file.slice(folder.length + 1);
+  const [first, ...rest] = inside.split("/");
+  const deeper = rest.length > 0 ? `${sibling}/${first}/${suffix}/${rest.join("/")}` : undefined;
+  const place = freePlace(input, [`${sibling}/${suffix}/${inside}`, deeper, `${sibling}/${inside}`]);
+  const area = place?.includes(`/${suffix}/`) === true ? `, making ${suffix}/ an area inside ${sibling}/` : "";
+  const move = place === undefined ? "" : `move this file to ${place}${area}, or `;
+  return `${folder}/ repeats the name of ${sibling}/ beside it with a suffix, a split by count: ${move}name the folder after its own topic. ${FOLDER_SPLIT_ADVICE}`;
+}
+
+/** A folder named after a sibling plus a suffix (printer-routes/ beside printer/): each selected source file under it. */
+function suffixFindings(input: SplitInput, children: Map<string, Set<string>>): Finding[] {
+  const findings: Finding[] = [];
+  for (const [parent, names] of children) {
+    for (const name of names) {
+      const base = [...names].find((other) => name.startsWith(`${other}-`));
+      if (base === undefined) continue;
+      const folder = posix.join(parent, name);
+      for (const file of input.selected) {
+        if (input.existing.has(file) && file.startsWith(`${folder}/`) && sourceIn(input, file)) {
+          findings.push({ rule: "folder-suffix-sibling", file, message: suffixMessage(input, file, folder, posix.join(parent, base)) });
+        }
+      }
+    }
+  }
+  return findings;
+}
+
+const sourceIn = (input: SplitInput, file: string): boolean => input.folders.get(posix.dirname(file))?.includes(file) === true;
+
+/** Whether the layout lets `folder` take any name: the path check takes `file` in it and in a folder named AREA_PROBE. */
+function namedFreely(harness: Harness, folder: string, file: string): boolean {
+  if (posix.dirname(folder) === ".") return false;
+  const renamed = posix.join(posix.dirname(folder), AREA_PROBE, file.slice(folder.length + 1));
+  return checkPath(file, harness).ok && checkPath(renamed, harness).ok;
+}
+
+const ONE_FILE = "A folder for one file is a split by count: keep the file beside its neighbours";
+
+/** An area subfolder with one source file and no folder below it, unless that file is a tool's fixed entry. */
+function areaFindings(input: SplitInput, children: Map<string, Set<string>>): Finding[] {
+  const findings: Finding[] = [];
+  for (const [folder, [file, ...others] = []] of input.folders) {
+    if (file === undefined || others.length > 0 || children.has(folder) || !input.selected.has(file)) continue;
+    if (posix.basename(posix.dirname(folder)) === "modules" || TOOL_ENTRY.test(posix.basename(file))) continue;
+    if (!namedFreely(input.harness, folder, file)) continue;
+    const place = freePlace(input, [posix.join(posix.dirname(folder), posix.basename(file))]);
+    const example = place === undefined ? "" : `, as in ${place}`;
+    findings.push({
+      rule: "one-file-folder",
+      file,
+      message: `${folder}/ holds one source file. ${ONE_FILE}${example}, or move a whole topic into this folder.`,
+    });
+  }
+  return findings;
+}
+
+/** A module with one source file in all, unless that file is one of its entries, which sit directly in it. */
+function moduleFindings(input: SplitInput, children: Map<string, Set<string>>): Finding[] {
+  const findings: Finding[] = [];
+  for (const [parent, names] of children) {
+    if (posix.basename(parent) !== "modules") continue;
+    for (const name of names) {
+      const folder = posix.join(parent, name);
+      const files = [...input.folders].flatMap(([at, members]) => (`${at}/`.startsWith(`${folder}/`) ? members : []));
+      const [file, ...others] = files;
+      if (file === undefined || others.length > 0 || posix.dirname(file) === folder || !input.selected.has(file)) continue;
+      if (!namedFreely(input.harness, folder, file)) continue;
+      const message = `${folder}/ holds one source file. ${ONE_FILE} in the module whose topic it shares, or move a whole topic into this module.`;
+      findings.push({ rule: "one-file-folder", file, message });
+    }
+  }
+  return findings;
+}
+
+/** The two shapes a split by count takes: a sibling that repeats a folder's name with a suffix, and a folder for one file. */
+export function splitByCountFindings(input: SplitInput): Finding[] {
+  const children = childrenByParent(input.folders);
+  const areas = areaFindings(input, children);
+  // A module whose one file sits in a one-file area is told once, by the area finding, which names a destination.
+  const modules = moduleFindings(input, children).filter((finding) => !areas.some(({ file }) => file === finding.file));
+  return [...suffixFindings(input, children), ...areas, ...modules];
+}
