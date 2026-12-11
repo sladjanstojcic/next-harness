@@ -71,7 +71,7 @@ listens on a Unix socket. The command's `app/cli.ts` reads the arguments and cal
 `commands.ts`, which formats in `domain/format.ts` and sends in `data/send.ts`. The service's `app/service.ts`
 listens and registers the `todo` module's `handlers.ts`, whose list rules are in `domain/todo-list.ts`. Each side
 reads the socket path in its `lib/env.ts` and prints through its `lib/log.ts`. `src/shared/` held `todo.ts` and
-`protocol.ts`. The tests in `test/` import each module through its `index.ts`.
+`protocol.ts`. The tests in `test/` import only the server's `todo` module, through its `index.ts`.
 
 ## Adopt it, step by step
 
@@ -205,6 +205,8 @@ reports only a relative import written without its `.ts` extension.
 - An unawaited subtest, `t.test()` inside a test, is not reported: the preset marks the `node:test` calls
   as safe by name, and the subtest carries the same name.
 - Not run: an agent session, a `.int.test.ts` file, this shape as one workspace of a monorepo, and a delivery
-  of `src/` to another machine. The section above was run on the harness's own notes tool, not on a real project.
+  of `src/` to another machine. The move of an older project was run on 2026-12-10 on the harness's own notes tool,
+  not on a real project, and before its directions for `lib/env.ts`, `lib/log.ts` and the tests were written;
+  those three directions were not run.
 
 More in [Known limitations](limitations.md) and [What was run](what-was-run.md).
