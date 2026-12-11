@@ -25,7 +25,9 @@ const KEBAB_TS = /^[a-z0-9]+(?:-[a-z0-9]+)*\.ts$/;
 const MIGRATION = /^\d+_[a-z0-9]+(?:[_-][a-z0-9]+)*\.ts$/;
 /** The project's own declarations, and directly in types/ the vendored pocketbase*.d.ts whose stem may hold the release, as in pocketbase-0.40.5.d.ts. */
 const OWN_DECLARATION = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*(?:\.d)?\.ts|[^/]+\.md)$/;
-const DECLARATION = new RegExp(`${OWN_DECLARATION.source}|^pocketbase[a-z0-9.-]*\\.d\\.ts$`);
+/** The names the vendored declaration takes, which only the top of types/ protects. */
+const GENERATED = /^pocketbase[a-z0-9.-]*\.d\.ts$/;
+const DECLARATION = new RegExp(`${OWN_DECLARATION.source}|${GENERATED.source}`);
 
 const ENTRY_ADVICE = `Only entry files, kebab-case <name>.pb.ts, sit directly in pb_hooks/; a feature's code belongs in pb_hooks/modules/<module>/ (handlers.ts, domain/, data/, exposed through index.ts), and a helper every module uses in pb_hooks/lib/ ${LAYOUT}.`;
 const ENTRY_NAME_ADVICE = `Name entry files in kebab-case, as in pb_hooks/<name>.pb.ts ${LAYOUT}.`;
@@ -129,6 +131,7 @@ function checkPath(path: string): PathVerdict {
     case "shared":
       return withArea(inside, "shared/", KEBAB_TS, KEBAB_TS, SHARED_NAME_ADVICE);
     case "types":
+      if (inside.length > 1 && GENERATED.test(inside.at(-1) ?? "")) return deny("file-name", TYPES_NAME_ADVICE);
       return withArea(inside, "types/", DECLARATION, OWN_DECLARATION, TYPES_NAME_ADVICE);
     case "tests":
       return checkTests(inside, POCKETBASE_TESTS);

@@ -100,6 +100,7 @@ describe("pocketbase shape", () => {
     ["types/hosts/a/host.d.ts", "nesting"],
     ["types/common/host.d.ts", "generic-folder"],
     ["types/vendor/pocketbase-0.40.5.d.ts", "file-name"],
+    ["types/invoices/pocketbase.d.ts", "file-name"],
     ["shared/ListingValues.ts", "file-name"],
     ["tests/admission.test.ts", "module-shape"],
     ["tests/a/b/c/d/read.test.ts", "nesting"],
