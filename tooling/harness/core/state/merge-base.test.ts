@@ -118,6 +118,15 @@ describe("files changed since the merge base", () => {
     expect(changedSinceMergeBase(repo.root, "")).toEqual(["src/modules/notes/domain/c.ts"]);
   });
 
+  it("lists a moved file whose object property named import changed", () => {
+    const text = ['import { a } from "./a.ts";', "export const labels = {", '  import: "Upload",', "};", limit.split("\n").slice(2).join("\n")].join("\n");
+    const repo = branched({ "src/domain/e.ts": text });
+    move(repo, "src/domain/e.ts", "src/modules/notes/domain/e.ts");
+    repo.write("src/modules/notes/domain/e.ts", text.replace('"Upload"', '"Restore"').replace('"./a.ts"', '"../a.ts"'));
+    commit(repo);
+    expect(changedSinceMergeBase(repo.root, "")).toEqual(["src/modules/notes/domain/e.ts"]);
+  });
+
   it("leaves out an import whose module path sits on the line after from", () => {
     const text = ["import { a } from", '  "./a.ts";', limit.split("\n").slice(2).join("\n")].join("\n");
     const repo = branched({ "src/domain/d.ts": text });
