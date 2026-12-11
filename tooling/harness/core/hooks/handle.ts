@@ -84,7 +84,7 @@ async function stop(event: HookEvent, root: string): Promise<Outcome> {
   if (state) {
     const changed = changedSince(root, state.tree);
     const touched = readTouched(root, event.sessionId);
-    result = await doneGate(root, own ? changed.filter((file) => touched.has(file)) : changed, taskApplied(root, state));
+    result = await doneGate(root, own ? changed.filter((file) => touched.has(file)) : changed, taskApplied(root, state), state.tree);
   } else {
     // No task and no copy: the turn is still judged, over everything that differs from HEAD or its upstream.
     const { recoveryScope } = await import("../gates/recover-task.ts");

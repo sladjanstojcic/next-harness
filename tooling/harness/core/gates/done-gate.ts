@@ -45,8 +45,11 @@ function presetInputChanged(changed: ReadonlySet<string>, workspacePath: string)
   return ["", ...folders].some((folder) => ALL_TOOL_CONFIG_NAMES.some((name) => changed.has(folder === "" ? name : `${folder}/${name}`)));
 }
 
-/** `applied` holds the task's pinned migration versions; without it, migrations are judged against the refs now, else HEAD. */
-export async function doneGate(root: string, changed: string[], applied?: Applied): Promise<GateResult> {
+/**
+ * `applied` holds the task's pinned migration versions; without it, migrations are judged against the refs now, else HEAD.
+ * `start` is the tree the turn started from; without it, a folder's membership is judged against HEAD.
+ */
+export async function doneGate(root: string, changed: string[], applied?: Applied, start = "HEAD"): Promise<GateResult> {
   const directory = realPath(path.resolve(root));
   if (changed.length === 0) {
     // A git-ignored lint config changes no tracked path, yet the linters read it.
@@ -54,10 +57,10 @@ export async function doneGate(root: string, changed: string[], applied?: Applie
     return { passed: findings.length === 0, findings, preExisting: [], report: stableReport(findings) };
   }
   // Type generation and incremental tsc write shared files; parallel agents in one checkout take turns.
-  return withGateLock(directory, () => runDoneGate(directory, changed, applied));
+  return withGateLock(directory, () => runDoneGate(directory, changed, applied, start));
 }
 
-async function runDoneGate(directory: string, changed: string[], applied: Applied | undefined): Promise<GateResult> {
+async function runDoneGate(directory: string, changed: string[], applied: Applied | undefined, start: string): Promise<GateResult> {
   const changedPaths = new Set(changed.map((file) => relativePath(directory, file)));
   const harness = resolveHarness(directory);
   const legacy = readLegacy(directory, harness.config);
@@ -80,14 +83,14 @@ async function runDoneGate(directory: string, changed: string[], applied: Applie
   );
   await analysisPhase(gate, affected);
   await testPhase(gate);
-  return verdictOf(gate, all, affected, membershipChanges(directory, changedPaths), onAppliedMigration(directory, harness, taskMigrations));
+  return verdictOf(gate, all, affected, membershipChanges(directory, changedPaths, start), onAppliedMigration(directory, harness, taskMigrations));
 }
 
-/** The turn's source files that joined or left their folder: on disk but not at HEAD, or at HEAD but gone. */
-function membershipChanges(directory: string, changedPaths: ReadonlySet<string>): string[] {
+/** The turn's source files that joined or left their folder: on disk but not in the start tree, or in it but gone. */
+function membershipChanges(directory: string, changedPaths: ReadonlySet<string>, start: string): string[] {
   const sources = [...changedPaths].filter(isFolderSource);
   if (sources.length === 0) return [];
-  const listed = git(directory, ["--literal-pathspecs", "ls-tree", "-r", "--name-only", "-z", "HEAD", "--", ...sources]) ?? "";
+  const listed = git(directory, ["--literal-pathspecs", "ls-tree", "-r", "--name-only", "-z", start, "--", ...sources]) ?? "";
   const committed = new Set(listed.split("\0"));
   return sources.filter((file) => fs.existsSync(path.join(directory, file)) !== committed.has(file));
 }
