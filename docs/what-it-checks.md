@@ -49,8 +49,8 @@ about 2.6 s to a command that changes one source file, measured on a Linux machi
 
 A file has at most 250 lines. Blank lines count and comments do not, so deleting a comment never brings a file
 under the limit. A route's `page.tsx` has at most 60 lines, comments included. A folder has at most 10 source
-files; tests beside their source do not count, type tests (`<name>.test-d.ts`) included. A `folder-size`
-finding says to split by topic, never by count, and to read `tooling/harness/guides/full-folder.md`.
+files; test code beside its source does not count: tests, type tests (`<name>.test-d.ts`) and fixtures. A
+`folder-size` finding says to split by topic, never by count, and to read `tooling/harness/guides/full-folder.md`.
 
 A function has at most 5 parameters, blocks nested at most 4 deep and a complexity of at most 20,
 the number of paths through it. In a `.ts` file it has at most 80 lines; blank lines and comments
@@ -80,7 +80,8 @@ Generated code is exempt: the shadcn components in `src/shared/ui/` are not your
 
 Another module, or a route, uses a module only through `index.ts`, `server.ts` or an action file. `shared/` never
 imports a module. Modules do not import each other in a circle. Code in `domain/` is pure: no React, no I/O, and a
-test beside every file. Module rules of [Electron](electron.md#the-shape) and [client-server](node-client-server-rules.md#boundaries).
+test beside every file. Only tests import a fixture, `<name>.fixture.ts`, the stand-in several tests share; production
+code that does is `not-to-test`. Module rules of [Electron](electron.md#the-shape) and [client-server](node-client-server-rules.md#boundaries).
 
 Boundaries are what let you change the inside of a module without reading the rest of the project.
 An agent reaching into another module's internals removes that, one import at a time. Boundaries are
@@ -129,11 +130,10 @@ harness says   src/modules/reports/domain/totals.ts:12 duplicate-export — form
 At session start the agent also gets an index of every module's public exports. That is the guide
 for this rule: it sees what exists before it writes.
 
-A comment outside a test file (`<name>.test.ts` or `<name>.test-d.ts`) that cites the work instead of
-a reason is `process-comment`: a path under `docs/superpowers/`, `docs/plans/` or `.superpowers/`, or
-`spec line 40`, `Task 3:`, `ruling 4`, `review round 2` or `finding 5`. `task` with a number and a
-colon, as in `task 1:`, or a number after `ruling` or `finding` reads as a citation, so a product comment such as
-`// skip finding 0` needs other words.
+A comment outside test code (`<name>.test.ts`, `<name>.test-d.ts` or `<name>.fixture.ts`) that cites the work instead
+of a reason is `process-comment`: a path under `docs/superpowers/`, `docs/plans/` or `.superpowers/`, or
+`spec line 40`, `Task 3:`, `ruling 4`, `review round 2` or `finding 5`. `task` with a number and a colon, as in `task 1:`,
+or a number after `ruling` or `finding` reads as a citation, so a product comment such as `// skip finding 0` needs other words.
 
 ```text
 agent writes   // Task 3: keep this, in src/modules/notes/domain/sort-notes.ts

@@ -11,21 +11,21 @@
       "name": "edge-no-node",
       "comment": "The HTTP edge parses, calls a module and answers; file, process and network work belongs in the module's data/ or in src/backend/ (Node layout).",
       "severity": "error",
-      "from": { "path": "^src/(?:app/|modules/[^/]+/(?:routes|index|types|schemas)\\.ts$)", "pathNot": "\\.test\\.ts$" },
+      "from": { "path": "^src/(?:app/|modules/[^/]+/(?:routes|index|types|schemas)\\.ts$)", "pathNot": "\\.(?:test|fixture)\\.ts$" },
       "to": { "dependencyTypes": ["core"] }
     },
     {
       "name": "domain-no-node",
       "comment": "A domain/ rule is plain TypeScript: file, process and network work belongs in the module's data/ (Node layout).",
       "severity": "error",
-      "from": { "path": "^src/modules/[^/]+/domain/", "pathNot": "\\.test\\.ts$" },
+      "from": { "path": "^src/modules/[^/]+/domain/", "pathNot": "\\.(?:test|fixture)\\.ts$" },
       "to": { "dependencyTypes": ["core"] }
     },
     {
       "name": "backend-from-data-only",
       "comment": "Call the backend through the module's data/, which alone imports the client from src/backend/; elsewhere import its types with \"import type\" (Node layout).",
       "severity": "error",
-      "from": { "path": "^src/", "pathNot": ["^src/modules/[^/]+/data/", "^src/backend/", "\\.test\\.ts$"] },
+      "from": { "path": "^src/", "pathNot": ["^src/modules/[^/]+/data/", "^src/backend/", "\\.(?:test|fixture)\\.ts$"] },
       "to": { "path": "^src/backend/", "dependencyTypesNot": ["type-only"] }
     },
     {
@@ -56,15 +56,15 @@
       "name": "domain-pure-path",
       "comment": "A domain/ rule is plain TypeScript: I/O belongs in the module's data/ (Node layout).",
       "severity": "error",
-      "from": { "path": "^src/modules/[^/]+/domain/", "pathNot": "\\.test\\.ts$" },
+      "from": { "path": "^src/modules/[^/]+/domain/", "pathNot": "\\.(?:test|fixture)\\.ts$" },
       "to": { "path": "^src/modules/[^/]+/data/" }
     },
     {
       "name": "not-to-test",
-      "comment": "Keep test fixtures and assertions in colocated *.test.ts files; move reusable production logic to domain/ or src/shared/lib/ (Node layout).",
+      "comment": "No production code imports a test or a fixture: a stand-in tests share is <name>.fixture.ts, used by tests only (Node layout).",
       "severity": "error",
-      "from": { "pathNot": "\\.test\\.ts$" },
-      "to": { "path": "\\.test\\.ts$" }
+      "from": { "pathNot": "\\.(?:test|fixture)\\.ts$" },
+      "to": { "path": "\\.(?:test|fixture)\\.ts$" }
     }
   ],
   "options": {

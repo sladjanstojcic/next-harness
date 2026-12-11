@@ -43,6 +43,7 @@ const allowed = [
   "src/modules/ads/data/ads.ts",
   "src/modules/ads/data/drafts/save.ts",
   "src/modules/ads/data/ads.int.test.ts",
+  "src/modules/ads/data/store.fixture.ts",
   "src/backend/client.ts",
   "src/backend/client.int.test.ts",
   "src/backend/database.types.ts",

@@ -64,6 +64,8 @@ describe("checkPath", () => {
     "src/modules/orders/server/get-orders.ts",
     "src/modules/orders/server/documents/get-invoice-pdf.ts",
     "src/modules/orders/server/documents/get-invoice-pdf.test.ts",
+    "src/modules/orders/server/store.fixture.ts",
+    "src/modules/orders/components/order-row.fixture.tsx",
     "src/modules/orders/domain/pricing/total.ts",
     "src/modules/orders/domain/pricing/total.test.ts",
     "src/modules/.gitkeep",

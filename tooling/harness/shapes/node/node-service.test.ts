@@ -37,6 +37,8 @@ const allowed = [
   "src/modules/ads/domain/budget/split.ts",
   "src/modules/ads/data/ads.ts",
   "src/modules/ads/data/ads.int.test.ts",
+  "src/modules/ads/data/store.fixture.ts",
+  "src/backend/client.fixture.ts",
   "src/modules/ads/data/render/frame.ts",
   "src/backend/client.ts",
   "src/backend/database.types.ts",

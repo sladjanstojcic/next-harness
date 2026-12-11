@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Finding } from "../../core/audit/finding.ts";
 import { ALL_NAMES } from "../../core/package-usage.ts";
+import { TEST_FILE } from "../../shapes/shape.ts";
 import { relativePath } from "../tool-set.ts";
 
 const knipOutput = z.object({ issues: z.array(z.object({ file: z.string() }).catchall(z.array(z.unknown()))) });
@@ -21,7 +22,7 @@ const knipEntry = z.object({ name: z.string(), line: z.number().optional() });
 /** Entry file to the names another workspace imports from it; see core/package-usage.ts. */
 export type UsedElsewhere = ReadonlyMap<string, ReadonlySet<string>>;
 
-/** `production`: knip ran without the tests, so an export it names has no production caller. */
+/** `production`: knip ran without the tests, so an export it names has no production caller, and a fixture, being test code, is left out. */
 export function knipFindings(root: string, stdout: string, usedElsewhere?: () => UsedElsewhere, production = false): Finding[] {
   // Knip names an unused public export in the file that defines it, not in the entry that re-exports it, so a name
   // another workspace imports from any entry counts wherever the package exports it.
@@ -39,7 +40,8 @@ export function knipFindings(root: string, stdout: string, usedElsewhere?: () =>
     dependencies: unusedDependency,
     devDependencies: unusedDependency,
   };
-  return knipOutput.parse(value).issues.flatMap(({ file, ...issues }) =>
+  const judged = knipOutput.parse(value).issues.filter(({ file }) => !production || !TEST_FILE.test(file));
+  return judged.flatMap(({ file, ...issues }) =>
     Object.entries(issues)
       .filter(([kind]) => kind !== "owners")
       .flatMap(([kind, entries]) =>

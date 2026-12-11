@@ -46,6 +46,7 @@ describe("electron-vite paths", () => {
     "src/main/modules/notes/domain/total.test.ts",
     "src/main/modules/notes/domain/pricing/total.ts",
     "src/main/modules/notes/data/store.ts",
+    "src/main/modules/notes/data/store.fixture.ts",
     "src/main/modules/notes/data/files/reader.ts",
     "src/main/.gitkeep",
     "src/preload/index.ts",

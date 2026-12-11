@@ -199,7 +199,7 @@ describe("branch coverage of changed files", () => {
     expect(measured.findings("", 0)).toEqual([]);
   });
 
-  it("leaves out an unchanged file and a changed file without a test", () => {
+  it("leaves out an unchanged file, a changed file without a test and a fixture, even with a test of its own", () => {
     const test = 'import { it } from "vitest";\n\nit("runs", () => {});\n';
     const old = "src/modules/pricing/domain/old.ts";
     const repo = templateRepo({ [old]: price, [old.replace(/\.ts$/, ".test.ts")]: test });
@@ -211,6 +211,8 @@ describe("branch coverage of changed files", () => {
       "src/modules/pricing/components/total.test.tsx": test,
       "src/shared/lib/utils.ts": "export const cn = (...names: string[]): string => names.join(' ');\n",
       "src/shared/lib/utils.test.ts": test,
+      "src/modules/pricing/domain/price.fixture.ts": price,
+      "src/modules/pricing/domain/price.fixture.test.ts": test,
     });
     expect(changedTestedSources(repo.root, repo.root)).toEqual([PRICE]);
   });

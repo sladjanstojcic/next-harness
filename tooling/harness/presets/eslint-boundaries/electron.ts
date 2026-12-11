@@ -58,9 +58,9 @@ export function electronBoundaryBlocks(aliases: ElectronAliases = DEFAULT_ALIASE
   return [
     block(["src/renderer/**/*.{ts,tsx}"], [noNode], { builtins: true }),
     block([`${RENDERER}/shared/**/*.{ts,tsx}`], [noNode, noModules], { builtins: true }),
-    block([`${RENDERER}/modules/*/domain/**/*.ts`], [noNode, pureDomain], { builtins: true, ignores: ["**/*.test.ts"] }),
+    block([`${RENDERER}/modules/*/domain/**/*.ts`], [noNode, pureDomain], { builtins: true, ignores: ["**/*.test.ts", "**/*.fixture.ts"] }),
     block(["src/shared/**/*.ts"], [pureContract], { builtins: true }),
     block(["src/main/**/*.ts"], [noWindowCode]),
-    block(["src/preload/**/*.ts"], [bridgeOnly], { ignores: ["**/*.test.ts"] }),
+    block(["src/preload/**/*.ts"], [bridgeOnly], { ignores: ["**/*.test.ts", "**/*.fixture.ts"] }),
   ];
 }

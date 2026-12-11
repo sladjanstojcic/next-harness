@@ -3,6 +3,8 @@
   "ignore": [
     "**/*.test.ts",
     "**/*.test.tsx",
+    "**/*.fixture.ts",
+    "**/*.fixture.tsx",
     "src/shared/ui/**",
     "shared/ui/**",
     "src/renderer/src/shared/ui/**",

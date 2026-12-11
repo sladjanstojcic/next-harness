@@ -1,6 +1,6 @@
 import { backendProfile, GENERATED_TYPES } from "./backend-folder.ts";
 import { checkModuleFiles, MODULE_ENTRIES, type ModuleLayout } from "./next-modules.ts";
-import { deny, exportLine, KEBAB, onlyGitkeepHidden, PLAIN_SHAPE, type ContentProfile, type PathVerdict, type Shape } from "./shape.ts";
+import { deny, exportLine, KEBAB, onlyGitkeepHidden, PLAIN_SHAPE, untested, type ContentProfile, type PathVerdict, type Shape } from "./shape.ts";
 import { ALL_TOOL_CONFIG_NAMES, JS_TOOL_CONFIG_NAMES } from "./tool-config-names.ts";
 
 const LAYOUT = "(package layout)";
@@ -64,7 +64,7 @@ function checkPath(path: string): PathVerdict {
   if (inside[0] === "domain" && name.endsWith(".tsx")) {
     return deny("file-name", `Keep src/domain/ for pure TypeScript (.ts); React UI belongs in src/components/ ${LAYOUT}`);
   }
-  if (inside[0] === "hooks" && !/^use-[a-z0-9-]+\.tsx?$/.test(name.replace(/\.test(\.tsx?)$/, "$1"))) {
+  if (inside[0] === "hooks" && !/^use-[a-z0-9-]+\.tsx?$/.test(untested(name))) {
     return deny("file-name", `Name hooks use-<name>.ts(x) in src/hooks/ ${LAYOUT}`);
   }
   return ok;

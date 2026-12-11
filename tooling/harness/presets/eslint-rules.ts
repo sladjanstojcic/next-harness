@@ -80,7 +80,7 @@ export const workarounds = workaroundsIn("app");
  */
 const PACKAGE_DOMAIN: RuleBlock = {
   files: ["src/domain/**/*.ts"],
-  ignores: ["**/*.test.ts"],
+  ignores: ["**/*.test.ts", "**/*.fixture.ts"],
   rules: {
     "no-restricted-imports": [
       "error",
@@ -102,9 +102,9 @@ const PACKAGE_DOMAIN: RuleBlock = {
  * matches a bare call by name and a member call such as test.skip() by the name of its type.
  */
 const NODE_TEST_CALLS = { from: "package", package: "node:test", name: ["test", "it", "describe", "suite", "skip", "todo", "only"] };
-/** A client-server workspace keeps its tests and the stand-ins they share in test/, and nowhere else. */
+/** Tests and the fixtures they share; a client-server workspace keeps both in test/, and nowhere else. */
 const testFilesIn = (layout: PresetLayout): string[] =>
-  layout === "client-server" ? ["test/**/*.ts"] : ["**/*.test.{ts,tsx}", ...(layout === "e2e" ? ["**/*.spec.ts", "**/*.setup.ts"] : [])];
+  layout === "client-server" ? ["test/**/*.ts"] : ["**/*.{test,fixture}.{ts,tsx}", ...(layout === "e2e" ? ["**/*.spec.ts", "**/*.setup.ts"] : [])];
 /** Function limits for source code; a .tsx component is markup, so only a .ts function has a line limit. */
 const structureIn = (layout: PresetLayout): RuleBlock[] => [
   {

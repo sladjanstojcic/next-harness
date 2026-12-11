@@ -51,7 +51,9 @@ coverage of changed files, the production build and the browser smoke test.
 Every step runs, and all failures are reported. Knip runs a second time, as the step `knip-production`,
 with `--production --include exports,files`: it leaves out the tests, so an export or a file that only
 tests or scripts import is a `knip-production` finding. A task that adds an export adds its first
-production caller. The Next preset lists the files in `scripts/` as entries that are not production
+production caller. A fixture, `<name>.fixture.ts`, is test code, so this step reports neither the file
+nor its exports; since knip counts a fixture as production code, the step goes by its report, not by
+knip's exit code. The Next preset lists the files in `scripts/` as entries that are not production
 entries, so this run leaves them out. As entries, they are not reported by default knip either:
 neither a script that nothing runs nor an unused export in one. The Done gate runs knip once, with the
 tests, so a caller that a later task adds does not block a turn, and `legacy init` does not record
@@ -70,11 +72,12 @@ of failing; `fetch-depth: 0` in actions/checkout makes it run. A workspace witho
 without changed domain files `skipped (no changed domain files)`, and one whose changed domain files
 have no mutants, such as files that hold only types, `skipped (no mutants in changed domain files)`. A
 changed domain file with mutants that no test imports is one `stryker` finding, and failing unit tests
-are one `stryker-failed` line that points at the vitest step. The Done gate does not run it.
+are one `stryker-failed` line that points at the vitest step. A changed fixture is test code and is not
+mutated. The Done gate does not run it.
 
 Next, the step `branch-coverage` runs the tests beside the changed files in one Vitest run and measures
 how many branches of each changed file they run, so a branch that another changed file's test runs counts
-too. It takes the workspace's `.ts` files, not `.tsx`, tests or vendored files, that differ between HEAD and the
+too. It takes the workspace's `.ts` files, not `.tsx`, tests, fixtures or vendored files, that differ between HEAD and the
 same merge base and have `<name>.test.ts` beside them. Of those it judges only the files whose test the
 workspace's own Vitest config includes: it asks Vitest with `vitest list --filesOnly`. In a project, the
 harness's own files and a helper in `e2e/` beside a Playwright test are therefore not judged. When that

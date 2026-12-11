@@ -9,6 +9,7 @@ import {
   libGenericDenial,
   onlyGitkeepHidden,
   PLAIN_SHAPE,
+  untested,
   type PathVerdict,
   type SharedFolderText,
   type Shape,
@@ -42,7 +43,6 @@ const WHERE = `main-process features belong in src/main/modules/<module>/, the b
 const name = (): PathVerdict => deny("file-name", `Use kebab-case file and folder names in src/ and e2e/ ${LAYOUT}`);
 const generic = (folder: string, shared: string): PathVerdict =>
   deny("generic-folder", `Name the ${folder} subfolder after its area (e.g. storage/, notes/); code used across areas belongs in ${shared} ${LAYOUT}`);
-const untested = (file: string): string => file.replace(/\.test(?:-d)?(\.tsx?)$/, "$1");
 
 /** A renderer module is a next-modules module without the server: no server.ts, server/ or actions/, and flat hooks/. */
 const MODULE: ModuleLayout = {

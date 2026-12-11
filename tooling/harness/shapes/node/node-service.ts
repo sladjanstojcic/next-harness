@@ -29,8 +29,8 @@ const topEntries = [
 const WHERE = `the entry is src/main.ts, the app is built in src/app/app.ts, feature code and its routes.ts belong in src/modules/<module>/, the backend client in src/backend/ and cross-cutting code in src/shared/lib/ ${LAYOUT}`;
 const NAME_ADVICE = `Use kebab-case file and folder names in src/, tooling/ and scripts/ ${LAYOUT}`;
 
-/** A colocated unit or integration test (`<name>.test.ts`, `<name>.int.test.ts`) stands for its source file. */
-const untested = (file: string): string => file.replace(/(?:\.int)?\.test\.ts$/, ".ts");
+/** A colocated unit or integration test (`<name>.test.ts`, `<name>.int.test.ts`) or a fixture (`<name>.fixture.ts`) stands for its source file. */
+const untested = (file: string): string => file.replace(/(?:\.int)?\.(?:test|fixture)\.ts$/, ".ts");
 const generic = (folder: string): PathVerdict =>
   deny(
     "generic-folder",

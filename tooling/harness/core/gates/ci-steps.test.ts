@@ -91,7 +91,7 @@ describe("checkSteps", () => {
 });
 
 describe("productionKnip", () => {
-  const PRODUCTION = ["--production", "--include", "exports,files", "--reporter", "json"];
+  const PRODUCTION = ["--production", "--include", "exports,files", "--reporter", "json", "--no-exit-code"];
   const workspaces = (config: string) =>
     makeRepo({
       "harness.config.ts": `export default { workspaces: [${config}], root: { entries: ["apps", "packages"] } };\n`,
@@ -105,9 +105,9 @@ describe("productionKnip", () => {
     expect(steps(repo.root, "apps/web").map(({ name, command }) => [name, command.slice(1)])).toEqual([["knip-production", PRODUCTION]]);
   });
 
-  it("asks a package's knip for no exit code, since the gate takes out what other workspaces import", () => {
+  it("judges a package by the report too, since the gate takes out what other workspaces import", () => {
     const repo = workspaces('{ path: "apps/web", shape: "next-modules", next: true }, { path: "packages/ui", shape: "package" }');
-    expect(steps(repo.root, "packages/ui").map(({ command }) => command.slice(1))).toEqual([[...PRODUCTION, "--no-exit-code"]]);
+    expect(steps(repo.root, "packages/ui").map(({ command }) => command.slice(1))).toEqual([PRODUCTION]);
   });
 
   it("runs nowhere knip does not", () => {

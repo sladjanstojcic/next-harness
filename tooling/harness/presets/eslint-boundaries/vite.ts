@@ -32,7 +32,7 @@ export function viteBoundaryBlocks(): BoundaryBlock[] {
     block(["src/**/*.{ts,tsx}"], [noNode], { builtins: true }),
     block(["src/shared/**/*.{ts,tsx}"], [noNode, noOuter], { builtins: true }),
     block(["src/backend/**/*.ts"], [noNode, pureBackend], { builtins: true }),
-    block(["src/modules/*/domain/**/*.ts"], [noNode, pureDomain, throughData], { builtins: true, ignores: ["**/*.test.ts"] }),
+    block(["src/modules/*/domain/**/*.ts"], [noNode, pureDomain, throughData], { builtins: true, ignores: ["**/*.test.ts", "**/*.fixture.ts"] }),
     block(ui, [noNode, throughData], { builtins: true }),
   ];
 }

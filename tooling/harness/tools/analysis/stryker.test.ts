@@ -56,6 +56,12 @@ describe("mutation testing of changed domain files", () => {
     expect(await step(repo.root)).toEqual({ name: "stryker", skipped: "no changed domain files" });
   });
 
+  it("skips a changed fixture in domain/, which is test code", async () => {
+    const repo = templateRepo();
+    onFeature(repo, { "src/modules/pricing/domain/price.fixture.ts": "export const limit = 10;\n" });
+    expect(await step(repo.root)).toEqual({ name: "stryker", skipped: "no changed domain files" });
+  });
+
   it("skips a workspace without stryker", async () => {
     const repo = makeRepo({ "package.json": '{ "name": "notes" }\n' });
     onFeature(repo, { [PRICE]: isAbove });
