@@ -155,6 +155,13 @@ describe("block telemetry", () => {
       expect(summarizeBlocks(root)).toContain("     1      1       -      -      -  max-lines");
     });
 
+    it("leaves a Done-gate block to the gate when a later write touches one of its files", () => {
+      const { root } = makeRepo();
+      recordBlock(root, inSession(root, "stop", "S"), lintBlock("src/a.ts"), at);
+      recordBlock(root, inSession(root, "post-tool", "S", ["src/a.ts"]), { kind: "allow" }, later(5));
+      expect(clearedRecords(root)).toEqual([]);
+    });
+
     it("clears a block once", () => {
       const { root } = makeRepo();
       recordBlock(root, inSession(root, "post-tool", "S", ["src/a.ts"]), lintBlock("src/a.ts"), at);
