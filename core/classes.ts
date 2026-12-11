@@ -64,6 +64,7 @@ export const HARNESS_RULES: ReadonlySet<string> = new Set([
   "pb-require-path",
   "pb-shared-pure",
   "pb-boundary",
+  "pb-not-to-test",
   "main-module-public-api",
   "main-lib-not-modules",
   "main-domain-no-node",
