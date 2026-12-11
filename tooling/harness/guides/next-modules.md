@@ -26,8 +26,8 @@ e2e/                    Playwright browser tests
 public/                 static files
 ```
 
-- Another module or a route imports a module only through `index.ts`, `server.ts` or `actions/<name>-action.ts`. List
-  exports by name; never use `export *`.
+- Another module or a route imports a module only through `index.ts`, `server.ts` or `actions/<name>-action.ts`, in
+  its area folder when it has one. List exports by name; never use `export *`.
 - `index.ts` must not import server code or actions. `server.ts` imports `server-only`. A client component cannot
   import `server.ts` or a module's `server/` files.
 - Import a Server Action directly from its `"use server"` file, never through `index.ts`: Next pulls a client

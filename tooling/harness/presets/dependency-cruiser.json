@@ -9,12 +9,16 @@
     },
     {
       "name": "module-public-api",
-      "comment": "Import another module through index.ts, server.ts or actions/<name>-action.ts; keep internal imports inside their own module.",
+      "comment": "Import another module through index.ts, server.ts or actions/<name>-action.ts, which may sit in one area folder; keep internal imports inside their own module.",
       "severity": "error",
       "from": { "path": "^(?:src/)?(?:(app|modules/([^/]+))/|[^/]+\\.ts$)" },
       "to": {
         "path": "^(?:src/)?modules/([^/]+)/",
-        "pathNot": ["^(?:src/)?modules/$2/", "^(?:src/)?modules/[^/]+/(?:index\\.ts|server\\.ts|actions/[^/]+-action\\.ts)$", "\\.fixture\\.tsx?$"]
+        "pathNot": [
+          "^(?:src/)?modules/$2/",
+          "^(?:src/)?modules/[^/]+/(?:index\\.ts|server\\.ts|actions/[^/]+-action\\.ts|actions/[^/]+/[^/]+-action\\.ts)$",
+          "\\.fixture\\.tsx?$"
+        ]
       }
     },
     {

@@ -96,8 +96,8 @@ agent imports  billing's server/load-invoices.ts from the reports module
 harness says   src/modules/reports/server/monthly-report.ts:1 module-public-api —
                src/modules/reports/server/monthly-report.ts →
                src/modules/billing/server/load-invoices.ts. Import another module through
-               index.ts, server.ts or actions/<name>-action.ts; keep internal imports inside
-               their own module.
+               index.ts, server.ts or actions/<name>-action.ts, which may sit in one area
+               folder; keep internal imports inside their own module.
 ```
 
 A backend package, such as `@supabase/supabase-js` or `pg`, is imported only in `src/backend/`. Everything else
