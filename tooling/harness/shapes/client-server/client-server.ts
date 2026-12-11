@@ -13,19 +13,21 @@ import {
   type PathVerdict,
   type Shape,
 } from "../shape.ts";
-import { ALL_TOOL_CONFIG_NAMES, JS_TOOL_CONFIG_NAMES } from "../tool-config-names.ts";
+import { ALL_TOOL_CONFIG_NAMES, INTEGRATION_TEST, JS_TOOL_CONFIG_NAMES, OWN_VITEST_CONFIG } from "../tool-config-names.ts";
 import { clientServerContent } from "./content.ts";
 import { CLIENT_SERVER_LAYOUT as LAYOUT } from "./source-rules.ts";
 
 const ok: PathVerdict = { ok: true };
-const FOLDERS = ["src", "test"];
+const FOLDERS = ["src"];
 const SIDES = ["client", "server"] as const;
 type Side = (typeof SIDES)[number];
-/** bin/ is gone; it stays a top entry only so an older project's path there is answered with the entries' new place. */
+/** bin/ and test/ are gone; they stay top entries only so an older project's path there is answered with the new place. */
 const OLD_BIN = "bin";
+const OLD_TEST = "test";
 const topEntries = [
   ...FOLDERS,
   OLD_BIN,
+  OLD_TEST,
   "package.json",
   "pnpm-lock.yaml",
   ...ALL_TOOL_CONFIG_NAMES,
@@ -39,7 +41,7 @@ const topEntries = [
   "CLAUDE.md",
 ];
 
-const WHERE = `each program's entry belongs at the top of its side, the command's code in src/client/, the service's code in src/server/, the contract both use in src/shared/ and tests in test/ ${LAYOUT}`;
+const WHERE = `each program's entry belongs at the top of its side, the command's code in src/client/, the service's code in src/server/, the contract both use in src/shared/, and each test beside its source ${LAYOUT}`;
 const BIN_GONE = `bin/ is gone: each program's entry belongs at the top of its side, src/client/<program>.ts or src/server/<program>.ts, and package.json bin names it there ${LAYOUT}`;
 
 /** Each side's words: what its modules hold, the one file beside index.ts, and what app/ holds. */
@@ -77,10 +79,15 @@ const moduleLayout = (side: Side): ModuleLayout => ({
   name: kebab,
   generic: (folder) => generic(`${folder}/`, `src/${side}/lib/`),
 });
-const kebab = (): PathVerdict => deny("file-name", `Use kebab-case file and folder names in src/ and test/ ${LAYOUT}`);
+const kebab = (): PathVerdict => deny("file-name", `Use kebab-case file and folder names in src/ ${LAYOUT}`);
 const tsOnly = (folder: string): PathVerdict =>
   deny("file-name", `Keep ${folder} for pure TypeScript (.ts); a data file belongs in a module's data/ ${LAYOUT}`);
-const TEST_TOP = `Put only <name>.test.ts and <name>.fixture.ts files at the top of test/; other code the tests share belongs in test/support/ ${LAYOUT}`;
+const TEST_GONE = `Put the test beside its source as <name>.test.ts, and a stand-in tests share beside the code it stands in for as <name>.fixture.ts ${LAYOUT}`;
+const INTEGRATION_PLACE = `Put a test that starts a program or opens a socket beside the data/ or app/ file it tests, or beside the program's entry at the top of its side, as <name>.int.test.ts ${LAYOUT}`;
+/** An integration test sits beside a program's entry, or in app/ or a module's data/ of its side. */
+const INTEGRATION_FOLDER = /^src\/(?:client|server)\/(?:[^/]+$|app\/|modules\/[^/]+\/data\/)/;
+/** A test, a type test or a fixture stands for the source file it sits beside. */
+const untested = (path: string): string => path.replace(/(?:\.int)?\.(?:test(?:-d)?|fixture)(\.tsx?)$/, "$1");
 
 /** One source path per folder the shape allows code in; `{name}` takes a fresh token on each use. */
 export const CLIENT_SERVER_PROBES: readonly string[] = [
@@ -96,31 +103,15 @@ export const CLIENT_SERVER_PROBES: readonly string[] = [
       "domain/{name}/{name}.ts",
       "data/{name}.ts",
       "data/{name}/{name}.ts",
+      "domain/{name}.test.ts",
+      "data/{name}.int.test.ts",
+      "data/{name}.fixture.ts",
     ].map((file) => `src/${side}/modules/{name}/${file}`),
+    `src/${side}/{name}.int.test.ts`,
   ]),
   "src/shared/{name}.ts",
   "src/shared/{name}/{name}.ts",
-  "test/{name}.test.ts",
-  "test/{name}.int.test.ts",
-  "test/support/{name}.ts",
 ];
-
-function checkTest(inside: readonly string[]): PathVerdict {
-  const [first = ""] = inside;
-  if (inside.length === 1) return TEST_FILE.test(first) ? ok : deny("test-place", TEST_TOP);
-  if (inside.length === 2 && first === "support") {
-    const name = inside[1] ?? "";
-    if (name.endsWith(".fixture.ts"))
-      return deny(
-        "test-place",
-        `Put a fixture at the top of test/ as <name>.fixture.ts, beside the tests that use it; test/support/ holds the other code tests share ${LAYOUT}`,
-      );
-    return TEST_FILE.test(name)
-      ? deny("test-place", `Put the test at the top of test/ as <name>.test.ts; test/support/ holds the code tests share ${LAYOUT}`)
-      : ok;
-  }
-  return deny("nesting", `Keep test/ flat: <name>.test.ts files at its top, and the code they share flat in test/support/ ${LAYOUT}`);
-}
 
 /** One level of area folders, as in src/shared/, app/ and lib/. */
 function checkArea(folder: string, inside: readonly string[], shared: string): PathVerdict {
@@ -150,11 +141,10 @@ function checkSource(path: string): PathVerdict {
   const [top = "", ...inside] = parts;
   const file = parts.at(-1) ?? "";
   if (top === OLD_BIN) return deny("src-shape", BIN_GONE);
+  if (top === OLD_TEST) return deny("test-place", TEST_GONE);
   if (file === ".gitkeep" || !FOLDERS.includes(top)) return ok;
-  if (top === "test") return checkTest(inside);
-  if (TEST_FILE.test(file)) {
-    return deny("test-place", `Put the test in test/ as <name>.test.ts: src/ is delivered as it is, so it holds no tests ${LAYOUT}`);
-  }
+  if (INTEGRATION_TEST.test(file) && !INTEGRATION_FOLDER.test(path)) return deny("test-place", INTEGRATION_PLACE);
+  if (TEST_FILE.test(file)) return checkSource(untested(path));
   const [side = "", ...rest] = inside;
   if (side === "shared" && rest.length > 0) return file.endsWith(".ts") ? checkArea("src/shared/", rest, "src/shared/ itself") : tsOnly("src/shared/");
   if (rest.length === 0 || (side !== "client" && side !== "server")) return deny("src-shape", `src/ takes client/, server/ and shared/ only: ${WHERE}`);
@@ -191,15 +181,15 @@ export const nodeClientServer: Shape = {
   name: "node-client-server",
   ciAdvice: `Fix the code where it belongs: ${WHERE}`,
   topEntries,
-  topEntryPattern: NODE_CONFIGS,
-  topFolders: [...FOLDERS, OLD_BIN],
-  topAdvice: `Use an approved entry: code belongs in src/ and test/; the top takes package.json, the tsconfig files and the tool configs ${LAYOUT}`,
+  topEntryPattern: new RegExp(`${NODE_CONFIGS.source}|${OWN_VITEST_CONFIG.source}`),
+  topFolders: [...FOLDERS, OLD_BIN, OLD_TEST],
+  topAdvice: `Use an approved entry: code and its tests belong in src/; the top takes package.json, the tsconfig files and the tool configs ${LAYOUT}`,
   jsAdvice: `Use TypeScript (.ts); only a tool config that cannot be TypeScript may be JavaScript ${LAYOUT}`,
-  nameAdvice: `Use kebab-case file and folder names in src/ and test/ ${LAYOUT}`,
+  nameAdvice: `Use kebab-case file and folder names in src/ ${LAYOUT}`,
   kebabFolders: FOLDERS,
   isNameExempt: (parts, index) => parts[index] === ".gitkeep",
   jsExceptions: JS_TOOL_CONFIG_NAMES,
-  checkHidden: onlyGitkeepHidden(FOLDERS, () => `Keep visible files in src/ and test/; only .gitkeep may be hidden ${LAYOUT}`),
+  checkHidden: onlyGitkeepHidden(FOLDERS, () => `Keep visible files in src/; only .gitkeep may be hidden ${LAYOUT}`),
   checkPath,
   folderGuidance(folder) {
     const side = /(?:^|\/)src\/(client|server)\//.exec(`${folder}/`)?.[1];
@@ -215,7 +205,7 @@ export const nodeClientServer: Shape = {
       return `src/${side}/ holds only the entries: move start-up code into src/${side}/app/ and a feature into src/${side}/modules/<module>/; ${sharing} ${LAYOUT}`;
     if (/(?:^|\/)src\/shared\/[^/]+$/.test(folder))
       return `An area permits no subfolder: move part of it into a second area beside it in src/shared/, and code one side alone uses into that side's folder ${LAYOUT}`;
-    return `Use one area subfolder, or split a new src/client/modules/<module>/ or src/server/modules/<module>/; ${sharing}; keep test/support/ flat ${LAYOUT}`;
+    return `Use one area subfolder, or split a new src/client/modules/<module>/ or src/server/modules/<module>/; ${sharing} ${LAYOUT}`;
   },
   content: clientServerContent,
   codeIndex: clientServerIndex,

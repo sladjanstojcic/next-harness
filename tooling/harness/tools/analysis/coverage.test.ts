@@ -117,6 +117,14 @@ describe("branch coverage of changed files", () => {
     expect(found[0]?.message).toContain("`vitest run --coverage` lists the lines");
   }, 120_000);
 
+  it("measures a changed domain file of a client-server module that has its test beside it", async () => {
+    const [order, test] = ["src/server/modules/notebook/domain/order.ts", "src/server/modules/notebook/domain/order.test.ts"];
+    const config = 'export default { workspaces: [{ path: ".", shape: "node-client-server", test: "test" }] };\n';
+    const repo = templateRepo({ "vitest.config.ts": VITEST, "harness.config.ts": config });
+    onFeature(repo, { [order]: price, [test]: priceTest("  expect(price(10, false)).toBe(10);\n").replace("./price", "./order") });
+    expect((await run(repo.root)).map(({ rule, file }) => ({ rule, file }))).toEqual([{ rule: "branch-coverage", file: order }]);
+  }, 120_000);
+
   it("passes when every branch runs", async () => {
     const repo = templateRepo({ "vitest.config.ts": VITEST });
     onFeature(repo, { [PRICE]: price, [PRICE_TEST]: priceTest("  expect(price(10, false)).toBe(10);\n  expect(price(10, true)).toBe(9);\n") });

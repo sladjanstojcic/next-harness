@@ -74,6 +74,17 @@ passed and what was not run. The limits of the rules themselves are in [Known li
   only the test used. The new lines on [the rules page](node-client-server-rules.md) are copied from the passing
   run. The move of an older project was not run again after its directions gained the steps for `lib/env.ts`,
   `lib/log.ts` and the tests.
+- Later on 2026-12-11 the adoption was run again after the tests moved beside their source on Vitest and the
+  programs began to load packages: the same to-do tool, with its tests beside their source, a stand-in as
+  `handlers.fixture.ts` and Zod checking the socket path in the server's `lib/env.ts`. Init wrote
+  `vitest.config.ts` and the `vitest run` script, the seven steps ran as written, and ten gate steps passed under
+  Node 24.22.2. The command and the service talked over the socket. `pnpm install --prod --frozen-lockfile` in a
+  second clone installed `zod` alone, and both programs ran from there; `npm ci --omit=dev` stopped there for want
+  of a `package-lock.json`. A first attempt failed five gate steps on the macOS `._` files packed into the tool's
+  archive, not on the harness. Each changed rule was broken once, and the changed lines on
+  [the rules page](node-client-server-rules.md) are copied from that run. Not run: a `.int.test.ts` file under a
+  config of its own, a delivery to another machine, the move of a real project from `node:test` to Vitest, and an
+  agent session.
 - The `node-client-server` shape was also run on a real project, measured on 2026-12-07: one package with
   three entries in `bin/`, 66 files in `src/client/`, `src/server/` and `src/shared/`, and 46 tests and 6
   stand-ins in `test/`. It has no run-time dependency and runs its tests on Node's own runner. It needed

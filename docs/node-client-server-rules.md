@@ -8,36 +8,41 @@ parent: Adopt it
 
 The rules of the [`node-client-server` shape](node-client-server.md), with the lines the harness printed. The
 shape's own messages end with "(client-server layout)"; ESLint's built-in rules and dependency-cruiser's summary
-lines do not. The lines below were printed on 2026-12-10 by the to-do tool of
-[the adoption steps](node-client-server.md#adopt-it-step-by-step), with each rule broken once; `tsconfig-node` and
-`test-determinism` are from the shape's first run, and their messages have not changed since.
+lines do not. The lines below were printed by the to-do tool of
+[the adoption steps](node-client-server.md#adopt-it-step-by-step), with each rule broken once, on 2026-12-10 and
+2026-12-11; `tsconfig-node` is from the shape's first run, and its message has not changed since.
 
 ## Paths
 
 The hook denies the write before the file exists, and the audit reports a file that is already there. The hook's
 lines, for `bin/todo.ts`, `src/main.ts`, `src/server/store/todo-list.ts`, `src/client/setup/args.ts`,
 `src/server/modules/todo/store.ts`, `src/client/modules/todo/handlers.ts`,
-`src/server/modules/todo/data/disk/file/x.ts`, `src/client/lib/utils/text.ts`, `src/client/format.test.ts`,
-`src/client/a.mjs`, `src/client/view.tsx`, `src/shared/todo.json` and `src/server/modules/todo/domain/rank.mts`:
+`src/server/modules/todo/data/disk/file/x.ts`, `src/client/lib/utils/text.ts`, `test/todo-list.test.ts`,
+`src/server/modules/todo/domain/rank.int.test.ts`, `src/client/a.mjs`, `src/client/view.tsx`, `src/shared/todo.json`
+and `src/server/modules/todo/domain/rank.mts`:
 
 ```text
 src-shape: bin/ is gone: each program's entry belongs at the top of its side, src/client/<program>.ts or src/server/<program>.ts, and package.json bin names it there (client-server layout)
-src-shape: src/ takes client/, server/ and shared/ only: each program's entry belongs at the top of its side, the command's code in src/client/, the service's code in src/server/, the contract both use in src/shared/ and tests in test/ (client-server layout)
+src-shape: src/ takes client/, server/ and shared/ only: each program's entry belongs at the top of its side, the command's code in src/client/, the service's code in src/server/, the contract both use in src/shared/, and each test beside its source (client-server layout)
 src-shape: src/server/ takes its entries, app/, modules/<module>/ and lib/: a feature and its request handlers belong in src/server/modules/<module>/ (handlers.ts, domain/, data/), the listeners and the registration of handlers in src/server/app/, and helpers every module uses in src/server/lib/ (client-server layout)
 src-shape: src/client/ takes its entries, app/, modules/<module>/ and lib/: a feature and its commands belong in src/client/modules/<module>/ (commands.ts, domain/, data/), the reading of arguments in src/client/app/, and helpers every module uses in src/client/lib/ (client-server layout)
 module-shape: Place module code in domain/ or data/; expose it through index.ts, beside handlers.ts, types.ts and schemas.ts (client-server layout)
 module-shape: A command module has no handlers.ts: the service's handlers belong in src/server/modules/<module>/handlers.ts (client-server layout)
 nesting: domain/ and data/ permit one area subfolder. Split a new src/server/modules/<module>/ for more depth (client-server layout)
 generic-folder: Name the src/client/lib/ subfolder after its area (e.g. setup/, listeners/); code used across areas belongs in src/client/lib/ itself (client-server layout)
-test-place: Put the test in test/ as <name>.test.ts: src/ is delivered as it is, so it holds no tests (client-server layout)
+test-place: Put the test beside its source as <name>.test.ts, and a stand-in tests share beside the code it stands in for as <name>.fixture.ts (client-server layout)
+test-place: Put a test that starts a program or opens a socket beside the data/ or app/ file it tests, or beside the program's entry at the top of its side, as <name>.int.test.ts (client-server layout)
 js-file: Use TypeScript (.ts); only a tool config that cannot be TypeScript may be JavaScript (client-server layout)
-file-name: Neither program renders UI: use .ts files; each program's entry belongs at the top of its side, the command's code in src/client/, the service's code in src/server/, the contract both use in src/shared/ and tests in test/ (client-server layout)
+file-name: Neither program renders UI: use .ts files; each program's entry belongs at the top of its side, the command's code in src/client/, the service's code in src/server/, the contract both use in src/shared/, and each test beside its source (client-server layout)
 file-name: Keep src/shared/ for pure TypeScript (.ts); a data file belongs in a module's data/ (client-server layout)
 file-name: Keep domain/ for pure TypeScript (.ts); a data file belongs in a module's data/ (client-server layout)
 ```
 
-A server module has no `commands.ts`, with the mirror of the second `module-shape` line. Any `.ts` file at the top
-of a side is taken as an entry; the path rules cannot tell a feature file there from a program.
+A server module has no `commands.ts`, with the mirror of the second `module-shape` line. `test/support/plants.ts`
+got the same `test-place` line as `test/todo-list.test.ts`. A test, a type test and a fixture are judged as the
+source beside them, so `src/client/format.test.ts`, `src/server/todod.int.test.ts`,
+`src/server/modules/todo/data/store.int.test.ts` and `src/server/lib/clock.fixture.ts` passed. Any `.ts` file at
+the top of a side is taken as an entry; the path rules cannot tell a feature file there from a program.
 
 The audit alone counts files. It reported an eleventh file in a module's `domain/` once for each file there:
 
@@ -61,44 +66,49 @@ ESLint and dependency-cruiser hold the import boundaries. ESLint reports a bound
 src/client/app/both.ts
   1:1  error  '../../server/app/service.ts' import is restricted from being used by a pattern. The command's code in src/client/ runs on the user's computer, which gets no file of the service; code both sides use belongs in src/shared/ (client-server layout)  no-restricted-imports
 src/server/app/entry.ts
-  1:1  error  '../todod.ts' import is restricted from being used by a pattern. Code in src/ imports no entry and no test code: an entry at the top of src/client/ or src/server/ starts its program and imports the rest, test/ is not delivered, and code tests share belongs in test/support/ (client-server layout)  no-restricted-imports
-  error client-not-server: src/client/app/both.ts → src/server/app/service.ts
+  1:1  error  '../todod.ts' import is restricted from being used by a pattern. Code in src/ imports no entry: an entry at the top of src/client/ or src/server/ starts its program and imports the rest (client-server layout)  no-restricted-imports
   error src-not-entry: src/server/app/entry.ts → src/server/todod.ts
+  error client-not-server: src/client/app/both.ts → src/server/app/service.ts
 ```
 
-A shared file that imports `node:fs`, a test that imports a module's private file and a module's `domain/` that
-imports `node:fs` or its `data/`, from the run of 2026-12-11:
+A test may import the entry it runs: `src/server/todod.int.test.ts`, which imports `./todod.ts`, got neither line.
+
+A shared file that imports `node:fs`, production code that imports a fixture, a test in `app/` that imports a
+module's private file and a module's `domain/` that imports `node:fs` or its `data/`, from the same run:
 
 ```text
 src/shared/clock.ts
   1:1  error  'node:fs' import is restricted from being used by a pattern. Code in src/shared/ is the contract both sides use: it imports neither side, and of Node's built-ins only node:crypto, node:util, node:buffer, node:path and node:url; code that needs a side or another built-in belongs in that side's folder (client-server layout)  no-restricted-imports
   error shared-alone: src/shared/clock.ts → fs
-  error module-public-api: test/send.test.ts → src/client/modules/todo/domain/format.ts
+  error not-to-test: src/server/app/plants.ts → src/server/modules/todo/handlers.fixture.ts
+  error module-public-api: src/client/app/send.test.ts → src/client/modules/todo/domain/format.ts
   error domain-pure: src/server/modules/todo/domain/stored.ts → src/server/modules/todo/data/store.ts
   error domain-no-node: src/server/modules/todo/domain/disk.ts → fs
 ```
 
-| Import                                      | ESLint                  | dependency-cruiser  |
-| ------------------------------------------- | ----------------------- | ------------------- |
-| `src/client/` imports `src/server/`         | `no-restricted-imports` | `client-not-server` |
-| `src/server/` imports `src/client/`         | `no-restricted-imports` | `server-not-client` |
-| `src/shared/` imports `node:fs`             | `no-restricted-imports` | `shared-alone`      |
-| `src/` imports `test/support/`              | `no-restricted-imports` | `src-not-entry`     |
-| `src/` imports an entry of its own side     | `no-restricted-imports` | `src-not-entry`     |
-| an entry imports another entry              | `no-restricted-imports` | `src-not-entry`     |
-| `app/` imports a module's `data/store.ts`   | passes                  | `module-public-api` |
-| a module imports another module's `domain/` | passes                  | `module-public-api` |
-| `test/` imports a module's `domain/`        | passes                  | `module-public-api` |
-| `src/server/lib/` imports a module          | passes                  | `lib-not-modules`   |
-| a module's `domain/` imports `node:fs`      | passes                  | `domain-no-node`    |
-| a module's `domain/` imports its `data/`    | passes                  | `domain-pure`       |
-| `test/support/` imports a test file         | passes                  | `not-to-test`       |
-| two server files import each other's types  | passes                  | `no-circular`       |
+| Import                                        | ESLint                  | dependency-cruiser  |
+| --------------------------------------------- | ----------------------- | ------------------- |
+| `src/client/` imports `src/server/`           | `no-restricted-imports` | `client-not-server` |
+| `src/server/` imports `src/client/`           | `no-restricted-imports` | `server-not-client` |
+| `src/shared/` imports `node:fs`               | `no-restricted-imports` | `shared-alone`      |
+| `src/` imports an entry of its own side       | `no-restricted-imports` | `src-not-entry`     |
+| an entry imports another entry                | `no-restricted-imports` | `src-not-entry`     |
+| `app/` imports a module's `data/store.ts`     | passes                  | `module-public-api` |
+| a module imports another module's `domain/`   | passes                  | `module-public-api` |
+| a test in `app/` imports a module's `domain/` | passes                  | `module-public-api` |
+| a test imports another module's fixture       | passes                  | passes              |
+| a file that is no test imports a fixture      | passes                  | `not-to-test`       |
+| a test imports the entry it runs              | passes                  | passes              |
+| `src/server/lib/` imports a module            | passes                  | `lib-not-modules`   |
+| a module's `domain/` imports `node:fs`        | passes                  | `domain-no-node`    |
+| a module's `domain/` imports its `data/`      | passes                  | `domain-pure`       |
+| two server files import each other's types    | passes                  | `no-circular`       |
 
 `src/shared/` is the contract: it imports neither side, and of Node's built-ins only `node:crypto`, `node:util`,
 `node:buffer`, `node:path` and `node:url`. The rule is a list of allowed imports and does not judge what a call
 does: `debuglog` from `node:util` writes to standard error when `NODE_DEBUG` names its section. A side's code and
-`test/` reach a module through its `index.ts`; inside a module, any import is free. A side's `lib/` imports no module
+its tests reach another module through its `index.ts`, and a test also through its `.fixture.ts` files; inside a
+module, any import is free. Only tests and fixtures import a fixture. A side's `lib/` imports no module
 and nothing from that side's `app/`. A module's `domain/` imports no Node built-in (`domain-no-node`) and nothing
 from a module's `data/` folder (`domain-pure`); a JSON file such as `package.json` passes. A cycle counts even when
 both of its imports are `import type`, and it closes through any file an entry reaches: two modules whose `index.ts`
@@ -111,15 +121,14 @@ The audit reports these, in `check ci` and in `audit`:
 
 ```text
 src/client/todo-all.ts:1 entry-side — An entry runs one program: import src/client/ and src/shared/, not src/server/; move what both sides use into src/shared/ (client-server layout)
-src/client/todo-test.ts:1 entry-side — An entry imports only src/client/ and src/shared/, the folders delivered with it: move the code it needs into src/client/app/ (client-server layout)
+src/client/todo-script.ts:1 entry-side — An entry imports only src/client/ and src/shared/, the folders delivered with it: move the code it needs into src/client/app/ (client-server layout)
 src/server/todod-dev.ts:1 entry-side — An entry imports no other entry: move the start-up code they share into src/server/app/ (client-server layout)
-src/server/modules/todo/data/schema.ts:1 runtime-package — Import only relative .ts files and node: built-ins here: src/ is delivered without node_modules; a package's types may come in with import type (client-server layout)
-src/client/app/env.ts:1 node-import — Name the file with its .ts extension (./cli.ts): Node runs the TypeScript source and resolves the path exactly as written (client-server layout)
+src/client/app/alias.ts:1 node-import — Import src/ code by its relative path with the .ts extension: this layout maps no #/ or @/ alias (client-server layout)
+src/client/app/alias.ts:2 node-import — Name the file with its .ts extension (./cli.ts): Node runs the TypeScript source and resolves the path exactly as written (client-server layout)
 ```
 
-`runtime-package` reports `import { type ZodType } from "zod"` too, which Node still loads; `import type` passes.
-The second `entry-side` line is from the run of the move on the notes tool, for an import of
-`../../test/support/counting-ids.ts`; an import of `../../scripts/title.ts` got the same line.
+The second `entry-side` line is for an import of `../../scripts/title.ts`. The programs load their packages at run
+time, so a module's `schemas.ts` that imports `zod` passed the audit and ESLint.
 
 ## Content
 
@@ -135,11 +144,15 @@ src/client/modules/todo/domain/view.ts:1 use-client-placement — Remove "use cl
 src/server/modules/todo/domain/todo-list-long.ts  251:1  error  File has too many lines (252). Maximum allowed is 250  max-lines
 ```
 
-A test in `test/` is deterministic. `Date.now()` in `test/protocol.test.ts` is reported:
+A file in a module's `domain/` has its test beside it, and a test is deterministic. `rank.ts` without
+`rank.test.ts`, and `Date.now()` in `src/shared/protocol.test.ts`, are reported:
 
 ```text
-test/protocol.test.ts:7 test-determinism — Date.now() needs a fixed clock or seed; a test that starts a program or opens a socket is test/<name>.int.test.ts (client-server layout)
+src/server/modules/todo/domain/rank.ts:1 domain-test — Put the domain rule's test beside it at src/server/modules/todo/domain/rank.test.ts (client-server layout)
+src/shared/protocol.test.ts:5 test-determinism — Date.now() needs a fixed clock or seed; a test that starts a program or opens a socket is <name>.int.test.ts, beside the data/ or app/ file it tests or beside the program's entry (client-server layout)
 ```
+
+A type test `rank.test-d.ts` beside `rank.ts` does not stand in for `rank.test.ts`, as in the other shapes.
 
 ## tsconfig, tests and casts
 
@@ -151,10 +164,15 @@ test/protocol.test.ts:7 test-determinism — Date.now() needs a fixed clock or s
 tsconfig.json:1 tsconfig-node — compilerOptions.erasableSyntaxOnly is not as Node runs TypeScript in the options in force for this tsconfig.json: set "erasableSyntaxOnly": true, since tsc then reports enums and the other syntax Node cannot strip (client-server layout)
 ```
 
-The gates run the script that `test` names, never Vitest. `test()` from `node:test` returns a promise the runner
-awaits, so a test file calls `test()`, `it()`, `describe()` and `suite()` bare at its top. The preset's
-`@typescript-eslint/no-floating-promises` reports any other unawaited promise, in a test too.
+The gates run Vitest on the tests beside their source and leave out `<name>.int.test.ts`. A test without an
+assertion is reported, as in the other shapes:
+
+```text
+src/shared/empty.test.ts
+  4:1  error  Test has no assertions  harness-vitest/expect-expect
+```
 
 No folder allows a cast. In `src/`, `consistent-type-assertions` reports `{} as T`, the double-cast ban reports
 `x as unknown as T`, and `no-unsafe-type-assertion` reports both; the message says to narrow the value with a type
-guard or a parser. In `test/` an unchecked cast passes, and the first two rules still report those two forms.
+guard or a parser. In a test or a fixture an unchecked cast passes, and the first two rules still report those
+two forms.

@@ -60,14 +60,13 @@ The content rule `backend-package` keeps the connection to a backend in one fold
 backend package outside that folder is a finding that says where the client belongs. A type-only
 import, a test file and code outside the workspace's source pass.
 
-| Shape                                                               | Where a backend package may be imported                    |
-| ------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `vite-spa`, `node-service`                                          | `src/backend/`                                             |
-| `next-modules`                                                      | `src/backend/`, or `backend/` in the layout without it     |
-| `electron-vite`                                                     | `src/main/`                                                |
-| `package`                                                           | `src/server/`                                              |
-| `node-client-server`                                                | nowhere at run time: `runtime-package` reports any package |
-| `makerkit-app`, `makerkit-feature`, `e2e`, `supabase`, `pocketbase` | not judged                                                 |
+| Shape                                                                                     | Where a backend package may be imported                |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `vite-spa`, `node-service`                                                                | `src/backend/`                                         |
+| `next-modules`                                                                            | `src/backend/`, or `backend/` in the layout without it |
+| `electron-vite`                                                                           | `src/main/`                                            |
+| `package`                                                                                 | `src/server/`                                          |
+| `makerkit-app`, `makerkit-feature`, `e2e`, `supabase`, `pocketbase`, `node-client-server` | not judged                                             |
 
 The built-in list is `@supabase/`, `pocketbase`, `appwrite`, `node-appwrite`, `convex`, `@prisma/`,
 `drizzle-orm`, `pg`, `postgres`, `mysql2`, `mongodb`, `mongoose`, `better-sqlite3`, `@libsql/client`,

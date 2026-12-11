@@ -8,31 +8,27 @@ parent: Adopt it
 
 One package can ship two programs that Node 24 runs from their TypeScript source, with no build step: a
 command for the user's computer and a service for a server. Such a package has its own shape,
-`node-client-server`. `src/` is delivered as it is, without `node_modules`, so the command's side never holds
-the service's code, and neither side loads a package at run time. Each side is laid out as an Electron process
-is: its entries, `app/`, `modules/<module>/` and `lib/`, with `src/shared/` as the contract between the two.
-The layout is closed: code sits only in `src/` and `test/`. The config file is required, and it names the
-package script that runs the tests:
+`node-client-server`. Each program is delivered with `src/` and the packages it imports, as any Node program is.
+Each side is laid out as an Electron process is: its entries, `app/`, `modules/<module>/` and `lib/`, with
+`src/shared/` as the contract between the two. The layout is closed: code and its tests sit only in `src/`. The
+config file is required:
 
 ```ts
 import { defineHarness } from "./tooling/harness/config.ts";
 
 export default defineHarness({
-  workspaces: [{ path: ".", shape: "node-client-server", test: "test" }],
+  workspaces: [{ path: ".", shape: "node-client-server" }],
 });
 ```
 
-Without `test`, the config is refused:
-
-```text
-harness.config.ts: workspaces.0.test must name the package script that runs node --test: the node-client-server shape's tests are not Vitest tests
-```
+An older config that still names `test` for this shape loads, and the key is ignored: the tests run on Vitest.
 
 ## The layout
 
 ```text
-package.json          "type": "module"; its test script runs node --test; bin names the entries
+package.json          "type": "module"; its test script runs Vitest; bin names the entries
 tsconfig.json         the options Node runs TypeScript with; locked, like every tsconfig*.json
+vitest.config.ts      the harness's Vitest preset, without the integration tests
 src/
   client/
     <program>.ts      the command's entry, one file per program, and nothing else at this level
@@ -41,7 +37,7 @@ src/
       index.ts        the public entry
       commands.ts     the module's commands
       types.ts, schemas.ts
-      domain/         pure .ts; one optional area subfolder
+      domain/         pure .ts, a test beside each file; one optional area subfolder
       data/           I/O: ssh, files, processes, the network; one optional area subfolder
     lib/              helpers every module uses, log.ts and env.ts among them; one optional area subfolder
   server/
@@ -52,18 +48,18 @@ src/
       domain/, data/  as on the client
     lib/              as on the client
   shared/             the contract between the two: pure .ts, flat, one optional area folder
-test/
-  <name>.test.ts      a deterministic test
-  <name>.int.test.ts  starts a program or opens a socket
-  <name>.fixture.ts   a stand-in several tests share, for now beside them
-  support/            flat: the other code the tests share
 ```
+
+A test sits beside its source as `<name>.test.ts` and runs on Vitest. A test that starts a program or opens a
+socket is `<name>.int.test.ts`, beside the `data/` or `app/` file it tests or beside the program's entry: the
+gates leave it out, and the project runs it with a config of its own, such as `vitest.int.config.ts`. A stand-in
+several tests share is `<name>.fixture.ts`, beside the code it stands in for, and only tests import it.
 
 An entry starts its program: it imports its own side and `src/shared/`, never the other side and no other entry.
 An entry that `package.json` `bin` names starts with the line `#!/usr/bin/env node`; without it, the installed
 command hands the TypeScript to the shell, which fails. Each side reads `process.env` in its `lib/env.ts` and
 prints in its `lib/log.ts`, and nowhere else. Code outside a module uses it through the module's `index.ts`. A
-message between the two programs is a type and its parser in `src/shared/`, which imports neither side and of
+message between the two programs is a type and its Zod schema in `src/shared/`, which imports neither side and of
 Node's built-ins only five listed ones. Every rule, with the line the harness prints for it, is in
 [the rules](node-client-server-rules.md).
 
@@ -72,13 +68,15 @@ listens on a Unix socket. The command's `app/cli.ts` reads the arguments and cal
 `commands.ts`, which formats in `domain/format.ts` and sends in `data/send.ts`. The service's `app/service.ts`
 listens and registers the `todo` module's `handlers.ts`, whose list rules are in `domain/todo-list.ts`. Each side
 reads the socket path in its `lib/env.ts` and prints through its `lib/log.ts`. `src/shared/` held `todo.ts` and
-`protocol.ts`. The tests in `test/` import only the server's `todo` module, through its `index.ts`.
+`protocol.ts`. The server's `lib/env.ts` checks the socket path with Zod, the tool's one package. Each test sits
+beside its source: `domain/todo-list.test.ts`, `handlers.test.ts` with the stand-in `handlers.fixture.ts`, the
+client's `domain/format.test.ts` and `src/shared/protocol.test.ts`.
 
 ## Adopt it, step by step
 
 Run on 2026-12-11 with Node 24.22.2 and pnpm 12.4.2 on one package at the root of its git repository: the
-to-do tool above, with no dependencies, `typescript` and `@types/node` as its only dev packages, and
-`"test": "node --test test/*.test.ts"`. It reached a passing check in eight steps, without a legacy list.
+to-do tool above, with `zod` as its one package, `typescript` and `@types/node` as its only dev packages, and no
+test script. It reached a passing check in seven steps, without a legacy list.
 
 **Before you start.** `package.json` has `"type": "module"`, and `tsconfig.json` these options:
 
@@ -94,7 +92,7 @@ to-do tool above, with no dependencies, `typescript` and `@types/node` as its on
     "verbatimModuleSyntax": true,
     "types": ["node"]
   },
-  "include": ["src", "test"]
+  "include": ["src"]
 }
 ```
 
@@ -110,7 +108,23 @@ Commit, so the tree is clean.
    `Added dir 'tooling/harness'` and made two commits.
 
 2. Write `harness.config.ts` at the root, as above.
-3. `node tooling/harness/cli.ts init`. It stops:
+3. `node tooling/harness/cli.ts init`. It writes the hooks, `AGENTS.md`, `CLAUDE.md`, the package scripts,
+   `eslint.config.ts`, `prettier.config.ts`, `vitest.config.ts`, `knip.config.ts` and `.dependency-cruiser.json`:
+
+   ```text
+   updated package.json: scripts prepare, lint, typecheck, test, depcruise, knip, jscpd, format, audit, check, harness:blocks, harness:lock, harness:unlock
+   created vitest.config.ts: harness preset
+   updated tsconfig.json: exclude tooling/harness, eslint.config.ts, prettier.config.ts, vitest.config.ts, knip.config.ts
+   updated .gitignore: *.tsbuildinfo, reports/mutation/, .stryker-tmp/
+   created .prettierignore: pnpm-lock.yaml, tooling/harness, harness.config.ts
+   ```
+
+   The `test` script it writes is `vitest run`, the `depcruise` script `depcruise src --config
+.dependency-cruiser.json`, and `vitest.config.ts` exports `harnessVitest({ integration: false })`. It then
+   prints the CI steps and four numbered steps, which are steps 4 to 7 here.
+
+   The harness needs Zod, which this package installs. A package without it stops here first, as the earlier
+   run of 2026-12-11 did on the same tool without packages; run `pnpm install`, then init again:
 
    ```text
    created pnpm-workspace.yaml: packages tooling/harness
@@ -119,33 +133,18 @@ Commit, so the tree is clean.
      2. node tooling/harness/cli.ts init
    ```
 
-4. `pnpm install`, then `node tooling/harness/cli.ts init` again. It writes the hooks, `AGENTS.md`,
-   `CLAUDE.md`, the package scripts, `eslint.config.ts`, `prettier.config.ts`, `knip.config.ts` and
-   `.dependency-cruiser.json`, and no Vitest config:
+4. Run the printed `pnpm add -D` line. Copy it from your terminal; it names exact versions, Vitest,
+   `@vitest/coverage-v8` and the Stryker packages among them. With TypeScript 7 installed, it also installs
+   TypeScript 6 under the name `typescript` and keeps TypeScript 7 as `typescript-native`, whose `tsc` stays the
+   project's own.
+5. Format once in the preset's style, as printed: `pnpm exec prettier --write .`
+6. `git add -A && git commit -m "Add the harness"`
+7. `pnpm run check`. Ten steps end in `passed`: prettier, eslint, eslint-preset, tsc, audit, depcruise,
+   knip, jscpd, knip-production and vitest. `stryker` and `branch-coverage` say `skipped (no merge base)`: the
+   repository has no remote. There is no build step.
 
-   ```text
-   unchanged package.json: the gates run its "test" script; no Vitest config is written
-   updated tsconfig.json: exclude tooling/harness, eslint.config.ts, prettier.config.ts, knip.config.ts
-   updated .gitignore: *.tsbuildinfo, reports/mutation/, .stryker-tmp/
-   created .prettierignore: pnpm-lock.yaml, tooling/harness, harness.config.ts
-   ```
-
-   The `depcruise` script it writes is `depcruise src test --config .dependency-cruiser.json`. It then
-   prints the CI steps and four numbered steps, which are steps 5 to 8 here.
-
-5. Run the printed `pnpm add -D` line. Copy it from your terminal; it names exact versions. With
-   TypeScript 7 installed, it also installs TypeScript 6 under the name `typescript` and keeps TypeScript 7
-   as `typescript-native`, whose `tsc` stays the project's own.
-6. Format once in the preset's style, as printed: `pnpm exec prettier --write .`
-7. `git add -A && git commit -m "Add the harness"`
-8. `pnpm run check`. Ten steps end in `passed`: prettier, eslint, eslint-preset, tsc, audit, depcruise,
-   knip, jscpd, knip-production and test. `branch-coverage` says `skipped (own test script)`. There is no
-   build step.
-
-Init prints more steps for a package that is not set up this way. It asks to move a package listed in
-`dependencies`, `optionalDependencies` or `peerDependencies` to `devDependencies`, and to set each
-missing compiler option. It does not make these changes itself. The run's package
-needed neither, so these steps were not run.
+Init prints one more step for a package that is not set up this way: it asks to set each missing compiler
+option, and does not set them itself. The run's package needed none, so that step was not run.
 
 ## The command and the service
 
@@ -164,11 +163,32 @@ $ TODO_SOCKET=/tmp/todod.sock node src/client/todo.ts done 1
 `app/service.ts` prints its line through `src/server/lib/log.ts`. The entry closes the server on `SIGTERM`, and
 the process exited with 0.
 
+## Delivering the programs
+
+The programs run from their source and load the packages they import, so each place they run needs those
+packages. Install them from the lockfile, without the dev packages. The run cloned the repository into a second
+folder and ran there:
+
+```text
+$ pnpm install --prod --frozen-lockfile
+```
+
+It exited with 0 and installed `zod` alone. The service and the command then ran from that folder as above. In a
+project that uses npm the command is `npm ci --omit=dev`. It needs npm's `package-lock.json`; in this pnpm project
+it stopped:
+
+```text
+npm error The `npm ci` command can only install with an existing package-lock.json or
+npm error npm-shrinkwrap.json with lockfileVersion >= 1. Run an install with npm@5 or
+npm error later to generate a package-lock.json file, then try again.
+```
+
 ## Moving an older client-server project
 
-A project laid out before 2026-12-10 has its entries in `bin/` and its code in area folders of `src/client/` and
-`src/server/`. The hook denies each old path with the place it belongs in (`src-shape`), and a `git mv` into
-`modules/` is not blocked on the way. Each file goes to its place:
+A project laid out before 2026-12-10 has its entries in `bin/`, its code in area folders of `src/client/` and
+`src/server/`, and its tests in `test/` on `node:test`. The hook denies each old path with the place it belongs in
+(`src-shape`, `test-place`), and a `git mv` into `modules/` or beside a source is not blocked on the way. Each file
+goes to its place:
 
 - Each `bin/` entry goes to the top of its side, `src/client/<program>.ts` or `src/server/<program>.ts`, and
   `package.json` `bin` follows it.
@@ -182,13 +202,20 @@ A project laid out before 2026-12-10 has its entries in `bin/` and its code in a
 - A helper every module of a side uses goes to that side's `lib/`.
 - A read of `process.env` goes to the side's `lib/env.ts`, and a `console` call to its `lib/log.ts`; the entries and
   `app/` import them from there. Code in `src/shared/` takes such a value as an argument.
-- A test in `test/` imports a module through its `index.ts`, not a file inside the module.
+- Each `test/<name>.test.ts` goes beside the source it tests and calls `test` and `expect` from Vitest in place of
+  `node:test` and `node:assert`. A test that starts a program or opens a socket becomes `<name>.int.test.ts`, beside
+  the `data/` or `app/` file it tests or beside the program's entry.
+- Each stand-in in `test/support/` goes beside the code it stands in for, as `<name>.fixture.ts`.
+- The `test` script becomes `vitest run`; init writes `vitest.config.ts` but keeps a script that exists. The `test`
+  key in `harness.config.ts` is ignored and can go.
+- Where the programs run, their packages are installed with `npm ci --omit=dev`, or with
+  `pnpm install --prod --frozen-lockfile` in a pnpm project.
 - A type both sides use stays in `src/shared/`.
-- `git mv` leaves `bin/` behind empty; remove it with `rmdir bin`. In `package.json`, take `bin` out of the
-  `depcruise` script. The older init wrote `depcruise src bin test --config .dependency-cruiser.json`, and init
-  keeps a script that exists. Without `bin/`, as after `rmdir bin` or on a fresh clone, that script printed
-  `ERROR: Can't open 'bin' for reading. Does it exist?` and exited with 1. The script becomes
-  `depcruise src test --config .dependency-cruiser.json`.
+- `git mv` leaves `bin/` and `test/` behind empty; remove them with `rmdir`. In `package.json`, take `bin` and
+  `test` out of the `depcruise` script. The older init wrote `depcruise src bin test --config
+.dependency-cruiser.json`, and init keeps a script that exists. Without `bin/`, as after `rmdir bin` or on a
+  fresh clone, that script printed `ERROR: Can't open 'bin' for reading. Does it exist?` and exited with 1. The
+  script becomes `depcruise src --config .dependency-cruiser.json`.
 
 Update the imports as each file moves: `tsc` names each path that no longer resolves. The `node-import` rule
 reports only a relative import written without its `.ts` extension.
@@ -198,16 +225,14 @@ reports only a relative import written without its `.ts` extension.
 - ESLint does not report a path that goes up and back down (`../client/../server/store/todo-list.ts`), a
   path that starts with `./../` (`./../server/store/todo-list.ts`) or a literal `import()` of the other
   side. dependency-cruiser reports all three as `client-not-server`.
-- The `depcruise` script init writes names `test` only when it exists when init runs. The gates work out the
-  list on every run.
 - Every `.ts` file at the top of a side is an entry. A feature file left there is reported once a file in `src/`
   imports it (`entry-side`, `src-not-entry`); one that only tests import, or nothing, passes as one more program.
 - Nothing judges `package.json` `imports` itself.
-- An unawaited subtest, `t.test()` inside a test, is not reported: the preset marks the `node:test` calls
-  as safe by name, and the subtest carries the same name.
-- Not run: an agent session, a `.int.test.ts` file, this shape as one workspace of a monorepo, and a delivery
-  of `src/` to another machine. The move of an older project was run on 2026-12-10 on the harness's own notes tool,
-  not on a real project, and before its directions for `lib/env.ts`, `lib/log.ts` and the tests were written;
-  those three directions were not run.
+- Not run: an agent session, a `.int.test.ts` file under a Vitest config of its own, this shape as one workspace
+  of a monorepo, and a delivery to another machine; the delivery above went to a second folder on the same one.
+  The move of an older project was run on 2026-12-10 on the harness's own notes tool, not on a real project, and
+  before its directions for `lib/env.ts`, `lib/log.ts` and the tests were written; those directions were not run
+  there. The harness's own tests move a test and a stand-in out of `test/` with `git mv`; the switch from
+  `node:test` to Vitest was not run on a project.
 
 More in [Known limitations](limitations.md) and [What was run](what-was-run.md).

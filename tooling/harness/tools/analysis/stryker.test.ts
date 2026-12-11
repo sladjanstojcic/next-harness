@@ -91,6 +91,15 @@ describe("mutation testing of changed domain files", () => {
     });
   });
 
+  it("mutates a changed domain file of a client-server module, even where an older config still names its test script", async () => {
+    const order = "src/server/modules/notebook/domain/order.ts";
+    const repo = templateRepo({ "harness.config.ts": 'export default { workspaces: [{ path: ".", shape: "node-client-server", test: "test" }] };\n' });
+    onFeature(repo, { [order]: isAbove });
+    const mutation = await step(repo.root);
+    if ("skipped" in mutation) throw new Error(mutation.skipped);
+    expect(JSON.parse(fs.readFileSync(mutation.command[2] ?? "", "utf8"))).toMatchObject({ mutate: [order] });
+  });
+
   it("skips in a shallow checkout", async () => {
     const repo = templateRepo();
     repo.git("checkout", "-q", "-b", "feature");

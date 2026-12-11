@@ -43,6 +43,7 @@ describe("loadConfig", () => {
     ["supabase", "none"],
     ["vite-spa", "eslint-prettier"],
     ["node-service", "eslint-prettier"],
+    ["node-client-server", "eslint-prettier"],
     ["e2e", "eslint-prettier"],
   ] as const)("parses the %s shape with %s tools by default", (shape, tools) => {
     const repo = makeRepo({ "harness.config.ts": `export default { workspaces: [{ path: "a", shape: "${shape}" }] };\n` });
@@ -52,9 +53,9 @@ describe("loadConfig", () => {
   it.each([
     { path: "pocketbase", shape: "pocketbase" },
     { path: "a", shape: "node-client-server", test: "test" },
-  ])("gives a $shape workspace the eslint-prettier tool set", (workspace) => {
+  ])("gives a $shape workspace the eslint-prettier tool set, and ignores the test key an older client-server config names", (workspace) => {
     const repo = makeRepo({ "harness.config.ts": `export default { workspaces: [${JSON.stringify(workspace)}] };\n` });
-    expect(expandWorkspaces(repo.root, loadConfig(repo.root))[0]?.tools).toBe("eslint-prettier");
+    expect(expandWorkspaces(repo.root, loadConfig(repo.root)).map(({ tools, test }) => [tools, test])).toEqual([["eslint-prettier", undefined]]);
   });
 
   it.each(["oxc", "eslint-prettier"] as const)("accepts tools: %s on a pocketbase workspace", (tools) => {
@@ -140,10 +141,9 @@ describe("loadConfig", () => {
       /^harness\.config\.ts: workspaces\.0\.next must not be true for the node-service shape/,
     ],
     [
-      '{ workspaces: [{ path: ".", shape: "node-client-server", test: "test", next: true }] }',
+      '{ workspaces: [{ path: ".", shape: "node-client-server", next: true }] }',
       /^harness\.config\.ts: workspaces\.0\.next must not be true for the node-client-server shape/,
     ],
-    ['{ workspaces: [{ path: ".", shape: "node-client-server" }] }', /^harness\.config\.ts: workspaces\.0\.test .*node --test/],
   ])("rejects %s naming the field", (config, message) => {
     const repo = makeRepo({ "harness.config.ts": `export default ${config};\n` });
     expect(() => loadConfig(repo.root)).toThrow(message);

@@ -135,7 +135,8 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
   such as a pocketbase workspace's `types/pocketbase*.d.ts`.
 - **`test: "<package script>"`** runs that script through the project's package manager instead of
   Vitest, in CI and in Done. Done runs the whole script, not only related tests. A pocketbase
-  workspace without it runs no tests: the step is skipped, not run with Vitest.
+  workspace without it runs no tests: the step is skipped, not run with Vitest. A `node-client-server`
+  workspace runs Vitest and ignores the key, which an older config of that shape still names.
 - **`next: true`** adds Next type generation, and `next build` and the browser tests where the
   workspace is at the root or has the `next-modules` shape.
 - **`e2eDatabase`** gives the browser tests a fresh Supabase stack of their own, for a project whose
@@ -235,4 +236,4 @@ Knip starts from these entries, and the session-start code index lists these fil
 | `electron-vite`      | `electron.vite.config.ts`, `src/main/index.ts`, `src/preload/index.ts`, `src/renderer/index.html`, `src/renderer/src/main.tsx` | `src/shared/`, the renderer's `shared/lib/`, each renderer module's `index.ts`                |
 | `vite-spa`           | `index.html`, `src/main.tsx`, `vite.config.ts`                                                                                 | `src/backend/`, `shared/lib/`, each module's `index.ts`                                       |
 | `node-service`       | `src/main.ts`, `src/worker.ts`                                                                                                 | `src/backend/`, `shared/lib/`, each module's `index.ts`                                       |
-| `node-client-server` | `src/client/*.ts`, `src/server/*.ts`, `test/*.test.ts`, `test/support/*.ts`                                                    | `src/shared/` and its area folders, the entries at the top of `src/client/` and `src/server/` |
+| `node-client-server` | `src/client/*.ts`, `src/server/*.ts`                                                                                           | `src/shared/` and its area folders, the entries at the top of `src/client/` and `src/server/` |

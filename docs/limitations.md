@@ -176,9 +176,8 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   checks it like any other file its tsconfig includes.
 - Without `src/`, the `depcruise` and `jscpd` package scripts init writes name the source paths that
   exist at that moment, and `shared` with `--starter`, because both tools fail on a missing path. Add
-  `modules` to them once it exists; the gates work out the paths themselves on every run. The same holds
-  for `test` in a `node-client-server` depcruise script. A new app under `apps/*` is judged
-  with `src/` until git lists a file under its `app/` folder.
+  `modules` to them once it exists; the gates work out the paths themselves on every run. A new app
+  under `apps/*` is judged with `src/` until git lists a file under its `app/` folder.
 - In a `node-client-server` workspace every `.ts` file at the top of `src/client/` or `src/server/` is an entry. A
   feature file left there is reported once a file in `src/` imports it (`entry-side`, `src-not-entry`); one that
   only tests import, or nothing, passes as one more program.

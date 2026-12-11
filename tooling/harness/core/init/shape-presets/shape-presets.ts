@@ -22,9 +22,9 @@ const CRUISER_PRESETS: Partial<Record<WorkspaceEntry["shape"], string>> = {
 };
 export const cruiserPreset = (workspace: WorkspaceEntry): string => CRUISER_PRESETS[workspace.shape] ?? "dependency-cruiser.json";
 
-/** The gates of a Node service and of a Vite app leave the integration tests out: they need a running backend. */
+/** The gates of a Node service, a client-server pair and a Vite app leave the integration tests out: they need a running program. */
 const vitestCall = (workspace: WorkspaceEntry): string =>
-  ["node-service", "vite-spa"].includes(workspace.shape) ? "harnessVitest({ integration: false })" : "harnessVitest()";
+  ["node-service", "node-client-server", "vite-spa"].includes(workspace.shape) ? "harnessVitest({ integration: false })" : "harnessVitest()";
 
 /** The Vitest config init writes: a Vite app's merges its vite.config.ts, every other one is the preset alone. */
 export const vitestText = (workspace: WorkspaceEntry): string =>
