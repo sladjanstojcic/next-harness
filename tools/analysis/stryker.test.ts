@@ -100,6 +100,18 @@ describe("mutation testing of changed domain files", () => {
     expect(JSON.parse(fs.readFileSync(mutation.command[2] ?? "", "utf8"))).toMatchObject({ mutate: [order] });
   });
 
+  it("mutates a changed domain file of a nested PocketBase module, whose workspace names no test script", async () => {
+    const config =
+      'export default { workspaces: [{ path: ".", shape: "next-modules", next: true }, { path: "pocketbase", shape: "pocketbase" }], root: { entries: ["pocketbase"] } };\n';
+    const repo = templateRepo({ "harness.config.ts": config });
+    onFeature(repo, { "pocketbase/pb_hooks/modules/notes/domain/limit.ts": isAbove });
+    const group = toolWorkspaces(repo.root, resolveHarness(repo.root).workspaces).find(({ workspace }) => workspace.shape === "pocketbase");
+    if (group === undefined) throw new Error("the fixture has no pocketbase workspace");
+    const [mutation] = await mutationStep(repo.root, group, () => undefined);
+    if (mutation === undefined || "skipped" in mutation) throw new Error(mutation?.skipped ?? "no mutation step");
+    expect(JSON.parse(fs.readFileSync(mutation.command[2] ?? "", "utf8"))).toMatchObject({ mutate: ["pb_hooks/modules/notes/domain/limit.ts"] });
+  });
+
   it("skips in a shallow checkout", async () => {
     const repo = templateRepo();
     repo.git("checkout", "-q", "-b", "feature");

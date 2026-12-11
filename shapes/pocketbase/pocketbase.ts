@@ -19,6 +19,7 @@ const ENTRY_ADVICE = `Only entry files, kebab-case <name>.pb.ts, sit directly in
 const ENTRY_NAME_ADVICE = `Name entry files in kebab-case, as in pb_hooks/<name>.pb.ts ${LAYOUT}.`;
 const HOOKS_SHAPE = `pb_hooks/ takes its entries, modules/<module>/ and lib/: a feature's code belongs in pb_hooks/modules/<module>/ (handlers.ts, domain/, data/, exposed through index.ts), and a helper every module uses in pb_hooks/lib/ ${LAYOUT}.`;
 const TS_ONLY = `A module and lib/ hold the .ts files an entry requires; entries stay at the top of pb_hooks/, where PocketBase loads them ${LAYOUT}.`;
+const TYPE_TEST = `Check types in the unit test beside the code, as in pb_hooks/modules/<module>/domain/<name>.test.ts: the build leaves out *.test.ts, while a type test would reach the hooks PocketBase loads ${LAYOUT}.`;
 const NAME_ADVICE = `Use kebab-case names in pb_hooks/, as in pb_hooks/modules/renewals/handlers.ts ${LAYOUT}.`;
 const MIGRATION_ADVICE = `Keep pb_migrations/ flat, with files named <digits>_<name>.ts in lower case, as in 1700000000_add-index.ts ${LAYOUT}.`;
 const SHARED_NESTING_ADVICE = `Keep shared/ flat: shared/<name>.ts ${LAYOUT}.`;
@@ -68,6 +69,13 @@ function checkModule([name = "", ...files]: readonly string[]): PathVerdict {
   return checkModuleFiles(files, MODULE);
 }
 
+/** A .gitkeep keeps a folder the layout takes, so it is judged as a file in that folder would be: handlers.ts at a module's root. */
+function keptFolder(first: string, folders: readonly string[]): PathVerdict {
+  if (first === "lib") return checkLib([...folders, "keep.ts"]);
+  if (folders.length === 0) return ok;
+  return checkModule([...folders, folders.length === 1 ? "handlers.ts" : "keep.ts"]);
+}
+
 function checkHooks(inside: readonly string[]): PathVerdict {
   const [first = "", ...rest] = inside;
   const file = inside.at(-1) ?? "";
@@ -76,8 +84,9 @@ function checkHooks(inside: readonly string[]): PathVerdict {
     return first.endsWith(".pb.ts") ? deny("file-name", ENTRY_NAME_ADVICE) : deny("module-shape", ENTRY_ADVICE);
   }
   if (first !== "modules" && first !== "lib") return areaGone(first);
-  if (file === ".gitkeep") return ok;
+  if (file === ".gitkeep") return keptFolder(first, rest.slice(0, -1));
   if (file.endsWith(".pb.ts") || !file.endsWith(".ts")) return deny("module-shape", TS_ONLY);
+  if (file.endsWith(".test-d.ts")) return deny("file-name", TYPE_TEST);
   if (!KEBAB_TS.test(untested(file))) return deny("file-name", NAME_ADVICE);
   return first === "lib" ? checkLib(rest) : checkModule(rest);
 }

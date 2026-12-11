@@ -19,7 +19,14 @@ const GLOBALS: ReadonlySet<string> = new Set([
   "$filepath",
   "$template",
   "__hooks",
+  "routerAdd",
+  "routerUse",
+  "cronAdd",
+  "cronRemove",
+  "migrate",
 ]);
+/** The event hooks the vendored declarations register, as in onBootstrap and onRecordAfterCreateSuccess. */
+const HOOK = /^on(?:(?:Backup|Batch|Collections?|File|Mailer|Model|Realtime|Records?|Settings)[A-Z][A-Za-z]*|(?:Bootstrap|Terminate)(?:[A-Z][A-Za-z]*)?)$/;
 
 const ENTRY_MODULE = `PocketBase loads an entry as a script, not a module: move this into pb_hooks/modules/<module>/ and require its index.js inside the handler; take types through import("...") expressions or ambient declarations in types/ ${POCKETBASE_LAYOUT}.`;
 const REQUIRE_SCOPE = `Call require() inside the handler: PocketBase runs each handler in its own VM, where a value from the file's top level does not exist ${POCKETBASE_LAYOUT}.`;
@@ -43,9 +50,9 @@ function runtimeSpecifier(ts: Compiler, node: ts.Node): ts.Expression | undefine
   return ts.isExternalModuleReference(node) ? node.expression : undefined;
 }
 
-/** A PocketBase global read as a value, not a property name, a renamed key or the name a declaration gives; the caller skips types. */
+/** A PocketBase global or hook function read as a value, not a property name, a renamed key or the name a declaration gives; the caller skips types. */
 export function isGlobalValue(ts: Compiler, node: ts.Node): boolean {
-  if (!ts.isIdentifier(node) || !GLOBALS.has(node.text)) return false;
+  if (!ts.isIdentifier(node) || !(GLOBALS.has(node.text) || HOOK.test(node.text))) return false;
   const { parent } = node;
   const renamedKey = (ts.isBindingElement(parent) || ts.isImportSpecifier(parent) || ts.isExportSpecifier(parent)) && parent.propertyName === node;
   if (renamedKey) return false;

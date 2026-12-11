@@ -25,8 +25,8 @@ tests/<suite>/<name>.test.ts   tests against a running PocketBase
   counts as applied.
 - `pocketbase migrate down` and `migrate history-sync` are denied: rewriting the migration history is the user's step.
 - `types/pocketbase*.d.ts` is vendored: no direct edits, no size limits. `pb_migrations/` has no folder-size limit.
-- Type check and lint use the folder's `tsconfig.json`; a `tsconfig.build.json` leaves `**/*.test.ts` out of the
-  build. The gates run tests only if the workspace names a `test` script. Lint-disable and `@ts-` are reported.
+- Type check and lint use the folder's `tsconfig.json`; `tsconfig.build.json` leaves `**/*.test.ts` out of the build.
+  The test step runs only a workspace `test` script; without one, Stryker mutates changed `domain/` files. Lint-disable and `@ts-` are reported.
 - The typed lint rules report a call on `any`, so a PocketBase type widened to `any` (an `Omit` over `core.App`, whose
   index signature is `any`) is reported at every call: extend the type with `&` instead.
 

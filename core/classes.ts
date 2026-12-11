@@ -61,6 +61,7 @@ export const HARNESS_RULES: ReadonlySet<string> = new Set([
   "eslint-version",
   "pb-entry-module",
   "pb-require-scope",
+  "pb-require-path",
   "pb-shared-pure",
   "pb-boundary",
   "main-module-public-api",
