@@ -60,13 +60,95 @@ shows each case.
 
 ## Update the harness
 
+Update on a branch of its own, and merge it when the full gate passes there. Make the branch, then pull
+the new harness and run init, both in your own terminal, since `tooling/harness/` is locked for agents:
+
 ```sh
+git switch -c harness-update
 git subtree pull --prefix=tooling/harness https://github.com/sladjanstojcic/next-harness.git harness --squash
 node tooling/harness/cli.ts init    # adds wiring the new version needs, refreshes the rules in AGENTS.md
 ```
 
-Run both in your own terminal. `tooling/harness/` is locked for agents. Until init has run and its
-`AGENTS.md` change is committed, the Done gate, the pre-push hook and CI fail with `agents-block`.
+Then run the install line init prints. It is the one step that is not a finding to fix: in this version
+it moves the project to ESLint 10. The pre-push hook and CI fail until it has run, so do not push the
+branch before then. Commit what init wrote, `AGENTS.md` with it. Until `AGENTS.md` is committed, the
+Done gate, the pre-push hook and CI fail with `agents-block`.
+
+When init replaced or moved the harness rules in a project that a commit already holds, its last line
+says what comes next:
+
+```text
+The harness changed. On this update branch, run node tooling/harness/cli.ts check ci and give its findings to an agent; merge the branch when the gate passes.
+```
+
+The agent fixes the findings on that branch, in as many commits as it needs. It splits a file or a
+function by responsibility and never adds an inline disable. A file that belongs in a new place moves
+there with `git mv` before it is edited, since the hook judges the path of each edit. When the gate
+passes, push the branch and merge it.
+
+With a legacy list, a file already on it is tolerated until someone touches it. A file whose only
+findings come from the new rules is not on the list: the agent fixes it, or you add it after
+`pnpm harness:unlock`. `legacy init` refuses while a list exists, and an entry the agent adds is
+blocked as `legacy-append`.
+
+### What this version changed
+
+New rules, each a finding to fix:
+
+- **Functions:** at most 5 parameters (`max-params`), blocks nested 4 deep (`max-depth`), a complexity
+  of 20 (`complexity`) and, in a `.ts` file, 80 lines (`max-lines-per-function`).
+- **Content:** `process-comment`, a comment that cites the plan or a task instead of a reason;
+  `swallowed-error`, a `catch` that drops the error without a comment that says why;
+  `preserve-caught-error`, a new error thrown without the caught one as its cause; `no-nested-ternary`;
+  and `no-unnecessary-type-assertion`, a cast that does not change the type.
+- **Tests:** `harness-vitest/expect-expect`, a test without an assertion, and
+  `harness-vitest/no-restricted-matchers`, a matcher such as `toBeTruthy` that passes for almost any value.
+- **Folders:** `folder-suffix-sibling` and `one-file-folder` report a folder split by count, and a
+  `folder-size` finding says to split by topic.
+- **After a shell command:** the files the command changed are formatted, linted and audited, as after
+  an edit.
+- **CI steps:** `knip-production`, `stryker` and `branch-coverage`, described in
+  [the gates](gates.md#before-a-push-and-in-ci). `legacy init` records none of them.
+- **ESLint 10:** `eslint-version` on the `package.json` of each workspace whose installed ESLint is older
+  than 10.0.0.
+
+`knip-production` runs knip without the tests, from the entries marked with `!` only. The presets mark
+theirs. An entry your own `knip.config.ts` adds for production code needs the mark too, such as
+`"src/worker.ts!"`; without it that file counts as test or tooling code there, and a file or an export
+only it uses is reported. With a legacy list, an export or a file that only tests import is reported in
+CI unless its file is already on the list.
+
+Init's install line names `eslint@10.16.0` where ESLint is older, and `@vitest/eslint-plugin`,
+`@vitest/coverage-v8`, `@stryker-mutator/core` and `@stryker-mutator/vitest-runner` wherever it names
+Vitest. A package without `src/` holds only configuration, runs no tool and is not looked at
+([packages.md](packages.md)). A lint config of your own that pins a plugin which fails under ESLint 10
+needs that plugin updated as well.
+
+Looser, with nothing to repair:
+
+- Comments no longer count toward a file's 250 lines.
+- Every folder that holds code takes one area subfolder named after its area, `shared/lib/` included, as
+  in `shared/lib/dates/`. A folder a tool reads flat, such as Supabase's `migrations/`, stays flat.
+- A stand-in that several tests share is `<name>.fixture.ts`, beside the code it stands in for, in every
+  shape.
+- The Done gate judges the files this session wrote or its commands changed, and the files that import
+  them. Another agent's changes in the same checkout do not block it.
+- The check after a write leaves unused names and file size to the end of the turn, where the Done gate
+  and CI report them.
+- The removal guard allows a target inside the temp folder and follows `cd`.
+- Init ignores `.playwright-mcp/`, where the browser tool writes its logs.
+
+Three kinds of project move code, each by a section of its page:
+
+- **Electron:** the main process moves from area folders into `src/main/modules/`, `app/` and `lib/`:
+  [Moving an older main process](electron.md#moving-an-older-main-process).
+- **node-client-server:** each side takes modules, the entries leave `bin/` for the top of their side,
+  the tests leave `test/` for a place beside their source on Vitest, and the programs load packages at
+  run time: [Moving an older client-server project](node-client-server.md#moving-an-older-client-server-project).
+- **PocketBase:** `pb_hooks/<area>/` moves into `pb_hooks/modules/<area>/`:
+  [Moving an older project](pocketbase-rules.md#moving-an-older-project).
+
+### Earlier versions
 
 A project that started from the template without the three subtree lines of
 [its first step](new-project.md#1-clone-and-install) holds `tooling/harness/` as plain files, and the
@@ -93,19 +175,6 @@ add `tools: "oxc"` to the entry. A later version gives an `e2e` entry without `t
 workspace uses oxc, so a Makerkit project's `apps/e2e` needs no `tools`. Otherwise run init, install the
 tools it prints and format the folder once with the printed command.
 `harness.config.ts` is locked, so the edit is yours, after `pnpm harness:unlock`.
-
-A version with the CI step `knip-production` runs knip without the tests, from the entries marked with
-`!` only. The presets mark theirs. An entry your own `knip.config.ts` adds for production code needs
-the mark too, such as `"src/worker.ts!"`; without it that file counts as test or tooling code there,
-and a file or an export only it uses is reported. `legacy init` does not record this step, so with a
-legacy list an export or a file that only tests import is reported in CI unless its file is already on
-the list.
-
-A version that needs ESLint 10 reports `eslint-version` on the `package.json` of each workspace whose
-installed ESLint is older than 10.0.0, with the command that installs the harness's version. Init's
-install line names it too. A package without `src/` holds only configuration, runs no tool and is not
-looked at ([packages.md](packages.md)). A lint config of your own that pins a plugin which fails under
-ESLint 10 needs that plugin updated as well.
 
 ## Before you commit to it
 

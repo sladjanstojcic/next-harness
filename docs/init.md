@@ -105,7 +105,9 @@ unchanged AGENTS.md: harness rules
 The first is a project without the file, the second one with its own text: that text stays as it
 was, one blank line below the block. The third is a file whose block sits below text of its own, as
 an older init wrote it: the block moves to the top and the rest stays in its order. The fourth comes
-after a harness update changed a rule. The block is at the top because an agent reads it first, and
+after a harness update changed a rule. In a project that a commit already holds, the third and the
+fourth end init's report with the line that starts [the repair path](adopt.md#update-the-harness).
+The block is at the top because an agent reads it first, and
 Codex stops reading at 32 KiB: past that, only your own text is cut. The block is compared with every
 run of spaces and line breaks counted as one, so your own Prettier may rewrap it.
 

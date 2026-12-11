@@ -6,7 +6,8 @@ parent: Reference
 
 # Known limitations
 
-What was run on real projects, and what was not, is in [What was run](what-was-run.md).
+What was run on real projects, and what was not, is in [What was run](what-was-run.md). What was left out on purpose,
+and why, is in [Not built, on purpose](not-built.md).
 
 - The jscpd step of the full check now gets only the folders a workspace has. Before, a workspace
   below the root with `src/`, such as a create-vite app at `apps/web`, failed it with
@@ -42,14 +43,13 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   a backend package such as `pg` stays allowed anywhere in `src/main/`, not only in a module's `data/`.
 - In a client-server workspace, no rule reports request handling outside a module's `handlers.ts` or the reading
   of arguments outside a side's `app/`.
-- `ui-stack` checks presence only: a `components.json` at an app's top. A bare `components.json` clears
-  it without the setup; it reads neither what `components.json` says nor whether Tailwind is installed
-  or wired into the CSS and the bundler. Tailwind is set up by init's steps and not checked: a
-  `package.json` entry would show that the package is listed, not that it is used, and shadcn cannot be
-  set up without Tailwind. Updating an adopted project to a version with the rule fails its next push
-  until each app has the setup, or until the user adds the app's `package.json` to a committed legacy list
-  ([Update the harness](adopt.md#update-the-harness)). It ran on this repository and in its tests; no
-  adopted project has run it yet.
+- `ui-stack` checks presence only: a `components.json` at an app's top. A bare `components.json` clears it without the
+  setup; it reads neither what `components.json` says nor whether Tailwind is installed or wired into the CSS and the
+  bundler. Tailwind is set up by init's steps and not checked: a `package.json` entry would show that the package is
+  listed, not that it is used, and shadcn cannot be set up without Tailwind. Updating an adopted project to a version
+  with the rule fails its next push until each app has the setup, or until the user adds the app's `package.json` to a
+  committed legacy list ([Update the harness](adopt.md#update-the-harness)). It ran on this repository and in its
+  tests; no adopted project has run it yet.
 - `preload-bundle` reads the config's text and evaluates nothing. A config built by a function, kept in a
   variable or spread from elsewhere is reported as not visible until the setting is written literally,
   and `externalizeDepsPlugin` imported under another name is not seen. Only the literal `false` passes:
@@ -228,10 +228,10 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   of [A new project](new-project.md#1-clone-and-install), run on five fresh clones, one to a full check.
 - The user-level Codex hook relies on Codex skipping project hooks in linked worktrees. If a later
   Codex loads them there, remove the user-level entries to avoid a double run.
-- A shell command that writes into another worktree (`cd ../other && ...`) is not seen by the session's
-  hooks: they compare the session's own checkout before and after. Edit and Write calls there are
-  judged, and that worktree's pre-push hook and CI still run the full gate. Codex's `apply_patch` is
-  judged by the session's checkout only.
+- A shell command that writes into another worktree (`cd ../other && ...`) is not seen by the session's hooks: they
+  compare the session's own checkout before and after. Edit and Write calls there are judged, and that worktree's
+  pre-push hook and CI still run the full gate. Codex's `apply_patch` is judged by the session's checkout only. In the
+  same checkout, a file another agent writes while this session's shell command runs counts as this session's.
 - Unit tests spawn git and the real tools; on a heavily loaded machine they can exceed their 30 s budget.
 - The `branch-coverage` step measures the whole changed file. An old branch without a test, in a file
   the change touched, counts against it. The step runs the tests of all judged files in one Vitest run,

@@ -182,11 +182,17 @@ good code is a bug in the harness, and you can mark such a block false.
 ## Update the harness
 
 ```sh
+git switch -c harness-update
 git subtree pull --prefix=tooling/harness https://github.com/sladjanstojcic/next-harness.git harness --squash
 node tooling/harness/cli.ts init    # adds the new wiring, refreshes AGENTS.md, adds a missing DESIGN_RULES.md
 ```
 
-Run both in your own terminal, since `tooling/harness/` is locked for agents. A project that started
+Run these in your own terminal, since `tooling/harness/` is locked for agents. Then run the install line
+init prints, which moves the project to ESLint 10, and commit. An agent fixes the findings of
+`node tooling/harness/cli.ts check ci` on that branch, splitting by responsibility and never with an
+inline disable. Push and merge when the gate passes. What this version changed, and the moves it asks of
+Electron, client-server and PocketBase projects, are in
+[docs/adopt.md](docs/adopt.md#what-this-version-changed). A project that started
 from the template without the three subtree lines above runs them once in place of the pull:
 [docs/adopt.md](docs/adopt.md#update-the-harness).
 

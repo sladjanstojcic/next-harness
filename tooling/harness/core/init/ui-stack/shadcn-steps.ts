@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { sourceRootOf, type ShapeName, type WorkspaceEntry } from "../../../config.ts";
@@ -8,7 +7,7 @@ import { isNewWorkspace } from "../../lock.ts";
 import { managerCommands } from "../bootstrap.ts";
 import { readJson } from "../files.ts";
 import { declaresTailwind } from "./tailwind.ts";
-import { HOOKS_PATH } from "../wiring.ts";
+import { isAdopted } from "../wiring.ts";
 
 /** Where each shape keeps its React code, from the workspace folder; the shapes not listed get no setup. */
 const SOURCES: Partial<Record<ShapeName, (workspace: WorkspaceEntry) => string>> = {
@@ -111,8 +110,7 @@ function workspaceTodo(root: string, workspace: WorkspaceEntry, source: string):
  * workspace is a new folder below the root, as the lock judges it. Later the steps would edit locked configs.
  */
 function beforeAdoption(root: string, workspace: WorkspaceEntry): boolean {
-  const adopted = spawnSync("git", ["cat-file", "-e", `HEAD:${HOOKS_PATH}/pre-push`], { cwd: root, stdio: "ignore" }).status === 0;
-  return !adopted || (workspace.path !== "" && isNewWorkspace(root, workspace.path));
+  return !isAdopted(root) || (workspace.path !== "" && isNewWorkspace(root, workspace.path));
 }
 
 /** The shadcn setup of every React app workspace without components.json that no commit holds yet, for init's numbered list. */
