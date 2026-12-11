@@ -12,6 +12,7 @@ describe("pocketbase shape", () => {
 
   it.each([
     "tsconfig.json",
+    "tsconfig.build.json",
     "package.json",
     "README.md",
     "README-deploy.md",
