@@ -2,6 +2,7 @@ import { posix } from "node:path";
 import { workspaceOf } from "../../config.ts";
 import { FOLDER_SPLIT_ADVICE } from "../../shapes/limits.ts";
 import { checkPath, type Harness } from "../path-check.ts";
+import { ROOT_OTHER_FOLDERS } from "../root-layout.ts";
 import type { Finding } from "./finding.ts";
 
 /**
@@ -140,8 +141,19 @@ function moduleFindings(input: SplitInput, children: Map<string, Set<string>>): 
   return findings;
 }
 
+/** A file no split judges: one in a root folder outside code, such as docs/, or a Playwright spec of an e2e workspace. */
+function unjudged(harness: Harness, file: string): boolean {
+  const found = workspaceOf(harness.workspaces, file);
+  if (found?.entry.shape === "e2e" && file.endsWith(".spec.ts")) return true;
+  return (found === undefined || found.entry.path === "") && ROOT_OTHER_FOLDERS.some((folder) => file.startsWith(`${folder}/`));
+}
+
+const judged = (harness: Harness, folders: Map<string, string[]>): Map<string, string[]> =>
+  new Map([...folders].map(([at, files]) => [at, files.filter((file) => !unjudged(harness, file))] as const).filter(([, files]) => files.length > 0));
+
 /** The two shapes a split by count takes: a sibling that repeats a folder's name with a suffix, and a folder for one file. */
-export function splitByCountFindings(input: SplitInput): Finding[] {
+export function splitByCountFindings(all: SplitInput): Finding[] {
+  const input = { ...all, folders: judged(all.harness, all.folders), neighbours: judged(all.harness, all.neighbours) };
   // Kit folders are siblings and parents too: a suffix beside one is still a split, a folder above one is no leaf.
   const children = childrenByParent(input.neighbours);
   const areas = areaFindings(input, children);

@@ -187,6 +187,31 @@ describe("one-file-folder", () => {
     expect(found(repo.root, "one-file-folder").map(({ file }) => file)).toContain(page);
   });
 
+  it("leaves the root layout's folders outside code, such as docs/, and still judges tooling/", () => {
+    const repo = repoOf([
+      "docs/research/2026-01-05/charts/probe/plot.ts",
+      "docs/notes/a.ts",
+      "docs/notes-old/b.ts",
+      "tooling/colors/mix/blend.ts",
+      "src/shared/lib/format.ts",
+    ]);
+    expect(found(repo.root, "one-file-folder").map(({ file }) => file)).toEqual(["tooling/colors/mix/blend.ts"]);
+    expect(found(repo.root, "folder-suffix-sibling")).toEqual([]);
+  });
+
+  it("counts no Playwright spec of an e2e workspace as a folder's source file, while folder-size still does", () => {
+    const specs = Array.from({ length: 11 }, (_, index) => `apps/e2e/tests/editor/board/card-${index}.spec.ts`);
+    const repo = repoOf(
+      ["apps/e2e/tests/editor/account/login.spec.ts", "apps/e2e/tests/editor/menu/menu.po.ts", "apps/e2e/tests/editor/menu/open.spec.ts", ...specs],
+      {
+        "harness.config.ts":
+          'export default { workspaces: [{ path: ".", shape: "next-modules" }, { path: "apps/e2e", shape: "e2e" }], root: { entries: ["apps"] } };\n',
+      },
+    );
+    expect(found(repo.root, "one-file-folder").map(({ file }) => file)).toEqual(["apps/e2e/tests/editor/menu/menu.po.ts"]);
+    expect(found(repo.root, "folder-size")).toHaveLength(11);
+  });
+
   it("leaves alone a workspace's own folder that holds only its config", () => {
     const repo = repoOf(["packages/invoices/eslint.config.ts", "src/shared/lib/format.ts"], {
       "harness.config.ts":
