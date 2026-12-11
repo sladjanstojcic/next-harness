@@ -33,6 +33,8 @@ const PASSING: Record<string, string> = {
   "src/backend/client.ts": 'import { format } from "../shared/lib/format";\n\nexport const client = { format };\n',
   "src/backend/database.types.ts": "export type Database = { ads: { id: string } };\n",
   "src/shared/lib/format.ts": "export const format = (value: number): string => String(value);\n",
+  [`${ADS}/data/ads.fixture.ts`]: 'import { adsList } from "./ads";\n\nexport const fakeAds = adsList;\n',
+  "src/modules/cart/domain/total.test-d.ts": 'import type { fakeAds } from "../../ads/data/ads.fixture";\n\nexport type Total = ReturnType<typeof fakeAds>;\n',
 };
 
 /** One file per rule, and what each breaks. */
@@ -51,6 +53,8 @@ const BREAKING: Record<string, string> = {
   [`${ADS}/domain/styled.ts`]: 'import { Badge } from "../../../shared/ui/badge";\n\nexport const styled = Badge;\n',
   [`${ADS}/domain/price.test.ts`]: 'import { price } from "./price";\n\nexport const doubled = price(1);\n',
   [`${ADS}/domain/uses-test.ts`]: 'import { doubled } from "./price.test";\n\nexport const usesTest = doubled;\n',
+  "src/modules/cart/domain/private.test.ts": 'import { adsList } from "../../ads/data/ads";\n\nexport const listed = adsList();\n',
+  "src/modules/cart/data/carts.ts": 'import { fakeAds } from "../../ads/data/ads.fixture";\n\nexport const carts = fakeAds;\n',
 };
 
 const cruise = async (root: string): Promise<string[]> =>
@@ -80,6 +84,8 @@ describe("dependency-cruiser for a vite-spa workspace", () => {
       "backend-own-code src/backend/bad.ts": 2,
       "module-public-api src/app/page.tsx": 1,
       "module-public-api src/modules/cart/index.ts": 1,
+      "module-public-api src/modules/cart/domain/private.test.ts": 1,
+      "not-to-test src/modules/cart/data/carts.ts": 1,
       // React and data/; the backend client is backend-from-data-only's.
       [`domain-pure-path ${ADS}/domain/bad.ts`]: 2,
       // A generated shadcn component is React too.

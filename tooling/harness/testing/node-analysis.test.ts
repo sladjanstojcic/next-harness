@@ -32,6 +32,9 @@ const PASSING: Record<string, string> = {
   [`${ADS}/data/ads.test.ts`]: 'import { fakeAds } from "./ads.fixture.ts";\n\nexport const ads = fakeAds();\n',
   [`${ADS}/data/ads.test-d.ts`]: 'import type { fakeAds } from "./ads.fixture.ts";\n\nexport type Fake = ReturnType<typeof fakeAds>;\n',
   "src/modules/cart/domain/total.test.ts": 'import { fakeAds } from "../../ads/data/ads.fixture.ts";\n\nexport const total = fakeAds();\n',
+  "src/modules/cart/domain/total.test-d.ts":
+    'import type { fakeAds } from "../../ads/data/ads.fixture.ts";\n\nexport type Total = ReturnType<typeof fakeAds>;\n',
+  [`${ADS}/domain/price.test-d.ts`]: 'import type { fakeAds } from "../data/ads.fixture.ts";\n\nexport type Priced = ReturnType<typeof fakeAds>;\n',
 };
 
 /** One file per rule, and what each breaks. */
@@ -49,6 +52,7 @@ const BREAKING: Record<string, string> = {
   [`${ADS}/domain/uses-test.ts`]: 'import { doubled } from "./price.test.ts";\n\nexport const usesTest = doubled;\n',
   [`${ADS}/data/uses-fixture.ts`]: 'import { fakeAds } from "./ads.fixture.ts";\n\nexport const usesFixture = fakeAds;\n',
   "src/modules/cart/data/carts.ts": 'import { fakeAds } from "../../ads/data/ads.fixture.ts";\n\nexport const carts = fakeAds;\n',
+  "src/modules/cart/domain/private.test.ts": 'import { listAds } from "../../ads/data/ads.ts";\n\nexport const listed = listAds();\n',
 };
 
 const cruise = async (root: string) =>
@@ -79,6 +83,7 @@ describe("dependency-cruiser for a node-service workspace", () => {
         `not-to-test ${ADS}/domain/uses-test.ts`,
         `not-to-test ${ADS}/data/uses-fixture.ts`,
         "not-to-test src/modules/cart/data/carts.ts",
+        "module-public-api src/modules/cart/domain/private.test.ts",
       ].sort(),
     );
     expect((await cruise(repo.root)).find(({ file }) => file.endsWith("uses-fixture.ts"))?.message).toContain("a stand-in tests share is <name>.fixture.ts");

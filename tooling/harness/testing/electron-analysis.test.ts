@@ -57,3 +57,15 @@ describe("dependency-cruiser for the main process of an electron-vite workspace"
     });
   }, 120_000);
 });
+
+describe("dependency-cruiser for the renderer of an electron-vite workspace", () => {
+  it("lets a domain type test reach another module's fixture in components/", async () => {
+    const renderer = "src/renderer/src/modules";
+    const files = {
+      [`${renderer}/notes/components/note.fixture.ts`]: 'export const fakeNote = { title: "a" };\n',
+      [`${renderer}/board/domain/view.test-d.ts`]:
+        'import type { fakeNote } from "../../notes/components/note.fixture";\n\nexport type View = typeof fakeNote;\n',
+    };
+    expect(await cruise(files)).toEqual([]);
+  }, 120_000);
+});

@@ -168,6 +168,11 @@ describe("init --starter in that project", () => {
     const usesFixture = (name: string) => `import { fakeAdapt } from "@/modules/billing/server/adapter.fixture";\n\nexport const ${name} = fakeAdapt;\n`;
     repo.write("src/modules/cart/server/cart.test.ts", usesFixture("cartTest"));
     repo.write("src/modules/cart/server/cart.ts", usesFixture("cart"));
+    repo.write(
+      "src/modules/cart/domain/total.test-d.ts",
+      'import type { fakeAdapt } from "@/modules/billing/server/adapter.fixture";\n\nexport type Total = typeof fakeAdapt;\n',
+    );
+    repo.write("src/modules/cart/server/private.test.ts", 'import { adapt } from "@/modules/billing/server/adapter";\n\nexport const adapted = adapt;\n');
     repo.write("src/proxy.ts", PROXY);
     const findings = await runner.runTool(
       repo.root,
@@ -175,6 +180,7 @@ describe("init --starter in that project", () => {
     );
     expect(findings.map(({ file, rule }) => `${file} ${rule}`).sort()).toEqual([
       "src/modules/cart/server/cart.ts not-to-test",
+      "src/modules/cart/server/private.test.ts module-public-api",
       "src/proxy.ts module-public-api",
     ]);
   }, 120_000);
