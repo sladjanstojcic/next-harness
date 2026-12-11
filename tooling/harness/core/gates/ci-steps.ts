@@ -48,7 +48,8 @@ export function knipStep(root: string, { dir, workspace }: WorkspaceTools, perFi
  */
 export function productionKnip(root: string, harness: Harness, { dir, workspace }: WorkspaceTools): ToolStep[] {
   if (!analysisOf(harness.config, workspace).includes("knip")) return [];
-  return [knip.production(dir, workspace.shape === "package" ? () => importedFromPackage(root, workspace.path, true) : undefined)];
+  const testFolders = harness.workspaces.filter(({ shape }) => shape === "e2e").map(({ path }) => path);
+  return [knip.production(dir, workspace.shape === "package" ? () => importedFromPackage(root, workspace.path, { testFolders }) : undefined)];
 }
 
 /** A workspace's depcruise, knip and jscpd steps, in that order; `output` is a folder for jscpd's per-file report. */
