@@ -31,7 +31,7 @@ tsconfig.json         the options Node runs TypeScript with; locked, like every 
 vitest.config.ts      the harness's Vitest preset, without the integration tests
 src/
   client/
-    <program>.ts      the command's entry, one file per program; beside it only that program's tests
+    <program>.ts      the command's entry, one file per program; beside it only that program's tests, type tests and fixtures
     app/              reads the arguments and calls each module's commands; one optional area subfolder
     modules/<module>/
       index.ts        the public entry
@@ -41,7 +41,7 @@ src/
       data/           I/O: ssh, files, processes, the network; one optional area subfolder
     lib/              helpers every module uses, log.ts and env.ts among them; one optional area subfolder
   server/
-    <program>.ts      each program's entry (the service, its own CLI); beside it only that program's tests
+    <program>.ts      each program's entry (the service, its own CLI); beside it only that program's tests, type tests and fixtures
     app/              the listeners and the one place that registers each module's handlers; one optional area subfolder
     modules/<module>/
       index.ts, handlers.ts, types.ts, schemas.ts
