@@ -97,18 +97,18 @@ const PACKAGE_DOMAIN: RuleBlock = {
   },
 };
 
-/** Tests and the fixtures they share. */
-const testFilesIn = (layout: PresetLayout): string[] => ["**/*.{test,fixture}.{ts,tsx}", ...(layout === "e2e" ? ["**/*.spec.ts", "**/*.setup.ts"] : [])];
+/** Tests, type tests and the fixtures they share. */
+const testFilesIn = (layout: PresetLayout): string[] => ["**/*.{test,test-d,fixture}.{ts,tsx}", ...(layout === "e2e" ? ["**/*.spec.ts", "**/*.setup.ts"] : [])];
 /** Function limits for source code; a .tsx component is markup, so only a .ts function has a line limit. */
 const structureIn = (layout: PresetLayout): RuleBlock[] => [
   {
     files: ["**/*.{ts,tsx}"],
-    ignores: [...testFilesIn(layout), "**/*.test-d.{ts,tsx}"],
+    ignores: testFilesIn(layout),
     rules: { "max-depth": ["error", { max: MAX_DEPTH }], "max-params": ["error", { max: MAX_PARAMS }], complexity: ["error", { max: MAX_COMPLEXITY }] },
   },
   {
     files: ["**/*.ts"],
-    ignores: [...testFilesIn(layout), "**/*.test-d.{ts,tsx}"],
+    ignores: testFilesIn(layout),
     rules: { "max-lines-per-function": ["error", { max: MAX_FUNCTION_LINES, skipBlankLines: true, skipComments: true }] },
   },
 ];

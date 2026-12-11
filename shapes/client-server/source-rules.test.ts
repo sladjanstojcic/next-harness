@@ -64,6 +64,13 @@ describe("packages", () => {
       ["node-import", `Import src/ code by its relative path with the .ts extension: this layout maps no #/ or @/ alias ${CLIENT_SERVER_LAYOUT}`],
     ]);
   });
+
+  it.each(['import { n } from "#contract";\n', 'import type { Note } from "#/shared/note.ts";\n', 'export type { Note } from "@/shared/note.ts";\n'])(
+    "leaves a package.json imports mapping and an erased alias import alone: %s",
+    (text) => {
+      expect(rules("src/server/app/a.ts", text)).toEqual([]);
+    },
+  );
 });
 
 describe("the other source rules", () => {

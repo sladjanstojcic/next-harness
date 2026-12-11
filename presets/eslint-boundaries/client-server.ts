@@ -12,21 +12,26 @@ const intoSrc = (up: number, folder: string): string => `^(?:\\.\\./){${up}}(?:\
 /** A file at the top of the importing file's side, which is a program's entry. */
 const ownEntry = (up: number): string => (up === 1 ? "^\\./[^/]+\\.ts$" : `^(?:\\.\\./){${up - 1}}[^/]+\\.ts$`);
 
+/** The other side, out of reach of a side's code and of its tests. */
+function otherSide(up: number, side: "client" | "server"): Pattern {
+  if (side === "client") {
+    return {
+      regex: intoSrc(up, "server"),
+      message: `The command's code in src/client/ runs on the user's computer, which gets no file of the service; code both sides use belongs in src/shared/ ${LAYOUT}`,
+    };
+  }
+  return {
+    regex: intoSrc(up, "client"),
+    message: `The service in src/server/ does not import the command's code in src/client/; code both sides use belongs in src/shared/ ${LAYOUT}`,
+  };
+}
+
 function patterns(up: number, side: "client" | "server" | "shared"): Pattern[] {
   const noEntry: Pattern = {
     regex: ownEntry(up),
     message: `Code in src/ imports no entry: an entry at the top of src/client/ or src/server/ starts its program and imports the rest ${LAYOUT}`,
   };
-  const noServer: Pattern = {
-    regex: intoSrc(up, "server"),
-    message: `The command's code in src/client/ runs on the user's computer, which gets no file of the service; code both sides use belongs in src/shared/ ${LAYOUT}`,
-  };
-  const noClient: Pattern = {
-    regex: intoSrc(up, "client"),
-    message: `The service in src/server/ does not import the command's code in src/client/; code both sides use belongs in src/shared/ ${LAYOUT}`,
-  };
-  if (side === "client") return [noServer, noEntry];
-  if (side === "server") return [noClient, noEntry];
+  if (side !== "shared") return [otherSide(up, side), noEntry];
   const noSides: Pattern = {
     regex: `${intoSrc(up, "(?:client|server)")}|^node:(?!(?:crypto|util|buffer|path|url)(?:/|$))`,
     message: `Code in src/shared/ is the contract both sides use: it imports neither side, and of Node's built-ins only node:crypto, node:util, node:buffer, node:path and node:url; code that needs a side or another built-in belongs in that side's folder ${LAYOUT}`,
@@ -34,15 +39,19 @@ function patterns(up: number, side: "client" | "server" | "shared"): Pattern[] {
   return [noSides];
 }
 
-/** A test may import the entry it runs; dependency-cruiser keeps its other imports to its own side. */
-const TESTS = ["**/*.{test,test-d,fixture}.ts"];
+const TESTS = "*.{test,test-d,fixture}";
 
 /** Bare built-in names (`fs`) in src/shared/ are left to dependency-cruiser's shared-alone, which resolves them. */
 export function clientServerBoundaryBlocks(): BoundaryBlock[] {
   const depths = [1, 2, 3, 4, 5];
-  const files = (folder: string, up: number): string[] => [`src/${folder}/${"*/".repeat(up - 1)}*.ts`];
+  const files = (folder: string, up: number, name = "*"): string[] => [`src/${folder}/${"*/".repeat(up - 1)}${name}.ts`];
+  // A test may import the entry it runs, but not the other side.
+  const sideBlocks = (side: "client" | "server", up: number): BoundaryBlock[] => [
+    block(files(side, up), patterns(up, side), { ignores: [`**/${TESTS}.ts`] }),
+    block(files(side, up, TESTS), [otherSide(up, side)]),
+  ];
   return [
-    ...(["client", "server"] as const).flatMap((side) => depths.map((up) => block(files(side, up), patterns(up, side), { ignores: TESTS }))),
+    ...(["client", "server"] as const).flatMap((side) => depths.flatMap((up) => sideBlocks(side, up))),
     ...[1, 2].map((up) => block(files("shared", up), patterns(up, "shared"))),
   ];
 }
