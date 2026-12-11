@@ -1,4 +1,5 @@
 import { git, remoteDefault } from "./applied-refs.ts";
+import { ts } from "../../tools/typescript.ts";
 
 /** The merge base of HEAD with the remote default branch; null without that branch or when a shallow checkout lacks the common commit. */
 export function mergeBase(root: string): string | null {
@@ -6,18 +7,29 @@ export function mergeBase(root: string): string | null {
   return remote === undefined ? null : git(root, ["merge-base", "HEAD", remote.commit]);
 }
 
-/** A static import, or an export with `from`, up to and including its module string and closing semicolon. */
-const DECLARATION = /(^|\n)(\s*(?:import\b[^;'"=(]*?|export\b[^;'"=(]*?\bfrom\s*))(["'])[^"'\n]*\3;?/g;
-
-/** A file's source with the module string of each import and re-export blanked, so a path-only rewrite compares equal. */
-function blanked(root: string, revision: string): string | null {
-  return git(root, ["show", revision])?.replace(DECLARATION, '$1$2""') ?? null;
+/** A file's source with the module string of each static import and re-export blanked, so a path-only rewrite compares equal. */
+function blanked(root: string, revision: string, file: string): string | null {
+  const text = git(root, ["show", revision]);
+  if (text === null) return null;
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false);
+  let result = "";
+  let at = 0;
+  for (const statement of source.statements) {
+    if (!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) continue;
+    const specifier = statement.moduleSpecifier;
+    if (specifier === undefined) continue;
+    result += `${text.slice(at, specifier.getStart(source))}""`;
+    at = specifier.getEnd();
+    // A semicolon right after the path is optional, and a path rewrite may add or drop it.
+    if (text[at] === ";") at += 1;
+  }
+  return result + text.slice(at);
 }
 
 /** Whether a renamed file reads the same, in order, once the module paths of its imports and re-exports are blanked. */
 function onlySpecifiersChanged(root: string, base: string, from: string, to: string): boolean {
-  const before = blanked(root, `${base}:${from}`);
-  return before !== null && before === blanked(root, `HEAD:${to}`);
+  const before = blanked(root, `${base}:${from}`, from);
+  return before !== null && before === blanked(root, `HEAD:${to}`, to);
 }
 
 /**
