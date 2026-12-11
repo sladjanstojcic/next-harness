@@ -21,9 +21,20 @@ packages/<name>/
     components/         UI; one optional area subfolder
     server/             queries and I/O; one optional area subfolder; "server-only"
     domain/             pure rules with a test beside each file; one optional area subfolder
-    hooks/              flat; use-<name>.ts(x)
-    lib/                flat helpers
+    hooks/              use-<name>.ts(x); one optional area subfolder
+    lib/                helpers; one optional area subfolder
 ```
+
+A package has no `modules/`: the package is the module. Its `src/` is checked by the same function as
+a module of an app, and Node enforces its public entry through `exports`, which hides every other
+file from the workspaces that import it. Modules inside a package would add a second public entry
+under the package's own, one only the harness enforces, and a layer of re-exports, and moving an
+app's module into a package would no longer be a folder move. A package that grows a second feature
+is split into a second package, as a module that grows is split into a new module.
+
+Each folder of `src/` takes one area subfolder, named after its area, as in `src/lib/money/` or
+`src/hooks/prices/`; a generic name such as `utils/` is `generic-folder`, and one level more is
+`nesting`. Before, `src/hooks/` and `src/lib/` were flat, so an older package needs no move.
 
 - A package holds no `actions/` and no `"use server"`. A Server Action stays in the app's module and
   calls the package's `server.ts`.
