@@ -92,8 +92,8 @@ there with `git mv` before it is edited, since the hook judges the path of each 
 passes, push the branch and merge it.
 
 With a legacy list, two kinds of finding on a listed file are treated apart. A finding of the
-harness's own audit, such as `folder-size` or `process-comment`, is reported as pre-existing and never
-blocks. A tool finding, from lint, types, the import rules, knip or the duplicate check, is tolerated
+harness's own code rules, such as `folder-size` or `process-comment`, is reported as pre-existing and
+does not block; a repository check such as `agents-block` still blocks. A tool finding, from lint, types, the import rules, knip or the duplicate check, is tolerated
 in CI only while the file is unchanged against the comparison base, the merge base with the remote
 default branch; once the branch changes the file, it blocks. A file whose only findings come from the
 new rules is not on the list: the agent fixes it, or you add it after `pnpm harness:unlock`.
@@ -110,9 +110,9 @@ New rules, each a finding to fix:
   `swallowed-error`, a `catch` that drops the error without a comment that says why;
   `preserve-caught-error`, a new error thrown without the caught one as its cause; `no-nested-ternary`;
   and, under ESLint only, `no-unnecessary-type-assertion`, a cast that does not change the type.
-- **Tests:** in Vitest tests and fixtures, once `@vitest/eslint-plugin` is installed,
-  `harness-vitest/expect-expect`, a test without an assertion, and `harness-vitest/no-restricted-matchers`,
-  a matcher such as `toBeTruthy` that passes for almost any value; under oxc they are `vitest/…`.
+- **Tests:** in Vitest tests and fixtures, `harness-vitest/expect-expect`, a test without an assertion,
+  and `harness-vitest/no-restricted-matchers`, a matcher such as `toBeTruthy` that passes for almost any
+  value. ESLint reports them once `@vitest/eslint-plugin` is installed; oxlint always, as `vitest/…`.
   Playwright tests are left out. In every shape that checks imports with dependency-cruiser,
   `not-to-test` also reports production code that imports a `<name>.fixture.ts`.
 - **Folders:** `folder-suffix-sibling` and `one-file-folder` report a folder split by count, and a
@@ -145,8 +145,8 @@ Looser, with nothing to repair:
 - Comments no longer count toward a file's 250 lines.
 - More code folders take one area subfolder named after its area, as in `src/shared/lib/dates/` of a
   Next.js app. The rules block in `AGENTS.md` names each folder that takes one. A folder it calls flat
-  stays flat, such as a Makerkit package's `hooks/` and `schema/` and Supabase's `migrations/`,
-  `schemas/` and `seeds/`.
+  stays flat, such as a [Makerkit](makerkit.md) package's `hooks/` and `schema/` and
+  [Supabase](configuration.md#shapes-without-a-page-of-their-own)'s `migrations/`, `schemas/` and `seeds/`.
 - A stand-in that several tests share is `<name>.fixture.ts`, beside the code it stands in for, in every
   shape.
 - The Done gate judges the files this session's edits and commands changed, and the files that import
@@ -164,18 +164,18 @@ old layout did not have, each listed on its rules page with the fix:
 - **Electron:** the main process moves from area folders into `src/main/modules/`, `app/` and `lib/`:
   [Moving an older main process](electron.md#moving-an-older-main-process). Its imports meet
   `main-module-public-api`, `main-lib-not-modules`, `main-domain-no-node` and `main-domain-pure`, each
-  `domain/` file needs its test (`domain-test`), and its `console` calls belong in
+  `domain/` source file other than a test or fixture needs its test (`domain-test`), and its `console` calls belong in
   `src/main/lib/log.ts` ([the shape](electron.md#the-shape)).
 - **node-client-server:** each side takes modules, the entries leave `bin/` for the top of their side,
   the tests leave `test/` for a place beside their source on Vitest, and the programs load packages at
   run time: [Moving an older client-server project](node-client-server.md#moving-an-older-client-server-project).
   Its imports meet `module-public-api`, `lib-not-modules`, `domain-no-node` and `domain-pure`, each
-  `domain/` file needs its test (`domain-test`), and its `console` calls belong in each side's
+  `domain/` source file other than a test or fixture needs its test (`domain-test`), and its `console` calls belong in each side's
   `lib/log.ts` ([its rules](node-client-server-rules.md)).
 - **PocketBase:** `pb_hooks/<area>/` moves into `pb_hooks/modules/<area>/`:
   [Moving an older project](pocketbase-rules.md#moving-an-older-project). Its requires meet
-  `module-public-api`, `pb-not-to-test`, `lib-not-modules` and `domain-pure`, each `domain/` file needs
-  its test (`domain-test`), and an entry's relative `require` is `pb-require-path`
+  `module-public-api`, `pb-not-to-test`, `lib-not-modules` and `domain-pure`, each `domain/` source file other
+  than a test or fixture needs its test (`domain-test`), and an entry's relative `require` is `pb-require-path`
   ([the module boundaries](pocketbase-rules.md#the-module-boundaries),
   [the entry rules](pocketbase-rules.md#the-three-entry-rules)).
 
