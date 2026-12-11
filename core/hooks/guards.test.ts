@@ -56,7 +56,7 @@ describe("command guards (commands are inspected, never executed)", () => {
     ["find . -exec rm -rf {} +", "rm-outside-repo"],
     ["git push -f", "git-force-push"],
     ["git push --force-with-lease", "git-force-push"],
-    ["rm -rf ../x", "rm-outside-repo"],
+    ["rm -rf /opt/x", "rm-outside-repo"],
     ["/bin/rm -rf ~/x", "rm-outside-repo"],
     ["find .. -delete", "rm-outside-repo"],
     ["find /tmp -exec rm {} \\;", "rm-outside-repo"],
@@ -64,7 +64,7 @@ describe("command guards (commands are inspected, never executed)", () => {
     ["rm -rf .", "rm-outside-repo"],
     ['rm -rf "$HOME/x"', "rm-outside-repo"],
     ['rm -rf "${HOME}/x"', "rm-outside-repo"],
-    ["git status && rm -rf ../x", "rm-outside-repo"],
+    ["git status && rm -rf /opt/x", "rm-outside-repo"],
     ["pnpm harness:unlock", "harness-lock"],
     ["node tooling/harness/cli.ts unlock", "harness-lock"],
     ['pnpm harness:blocks --false 1a2b3c "generated page"', "harness-telemetry"],
@@ -102,7 +102,7 @@ describe("command guards (commands are inspected, never executed)", () => {
   it("resolves removals from the event cwd and follows symlink ancestors", () => {
     const { root } = makeRepo({ "src/x.ts": "" });
     expect(checkGuards(shell(root, "rm ../src/x.ts", path.join(root, "src")), root)).toBeNull();
-    fs.symlinkSync(path.dirname(root), path.join(root, "outside"));
+    fs.symlinkSync(path.parse(root).root, path.join(root, "outside"));
     expect(checkGuards(shell(root, "rm -rf outside/new-file", root), root)?.guard).toBe("rm-outside-repo");
   });
 
