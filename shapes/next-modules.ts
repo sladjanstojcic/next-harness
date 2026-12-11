@@ -15,6 +15,7 @@ import {
   ROUTE_SEGMENT,
   sortedEntries,
   TEST_FILE,
+  untested,
   type ContentProfile,
   type PathVerdict,
   type Shape,
@@ -68,8 +69,6 @@ export function checkModuleFiles(inside: readonly string[], layout: ModuleLayout
   if (inside.length === 3 && GENERIC_FOLDERS.includes(inside[1] ?? "")) return layout.generic(folder);
   return ok;
 }
-
-const untested = (file: string): string => file.replace(/\.test(\.tsx?)$/, "$1");
 
 /** The denials of a module in an app without a server; each shape words them with its own paths and layout. */
 export interface ClientModuleText {

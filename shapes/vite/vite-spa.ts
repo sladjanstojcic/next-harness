@@ -8,6 +8,7 @@ import {
   onlyGitkeepHidden,
   PLAIN_SHAPE,
   ROUTE_SEGMENT,
+  untested,
   type PathVerdict,
   type SharedFolderText,
   type Shape,
@@ -42,7 +43,6 @@ const WHERE = `routes belong in src/app/, feature code in src/modules/<module>/,
 const ROUTE_FILES: readonly string[] = ["page.tsx", "layout.tsx", "error.tsx", "not-found.tsx"];
 const generic = (folder: string): PathVerdict =>
   deny("generic-folder", `Name the ${folder} subfolder after its area (e.g. pricing/, drafts/); code used across modules belongs in src/shared/lib/ ${LAYOUT}`);
-const untested = (file: string): string => file.replace(/\.test(\.tsx?)$/, "$1");
 
 /** A module without the server: no server.ts, server/ or actions/; data/ holds its calls to the backend, and hooks/ is flat. */
 const MODULE: ModuleLayout = {

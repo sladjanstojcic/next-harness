@@ -88,9 +88,10 @@ describe("auditPaths", () => {
     expect(auditPaths(repo.root, listFiles(repo.root))).toEqual([]);
   });
 
-  it("does not count colocated tests or assets toward the folder limit", () => {
+  it("does not count colocated tests, fixtures or assets toward the folder limit", () => {
     const repo = makeRepo(sources("src/modules/a/components", 10));
     for (let i = 0; i < 10; i++) repo.write(`src/modules/a/components/file-${i}.test.tsx`, "");
+    repo.write("src/modules/a/components/store.fixture.ts", "export {};\n");
     repo.write("src/modules/a/components/logo.svg", "<svg />");
     expect(auditPaths(repo.root, listFiles(repo.root))).toEqual([]);
   });

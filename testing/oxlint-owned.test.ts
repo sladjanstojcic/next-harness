@@ -27,7 +27,7 @@ const PLAN_RULES = [
   "preserve-caught-error",
   "no-nested-ternary",
 ];
-const TEST_FILES = ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.setup.ts"];
+const TEST_FILES = ["**/*.test.ts", "**/*.test.tsx", "**/*.fixture.ts", "**/*.fixture.tsx", "**/*.spec.ts", "**/*.setup.ts"];
 /** The test files the harness's Vitest preset runs; oxlint ignores a `!e2e/**` pattern in an override's files. */
 const VITEST_FILES = [
   "**/src/**/*.test.ts",

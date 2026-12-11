@@ -45,8 +45,13 @@ export interface Shape {
   ciAdvice?: string;
 }
 
-/** A colocated test or type test (Vitest's `<name>.test-d.ts`), which sits beside the file it tests and counts towards no folder's size. */
-export const TEST_FILE = /\.test(?:-d)?\.tsx?$/;
+/**
+ * Test code, which sits beside the code it covers and counts towards no folder's size: a test, a type test (Vitest's
+ * `<name>.test-d.ts`) or a fixture (`<name>.fixture.ts`), a stand-in several tests share. A rule that spares a test spares
+ * a fixture too. The group is the extension, so `.replace(TEST_FILE, "$1")` names the file the test code stands beside.
+ */
+export const TEST_FILE = /\.(?:test(?:-d)?|fixture)(\.tsx?)$/;
+export const untested = (file: string): string => file.replace(TEST_FILE, "$1");
 export const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const ROUTE_SEGMENT = /^(?:\[(?:\.\.\.)?[^.[\]]+\]|\[\[\.\.\.[^.[\]]+\]\]|\([^)]+\)|@[a-zA-Z0-9_-]+)$/;
 export const INTERCEPTING_SEGMENT = /^(?:\(\.{1,3}\))+[a-z0-9]+(?:-[a-z0-9]+)*$/;

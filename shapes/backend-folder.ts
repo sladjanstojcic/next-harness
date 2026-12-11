@@ -25,7 +25,7 @@ export function checkBackendFolder(inside: readonly string[], folder: string, la
   if (!file.endsWith(".ts")) {
     return deny("src-shape", ending(`Keep ${folder} to .ts files: the backend client, its test and the generated types`, layout));
   }
-  if (!KEBAB.test(file.replace(/(?:\.test|\.types)?\.ts$/, "")))
+  if (!KEBAB.test(file.replace(/(?:\.test|\.fixture|\.types)?\.ts$/, "")))
     return deny("file-name", ending(`Use a kebab-case name in ${folder}, such as client.ts`, layout));
   return ok;
 }

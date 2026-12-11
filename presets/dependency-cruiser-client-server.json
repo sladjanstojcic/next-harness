@@ -52,14 +52,14 @@
       "name": "domain-no-node",
       "comment": "A module's domain/ rule is plain TypeScript: Node's built-ins and the module's data/ belong in data/, handlers.ts or commands.ts (client-server layout).",
       "severity": "error",
-      "from": { "path": "^src/(?:client|server)/modules/[^/]+/domain/", "pathNot": "\\.test(?:-d)?\\.ts$" },
+      "from": { "path": "^src/(?:client|server)/modules/[^/]+/domain/", "pathNot": "\\.(?:test(?:-d)?|fixture)\\.ts$" },
       "to": { "dependencyTypes": ["core"] }
     },
     {
       "name": "domain-pure",
       "comment": "A module's domain/ rule is plain TypeScript: Node's built-ins and the module's data/ belong in data/, handlers.ts or commands.ts (client-server layout).",
       "severity": "error",
-      "from": { "path": "^src/(?:client|server)/modules/[^/]+/domain/", "pathNot": "\\.test(?:-d)?\\.ts$" },
+      "from": { "path": "^src/(?:client|server)/modules/[^/]+/domain/", "pathNot": "\\.(?:test(?:-d)?|fixture)\\.ts$" },
       "to": { "path": "^src/(?:client|server)/modules/[^/]+/data/" }
     },
     {
@@ -71,10 +71,10 @@
     },
     {
       "name": "not-to-test",
-      "comment": "No code imports a test file: code tests share belongs in test/support/ (client-server layout).",
+      "comment": "No production code imports a test or a fixture: a stand-in tests share is <name>.fixture.ts, used by tests only (client-server layout).",
       "severity": "error",
-      "from": { "pathNot": "\\.test\\.ts$" },
-      "to": { "path": "\\.test\\.ts$" }
+      "from": { "pathNot": "\\.(?:test|fixture)\\.ts$" },
+      "to": { "path": "\\.(?:test|fixture)\\.ts$" }
     }
   ],
   "options": {

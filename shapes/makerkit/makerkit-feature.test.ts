@@ -30,6 +30,7 @@ describe("makerkit-feature paths", () => {
     "src/hooks/index.ts",
     "src/hooks/use-journal.ts",
     "src/hooks/use-journal.test.ts",
+    "src/hooks/use-journal.fixture.ts",
     "src/schema/journal-entry.schema.ts",
     "src/server/api.ts",
     "src/server/journal-server-actions.ts",

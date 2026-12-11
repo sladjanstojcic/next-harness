@@ -169,10 +169,13 @@ export const knip = {
     findings: (stdout) => knipFindings(dir, stdout, usedElsewhere),
   }),
   check: (dir: string): ToolStep => check(dir, "knip", "knip", []),
-  /** Without the tests and their entries, judged by its report like a package's; CI only, see productionKnip. */
+  /**
+   * Without the tests and their entries; CI only, see productionKnip. Judged by its report like a package's, since knip
+   * counts a fixture beside the code as production code and the report leaves it out.
+   */
   production: (dir: string, usedElsewhere?: () => UsedElsewhere): ToolStep => ({
     name: "knip-production",
-    command: [bin(dir, "knip"), "--production", "--include", "exports,files", "--reporter", "json", ...(usedElsewhere === undefined ? [] : ["--no-exit-code"])],
+    command: [bin(dir, "knip"), "--production", "--include", "exports,files", "--reporter", "json", "--no-exit-code"],
     findings: (stdout) => knipFindings(dir, stdout, usedElsewhere, true),
   }),
 };

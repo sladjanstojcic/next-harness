@@ -43,6 +43,7 @@ describe("package paths", () => {
     "src/server/stripe/client.ts",
     "src/domain/price.ts",
     "src/domain/price.test.ts",
+    "src/domain/price.fixture.ts",
     "src/domain/tax/vat.ts",
     "src/hooks/use-price.ts",
     "src/hooks/use-price.tsx",

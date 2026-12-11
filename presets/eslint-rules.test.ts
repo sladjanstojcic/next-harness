@@ -21,26 +21,27 @@ const ALIASES = { renderer: ["@/", "@renderer/"], contract: ["@shared/", "@contr
  * again when console output was allowed in src/main/lib/log.ts alone, and electron
  * again when the contract in src/shared/ got a console message of its own; client-server again when its entries moved
  * from bin/ to the top of src/client/ and src/server/, and again when console output was allowed in each side's
- * lib/log.ts alone and src/shared/ took five Node built-ins, and again when that message stopped promising no I/O
+ * lib/log.ts alone and src/shared/ took five Node built-ins, and again when that message stopped promising no I/O;
+ * every layout but client-server again when fixtures (`*.fixture.ts`) took the test exemptions
  */
 const BEFORE: Record<string, string> = {
-  app: "2802c5017f8df307b567808f84c63b028e1bb1c5b7586fa1a128a3d6db0bacb1",
-  "app with shadcn": "47d8830b18bc34c1db84a074082b8fb90675193ab3cfa486fee0c8c53241bfff",
-  "app-root": "9846fbe9fc749fc388b6fc93ac9d93f2be37a28c2081dd3660178971685bad7e",
-  "app-root with shadcn": "5fd225dd3622b5574d437fa6c898cfc3f1e9a9ae6e4e6122b27db3adc176f529",
-  package: "abb32575786220a00816cee46ce13392a6275b4e8d26de6f0cf31a578eac6ca2",
-  "package with shadcn": "abb32575786220a00816cee46ce13392a6275b4e8d26de6f0cf31a578eac6ca2",
-  electron: "1832ad6d62756d6c60df0e6568d1243143cbd044566139fa94aa50aa9086af62",
-  "electron with shadcn": "174034b5b9c362c32eb416ec64e39e801125ec6c98fe329d379220a0b746d0d1",
-  spa: "acc51f2cba0addbdc4147630e770af32a9a1f76e1606f550cb1429bbf2242201",
-  "spa with shadcn": "2c2b9f0faaad9103376692b2864fa4038cc74bef44ddb7218fad88ac766bba66",
-  pocketbase: "96cfc1cfc3c705867a66955e45627c7be08c76f79bbca5f09c92cd68b7043d46",
-  "pocketbase with shadcn": "96cfc1cfc3c705867a66955e45627c7be08c76f79bbca5f09c92cd68b7043d46",
-  e2e: "ae361d856f1d60c8940bd99d77fbf8728f7f6a5db6518088207c00a225bcc470",
-  "e2e with shadcn": "ae361d856f1d60c8940bd99d77fbf8728f7f6a5db6518088207c00a225bcc470",
-  "electron with aliases": "6b84d68f683688698875902d67a8e5a22eb6e5ba679c564723758690ecea0cb6",
-  service: "b3d5e0a9ba4e69a4ae3256a61162396ce57b26e3d7b3165a809d141a6c320422",
-  "service with shadcn": "b3d5e0a9ba4e69a4ae3256a61162396ce57b26e3d7b3165a809d141a6c320422",
+  app: "e2f3098de3124b5f50ccbc496f20e348447c446ff59bc4d93b2afa8da6053ce9",
+  "app with shadcn": "e42f826f5de8e49f441afc8debdde7a2afaa5af34680566c8ad73e250665630a",
+  "app-root": "7fb60e627a288c5e628be8addfc163e06244c80c49070d1e98df19298cfd8d99",
+  "app-root with shadcn": "b8f2556a68f035670b84bdffe2b8746a351955a075915221895aaf4207284fe8",
+  package: "98874401d1ec95a37b50d02a2ca7aa373e7f485351156a48276d19f41ef45adf",
+  "package with shadcn": "98874401d1ec95a37b50d02a2ca7aa373e7f485351156a48276d19f41ef45adf",
+  electron: "a92082dc94743ad14abd90cf8996f90382e1bb508657a96da13189573ecbff4f",
+  "electron with shadcn": "263647323cc2927fd8843bfb0efc5ae55efcecb280a08838d69ee63aab881cd1",
+  spa: "086fd6a5bc6072092784b055b5e98e5b8817dd3cc9d11c6842c16607e50216c8",
+  "spa with shadcn": "d1ff8750972ef0e557321bb3124e7b56cf4b701bf9befe01fd6d182fd42a20e9",
+  pocketbase: "58655819b3dcf05fbae20953f0c2e5f9d37fe94d5514a8b837c4016076bafae3",
+  "pocketbase with shadcn": "58655819b3dcf05fbae20953f0c2e5f9d37fe94d5514a8b837c4016076bafae3",
+  e2e: "c4d83fdb2055d0782aa9cbfec64d7ee7e900763637689e57c263cceb7ed86c57",
+  "e2e with shadcn": "c4d83fdb2055d0782aa9cbfec64d7ee7e900763637689e57c263cceb7ed86c57",
+  "electron with aliases": "c65a3b1f31ae02dc4e8aed8bd451411e26145b4ff249fe01470be25d367b4f40",
+  service: "89d6b810c9e7b8a8ea31a78fdd7726aaaac834e52ed7c590986929aa9b22ae48",
+  "service with shadcn": "89d6b810c9e7b8a8ea31a78fdd7726aaaac834e52ed7c590986929aa9b22ae48",
   "client-server": "b0ee673ff4926a44058ca5556290b56d1d340cf540b068db66054c922ec28ddb",
   "client-server with shadcn": "b0ee673ff4926a44058ca5556290b56d1d340cf540b068db66054c922ec28ddb",
 };
@@ -117,9 +118,10 @@ describe("function size and nesting", () => {
     for (const layout of LAYOUTS) expect(lint(long(81), "src/b.ts", layout), layout).toEqual(["max-lines-per-function"]);
   });
 
-  it("the same function in .tsx and in .test.ts passes, and tests are exempt from all four", () => {
+  it("the same function in .tsx and in .test.ts passes, and tests and fixtures are exempt from all four", () => {
     expect(lint(long(81), "src/a.tsx")).toEqual([]);
     expect(lint(long(81), "src/a.test.ts")).toEqual([]);
+    expect(lint([long(81), nested(5)].join("\n"), "src/a.fixture.ts")).toEqual([]);
     expect(lint([nested(5), params(6), branches(21)].join("\n"), "src/a.test.tsx")).toEqual([]);
     expect(lint(nested(5), "test/a.ts", "client-server")).toEqual([]);
     expect(lint(nested(5), "src/a.test-d.ts")).toEqual([]);

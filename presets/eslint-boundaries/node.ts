@@ -3,7 +3,7 @@ import { builtinModules } from "node:module";
 import { block, type BoundaryBlock, type Pattern } from "./electron.ts";
 
 const LAYOUT = "(Node layout)";
-const TESTS = ["**/*.test.ts"];
+const TESTS = ["**/*.test.ts", "**/*.fixture.ts"];
 
 /**
  * One block per part, later blocks replacing earlier ones for the files both match, so each repeats the patterns before
