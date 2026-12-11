@@ -157,7 +157,7 @@ describe("the hooks in an electron-vite project (Desk App)", () => {
     expect(await hooks.write("src/shared/note.ts", "export interface Note {\n  total: string;\n}\n")).toEqual({ kind: "allow" });
     steps.length = 0;
     expect(await hooks.stop()).toEqual({ kind: "allow" });
-    expect(steps.map((step) => step.split(":")[0])).toEqual(["tsc", "eslint", "depcruise", "knip", "jscpd", "vitest"]);
+    expect(steps.map((step) => step.split(":")[0])).toEqual(["tsc", "eslint", "depcruise", "knip", "jscpd", "vitest", "test-not-run"]);
     expect(steps[0]).toBe("tsc: tsconfig.node.json tsconfig.web.json");
 
     steps.length = 0;
@@ -172,6 +172,7 @@ describe("the hooks in an electron-vite project (Desk App)", () => {
       "jscpd",
       "knip-production",
       "vitest",
+      "test-not-run",
       "build",
     ]);
     expect(steps).toContain("tsc: tsconfig.node.json tsconfig.web.json");

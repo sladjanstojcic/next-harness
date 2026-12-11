@@ -160,7 +160,7 @@ describe("a notes tool in the node-client-server shape", () => {
     expect(await hooks.write("src/server/app/admin.ts", admin)).toEqual({ kind: "allow" });
     steps.length = 0;
     expect(await hooks.stop()).toEqual({ kind: "allow" });
-    expect(steps).toEqual(["tsc", "eslint", "depcruise", "knip", "jscpd", "vitest"]);
+    expect(steps).toEqual(["tsc", "eslint", "depcruise", "knip", "jscpd", "vitest", "test-not-run"]);
     const failing =
       'import { expect, test } from "vitest";\nimport { status } from "./admin.ts";\n\ntest("fails", () => {\n  expect(status("a")).toBe("b");\n});\n';
     expect(await hooks.write("src/server/app/admin.test.ts", failing)).toEqual({ kind: "allow" });
