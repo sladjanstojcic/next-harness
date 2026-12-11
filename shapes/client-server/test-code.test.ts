@@ -53,9 +53,11 @@ describe("test code on the wrong side", () => {
     expect(checkPath(destination, harness())).toEqual({ ok: true });
   });
 
-  it("keeps index.ts as the module's entry in the advice for a fixture of a nested index.ts", () => {
+  it("sends a misplaced fixture beside its source for tests alone, and production code through index.ts", () => {
     const fixture = reasonOf("src/client/modules/mail/old/index.fixture.ts");
-    expect(fixture).toContain("expose it through index.ts,");
-    expect(fixture).toBe(reasonOf("src/client/modules/mail/old/index.ts"));
+    expect(fixture).toContain("in the module's domain/ or data/, as <name>.fixture.ts; tests import it directly and index.ts never exports it");
+    expect(fixture).not.toContain("expose it through");
+    expect(reasonOf("src/client/modules/mail/old/index.ts")).toContain("expose it through index.ts,");
+    expect(checkPath("src/client/modules/mail/data/index.fixture.ts", harness())).toEqual({ ok: true });
   });
 });
