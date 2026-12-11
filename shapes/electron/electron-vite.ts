@@ -177,7 +177,9 @@ function checkPath(path: string): PathVerdict {
   if ((top !== "src" && top !== "e2e") || named.at(-1) === ".gitkeep") return ok;
   // Fonts and images keep the names they ship with.
   const assets = path.startsWith(`${RENDERER}assets/`);
-  if (!assets && named.some((part) => !KEBAB.test(part.split(".")[0] ?? ""))) return name();
+  // A file's name is judged before its extensions, a folder's in full.
+  const stem = (part: string, index: number): string => (index === named.length - 1 ? (part.split(".")[0] ?? "") : part);
+  if (!assets && named.some((part, index) => !KEBAB.test(stem(part, index)))) return name();
   if (top === "e2e") return ok;
   if (inside.length > 0) {
     if (area === "main") return checkMain(inside);

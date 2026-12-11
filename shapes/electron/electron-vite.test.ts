@@ -93,6 +93,8 @@ describe("electron-vite paths", () => {
     ["src/main/modules/notes/store.ts", "module-shape", "domain/ or data/"],
     ["src/main/modules/notes/server.test-d.ts", "module-shape", "domain/ or data/"],
     ["src/main/modules/notes.v2/index.ts", "file-name", "kebab-case"],
+    ["src/main/app/windows.v2/main.ts", "file-name", "kebab-case"],
+    ["src/preload/common.v2/bridge.ts", "file-name", "kebab-case"],
     ["src/main/modules/store.ts", "src-shape", "src/main/ takes index.ts, app/, modules/<module>/ and lib/"],
     ["src/main/modules/notes/components/x.ts", "module-shape", "domain/ or data/"],
     ["src/main/modules/notes/data/files/old/x.ts", "nesting", "one area subfolder"],
