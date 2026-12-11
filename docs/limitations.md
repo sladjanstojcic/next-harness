@@ -33,8 +33,8 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   counts as Electron's, not a destructuring from `electron` itself. A constant as the address is reported,
   though it may hold a literal. `ipc-channel` does not see a literal passed through a generic bridge such
   as `window.api.invoke("…")`.
-- The move advice of `folder-suffix-sibling` and `one-file-folder` sees only files git does not ignore,
-  so it can name the path of a git-ignored local file.
+- The move advice of `folder-suffix-sibling` and `one-file-folder` sees only files git does not ignore; a turn that
+  deletes a route's last static metadata file (`sitemap.xml`) does not block on the split finding that this causes.
 - Supabase `schemas/` and `seeds/` must stay flat, the layout the harness checks. It reads no custom path from `config.toml`.
 - The console rule reads the identifier `console`, so `globalThis.console.log` passes in every shape.
 - The environment check reads `process.env` as a property access, so `const { env } = process` passes in every shape.
