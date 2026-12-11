@@ -18,6 +18,17 @@ const found = (root: string, rule: string) =>
 const accepted = (root: string, path: string): boolean => checkPath(path, resolveHarness(root)).ok;
 
 describe("folder-suffix-sibling", () => {
+  it("leaves two Makerkit routes whose segments share a prefix, since a move would change a URL, and judges private folders", () => {
+    const page = "export default function Page() {\n  return null;\n}\n";
+    const repo = makerkitRepo({
+      [`${MAKERKIT_ROUTE}/articles/page.tsx`]: page,
+      [`${MAKERKIT_ROUTE}/articles-old/page.tsx`]: page,
+      [`${MAKERKIT_ROUTE}/_components/card/frame.tsx`]: "export const frame = 1;\n",
+      [`${MAKERKIT_ROUTE}/_components/card-old/frame.tsx`]: "export const frame = 1;\n",
+    });
+    expect(found(repo.root, "folder-suffix-sibling").map(({ file }) => file)).toEqual([`${MAKERKIT_ROUTE}/_components/card-old/frame.tsx`]);
+  });
+
   it("reports a folder that repeats a sibling's name with a suffix, with a destination the path check takes", () => {
     const repo = repoOf([
       "src/modules/printer/index.ts",
@@ -159,6 +170,12 @@ describe("one-file-folder", () => {
     const page = `${MAKERKIT_ROUTE}/page.tsx`;
     const repo = makerkitRepo({ [page]: "export default function Page() {\n  return null;\n}\n" });
     expect(found(repo.root, "one-file-folder").filter(({ file }) => file === page)).toEqual([]);
+  });
+
+  it("reports a Next special name alone in a private folder of a Makerkit route, which no URL reads", () => {
+    const page = `${MAKERKIT_ROUTE}/_components/price/page.tsx`;
+    const repo = makerkitRepo({ [page]: "export function Price() {\n  return null;\n}\n" });
+    expect(found(repo.root, "one-file-folder").map(({ file }) => file)).toContain(page);
   });
 
   it("leaves alone a workspace's own folder that holds only its config", () => {

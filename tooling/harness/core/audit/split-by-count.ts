@@ -58,14 +58,19 @@ function suffixMessage(input: SplitInput, file: string, folder: string, sibling:
   return `${folder}/ repeats the name of ${sibling}/ beside it with a suffix, a split by count: ${move}name the folder after its own topic. ${FOLDER_SPLIT_ADVICE}`;
 }
 
+/** A folder a tool reads by its name, a route segment or an Edge Function, holds that tool's entry at some depth. */
+const namesToolFolder = (input: SplitInput, folder: string): boolean =>
+  [...input.neighbours].some(([at, members]) => `${at}/`.startsWith(`${folder}/`) && members.some((file) => isToolEntry(input.harness, file)));
+
 /** A folder named after a sibling plus a suffix (printer-routes/ beside printer/): each selected source file under it. */
 function suffixFindings(input: SplitInput, children: Map<string, Set<string>>): Finding[] {
   const findings: Finding[] = [];
   for (const [parent, names] of children) {
     for (const name of names) {
       const base = [...names].find((other) => name.startsWith(`${other}-`));
-      if (base === undefined) continue;
       const folder = posix.join(parent, name);
+      // Moving a route's files under its sibling would change its URL.
+      if (base === undefined || namesToolFolder(input, folder)) continue;
       for (const file of input.selected) {
         if (input.existing.has(file) && file.startsWith(`${folder}/`) && sourceIn(input, file)) {
           const sibling = posix.join(parent, base);
