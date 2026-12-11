@@ -7,7 +7,11 @@ export function mergeBase(root: string): string | null {
   return remote === undefined ? null : git(root, ["merge-base", "HEAD", remote.commit]);
 }
 
-/** A file's source with the module string of each static import and re-export blanked, so a path-only rewrite compares equal. */
+/**
+ * A file's source without the imports that bind names, and with the module string of each side-effect import and
+ * re-export blanked, so a move that rewrote or merged its imports compares equal. An import that now binds another name
+ * is not seen: the layout moves this serves rewrite where names come from, not which ones.
+ */
 function blanked(root: string, revision: string, file: string): string | null {
   const text = git(root, ["show", revision]);
   if (text === null) return null;
@@ -15,6 +19,11 @@ function blanked(root: string, revision: string, file: string): string | null {
   let result = "";
   let at = 0;
   for (const statement of source.statements) {
+    if (ts.isImportDeclaration(statement) && statement.importClause !== undefined) {
+      result += text.slice(at, statement.getFullStart());
+      at = statement.getEnd();
+      continue;
+    }
     if (!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) continue;
     const specifier = statement.moduleSpecifier;
     if (specifier === undefined) continue;
@@ -26,7 +35,7 @@ function blanked(root: string, revision: string, file: string): string | null {
   return result + text.slice(at);
 }
 
-/** Whether a renamed file reads the same, in order, once the module paths of its imports and re-exports are blanked. */
+/** Whether a renamed file reads the same, in order, apart from its imports and the module paths of its re-exports. */
 function onlySpecifiersChanged(root: string, base: string, from: string, to: string): boolean {
   const before = blanked(root, `${base}:${from}`, from);
   return before !== null && before === blanked(root, `HEAD:${to}`, to);

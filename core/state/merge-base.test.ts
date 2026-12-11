@@ -127,6 +127,17 @@ describe("files changed since the merge base", () => {
     expect(changedSinceMergeBase(repo.root, "")).toEqual(["src/modules/notes/domain/e.ts"]);
   });
 
+  it("leaves out a moved file whose imports were merged into one import from a module's entry", () => {
+    const text = ['import { send } from "../sending/send.ts";', 'import { retry } from "../sending/retry.ts";', limit.split("\n").slice(2).join("\n")].join(
+      "\n",
+    );
+    const repo = branched({ "src/main/queue/f.ts": text });
+    move(repo, "src/main/queue/f.ts", "src/main/modules/queue/domain/f.ts");
+    repo.write("src/main/modules/queue/domain/f.ts", text.replace(/^import[^\n]*\nimport[^\n]*/, 'import { retry, send } from "../../sending/index.ts";'));
+    commit(repo);
+    expect(changedSinceMergeBase(repo.root, "")).toEqual([]);
+  });
+
   it("leaves out an import whose module path sits on the line after from", () => {
     const text = ["import { a } from", '  "./a.ts";', limit.split("\n").slice(2).join("\n")].join("\n");
     const repo = branched({ "src/domain/d.ts": text });
