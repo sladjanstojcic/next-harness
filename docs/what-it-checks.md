@@ -40,13 +40,12 @@ harness says   generic-folder: Name the domain/ subfolder after its area (e.g. p
 
 This check runs before the write. The file is never created.
 
-The checks below run after the write, so their findings name the file and line first:
-`file:line rule — message`. Unused names and the file line limit wait for the end of the turn: the Done
-gate and `check ci` report them, the check after a write does not.
+The checks below run after the write, so their findings name the file and line first: `file:line rule — message`.
+Unused names and the file line limit wait for the end of the turn: the Done gate and `check ci` report them.
 
-A shell command gets the same checks: the files it changed are formatted, linted and audited. A file
-the command left equal to HEAD, as after a checkout or a pull, is skipped. On the template this adds
-about 2.6 s to a command that changes one source file, measured on a Linux machine with 4 CPUs.
+A shell command gets the same checks on the files it changed, except a file left equal to HEAD, as after a checkout or a
+pull. On the template this adds about 2.6 s to a command that changes one source file, measured on Linux with 4 CPUs.
+Before a command runs, the guard [`rm-outside-repo`](configuration.md#the-other-fields) denies a removal outside the checkout.
 
 ## Limits
 

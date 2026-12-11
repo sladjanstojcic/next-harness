@@ -162,26 +162,42 @@ export function shellLines(text: string, remote: readonly string[] = []): string
 /** Why a removal is denied: its target is outside the checkout, or relative after a `cd` the guard cannot read. */
 export type Removal = "outside" | "unknown-folder";
 
+/** `&&`, `||`, `;`, `|` or `&`, captured, but not the `&` of a redirection such as `2>&1` or `&> log`. */
+const OPERATOR = /(&&|\|\||;|\||(?<!>)&(?!>))/;
+/** After these the shell may run the next command in another folder: a skipped `cd`, or a subshell's. */
+const FORKS = new Set(["||", "|", "&"]);
+/** A `cd` argument the guard reads without evaluating it; quotes, escapes, globs and expansions are not. */
+const PLAIN = /^[\p{L}\p{N}_./@%+=:,-]*$/u;
+const DOUBLE_QUOTED = /^"([^"$`\\]+)"$/;
+const HOME_PREFIX = /^(~|\$HOME|\$\{HOME\})(?=\/|$)/;
+
+function cdFolder(word: string): string | null {
+  const quoted = DOUBLE_QUOTED.exec(word)?.[1];
+  if (quoted !== undefined) return quoted;
+  if (word.startsWith("-") || !PLAIN.test(word.replace(HOME_PREFIX, ""))) return null;
+  return expandHome(word);
+}
+
 /** The folder a segment moves to: `undefined` when it does not move, `null` when the guard cannot read where. */
-function movesTo(tokens: string[], folder: string | null): string | null | undefined {
-  const [command, ...args] = tokens;
+function movesTo(segment: string, folder: string | null): string | null | undefined {
+  const [command, ...args] = segment.match(/(?:"[^"]*"|'[^']*'|[^\s"']|["'])+/g) ?? [];
   if (command === "pushd" || command === "popd") return null;
   if (command !== "cd") return undefined;
   if (args.length === 0) return os.homedir();
-  const word = expandHome(args[0] ?? "");
-  if (args.length > 1 || word === "-" || /[$`]/.test(word)) return null;
+  const word = args.length === 1 ? cdFolder(args[0] ?? "") : null;
+  if (word === null) return null;
   if (path.isAbsolute(word)) return word;
   return folder === null ? null : path.resolve(folder, word);
 }
 
 /**
- * Whether a target is the client's scratch space: strictly inside a temp folder, and apart from the folder that holds
- * the checkout, whose other entries are sibling checkouts and which a removal of an ancestor would take with it.
+ * Whether a target is the client's scratch space: strictly inside a temp folder, but neither a temp folder nor one
+ * that holds a temp folder or the checkout.
  */
 function isScratch(target: string, root: string): boolean {
-  const holder = path.dirname(root);
   const temps = [os.tmpdir(), "/tmp", "/private/tmp"].map(realPath);
-  return temps.some((temp) => target !== temp && isInside(temp, target)) && !isInside(holder, target) && !isInside(target, holder);
+  const holds = (inner: string): boolean => isInside(target, inner);
+  return temps.some((temp) => isInside(temp, target)) && !temps.some(holds) && !holds(root);
 }
 
 /** Ported target inspection, not a shell interpreter; no command is executed. */
@@ -189,6 +205,7 @@ export function removesOutside(command: string, cwd: string, repositoryRoot: str
   const root = realPath(repositoryRoot);
   const gitDir = path.join(root, ".git");
   let folder: string | null = cwd;
+  let changed = false;
   const judge = (token: string, rootToo: boolean): Removal | null => {
     const word = expandHome(token);
     if (folder === null && !path.isAbsolute(word)) return "unknown-folder";
@@ -196,18 +213,18 @@ export function removesOutside(command: string, cwd: string, repositoryRoot: str
     const outside = (!isInside(root, target) && !isScratch(target, root)) || isInside(gitDir, target);
     return outside || (rootToo && target === root) ? "outside" : null;
   };
-  for (const segment of shellLines(command, remote).split(SEPARATOR)) {
+  const parts = shellLines(command, remote).split(OPERATOR);
+  for (let at = 0; at < parts.length; at += 2) {
+    if (changed && FORKS.has(parts[at - 1] ?? "")) folder = null;
+    const segment = parts[at] ?? "";
     if (isRemote(segment, remote) && !LOCAL_EXPANSION.test(segment)) continue;
     const tokens = shellWords(segment);
-    const moved = movesTo(tokens, folder);
-    if (moved !== undefined) {
-      folder = moved;
-      continue;
-    }
     const filtered = tokens.some((token) => ["-name", "-path", "-iname"].includes(token));
     const targets = [...rmTargets(tokens).map((token) => judge(token, true)), ...findStarts(tokens).map((token) => judge(token, !filtered))];
     const denied = targets.find((removal) => removal !== null);
     if (denied) return denied;
+    const moved = movesTo(segment.trim(), folder);
+    if (moved !== undefined) [folder, changed] = [moved, true];
   }
   return null;
 }

@@ -128,18 +128,18 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   there still fail. On the default branch itself CI compares with HEAD, so a legacy file changed by a
   direct push is judged by the pre-push gate, not after the push. A new test file in an adopted app's
   own `tests/` folder fails the audit (`unknown-root`, `folder-size`); the list covers the old ones only.
-- Shell guards match the command's text. A command built through a variable
-  (`SB=supabase; $SB db push`) passes them. Text that merely quotes a guarded command, such as an
-  `echo` or a script holding it, is denied; mark such a block false. The skip for `remoteCommands`
-  trusts the same text parser to find where a remote command ends, and remote output piped into a
-  local shell (`mm exec vm -- cat s.sh | bash`) is not judged. A partly quoted or escaped heredoc
-  delimiter (`<<E"OF"`, `<<E\OF`) is not read as one, so a removal fed through that body is not seen.
-  A remote command named inside a quoted argument before a heredoc (`bash -s "x; mm exec vm" <<'EOF'`)
-  makes that heredoc's body count as remote. The parser has no rule for `#` comments, so a `<<EOF`
-  inside a comment starts a heredoc: after a remote command, the local lines up to `EOF` count as
-  remote. On a line that ends in a remote command, a local heredoc body whose first line is a remote
-  command counts as remote too. An escaped `>` before `&`, as in `mm exec vm -- echo \>& rm -rf ~/x`,
-  reads as a redirection, so the command after it counts as remote.
+- Shell guards match the command's text. A command built through a variable (`SB=supabase; $SB db push`) passes
+  them. Text that merely quotes a guarded command, such as an `echo` or a script holding it, is denied; mark such a
+  block false. The skip for `remoteCommands` trusts the same text parser to find where a remote command ends, and
+  remote output piped into a local shell (`mm exec vm -- cat s.sh | bash`) is not judged. A partly quoted or escaped
+  heredoc delimiter (`<<E"OF"`, `<<E\OF`) is not read as one, so a removal fed through that body is not seen. A
+  remote command named inside a quoted argument before a heredoc (`bash -s "x; mm exec vm" <<'EOF'`) makes that
+  heredoc's body count as remote. The parser has no rule for `#` comments, so a `<<EOF` inside a comment starts a
+  heredoc: after a remote command, the local lines up to `EOF` count as remote. On a line that ends in a remote
+  command, a local heredoc body whose first line is a remote command counts as remote too. An escaped `>` before
+  `&`, as in `mm exec vm -- echo \>& rm -rf ~/x`, reads as a redirection, so the command after it counts as remote.
+  The removal guard does not run a `cd`: after one that fails before `;` or a new line, it judges the next removal
+  in the wrong folder. A path with a link followed by `..` is judged by its text, before the link resolves.
 - The harness keeps its task and shell state in `.git/harness`. A command that names that folder,
   even to read it, is denied (`harness-state`), and file tools cannot write under `.git/`. That guard
   ignores prose: a quoted string with whitespace, unless it follows an interpreter's `-c`, `-e` or
