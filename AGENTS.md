@@ -103,8 +103,8 @@ The rules above are enforced; a denial or a finding says where the code goes ins
 - Run the full gate, the one CI and the pre-push hook run, with `node tooling/harness/cli.ts check ci`; a project's own
   `check` script may run something else. `node tooling/harness/cli.ts audit` runs the harness audit alone.
 - `vitest run <path>`, through the project's package manager, runs one test file; run it in its workspace's folder.
-- Tests sit beside their source as `<name>.test.ts(x)`, a stand-in several share as `<name>.fixture.ts` made with
-  Vitest's `test.extend`; no real clock, randomness or network. In CI, each new export needs a production caller.
+- Tests sit beside their source as `<name>.test.ts(x)`, a stand-in several share as `<name>.fixture.ts`, under Vitest
+  made with `test.extend`; no real clock, randomness or network. In CI, each new export needs a production caller.
 - A compile-time type test is `<name>.test-d.ts(x)` beside its source, the one file where `@ts-expect-error` is
   allowed; not with the `oxc` tools, and not in a `pocketbase` or `e2e` folder, whose names deny it.
 - On a fresh clone the hooks deny every call until `pnpm install --frozen-lockfile` has run.

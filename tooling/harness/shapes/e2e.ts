@@ -20,8 +20,8 @@ export interface TestsLayout {
 
 const E2E_TESTS: TestsLayout = {
   layout: LAYOUT,
-  topFiles: /\.(?:spec|setup)\.ts$/,
-  topAdvice: `Only <name>.spec.ts and <name>.setup.ts sit directly in tests/; put page objects and helpers in tests/<suite>/ ${LAYOUT}.`,
+  topFiles: /\.(?:spec|setup|fixture)\.ts$/,
+  topAdvice: `Only <name>.spec.ts, <name>.setup.ts and <name>.fixture.ts sit directly in tests/; put page objects and helpers in tests/<suite>/ ${LAYOUT}.`,
 };
 
 /** A tests/ folder, relative to it: suite folders with at most two levels of area folders, kebab-case names with one optional role. */

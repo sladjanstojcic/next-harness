@@ -212,13 +212,13 @@ export function usesVitestPlugin(workspaceDir: string): boolean {
   }
 }
 
-/** Vitest's test files: an e2e workspace's tests are Playwright's and a client-server one's node:test's. */
+/** Vitest's test files and their fixtures: an e2e workspace's tests are Playwright's and a client-server one's node:test's. */
 const vitestIn = (layout: PresetLayout, vitest: boolean): RuleBlock[] =>
   !vitest || layout === "e2e" || layout === "client-server"
     ? []
     : [
         {
-          files: ["**/*.test.{ts,tsx}"],
+          files: ["**/*.{test,fixture}.{ts,tsx}"],
           ignores: ["e2e/**"],
           rules: {
             [`${VITEST_PLUGIN}/expect-expect`]: ["error", { assertFunctionNames: ["expect", "expect*", "assert*"] }],

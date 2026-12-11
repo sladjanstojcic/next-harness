@@ -83,8 +83,17 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-/** Type tests (`<name>.test-d.ts`), which the Vitest preset's include leaves out, so knip's Vitest plugin would call them unused files. */
-export const typeTests = (dir: string): string[] => (sourceFiles(dir).some((file) => /\.test-d\.tsx?$/.test(file)) ? ["**/*.test-d.{ts,tsx}"] : []);
+/**
+ * Test code knip's Vitest plugin does not know, as plain entries, each listed once a file exists: type tests, which the
+ * Vitest preset's include leaves out, and fixtures, which production mode then leaves out of its entries and project.
+ */
+export function testEntries(dir: string): string[] {
+  const files = sourceFiles(dir);
+  return [
+    ...(files.some((file) => /\.test-d\.tsx?$/.test(file)) ? ["**/*.test-d.{ts,tsx}"] : []),
+    ...(files.some((file) => /\.fixture\.tsx?$/.test(file)) ? ["**/*.fixture.{ts,tsx}"] : []),
+  ];
+}
 
 /**
  * React and its types where every use is JSX: the automatic runtime needs them and no file imports them, so knip would

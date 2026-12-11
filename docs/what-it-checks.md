@@ -80,8 +80,8 @@ Generated code is exempt: the shadcn components in `src/shared/ui/` are not your
 
 Another module, or a route, uses a module only through `index.ts`, `server.ts` or an action file. `shared/` never
 imports a module. Modules do not import each other in a circle. Code in `domain/` is pure: no React, no I/O, and a
-test beside every file. Only tests import a fixture, `<name>.fixture.ts`, the stand-in several tests share; production
-code that does is `not-to-test`. Module rules of [Electron](electron.md#the-shape) and [client-server](node-client-server-rules.md#boundaries).
+test beside every file. Only tests import a fixture, `<name>.fixture.ts`, the stand-in several tests share, and a test
+may import another module's fixture directly; production code that imports one is `not-to-test`. Module rules of [Electron](electron.md#the-shape) and [client-server](node-client-server-rules.md#boundaries).
 
 Boundaries are what let you change the inside of a module without reading the rest of the project.
 An agent reaching into another module's internals removes that, one import at a time. Boundaries are

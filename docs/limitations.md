@@ -198,6 +198,10 @@ What was run on real projects, and what was not, is in [What was run](what-was-r
   name, so an unused internal export that shares its name with a used public one is not reported, and
   `pnpm knip` run by hand in the package also lists public exports that other workspaces do use. A
   package's server components may import `src/server/` only through `src/server.ts`.
+- In a package whose `exports` use a wildcard over a folder, knip makes every matching file public, so a
+  fixture (`<name>.fixture.ts`) there counts as a production caller of the code it imports.
+- The Makerkit shapes run no dependency-cruiser step, so no import rule reaches them: production code
+  there may import a test or a fixture without a `not-to-test` finding.
 - A kept ESLint config that takes its base rules from another package is recognised only after an
   install, when that package sits in `node_modules`: if ESLint reports a plugin defined twice, add
   `base: false` to the printed line.

@@ -3,7 +3,7 @@ import { resolveHarness } from "../path-check.ts";
 import { PB, POCKETBASE_PROJECT, pocketbaseRepo } from "../../testing/pocketbase/pocketbase-repo.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
 import { toolWorkspaces } from "../../tools/index.ts";
-import { checkSteps, productionKnip, testStep } from "./ci-steps.ts";
+import { checkSteps, knipStep, productionKnip, testStep } from "./ci-steps.ts";
 
 const E2E = "apps/e2e";
 
@@ -91,7 +91,7 @@ describe("checkSteps", () => {
 });
 
 describe("productionKnip", () => {
-  const PRODUCTION = ["--production", "--include", "exports,files", "--reporter", "json", "--no-exit-code"];
+  const PRODUCTION = ["--production", "--include", "exports,files", "--reporter", "json"];
   const workspaces = (config: string) =>
     makeRepo({
       "harness.config.ts": `export default { workspaces: [${config}], root: { entries: ["apps", "packages"] } };\n`,
@@ -105,9 +105,24 @@ describe("productionKnip", () => {
     expect(steps(repo.root, "apps/web").map(({ name, command }) => [name, command.slice(1)])).toEqual([["knip-production", PRODUCTION]]);
   });
 
-  it("judges a package by the report too, since the gate takes out what other workspaces import", () => {
+  it("asks a package's knip for no exit code, since the gate takes out what other workspaces import", () => {
     const repo = workspaces('{ path: "apps/web", shape: "next-modules", next: true }, { path: "packages/ui", shape: "package" }');
-    expect(steps(repo.root, "packages/ui").map(({ command }) => command.slice(1))).toEqual([PRODUCTION]);
+    expect(steps(repo.root, "packages/ui").map(({ command }) => command.slice(1))).toEqual([[...PRODUCTION, "--no-exit-code"]]);
+  });
+
+  it("counts no test or fixture of another workspace as a production caller of a package, while the ordinary step does", () => {
+    const repo = workspaces('{ path: "apps/web", shape: "next-modules", next: true }, { path: "packages/ui", shape: "package" }');
+    repo.write("packages/ui/package.json", JSON.stringify({ name: "@acme/ui", exports: { ".": "./src/index.ts" } }));
+    repo.write("apps/web/src/shared/lib/clock.fixture.ts", 'import { byFixture } from "@acme/ui";\nexport const clock = byFixture;\n');
+    repo.write("apps/web/src/shared/lib/clock.test.ts", 'import { byTest } from "@acme/ui";\nexport const tick = byTest;\n');
+    repo.write("apps/web/src/shared/lib/clock.ts", 'import { byCode } from "@acme/ui";\nexport const now = byCode;\n');
+    const report = JSON.stringify({ issues: [{ file: "src/index.ts", exports: ["byFixture", "byTest", "byCode"].map((name) => ({ name, line: 1 })) }] });
+    const unused = (step: { findings: (stdout: string, code: number) => { message: string }[] }) =>
+      step.findings(report, 0).map(({ message }) => message.split(". ")[0]);
+    const [production] = steps(repo.root, "packages/ui");
+    if (production === undefined) throw new Error("no knip-production step");
+    expect(unused(production)).toEqual(["unused export byFixture", "unused export byTest"]);
+    expect(unused(knipStep(repo.root, groupOf(repo.root, "packages/ui"), true))).toEqual([]);
   });
 
   it("runs nowhere knip does not", () => {

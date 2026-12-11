@@ -31,11 +31,11 @@
     },
     {
       "files": [
-        "**/src/**/*.test.ts",
-        "**/src/**/*.test.tsx",
-        "**/{app,modules,shared}/**/*.test.ts",
-        "**/{app,modules,shared}/**/*.test.tsx",
-        "**/scripts/**/*.test.ts"
+        "**/src/**/*.{test,fixture}.ts",
+        "**/src/**/*.{test,fixture}.tsx",
+        "**/{app,modules,shared}/**/*.{test,fixture}.ts",
+        "**/{app,modules,shared}/**/*.{test,fixture}.tsx",
+        "**/scripts/**/*.{test,fixture}.ts"
       ],
       "rules": {
         "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expect*", "assert*"] }],

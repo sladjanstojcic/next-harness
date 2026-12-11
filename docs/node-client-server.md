@@ -55,7 +55,8 @@ src/
 test/
   <name>.test.ts      a deterministic test
   <name>.int.test.ts  starts a program or opens a socket
-  support/            flat: stand-ins and fixtures the tests share
+  <name>.fixture.ts   a stand-in several tests share, for now beside them
+  support/            flat: the other code the tests share
 ```
 
 An entry starts its program: it imports its own side and `src/shared/`, never the other side and no other entry.

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { TEST_FILE } from "../shapes/shape.ts";
 import { ts } from "../tools/typescript.ts";
 import { listFiles } from "./audit/list-files.ts";
 
@@ -65,9 +66,9 @@ function importedNames(source: ts.SourceFile, record: Recorder): void {
 /**
  * What the rest of the repository imports from a package's public entries: entry file, relative to the package, to the
  * names taken from it. Knip runs inside the package and cannot see those imports, so the gate reads them here to tell an
- * export another workspace uses from one nobody uses.
+ * export another workspace uses from one nobody uses. `production` leaves out the importers that are test code.
  */
-export function importedFromPackage(root: string, workspacePath: string): Map<string, Set<string>> {
+export function importedFromPackage(root: string, workspacePath: string, production = false): Map<string, Set<string>> {
   const used = new Map<string, Set<string>>();
   const file = path.join(root, workspacePath, "package.json");
   const parsed = fs.existsSync(file) ? manifest.safeParse(JSON.parse(fs.readFileSync(file, "utf8"))) : undefined;
@@ -76,7 +77,9 @@ export function importedFromPackage(root: string, workspacePath: string): Map<st
   const exported = (typeof exports === "object" && exports !== null ? Object.entries(exports) : [[".", exports] as const]).flatMap(([key, value]) =>
     targets(value).map((target): [string, string] => [key, target]),
   );
-  const outside = listFiles(root).filter((candidate) => /\.[cm]?tsx?$/.test(candidate) && !candidate.startsWith(`${workspacePath}/`));
+  const outside = listFiles(root).filter(
+    (candidate) => /\.[cm]?tsx?$/.test(candidate) && !candidate.startsWith(`${workspacePath}/`) && !(production && TEST_FILE.test(candidate)),
+  );
   for (const candidate of outside) {
     const text = fs.readFileSync(path.join(root, candidate), "utf8");
     if (!text.includes(name)) continue;

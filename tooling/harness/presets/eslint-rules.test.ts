@@ -181,6 +181,8 @@ describe("tests that cannot fail", () => {
   const NO_ASSERTION = 'import { it } from "vitest";\nit("runs", () => {\n  run();\n});\n';
   const HELPER = 'import { it } from "vitest";\nit("finds", () => {\n  expectFindings(result);\n});\n';
   const DEFINED = 'import { expect, it } from "vitest";\nit("is set", () => {\n  expect(value).toBeDefined();\n});\n';
+  const EXTENDED =
+    'import { expect, test } from "vitest";\nexport const it = test.extend<{ store: number }>({\n  store: async ({}, use) => {\n    expect(value).toBeTruthy();\n    await use(1);\n  },\n});\n';
 
   it("names the weak matchers and their modifier chains with one message", () => {
     expect(Object.keys(WEAK_MATCHERS).sort()).toEqual([
@@ -216,6 +218,7 @@ describe("tests that cannot fail", () => {
 
   it("toBeDefined fails no-restricted-matchers with the message", () => {
     expect(lint(DEFINED, "src/modules/notes/domain/a.test.ts")).toEqual([`harness-vitest/no-restricted-matchers: ${WEAK}`]);
+    expect(lint(EXTENDED, "src/modules/notes/data/store.fixture.ts")).toEqual([`harness-vitest/no-restricted-matchers: ${WEAK}`]);
     expect(lint(DEFINED.replace("toBeDefined()", "toBe(1)"), "src/a.test.ts")).toEqual([]);
   });
 
@@ -234,6 +237,8 @@ describe("tests that cannot fail", () => {
       expect(lint(code, "e2e/login.test.ts")).toEqual([]);
       expect(lint(code, "tests/login.test.ts", "e2e")).toEqual([]);
       expect(lint(code, "test/unit.test.ts", "client-server")).toEqual([]);
+      expect(lint(code, "tests/login.fixture.ts", "e2e")).toEqual([]);
+      expect(lint(code, "test/store.fixture.ts", "client-server")).toEqual([]);
     }
   });
 

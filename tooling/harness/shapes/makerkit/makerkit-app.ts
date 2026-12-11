@@ -69,7 +69,12 @@ function checkLib(parts: readonly string[]): PathVerdict {
   if (inside.length === 1 && folder === "server")
     return checkArea(inside, "the route's _lib/server/", SOURCE, `Keep _lib/server/ for TypeScript server code ${LAYOUT}.`);
   if (inside.length === 1 && folder === "schema") {
-    return checkArea(inside, "the route's _lib/schema/", /\.schema(?:\.test)?\.ts$/, `Name Zod schemas <name>.schema.ts in _lib/schema/ ${LAYOUT}.`);
+    return checkArea(
+      inside,
+      "the route's _lib/schema/",
+      /\.schema(?:\.(?:test|fixture))?\.ts$/,
+      `Name Zod schemas <name>.schema.ts in _lib/schema/ ${LAYOUT}.`,
+    );
   }
   return deny("nesting", `Keep the route's _lib/ flat apart from server/ for server code and schema/ for Zod schemas ${LAYOUT}.`);
 }
@@ -121,7 +126,7 @@ function checkPath(path: string): PathVerdict {
         `Keep components/ for app-wide React components; route-local UI goes in the route's _components/ ${LAYOUT}.`,
       );
     case "config":
-      return checkArea(inside, "config/", /\.config(?:\.test)?\.tsx?$/, `Name app configuration config/<name>.config.ts(x) ${LAYOUT}.`);
+      return checkArea(inside, "config/", /\.config(?:\.(?:test|fixture))?\.tsx?$/, `Name app configuration config/<name>.config.ts(x) ${LAYOUT}.`);
     case "lib":
       if (inside[0] === "server" && inside.length > 1)
         return checkArea(inside.slice(1), "lib/server/", SOURCE, `Keep lib/server/ for TypeScript server code ${LAYOUT}.`);
