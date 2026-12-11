@@ -12,9 +12,9 @@ import { initHarness } from "../core/init/init.ts";
 import { initLegacy } from "../core/legacy.ts";
 import { resolveHarness } from "../core/path-check.ts";
 import { stateDir } from "../core/state/state-file.ts";
-import { eslintPreset } from "../tools/eslint-preset.ts";
+import { eslintPreset } from "../tools/eslint/eslint-preset.ts";
 import { toolWorkspaces } from "../tools/index.ts";
-import { adoptedElectron, commitAll, ELECTRON_LEGACY, ELECTRON_LEGACY_CONFIG, electronProject, DESK_APP } from "./electron-repo.ts";
+import { adoptedElectron, commitAll, ELECTRON_LEGACY, ELECTRON_LEGACY_CONFIG, electronProject, DESK_APP } from "./repos/electron-repo.ts";
 import { run } from "./preset-fixture.ts";
 import type { RepoFixture } from "./temp-repo.ts";
 

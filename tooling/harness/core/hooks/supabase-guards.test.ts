@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makerkitConfig, makerkitRepo } from "../../testing/makerkit-repo.ts";
+import { makerkitConfig, makerkitRepo } from "../../testing/repos/makerkit-repo.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
 import { parseEvent, type HookEvent } from "./event.ts";
 import { checkGuards } from "./guards.ts";

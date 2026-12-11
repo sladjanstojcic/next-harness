@@ -5,7 +5,7 @@ import { sourceRootOf, type ShapeName, type WorkspaceEntry } from "../../config.
 import { upstreamIn } from "../upstream.ts";
 import { PLAYWRIGHT_OUTPUT } from "../../presets/e2e.ts";
 import { GENERATED_TYPE_GLOBS } from "../../shapes/backend-folder.ts";
-import { pocketbaseFolders } from "../../shapes/pocketbase/own-tools.ts";
+import { pocketbaseFolders } from "../../presets/workspace/own-tools.ts";
 import { TOOL_CONFIG_NAMES } from "../../shapes/tool-config-names.ts";
 import { writer, type Step } from "./files.ts";
 

@@ -1,6 +1,6 @@
 import path from "node:path";
 import type { WorkspaceEntry } from "../../../config.ts";
-import { SERVER_CONDITION, serverPackages, withoutServerCondition } from "../../../shapes/node/server-condition.ts";
+import { SERVER_CONDITION, serverPackages, withoutServerCondition } from "../../../presets/workspace/server-condition.ts";
 import { compilerOptionsInForce } from "../../../tools/typescript.ts";
 import { nodeTsconfigFindings } from "../../audit/tsconfig/tsconfig-node.ts";
 import { isObject, readJson } from "../files.ts";

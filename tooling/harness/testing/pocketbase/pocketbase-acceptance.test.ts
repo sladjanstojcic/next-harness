@@ -11,7 +11,7 @@ import { resolveHarness } from "../../core/path-check.ts";
 import { depcruise } from "../../tools/analysis.ts";
 import { templateRepo } from "../template-repo.ts";
 import type { RepoFixture } from "../temp-repo.ts";
-import { PB, PB_MIGRATION, POCKETBASE_PROJECT, pocketbaseEslintRepo, pocketbaseRepo } from "./pocketbase-repo.ts";
+import { PB, PB_MIGRATION, POCKETBASE_PROJECT, pocketbaseEslintRepo, pocketbaseRepo } from "../repos/pocketbase-repo.ts";
 
 afterEach(() => vi.restoreAllMocks());
 

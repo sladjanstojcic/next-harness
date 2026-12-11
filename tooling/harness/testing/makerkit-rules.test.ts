@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { audit, auditChanged } from "../core/audit/audit.ts";
 import { parseEvent, type HookEvent } from "../core/hooks/event.ts";
 import { checkGuards } from "../core/hooks/guards.ts";
-import { MAKERKIT_KIT_ROUTE, MAKERKIT_ROUTE, makerkitRepo } from "./makerkit-repo.ts";
+import { MAKERKIT_KIT_ROUTE, MAKERKIT_ROUTE, makerkitRepo } from "./repos/makerkit-repo.ts";
 import { makeRepo } from "./temp-repo.ts";
 
 const PKG = "packages/features/journal";

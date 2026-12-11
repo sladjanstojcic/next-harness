@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PRE_EXISTING_HEADING } from "../classes.ts";
-import { DASHBOARD_LEGACY_FILES, dashboardRepo } from "../../testing/dashboard-repo.ts";
+import { DASHBOARD_LEGACY_FILES, dashboardRepo } from "../../testing/repos/dashboard-repo.ts";
 import { harnessBlock } from "../init/agents/agents-block.ts";
 import { makeRepo, type RepoFixture } from "../../testing/temp-repo.ts";
 import { testScript } from "../../tools/test-script.ts";

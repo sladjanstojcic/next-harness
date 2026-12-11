@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expandWorkspaces, loadConfig } from "../config.ts";
-import { serverPackages, withoutServerCondition } from "../shapes/node/server-condition.ts";
+import { serverPackages, withoutServerCondition } from "./workspace/server-condition.ts";
 
 const EMPTY_ENTRY = "node_modules/server-only/empty.js";
 

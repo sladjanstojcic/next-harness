@@ -4,12 +4,12 @@ import path from "node:path";
 import { loadConfig } from "../config.ts";
 import { upstreamIn } from "../core/upstream.ts";
 import { GENERATED_TYPE_GLOBS } from "../shapes/backend-folder.ts";
-import { pocketbaseFolders } from "../shapes/pocketbase/own-tools.ts";
+import { pocketbaseFolders } from "./workspace/own-tools.ts";
 import { TOOL_CONFIG_NAMES } from "../shapes/tool-config-names.ts";
 import { PLAYWRIGHT_OUTPUT } from "./e2e.ts";
 import { electronAliases } from "./electron-aliases.ts";
 import { harnessRuleBlocks, HOOKS_PLUGIN, usesShadcn, usesVitestPlugin, VITEST_PLUGIN, type PresetLayout } from "./eslint-rules.ts";
-import { call, defaultOf, isRecord, list, member, reactVersion, toolLoader } from "./load-tool.ts";
+import { call, defaultOf, isRecord, list, member, reactVersion, toolLoader } from "./workspace/load-tool.ts";
 
 /** The generated shadcn files under the folder that holds shared/. */
 const shadcnIn = (root: string): string[] => [`${root}shared/ui/**`, `${root}shared/lib/utils.ts`];

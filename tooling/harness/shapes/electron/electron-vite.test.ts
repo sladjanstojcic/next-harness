@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { codeIndex } from "../../core/code-index.ts";
 import { checkPath, isVendoredIn, resolveHarness } from "../../core/path-check.ts";
-import { ELECTRON_CONFIG } from "../../testing/electron-repo.ts";
+import { ELECTRON_CONFIG } from "../../testing/repos/electron-repo.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
 import { ELECTRON_PROBES, electronVite } from "./electron-vite.ts";
 

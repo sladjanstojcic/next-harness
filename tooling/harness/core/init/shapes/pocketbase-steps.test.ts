@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
-import { pocketbaseRepo } from "../../../testing/pocketbase/pocketbase-repo.ts";
+import { pocketbaseRepo } from "../../../testing/repos/pocketbase-repo.ts";
 import type { RepoFixture } from "../../../testing/temp-repo.ts";
 import { initHarness } from "../init.ts";
 

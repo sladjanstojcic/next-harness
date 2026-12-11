@@ -1,4 +1,4 @@
-import { makeRepo, type RepoFixture } from "./temp-repo.ts";
+import { makeRepo, type RepoFixture } from "../temp-repo.ts";
 
 export const MAKERKIT_ROUTE = "apps/web/app/[locale]/home/[account]/journal";
 export const MAKERKIT_KIT_ROUTE = "apps/web/app/[locale]/home/[account]/billing";

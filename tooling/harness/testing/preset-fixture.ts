@@ -5,7 +5,7 @@ import { expect } from "vitest";
 import { z } from "zod";
 import { runTool } from "../core/gates/run-tool.ts";
 import { initHarness } from "../core/init/init.ts";
-import { eslintPreset } from "../tools/eslint-preset.ts";
+import { eslintPreset } from "../tools/eslint/eslint-preset.ts";
 import type { Finding } from "../core/audit/finding.ts";
 import { SOURCE_PROBES } from "../shapes/next-probes.ts";
 import { consumerRepo } from "./template-repo.ts";

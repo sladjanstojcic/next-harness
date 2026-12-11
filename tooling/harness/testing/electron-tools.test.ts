@@ -7,9 +7,9 @@ import { toolScripts } from "../core/init/tool-configs.ts";
 import { resolveHarness } from "../core/path-check.ts";
 import { harnessRuleBlocks } from "../presets/eslint-rules.ts";
 import { harnessKnipElectron } from "../presets/knip.ts";
-import { eslintPresetLines, expectedRules, exportsCall, presetCall } from "../tools/eslint-preset.ts";
+import { eslintPresetLines, expectedRules, exportsCall, presetCall } from "../tools/eslint/eslint-preset.ts";
 import { aliasesOf, cruiserAliases, fullTypecheck, incrementalTypecheck, reportTypecheck, typecheckProjects } from "../tools/typescript.ts";
-import { ELECTRON_CONFIG, DESK_APP } from "./electron-repo.ts";
+import { ELECTRON_CONFIG, DESK_APP } from "./repos/electron-repo.ts";
 import { makeRepo } from "./temp-repo.ts";
 
 const ELECTRON = { path: "", shape: "electron-vite", next: false } as const;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkPath, resolveHarness } from "../core/path-check.ts";
-import { makerkitRepo } from "../testing/makerkit-repo.ts";
+import { makerkitRepo } from "../testing/repos/makerkit-repo.ts";
 import { makeRepo } from "../testing/temp-repo.ts";
 
 const SUPABASE = "apps/web/supabase";

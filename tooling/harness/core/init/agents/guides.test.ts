@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { ShapeName } from "../config.ts";
-import { shapeOf } from "../shapes/index.ts";
-import { FOLDER_SPLIT_ADVICE, FULL_FOLDER_GUIDE } from "../shapes/limits.ts";
+import type { ShapeName } from "../../../config.ts";
+import { shapeOf } from "../../../shapes/index.ts";
+import { FOLDER_SPLIT_ADVICE, FULL_FOLDER_GUIDE } from "../../../shapes/limits.ts";
 import { GUIDE_LIMITS, guideName, readGuide } from "./guides.ts";
 
 const SHAPES: readonly ShapeName[] = [
@@ -128,7 +128,7 @@ describe("the guides", () => {
 
   it("the full-folder guide exists at the path the advice names and stays within 40 lines", () => {
     expect(FOLDER_SPLIT_ADVICE).toContain(`Read ${FULL_FOLDER_GUIDE} `);
-    const file = join(import.meta.dirname, "../../..", FULL_FOLDER_GUIDE);
+    const file = join(import.meta.dirname, "../../../../..", FULL_FOLDER_GUIDE);
     expect(existsSync(file)).toBe(true);
     expect(readFileSync(file, "utf8").trim().split("\n").length).toBeLessThanOrEqual(40);
   });

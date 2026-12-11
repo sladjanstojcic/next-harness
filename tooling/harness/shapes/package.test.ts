@@ -3,7 +3,7 @@ import { audit } from "../core/audit/audit.ts";
 import { classify, readLegacy, splitLegacy } from "../core/classes.ts";
 import { codeIndex } from "../core/code-index.ts";
 import { checkPath, resolveHarness } from "../core/path-check.ts";
-import { TURBO_LEGACY_FILES, turboRepo } from "../testing/turbo-repo.ts";
+import { TURBO_LEGACY_FILES, turboRepo } from "../testing/repos/turbo-repo.ts";
 
 const PKG = "packages/billing";
 const LAYOUT = "(package layout)";

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { runTool } from "../core/gates/run-tool.ts";
 import { HOOK_RULES } from "../presets/eslint-rules.ts";
-import { eslintPreset, expectedRules } from "../tools/eslint-preset.ts";
-import { adoptedElectron, DESK_APP, ELECTRON_LEGACY_CONFIG, SCAFFOLD } from "./electron-repo.ts";
+import { eslintPreset, expectedRules } from "../tools/eslint/eslint-preset.ts";
+import { adoptedElectron, DESK_APP, ELECTRON_LEGACY_CONFIG, SCAFFOLD } from "./repos/electron-repo.ts";
 import { APP, CNA_ESLINT, initialised, presetFindings, run, withPresetLines } from "./preset-fixture.ts";
 
 const ELECTRON = { path: "", shape: "electron-vite", next: false } as const;

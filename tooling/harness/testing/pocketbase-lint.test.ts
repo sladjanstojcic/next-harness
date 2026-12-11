@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { harnessRuleBlocks } from "../presets/eslint-rules.ts";
-import { expectedRules } from "../tools/eslint-preset.ts";
+import { expectedRules } from "../tools/eslint/eslint-preset.ts";
 import { layoutOf, PRESET_PROBES } from "../tools/eslint/preset-layout.ts";
 import { run } from "./preset-fixture.ts";
 import { consumerRepo } from "./template-repo.ts";

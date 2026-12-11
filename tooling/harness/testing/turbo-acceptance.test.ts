@@ -6,7 +6,7 @@ import * as runner from "../core/gates/run-tool.ts";
 import { parseEvent } from "../core/hooks/event.ts";
 import { handleEvent } from "../core/hooks/handle.ts";
 import type { RepoFixture } from "./temp-repo.ts";
-import { turboRepo } from "./turbo-repo.ts";
+import { turboRepo } from "./repos/turbo-repo.ts";
 
 afterEach(() => vi.restoreAllMocks());
 

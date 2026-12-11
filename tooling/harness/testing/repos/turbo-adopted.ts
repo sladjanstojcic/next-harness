@@ -1,9 +1,9 @@
 import path from "node:path";
 import { expect } from "vitest";
 import { z } from "zod";
-import { initHarness } from "../core/init/init.ts";
-import { run } from "./preset-fixture.ts";
-import { consumerRepo } from "./template-repo.ts";
+import { initHarness } from "../../core/init/init.ts";
+import { run } from "../preset-fixture.ts";
+import { consumerRepo } from "../template-repo.ts";
 import { linkWorkspacePackages, TURBO_APPS, TURBO_FILES, TURBO_LEGACY } from "./turbo-repo.ts";
 
 export const TURBO_PRESET = 'import { harnessEslint } from "../../tooling/harness/presets/eslint.ts";';

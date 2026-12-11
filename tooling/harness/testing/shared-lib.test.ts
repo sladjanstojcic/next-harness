@@ -6,7 +6,7 @@ import { codeIndex } from "../core/code-index.ts";
 import { ROOT_FOLDER_GUIDANCE } from "../core/root-layout.ts";
 import { checkPath, resolveHarness } from "../core/path-check.ts";
 import { makeRepo } from "./temp-repo.ts";
-import { expectedRules } from "../tools/eslint-preset.ts";
+import { expectedRules } from "../tools/eslint/eslint-preset.ts";
 import { electronVite } from "../shapes/electron/electron-vite.ts";
 import { FOLDER_SPLIT_ADVICE } from "../shapes/limits.ts";
 import { nextModules, nextModulesAtRoot } from "../shapes/next-modules.ts";

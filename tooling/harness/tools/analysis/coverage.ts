@@ -9,7 +9,7 @@ import { childEnvironment, firstLines, type SkippedStep, type ToolStep } from ".
 import { isVendoredIn, resolveHarness } from "../../core/path-check.ts";
 import { changedSinceMergeBase } from "../../core/state/merge-base.ts";
 import { stateDir } from "../../core/state/state-file.ts";
-import { packageFolder } from "../../presets/load-tool.ts";
+import { packageFolder } from "../../presets/workspace/load-tool.ts";
 import { MIN_BRANCH_COVERAGE } from "../../shapes/limits.ts";
 import { TEST_FILE } from "../../shapes/shape.ts";
 import type { WorkspaceTools } from "../index.ts";

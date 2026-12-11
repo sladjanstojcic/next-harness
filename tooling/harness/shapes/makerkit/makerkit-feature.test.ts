@@ -5,7 +5,7 @@ import { codeIndex } from "../../core/code-index.ts";
 import { parseEvent, type HookEvent } from "../../core/hooks/event.ts";
 import { checkGuards } from "../../core/hooks/guards.ts";
 import { checkPath, resolveHarness } from "../../core/path-check.ts";
-import { makerkitRepo } from "../../testing/makerkit-repo.ts";
+import { makerkitRepo } from "../../testing/repos/makerkit-repo.ts";
 
 const PKG = "packages/features/journal";
 const KIT = "packages/features/accounts";

@@ -3,10 +3,10 @@ import path from "node:path";
 import { z } from "zod";
 import { analysisOf, buildsNext, type HarnessConfig, type WorkspaceEntry } from "../../config.ts";
 import { managerCommands } from "./bootstrap.ts";
-import { lacksTypescriptApi, TYPESCRIPT_API, typescriptNative, typescriptVersion } from "../../presets/load-tool.ts";
-import { broughtByBase, bringsOwnBase, bringsOwnNext } from "../../tools/eslint-preset.ts";
+import { lacksTypescriptApi, TYPESCRIPT_API, typescriptNative, typescriptVersion } from "../../presets/workspace/load-tool.ts";
+import { broughtByBase, bringsOwnBase, bringsOwnNext } from "../../tools/eslint/eslint-preset.ts";
 import { bin } from "../../tools/tool-set.ts";
-import { isLintOnly } from "./lint-only/lint-only.ts";
+import { isLintOnly } from "./shapes/lint-only.ts";
 import { runsOwnTests } from "./tool-configs.ts";
 
 const HARNESS = path.resolve(import.meta.dirname, "../..");

@@ -5,7 +5,7 @@ import { splitLegacy } from "../core/classes.ts";
 import { ciGate } from "../core/gates/ci-gate.ts";
 import { initLegacy } from "../core/legacy.ts";
 import { checkPath, resolveHarness } from "../core/path-check.ts";
-import { adoptedElectron, commitAll, ELECTRON_LEGACY, ELECTRON_LEGACY_CONFIG, SCAFFOLD } from "./electron-repo.ts";
+import { adoptedElectron, commitAll, ELECTRON_LEGACY, ELECTRON_LEGACY_CONFIG, SCAFFOLD } from "./repos/electron-repo.ts";
 
 const R = "src/renderer/src";
 /**

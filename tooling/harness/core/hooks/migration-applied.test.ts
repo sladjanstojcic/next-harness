@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MAKERKIT_MIGRATION, makerkitRepo } from "../../testing/makerkit-repo.ts";
+import { MAKERKIT_MIGRATION, makerkitRepo } from "../../testing/repos/makerkit-repo.ts";
 import type { RepoFixture } from "../../testing/temp-repo.ts";
 import { doneGate } from "../gates/done-gate.ts";
 import * as runner from "../gates/run-tool.ts";

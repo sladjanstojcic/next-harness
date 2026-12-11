@@ -1,7 +1,7 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "../config.ts";
-import { MAKERKIT_KIT_ROUTE, makerkitRepo } from "../testing/makerkit-repo.ts";
+import { MAKERKIT_KIT_ROUTE, makerkitRepo } from "../testing/repos/makerkit-repo.ts";
 import { makeRepo } from "../testing/temp-repo.ts";
 import { auditPaths } from "./audit/path-rules.ts";
 import { classify } from "./classes.ts";

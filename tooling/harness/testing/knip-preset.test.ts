@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeRepo } from "./temp-repo.ts";
-import { pocketbaseRepo } from "./pocketbase/pocketbase-repo.ts";
+import { pocketbaseRepo } from "./repos/pocketbase-repo.ts";
 import { harnessKnip, harnessKnipPackage, harnessKnipWorkspace } from "../presets/knip.ts";
 
 const PACKAGE = JSON.stringify({ dependencies: { "server-only": "0.0.1" }, devDependencies: { "@eslint/js": "9.39.5", eslint: "9.39.5" } });

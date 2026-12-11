@@ -2,14 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect } from "vitest";
 import { z } from "zod";
-import { initHarness } from "../core/init/init.ts";
-import { run } from "./preset-fixture.ts";
-import type { RepoFixture } from "./temp-repo.ts";
-import { consumerRepo } from "./template-repo.ts";
+import { initHarness } from "../../core/init/init.ts";
+import { run } from "../preset-fixture.ts";
+import type { RepoFixture } from "../temp-repo.ts";
+import { consumerRepo } from "../template-repo.ts";
 
-const template = path.resolve(import.meta.dirname, "../../..");
+const template = path.resolve(import.meta.dirname, "../../../..");
 const fixture = (name: string): Readonly<Record<string, string>> =>
-  z.record(z.string(), z.string()).parse(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "fixtures", name), "utf8")));
+  z.record(z.string(), z.string()).parse(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../fixtures", name), "utf8")));
 
 /**
  * The official scaffold's files moved into the electron-vite shape, with a small notes feature: aliases declared in the two

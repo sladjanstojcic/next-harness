@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { isWorkspaceFolder } from "../../../config.ts";
-import { guideName, readGuide } from "../../../guides/guides.ts";
+import { guideName, readGuide } from "./guides.ts";
 import { resolveHarness } from "../../path-check.ts";
 import { writer, type Step } from "../files.ts";
 

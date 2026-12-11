@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { makeRepo, type RepoFixture } from "./temp-repo.ts";
+import { makeRepo, type RepoFixture } from "../temp-repo.ts";
 
 export const TURBO_LEGACY = "tooling/harness-legacy.json";
 export const TURBO_APPS = ["apps/docs", "apps/web"] as const;

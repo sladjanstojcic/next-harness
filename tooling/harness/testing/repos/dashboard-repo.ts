@@ -1,4 +1,4 @@
-import { makeRepo, type RepoFixture } from "./temp-repo.ts";
+import { makeRepo, type RepoFixture } from "../temp-repo.ts";
 
 export const DASHBOARD_LEGACY = "tooling/harness-legacy.json";
 export const DASHBOARD_LEGACY_FILES = ["apps/dashboard/src/utils/format-date.ts", "apps/dashboard/src/components/UsageChart.tsx"] as const;

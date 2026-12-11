@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { runTool } from "../core/gates/run-tool.ts";
 import { depcruise } from "../tools/analysis.ts";
-import { DESK_APP, electronProject } from "./electron-repo.ts";
+import { DESK_APP, electronProject } from "./repos/electron-repo.ts";
 
 const ELECTRON = { path: "", shape: "electron-vite", tools: "eslint-prettier", next: false } as const;
 const NOTES = "src/main/modules/notes";

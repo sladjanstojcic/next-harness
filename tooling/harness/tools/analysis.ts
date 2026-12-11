@@ -7,7 +7,7 @@ import { shapeOf } from "../shapes/index.ts";
 import { CLIENT_SERVER_LAYOUT } from "../shapes/client-server/source-rules.ts";
 import type { ToolStep } from "../core/gates/run-tool.ts";
 import { knipFindings, type UsedElsewhere } from "./analysis/knip-findings.ts";
-import { presetImport } from "./eslint-preset.ts";
+import { presetImport } from "./eslint/eslint-preset.ts";
 import { explainRun } from "./test-script.ts";
 import { bin, CHECK_TIMEOUT_MS, relativePath } from "./tool-set.ts";
 import { checksByProject, cruiserAliases } from "./typescript.ts";

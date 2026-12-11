@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { dashboardRepo } from "../../testing/dashboard-repo.ts";
-import { makerkitConfig, makerkitRepo } from "../../testing/makerkit-repo.ts";
+import { dashboardRepo } from "../../testing/repos/dashboard-repo.ts";
+import { makerkitConfig, makerkitRepo } from "../../testing/repos/makerkit-repo.ts";
 import { makeRepo, type RepoFixture } from "../../testing/temp-repo.ts";
 import { ciGate } from "../gates/ci-gate.ts";
 import { doneGate } from "../gates/done-gate.ts";
