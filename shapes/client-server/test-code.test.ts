@@ -52,4 +52,10 @@ describe("test code on the wrong side", () => {
     expect(reasonOf(file)).toContain(`module has no ${name}:`);
     expect(checkPath(destination, harness())).toEqual({ ok: true });
   });
+
+  it("keeps index.ts as the module's entry in the advice for a fixture of a nested index.ts", () => {
+    const fixture = reasonOf("src/client/modules/mail/old/index.fixture.ts");
+    expect(fixture).toContain("expose it through index.ts,");
+    expect(fixture).toBe(reasonOf("src/client/modules/mail/old/index.ts"));
+  });
 });

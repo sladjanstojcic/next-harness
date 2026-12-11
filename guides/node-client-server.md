@@ -11,7 +11,7 @@ package.json          its test script runs Vitest; bin names the entries in src/
 tsconfig.json         nodenext, noEmit, no paths; locked
 src/
   client/
-    <name>.ts         the command's entry, one file per program; beside it only that program's tests
+    <name>.ts         the command's entry, one file per program; beside it only that program's tests, type tests and fixtures
     app/              reads the arguments and calls each module's commands; one optional area subfolder
     modules/<module>/
       index.ts        the public entry
@@ -21,7 +21,7 @@ src/
       data/           I/O: ssh, files, processes, the network; one optional area subfolder
     lib/              helpers every module uses, log.ts and env.ts among them; one optional area subfolder
   server/
-    <name>.ts         each program's entry (the service, its own CLI); beside it only that program's tests
+    <name>.ts         each program's entry (the service, its own CLI); beside it only that program's tests, type tests and fixtures
     app/              the listeners and the one place that registers each module's handlers; one optional area subfolder
     modules/<module>/
       index.ts, handlers.ts, types.ts, schemas.ts

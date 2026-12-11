@@ -204,13 +204,13 @@ export function usesVitestPlugin(workspaceDir: string): boolean {
   }
 }
 
-/** Vitest's test files and their fixtures: an e2e workspace's tests are Playwright's. */
+/** Vitest's test files, type tests and fixtures: an e2e workspace's tests are Playwright's. */
 const vitestIn = (layout: PresetLayout, vitest: boolean): RuleBlock[] =>
   !vitest || layout === "e2e"
     ? []
     : [
         {
-          files: ["**/*.{test,fixture}.{ts,tsx}"],
+          files: ["**/*.{test,test-d,fixture}.{ts,tsx}"],
           ignores: ["e2e/**"],
           rules: {
             [`${VITEST_PLUGIN}/expect-expect`]: ["error", { assertFunctionNames: ["expect", "expect*", "assert*"] }],

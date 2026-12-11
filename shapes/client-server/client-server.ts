@@ -102,10 +102,10 @@ const INTEGRATION_FOLDER = /^src\/(?:client|server)\/(?:[^/]+$|app\/|modules\/[^
 /** A test, a type test or a fixture stands for the source file it sits beside. */
 const untested = (path: string): string => path.replace(/(?:\.int)?\.(?:test(?:-d)?|fixture)(\.tsx?)$/, "$1");
 
-/** Test code takes its source's verdict, with the advice naming the test code's own file. */
+/** Test code takes its source's verdict; only the moved file's name, after "no " or a folder, takes its suffix, so entries such as index.ts stay literal. */
 function asTestCode(verdict: PathVerdict, file: string): PathVerdict {
   if (verdict.ok) return verdict;
-  const source = new RegExp(`(?<![\\w.-])${untested(file).replaceAll(".", "\\.")}(?![\\w.-])`, "g");
+  const source = new RegExp(`(?<=no |/)${untested(file).replaceAll(".", "\\.")}(?![\\w.-])`, "g");
   return deny(verdict.rule, verdict.reason.replace(source, file));
 }
 
