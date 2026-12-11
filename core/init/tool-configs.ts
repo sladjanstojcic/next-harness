@@ -141,7 +141,7 @@ export function toolConfigStep(root: string, workspace: WorkspaceEntry, tool: To
 }
 
 /** An app has build output and vendored UI to ignore; a package has neither. */
-const isApp = (workspace: WorkspaceEntry): boolean => workspace.shape !== "package";
+export const isApp = (workspace: WorkspaceEntry): boolean => workspace.shape !== "package";
 
 /** The tools whose config a workspace gets: Vitest only where the gates run it, Playwright only for a Next app the gates build. */
 function toolsOf(root: string, workspace: WorkspaceEntry): ToolConfig[] {

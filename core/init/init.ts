@@ -14,7 +14,7 @@ import { bin } from "../../tools/tool-set.ts";
 import { gitignoreStep, rootIgnored, rootIgnoreSteps } from "./ignore-files.ts";
 import { TYPESCRIPT_API_REASON, TYPESCRIPT_NATIVE_REASON } from "../../presets/workspace/load-tool.ts";
 import { browserCommand, nativeTypescript, needsTypescriptApi, peerInstall, starterInstall, toolCommand } from "./peers.ts";
-import { runsOwnTests, toolConfigSteps, toolScripts, usesPrettierPreset } from "./tool-configs.ts";
+import { isApp, runsOwnTests, toolConfigSteps, toolScripts, usesPrettierPreset } from "./tool-configs.ts";
 import { shadcnTodo } from "./ui-stack/shadcn-steps.ts";
 import { e2eTodo, isLintOnly, lintOnlySteps } from "./shapes/lint-only.ts";
 import { pocketbaseTodo } from "./shapes/pocketbase-steps.ts";
@@ -210,6 +210,7 @@ export function initHarness(root: string, { force, starter }: InitOptions): { re
   const all = harness.workspaces;
   const workspaces = all.filter((workspace) => workspace.tools === "eslint-prettier" && !isConfigOnly(root, workspace));
   const atRoot = workspaces.find((workspace) => workspace.path === "");
+  const rootWritesGitignore = atRoot !== undefined && !isLintOnly(atRoot) && isApp(atRoot);
   const steps = [
     hooksPathStep(root, force),
     hooksStep(root, ".claude/settings.json", CLAUDE_HOOKS, force),
@@ -220,7 +221,7 @@ export function initHarness(root: string, { force, starter }: InitOptions): { re
     claudeStep(root),
     ...designRulesSteps(root, all),
     scriptsStep(root, "package.json", PACKAGE_SCRIPTS, { prepare: PREPARE, ...(atRoot === undefined ? {} : toolScripts(atRoot, root, starter)) }, force),
-    ...(atRoot === undefined ? [gitignoreStep(root, "", rootIgnored(root))] : []),
+    ...(rootWritesGitignore ? [] : [gitignoreStep(root, "", rootIgnored(root))]),
     ...workspaces.flatMap((workspace) =>
       isLintOnly(workspace)
         ? lintOnlySteps(root, workspace)
