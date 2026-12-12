@@ -157,7 +157,7 @@ passed. The full gate passed on the comparison commit `1d2ccdc`.
 | Stryker could not import the preset in any of 3 monorepo workspaces.          | `893fee4` and `8b0a317` fixed the sandbox. A [root alias can still make a tested file look untested](limitations.md).                                                             |
 | Stryker and branch coverage judged moves and import rewrites.                 | `497ef1a`, `01d873c` and `e9f4198` excluded these cases. The Electron rerun confirmed the skips.                                                                                  |
 | Vitest silently omitted the old Node test folder.                             | `8382c5c` and `47e2451` made missing unit tests block even on the legacy list.                                                                                                    |
-| The guide went unread in 3 of 4 tasks.                                        | `bad6cdc` and `af93464` made init install the skill. Both clients listed [the skill](research/2026-12-11-full-folder-skill/index.md). The tasks were not repeated with the skill. |
+| The guide went unread in 3 of 4 tasks.                                        | `bad6cdc` and `af93464` made init install the skill. Both clients listed [the skill](research/2026-12-11-full-folder-skill/index.md). The later trials below measured actual use. |
 
 ### What these runs did not cover
 
@@ -168,3 +168,10 @@ passed. The full gate passed on the comparison commit `1d2ccdc`.
 - The concurrent sessions and full-folder trials ran noninteractively. The logs held too few quick
   corrections to review the planned sample of three per project.
 - The harness suite results above predate the fixes. They do not establish a passing full gate on the final branch.
+
+## Harness skill trials
+
+In the [skill trials at `b07d86c`](research/2026-12-12-harness-skills/index.md), Claude Code and
+Codex used `full-folder` before each folder split and left it unused in the control. Claude Code also moved
+unrelated stock files. Both clients met the file and function limits and wrote tests that caught
+both deliberate defects, so the harness kept `full-folder` and skipped `split-file` and `test-behavior`.
