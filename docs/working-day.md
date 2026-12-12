@@ -66,14 +66,20 @@ Files changed in this turn block. Older problems elsewhere are reported and do n
 
 ## 5. Two repairs, then a report
 
-The agent gets two repair attempts per prompt. If the same failure comes back unchanged, repairs
-stop at once. After that the harness lets the turn end and shows you what still fails:
+The agent gets two repair attempts per prompt. If the first attempt returns the same failure,
+the harness ends repairs early and reports what still fails.
+
+```text
+Same failure after 1 repair attempt:
+```
+
+If the failure changes and the second attempt also fails, the report starts with this line.
 
 ```text
 Checks still failing after 2 repairs:
 ```
 
-followed by the findings. This is on purpose. An agent that keeps trying will, sooner or later, make
+The findings follow. An agent that keeps trying will, sooner or later, make
 the check pass in a way you do not want. Two attempts is enough for an honest fix.
 
 ## 6. You push

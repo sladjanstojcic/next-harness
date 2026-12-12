@@ -3,7 +3,7 @@ import { resolveHarness } from "../path-check.ts";
 import { PB, POCKETBASE_PROJECT, pocketbaseRepo } from "../../testing/repos/pocketbase-repo.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
 import { toolWorkspaces } from "../../tools/index.ts";
-import { checkSteps, knipStep, productionKnip, testStep } from "./ci-steps.ts";
+import { analysisSteps, checkSteps, knipStep, productionKnip, summarizePreExisting, testStep } from "./ci-steps.ts";
 
 const E2E = "apps/e2e";
 
@@ -24,6 +24,38 @@ const withTest = `export default {
   root: { entries: ["pocketbase"] },
 };
 `;
+
+describe("reports outside the blocking scope", () => {
+  it("counts files separately from findings and applies the sample limit to each group", () => {
+    const first = { file: "src/a.ts", rule: "unused", message: "Unused value" };
+    const second = { ...first, line: 2, message: "Another unused value" };
+    const other = { file: "src/b.ts", rule: "duplicate", message: "Repeated code" };
+    const groups = new Map([
+      ["unused", [first, second]],
+      ["duplicate", [other]],
+    ]);
+    const short = summarizePreExisting(groups, 1);
+    expect(short).toContain("unused: 2 findings in 1 file");
+    expect(short).toContain("duplicate: 1 finding in 1 file");
+    expect(short).toContain(first.message);
+    expect(short).toContain(other.message);
+    expect(short).not.toContain(second.message);
+    expect(short).toContain("1 more");
+    const full = summarizePreExisting(groups);
+    expect(full).toContain(second.message);
+    expect(full).not.toContain("not listed");
+  });
+
+  it("requests per-file JSON from each analysis tool only when the gate must separate findings", () => {
+    const { root } = makeRepo({ "src/shared/lib/a.ts": "export {};\n" });
+    const harness = resolveHarness(root);
+    for (const perFile of [true, false]) {
+      const steps = analysisSteps(root, harness, groupOf(root, ""), perFile, root);
+      expect(steps.map((step) => step.name)).toEqual(["depcruise", "knip", "jscpd"]);
+      for (const step of steps) expect("command" in step && step.command.includes("json")).toBe(perFile);
+    }
+  });
+});
 
 describe("testStep", () => {
   it("skips a pocketbase workspace without a test script", () => {

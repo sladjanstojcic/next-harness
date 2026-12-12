@@ -9,6 +9,7 @@ import { NODE_CONFIGS } from "../shapes/node/node-service.ts";
 import { VITE_CONFIGS } from "../shapes/vite/vite-spa.ts";
 import { ALL_TOOL_CONFIG_NAMES } from "../shapes/tool-config-names.ts";
 import type { Finding } from "./audit/finding.ts";
+import { git } from "./state/applied-refs.ts";
 import { readState, stateDir, writeState } from "./state/state-file.ts";
 
 export const UNLOCK_HOURS = 4;
@@ -102,8 +103,12 @@ export function lockReason(file: string, config?: HarnessConfig): string {
 /** A file whose working copy equals its version in `base`. */
 function matchesCommit(root: string, file: string, base: string): boolean {
   const options = { cwd: root, stdio: "ignore" } as const;
-  const tracked = spawnSync("git", ["cat-file", "-e", `${base}:${file}`], options).status === 0;
-  return tracked && spawnSync("git", ["diff", "--quiet", base, "--", file], options).status === 0;
+  if (spawnSync("git", ["--literal-pathspecs", "diff", "--quiet", base, "--", file], options).status !== 0) return false;
+  // Git diff misses untracked files. Accept an absent path only if the branch actually removed it, including in a subtree merge.
+  if (fs.lstatSync(path.join(root, file), { throwIfNoEntry: false }) === undefined) {
+    return Boolean(git(root, ["--literal-pathspecs", "log", "--first-parent", "-1", "--diff-filter=D", "--format=%H", base, "--", file]));
+  }
+  return spawnSync("git", ["cat-file", "-e", `${base}:${file}`], options).status === 0;
 }
 
 /**

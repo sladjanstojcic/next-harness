@@ -23,15 +23,15 @@ import { testScript } from "../../tools/test-script.ts";
 import { vitestLists } from "../../tools/analysis/vitest-list.ts";
 import { relativePath } from "../../tools/tool-set.ts";
 import { typecheckProjects } from "../../tools/typescript.ts";
-import { knipStep, lacksSources, skippedLine, skippedTest, summarizePreExisting } from "./ci-steps.ts";
+import { knipStep, lacksSources, LISTED_PER_STEP, skippedLine, skippedTest, summarizePreExisting } from "./ci-steps.ts";
 import { runInWorkspace, selectedPaths } from "./fast-gate.ts";
 import type { GateResult } from "./gate-result.ts";
 import { onAppliedMigration } from "./judged-findings.ts";
 import type { ToolStep } from "./run-tool.ts";
 
 // Tool failure output (notably Vitest) can contain timings; they must not reset identical-failure detection.
-function stableReport(findings: Finding[]): string {
-  return stripVTControlCharacters(formatFindings(findings))
+function stableReport(report: string): string {
+  return stripVTControlCharacters(report)
     .replace(/\b\d{1,2}:\d{2}:\d{2}\b/g, "<time>")
     .replace(/\b\d+(?:\.\d+)?\s*(?:ms|s|seconds|milliseconds)\b/g, "<duration>");
 }
@@ -56,7 +56,7 @@ export async function doneGate(root: string, changed: string[], applied?: Applie
   if (changed.length === 0) {
     // A git-ignored lint config changes no tracked path, yet the linters read it.
     const findings = fs.existsSync(path.join(directory, CONFIG_FILE)) ? lintConfigFindings(directory, resolveHarness(directory)) : [];
-    return { passed: findings.length === 0, findings, preExisting: [], report: stableReport(findings) };
+    return { passed: findings.length === 0, findings, preExisting: [], report: stableReport(formatFindings(findings)) };
   }
   // Type generation and incremental tsc write shared files; parallel agents in one checkout take turns.
   return withGateLock(directory, () => runDoneGate(directory, changed, applied, start));
@@ -177,19 +177,24 @@ function verdictOf(
   const findings = all.filter(blocks);
   // Upstream tool findings outside this turn's files are the kit's, not the agent's: dropped rather than reported.
   const preExisting = all.filter((finding) => !blocks(finding) && (isHarnessRule(finding) || classOf(finding) !== "upstream"));
-  // With a legacy list the old debt runs to thousands of lines: counts and the first findings, as CI prints it.
-  const outside = (found: Finding[]): string =>
-    harness.config.legacy === undefined
-      ? stableReport(found)
-      : summarizePreExisting(
-          new Map([
-            ["harness rules", found.filter(isHarnessRule)],
-            ["tools", found.filter((finding) => !isHarnessRule(finding))],
-          ]),
-        );
+  const outside = (found: Finding[]): string => {
+    if (harness.config.legacy === undefined) {
+      if (found.length <= LISTED_PER_STEP) return formatFindings(found);
+      return summarizePreExisting(
+        Map.groupBy(found, (finding) => finding.rule),
+        1,
+      );
+    }
+    return summarizePreExisting(
+      new Map([
+        ["harness rules", found.filter(isHarnessRule)],
+        ["tools", found.filter((finding) => !isHarnessRule(finding))],
+      ]),
+    );
+  };
   const report = [
-    stableReport(findings),
-    preExisting.length > 0 ? `Outside this turn's files (not blocking):\n${outside(preExisting)}` : "",
+    stableReport(formatFindings(findings)),
+    preExisting.length > 0 ? `Outside this turn's files (not blocking):\n${stableReport(outside(preExisting))}` : "",
     skipped.join("\n"),
   ]
     .filter(Boolean)

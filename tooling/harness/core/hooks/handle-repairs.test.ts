@@ -35,7 +35,7 @@ describe("handleEvent repairs", () => {
     expect(saved).toMatchObject({ attempts: 1, lastReport: first.reason });
     for (let attempt = 0; attempt < 2; attempt++) {
       const outcome = await handleEvent(stop, repo.root);
-      expect(outcome).toMatchObject({ kind: "allow-unresolved", message: `Checks still failing after 2 repairs:\n${first.reason}` });
+      expect(outcome).toMatchObject({ kind: "allow-unresolved", message: `Same failure after 1 repair attempt:\n${first.reason}` });
       expect(JSON.parse(renderResponse(client, "stop", outcome).stdout)).toMatchObject({ systemMessage: outcome.message });
       expect(readState(repo.root, taskFile(client), taskState)).toEqual(saved);
     }

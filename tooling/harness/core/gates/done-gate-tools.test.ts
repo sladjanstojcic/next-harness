@@ -8,6 +8,26 @@ import * as runner from "./run-tool.ts";
 afterEach(() => vi.restoreAllMocks());
 
 describe("Done tool results", () => {
+  it("lists every blocking path with one unlock instruction and summarizes unrelated findings", async () => {
+    const repo = makeRepo({}, { agents: true });
+    const files = ["tooling/harness/one.md", "tooling/harness/two.md"];
+    for (const file of files) repo.write(file, "locked\n");
+    for (let i = 0; i < 8; i++) repo.write(`src/shared/lib/old-${i}.ts`, "function load() { try { return work(); } catch { return null; } }\n");
+    repo.write("src/utils/stray.ts", "export {};\n");
+    vi.spyOn(runner, "runTool").mockResolvedValue([]);
+    const result = await doneGate(repo.root, files);
+    expect(result.passed).toBe(false);
+    expect(result.findings.filter((item) => item.rule === "harness-lock").map((item) => item.file)).toEqual(files);
+    for (const file of files) expect(result.report).toContain(file);
+    expect(result.preExisting.filter((item) => item.rule === "swallowed-error")).toHaveLength(8);
+    expect(result.report).toContain("swallowed-error: 8 findings in 8 files");
+    expect(result.report).toContain("src-shape: 1 finding in 1 file");
+    expect(result.report).toContain("src/utils/stray.ts:1 src-shape");
+    expect(result.report.match(/pnpm harness:unlock/g)).toHaveLength(1);
+    expect(result.report.match(/swallowed-error —/g)).toHaveLength(1);
+    expect(result.report).toContain("7 more");
+  });
+
   it("describes out-of-scope findings without claiming they predate this turn", async () => {
     const repo = makeRepo({}, { agents: true });
     vi.spyOn(runner, "runTool").mockImplementation(async (_root, step) =>

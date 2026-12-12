@@ -8,5 +8,16 @@ export interface Finding {
 }
 
 export function formatFindings(findings: Finding[]): string {
-  return findings.map(({ file, line, rule, message }) => `${file}:${line ?? 1} ${rule} — ${message}`).join("\n");
+  const lockAdvice = new Set<string>();
+  return findings
+    .map(({ file, line, rule, message }) => {
+      const location = `${file}:${line ?? 1} ${rule}`;
+      if (rule === "harness-lock") {
+        const advice = message.startsWith(file) ? message.slice(file.length) : message;
+        if (lockAdvice.has(advice)) return location;
+        lockAdvice.add(advice);
+      }
+      return `${location} — ${message}`;
+    })
+    .join("\n");
 }

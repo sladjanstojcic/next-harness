@@ -47,7 +47,10 @@ preset check, the audit, imports, unused code, duplicates and related tests.
   without a saved tree for the session, against HEAD.
 - In each workspace this session changed, Done also blocks on any [unit test Vitest leaves
   out](#tests-that-run-nowhere).
-- Other findings outside that scope are reported separately and do not block.
+- Other findings outside that scope are reported separately and do not block. With more than five
+  such findings, Done shows a count and one example per rule. Projects with a legacy list keep their
+  separate summary of harness and tool findings. Run `node tooling/harness/cli.ts audit` for all
+  harness findings and each tool for its own. The summary never shortens the list of blocking paths.
 - Scope alone does not prove when a finding was introduced.
 - Task and shell snapshots are kept per agent session. The Done gate takes a lock under
   `.git/harness/`, so parallel agents in one checkout run it one at a time; see

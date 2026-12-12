@@ -34,6 +34,10 @@ one (`electron.vite.config.ts`, `electron-builder.yml` and every `tsconfig*.json
 one), plus the legacy list and `locked` paths that config names. Edits by tool are denied, edits by
 shell are reported and block Done, and the unlock command is denied to agents.
 
+After an update, a locked path removed or moved in the branch's history can stay absent. A local
+deletion still blocks. The shell check also reports a deletion the command itself commits. When
+several locked paths need the same remedy, the report lists each path and gives that remedy once.
+
 A new workspace is the exception, so that an agent can add a package or an app without you. While no
 commit has ever held a file in its folder, its own tool configs and `tsconfig.json` may be created and changed, also by
 running `node tooling/harness/cli.ts init`. From the commit that adds the workspace they are locked like

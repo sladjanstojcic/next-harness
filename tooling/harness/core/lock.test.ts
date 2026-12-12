@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "../config.ts";
+import { formatFindings } from "./audit/finding.ts";
 import { isLocked, lock, lockFindings, lockReason, shellLockFindings, unlock, unlocked } from "./lock.ts";
 import { makeRepo } from "../testing/temp-repo.ts";
 
@@ -91,6 +92,17 @@ describe("harness lock", () => {
 });
 
 describe("a migrations folder in the config's locked list", () => {
+  it("keeps a different remedy for each locked migration folder beside the ordinary lock advice", () => {
+    const { root } = makeRepo();
+    const config = { ...loadConfig(root), locked: ["supabase/migrations/", "apps/api/pb_migrations/"] };
+    const files = ["tsconfig.json", "eslint.config.ts", "supabase/migrations/1.sql", "supabase/migrations/2.sql", "apps/api/pb_migrations/1.ts"];
+    const report = formatFindings(lockFindings(root, files, config));
+    for (const file of files) expect(report).toContain(`${file}:1 harness-lock`);
+    expect(report.match(/pnpm harness:unlock/g)).toHaveLength(3);
+    expect(report).toContain("remove supabase/migrations/ from");
+    expect(report).toContain("remove apps/api/pb_migrations/ from");
+  });
+
   it("says the entry denies new migrations and that applied ones are locked without it", () => {
     const config = { ...loadConfig(makeRepo({}).root), locked: ["supabase/migrations/", "vercel.json"] };
     const reason = lockReason("supabase/migrations/20260101000000_first.sql", config);
