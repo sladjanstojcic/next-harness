@@ -12,8 +12,8 @@ src/
   components/           UI; one optional area subfolder
   server/               queries and I/O, with "server-only"; one optional area subfolder
   domain/               pure .ts rules, a test beside each file; one optional area subfolder
-  hooks/                flat, use-<name>.ts(x)
-  lib/                  flat helpers
+  hooks/                use-<name>.ts(x); one optional area subfolder
+  lib/                  helpers; one optional area subfolder
 ```
 
 - The top level takes configuration only (`package.json`, `tsconfig.json`, tool configs, `.json` and `.md` files) and
@@ -22,7 +22,7 @@ src/
 - A relative import stays inside `src/`; import another package by its name (`package-boundary`).
 - `src/index.ts` never reaches server code, `src/server/` is reached only through `src/server.ts`, and `domain/` stays
   pure. No cycles. An export of `src/index.ts` or `src/server.ts` that no workspace imports is reported.
-- Area subfolders are named after their area; generic names such as `utils` or `helpers` are denied.
+- Each folder of `src/` takes one area subfolder, named after its area; generic names such as `utils` are denied.
 
 ## Where code goes
 

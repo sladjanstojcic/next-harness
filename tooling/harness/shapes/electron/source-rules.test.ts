@@ -104,7 +104,7 @@ describe("process.env", () => {
   });
 });
 
-describe("a renderer module's domain/", () => {
+describe("a module's domain/", () => {
   it("needs its test beside it, as in a Next module", () => {
     const file = `${R}/modules/notes/domain/total.ts`;
     const source = "export const total = (a: number, b: number): number => a + b;\n";
@@ -114,6 +114,22 @@ describe("a renderer module's domain/", () => {
     const withTest = makeRepo({ [`${R}/modules/notes/domain/total.test.ts`]: "" });
     expect(auditSource(withTest.root, { file, path: file, profile: electronContent }, source)).toEqual([]);
     expect(rules("src/main/storage/total.ts", source)).toEqual([]);
+  });
+
+  it("is asked of a main-process module's domain/ too, in an area subfolder as well", () => {
+    const source = "export const total = (a: number, b: number): number => a + b;\n";
+    for (const file of ["src/main/modules/notes/domain/total.ts", "src/main/modules/notes/domain/pricing/total.ts"]) {
+      const findings = auditSource(makeRepo().root, { file, path: file, profile: electronContent }, source);
+      expect(
+        findings.map(({ rule }) => rule),
+        file,
+      ).toEqual(["domain-test"]);
+      expect(findings[0]?.message).toContain(`${file.replace(/\.ts$/, ".test.ts")} (Electron layout)`);
+    }
+    const withTest = makeRepo({ "src/main/modules/notes/domain/total.test.ts": "" });
+    const file = "src/main/modules/notes/domain/total.ts";
+    expect(auditSource(withTest.root, { file, path: file, profile: electronContent }, source)).toEqual([]);
+    expect(rules("src/main/modules/notes/data/total.ts", source)).toEqual([]);
   });
 
   it("is not a route: a long page.tsx is a component like any other", () => {

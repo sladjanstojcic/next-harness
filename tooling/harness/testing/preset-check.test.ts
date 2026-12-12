@@ -6,9 +6,10 @@ import * as runner from "../core/gates/run-tool.ts";
 import { parseEvent } from "../core/hooks/event.ts";
 import { checkGuards } from "../core/hooks/guards.ts";
 import { unlock } from "../core/lock.ts";
+import { MAX_FUNCTION_LINES } from "../shapes/limits.ts";
 import { SOURCE_PROBES } from "../shapes/next-probes.ts";
-import { doubleCast, harnessRuleBlocks, HOOK_RULES, HOOKS_PLUGIN, workarounds } from "../presets/eslint-rules.ts";
-import { eslintPreset, eslintPresetLines, expectedRules, probeToken } from "../tools/eslint-preset.ts";
+import { doubleCast, harnessRuleBlocks, HOOK_RULES, HOOKS_PLUGIN, VITEST_PLUGIN, workarounds } from "../presets/eslint-rules.ts";
+import { eslintPreset, eslintPresetLines, expectedRules, probeToken } from "../tools/eslint/eslint-preset.ts";
 import { harnessEslint } from "../presets/eslint.ts";
 import { APP, CNA_ESLINT, initialised, presetFindings, ROOT_APP, run, withPresetLines } from "./preset-fixture.ts";
 
@@ -55,6 +56,10 @@ describe("the preset presence check", () => {
       "src/shared/lib/user-error.ts",
       "src/shared/lib/format.ts",
       "src/shared/lib/log.ts",
+      "src/shared/lib/N/N.ts",
+      "src/modules/N/actions/N/N-action.ts",
+      "src/backend/N/N.ts",
+      "src/shared/hooks/N/N.ts",
     ]);
     const names = Array.from({ length: 400 }, probeToken);
     expect(names.every((name) => /^[a-z0-9]+(?:-[a-z0-9]+)?$/.test(name) && name.length >= 3 && name.length <= 24)).toBe(true);
@@ -83,15 +88,23 @@ describe("the preset presence check", () => {
           .slice(0, 2)
           .flatMap(({ rules }) => Object.keys(rules)),
       ),
+      "max-depth",
+      "max-params",
+      "complexity",
       ...Object.keys(HOOK_RULES),
     ]);
+    expect(settings("src/modules/a/domain/a.ts")["max-lines-per-function"]).toEqual([
+      "error",
+      { max: MAX_FUNCTION_LINES, skipBlankLines: true, skipComments: true },
+    ]);
+    expect(settings("src/modules/a/domain/a.test.ts")["max-depth"]).toBeUndefined();
   });
 
   it("names each missing rule per probe path with the lines to add, and passes once create-next-app's config has them", async () => {
     const repo = initialised({ ...APP, "eslint.config.mjs": CNA_ESLINT });
     const missing = await presetFindings(repo.root);
     // Next's TypeScript config already sets no-explicit-any as an error; a rule the preset switches off cannot be missing.
-    const rules = harnessRuleBlocks()
+    const rules = harnessRuleBlocks("app", undefined, false, true)
       .flatMap((block) => Object.keys(block.rules))
       .filter((rule) => rule !== "@typescript-eslint/no-explicit-any" && HOOK_RULES[rule] !== "off");
     expect(new Set(missing.map(({ message }) => message.split(" ")[0]))).toEqual(new Set([...rules, "linterOptions.noInlineConfig"]));
@@ -113,10 +126,10 @@ describe("the preset presence check", () => {
     expect(spread('const url = "https://x";\nexport default [];\n')).toContain("next: true");
   });
 
-  it("adds one plugin on top of a project's config, under a name of its own, so none is defined twice", () => {
+  it("adds its plugins on top of a project's config, each under a name of its own, so none is defined twice", () => {
     const root = path.resolve(import.meta.dirname, "../../..");
     const blocks = harnessEslint({ root, base: false });
-    expect(blocks.flatMap((block) => Object.keys(block.plugins ?? {}))).toEqual([HOOKS_PLUGIN]);
+    expect(blocks.flatMap((block) => Object.keys(block.plugins ?? {}))).toEqual([HOOKS_PLUGIN, VITEST_PLUGIN]);
     expect(harnessEslint({ root, next: true }).some((block) => block.plugins?.import !== undefined)).toBe(true);
   });
 
@@ -165,8 +178,7 @@ describe("a project's own tool configs kept by init", () => {
         repo.root,
       );
     for (const file of Object.keys(OWN)) expect(edit(file)?.guard, file).toBe("harness-lock");
-    expect(edit("other.config.mjs")?.guard).toBeDefined();
-    expect(edit("other.config.mjs")?.guard).not.toBe("harness-lock");
+    expect(edit("other.config.mjs")?.guard).toBe("structure-write");
     unlock(repo.root);
     for (const file of Object.keys(OWN)) expect(edit(file), file).toBeNull();
   });

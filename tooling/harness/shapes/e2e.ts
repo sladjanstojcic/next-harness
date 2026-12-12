@@ -20,8 +20,8 @@ export interface TestsLayout {
 
 const E2E_TESTS: TestsLayout = {
   layout: LAYOUT,
-  topFiles: /\.(?:spec|setup)\.ts$/,
-  topAdvice: `Only <name>.spec.ts and <name>.setup.ts sit directly in tests/; put page objects and helpers in tests/<suite>/ ${LAYOUT}.`,
+  topFiles: /\.(?:spec|setup|fixture)\.ts$/,
+  topAdvice: `Only <name>.spec.ts, <name>.setup.ts and <name>.fixture.ts sit directly in tests/; put page objects and helpers in tests/<suite>/ ${LAYOUT}.`,
 };
 
 /** A tests/ folder, relative to it: suite folders with at most two levels of area folders, kebab-case names with one optional role. */
@@ -83,7 +83,8 @@ export const e2e: Shape = {
   topAdvice: TOP_ADVICE,
   checkHidden: onlyGitkeepHidden(["tests"], () => `Keep visible test files in tests/; only .gitkeep may be hidden ${LAYOUT}.`),
   checkPath,
-  folderGuidance: () => `Group the files in a folder named after what they test, or split the suite in two ${LAYOUT}.`,
+  folderGuidance: () =>
+    `Group the files in a folder named after what they test, or split the suite in two; helpers several suites use get a suite folder of their own, such as tests/page-objects/ ${LAYOUT}.`,
   content: e2eContent,
   codeIndex: () => [],
 };

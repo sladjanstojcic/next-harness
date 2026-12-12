@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as auditor from "../audit/audit.ts";
 import { SOURCE_PROBES } from "../../shapes/next-probes.ts";
 import { normaliseProbes } from "../../testing/preset-fixture.ts";
-import { CONFIG_RUNNER } from "../../tools/eslint-preset.ts";
-import { makerkitRepo } from "../../testing/makerkit-repo.ts";
-import { PB, pocketbaseRepo } from "../../testing/pocketbase/pocketbase-repo.ts";
+import { CONFIG_RUNNER } from "../../tools/eslint/eslint-preset.ts";
+import { makerkitRepo } from "../../testing/repos/makerkit-repo.ts";
+import { PB, pocketbaseRepo } from "../../testing/repos/pocketbase-repo.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
 import { ciGate, elapsed } from "./ci-gate.ts";
 import * as runner from "./run-tool.ts";
@@ -40,6 +40,7 @@ describe("CI gate", () => {
       "depcruise src --config .dependency-cruiser.json",
       "knip",
       "jscpd src tooling --config ./tooling/harness/presets/jscpd.json",
+      "knip --production --include exports,files --reporter json",
       "vitest run",
       "next build",
       "playwright test",
@@ -58,7 +59,7 @@ describe("CI gate", () => {
     const result = await ciGate(makeRepo(SMOKE, { agents: true }).root);
     expect(result.passed).toBe(true);
     expect(result.findings).toEqual([]);
-    expect(result.report.match(/: passed/g)).toHaveLength(12);
+    expect(result.report.match(/: passed/g)).toHaveLength(13);
   });
 
   it("tells progress each step as it ends, with its time, and each minute a long step runs", async () => {
@@ -70,7 +71,7 @@ describe("CI gate", () => {
       });
       const lines: string[] = [];
       await ciGate(makeRepo(SMOKE, { agents: true }).root, (line) => lines.push(line));
-      expect(lines.filter((line) => line.endsWith("passed (0 s)"))).toHaveLength(11);
+      expect(lines.filter((line) => line.endsWith("passed (0 s)"))).toHaveLength(12);
       expect(lines.slice(-3)).toEqual(["playwright: running, 1 min", "playwright: running, 2 min", "playwright: passed (2 min)"]);
     } finally {
       vi.useRealTimers();

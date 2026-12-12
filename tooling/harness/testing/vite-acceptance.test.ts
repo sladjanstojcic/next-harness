@@ -6,7 +6,7 @@ import * as runner from "../core/gates/run-tool.ts";
 import { parseEvent } from "../core/hooks/event.ts";
 import { handleEvent } from "../core/hooks/handle.ts";
 import type { RepoFixture } from "./temp-repo.ts";
-import { viteMonorepo, viteProject } from "./vite-repo.ts";
+import { viteMonorepo, viteProject } from "./repos/vite-repo.ts";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -97,7 +97,7 @@ describe("Ad Studio, a Vite single-page app in the vite-spa shape", () => {
     expect(await hooks.write(`${ADS}/types.ts`, "export interface Ad {\n  id: string;\n  title: string;\n}\n")).toEqual({ kind: "allow" });
     steps.length = 0;
     expect(await hooks.stop()).toEqual({ kind: "allow" });
-    expect(steps.map((step) => step.split(":")[0])).toEqual(["tsc", "eslint", "depcruise", "knip", "jscpd", "vitest"]);
+    expect(steps.map((step) => step.split(":")[0])).toEqual(["tsc", "eslint", "depcruise", "knip", "jscpd", "vitest", "test-not-run"]);
     expect(steps[0]).toBe("tsc: tsconfig.app.json tsconfig.node.json");
   });
 });

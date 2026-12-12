@@ -5,7 +5,7 @@ import { codeIndex } from "../../core/code-index.ts";
 import { parseEvent, type HookEvent } from "../../core/hooks/event.ts";
 import { checkGuards } from "../../core/hooks/guards.ts";
 import { checkPath, resolveHarness } from "../../core/path-check.ts";
-import { makerkitRepo } from "../../testing/makerkit-repo.ts";
+import { makerkitRepo } from "../../testing/repos/makerkit-repo.ts";
 
 const PKG = "packages/features/journal";
 const KIT = "packages/features/accounts";
@@ -30,6 +30,7 @@ describe("makerkit-feature paths", () => {
     "src/hooks/index.ts",
     "src/hooks/use-journal.ts",
     "src/hooks/use-journal.test.ts",
+    "src/hooks/use-journal.fixture.ts",
     "src/schema/journal-entry.schema.ts",
     "src/server/api.ts",
     "src/server/journal-server-actions.ts",

@@ -55,7 +55,7 @@
       "name": "preload-bridge-only",
       "comment": "A preload script is the bridge and nothing more: it imports electron and the contract in src/shared/ (Electron layout).",
       "severity": "error",
-      "from": { "path": "^src/preload/", "pathNot": "\\.test\\.ts$" },
+      "from": { "path": "^src/preload/", "pathNot": "\\.(?:test(?:-d)?|fixture)\\.ts$" },
       "to": { "pathNot": ["^electron(/|$)|(^|/)node_modules/electron/", "^src/(shared|preload)/"] }
     },
     {
@@ -65,7 +65,7 @@
       "from": { "path": "^src/renderer/src/(?:modules/([^/]+)/|[^/]+\\.tsx?$)" },
       "to": {
         "path": "^src/renderer/src/modules/([^/]+)/",
-        "pathNot": ["^src/renderer/src/modules/$1/", "^src/renderer/src/modules/[^/]+/index\\.ts$"]
+        "pathNot": ["^src/renderer/src/modules/$1/", "^src/renderer/src/modules/[^/]+/index\\.ts$", "\\.fixture\\.tsx?$"]
       }
     },
     {
@@ -76,18 +76,49 @@
       "to": { "path": "^src/renderer/src/modules/" }
     },
     {
+      "name": "main-module-public-api",
+      "comment": "Import a main-process module through its index.ts; keep internal imports inside their own module (Electron layout).",
+      "severity": "error",
+      "from": { "path": "^src/main/(?:modules/([^/]+)/|app/|[^/]+\\.ts$)" },
+      "to": {
+        "path": "^src/main/modules/([^/]+)/",
+        "pathNot": ["^src/main/modules/$1/", "^src/main/modules/[^/]+/index\\.ts$", "\\.fixture\\.ts$"]
+      }
+    },
+    {
+      "name": "main-lib-not-modules",
+      "comment": "src/main/lib/ holds the helpers every main-process module uses and imports no module and nothing from src/main/app/; the code that needs a module belongs in src/main/modules/<module>/ (Electron layout).",
+      "severity": "error",
+      "from": { "path": "^src/main/lib/" },
+      "to": { "path": "^src/main/(?:modules|app)/" }
+    },
+    {
+      "name": "main-domain-no-node",
+      "comment": "A main-process module's domain/ rule is plain TypeScript: Node, Electron and the module's data/ belong in data/ or handlers.ts (Electron layout).",
+      "severity": "error",
+      "from": { "path": "^src/main/modules/[^/]+/domain/", "pathNot": "\\.(?:test(?:-d)?|fixture)\\.ts$" },
+      "to": { "dependencyTypes": ["core"] }
+    },
+    {
+      "name": "main-domain-pure",
+      "comment": "A main-process module's domain/ rule is plain TypeScript: Node, Electron and the module's data/ belong in data/ or handlers.ts (Electron layout).",
+      "severity": "error",
+      "from": { "path": "^src/main/modules/[^/]+/domain/", "pathNot": "\\.(?:test(?:-d)?|fixture)\\.ts$" },
+      "to": { "path": ["^electron(/|$)|(^|/)node_modules/electron/", "^src/main/modules/[^/]+/data/"] }
+    },
+    {
       "name": "domain-pure-path",
       "comment": "A domain/ rule is plain TypeScript; React belongs in the module's components/ or hooks/ (Electron layout).",
       "severity": "error",
-      "from": { "path": "^src/renderer/src/modules/[^/]+/domain/", "pathNot": "\\.test\\.tsx?$" },
+      "from": { "path": "^src/renderer/src/modules/[^/]+/domain/", "pathNot": "\\.(?:test(?:-d)?|fixture)\\.tsx?$" },
       "to": { "path": ["^(react|react-dom)(/|$)|(^|/)node_modules/(react|react-dom)/", "/(components|hooks)/"] }
     },
     {
       "name": "not-to-test",
-      "comment": "Keep test fixtures and assertions in colocated *.test.ts(x) files; move reusable production logic to domain/ or src/shared/ (Electron layout).",
+      "comment": "No production code imports a test or a fixture: a stand-in tests share is <name>.fixture.ts, used by tests only (Electron layout).",
       "severity": "error",
-      "from": { "pathNot": "\\.test\\.tsx?$" },
-      "to": { "path": "\\.test\\.tsx?$" }
+      "from": { "pathNot": "\\.(?:test(?:-d)?|fixture)\\.tsx?$" },
+      "to": { "path": "\\.(?:test|fixture)\\.tsx?$" }
     }
   ],
   "options": {

@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { audit } from "../audit/audit.ts";
+import { isFolderSource } from "../audit/path-rules.ts";
+import { splitJudged } from "../audit/split-by-count.ts";
 import { formatFindings, type Finding } from "../audit/finding.ts";
 import { analysisOf, CONFIG_FILE } from "../../config.ts";
 import { ALWAYS_BLOCKS, classify, HARNESS_RULES, legacyInvalidFindings, harnessLinted, readLegacy, type PathClass } from "../classes.ts";
@@ -10,13 +12,15 @@ import { legacyAppendFindings } from "../legacy.ts";
 import { lintConfigFindings } from "../hooks/lint-config-guard.ts";
 import { type Applied, migrationFindings, taskApplied } from "../hooks/migration-guard.ts";
 import { lockFindings } from "../lock.ts";
-import { resolveHarness } from "../path-check.ts";
+import { resolveHarness, type Harness } from "../path-check.ts";
+import { git } from "../state/applied-refs.ts";
 import { withGateLock } from "../state/run-lock.ts";
 import { stateDir } from "../state/state-file.ts";
 import { depcruise, jscpd } from "../../tools/analysis.ts";
 import { ALL_TOOL_CONFIG_NAMES } from "../../shapes/tool-config-names.ts";
-import { toolWorkspaces, workspaceTools } from "../../tools/index.ts";
+import { toolWorkspaces, workspaceTools, type WorkspaceTools } from "../../tools/index.ts";
 import { testScript } from "../../tools/test-script.ts";
+import { vitestLists } from "../../tools/analysis/vitest-list.ts";
 import { relativePath } from "../../tools/tool-set.ts";
 import { typecheckProjects } from "../../tools/typescript.ts";
 import { knipStep, lacksSources, skippedLine, skippedTest, summarizePreExisting } from "./ci-steps.ts";
@@ -43,8 +47,11 @@ function presetInputChanged(changed: ReadonlySet<string>, workspacePath: string)
   return ["", ...folders].some((folder) => ALL_TOOL_CONFIG_NAMES.some((name) => changed.has(folder === "" ? name : `${folder}/${name}`)));
 }
 
-/** `applied` holds the task's pinned migration versions; without it, migrations are judged against the refs now, else HEAD. */
-export async function doneGate(root: string, changed: string[], applied?: Applied): Promise<GateResult> {
+/**
+ * `applied` holds the task's pinned migration versions; without it, migrations are judged against the refs now, else HEAD.
+ * `start` is the tree the turn started from; without it, a folder's membership is judged against HEAD.
+ */
+export async function doneGate(root: string, changed: string[], applied?: Applied, start = "HEAD"): Promise<GateResult> {
   const directory = realPath(path.resolve(root));
   if (changed.length === 0) {
     // A git-ignored lint config changes no tracked path, yet the linters read it.
@@ -52,23 +59,56 @@ export async function doneGate(root: string, changed: string[], applied?: Applie
     return { passed: findings.length === 0, findings, preExisting: [], report: stableReport(findings) };
   }
   // Type generation and incremental tsc write shared files; parallel agents in one checkout take turns.
-  return withGateLock(directory, () => runDoneGate(directory, changed, applied));
+  return withGateLock(directory, () => runDoneGate(directory, changed, applied, start));
 }
 
-async function runDoneGate(directory: string, changed: string[], applied: Applied | undefined): Promise<GateResult> {
+async function runDoneGate(directory: string, changed: string[], applied: Applied | undefined, start: string): Promise<GateResult> {
   const changedPaths = new Set(changed.map((file) => relativePath(directory, file)));
   const harness = resolveHarness(directory);
   const legacy = readLegacy(directory, harness.config);
   const groups = workspaceTools(directory, harness.workspaces, [...changedPaths]);
-  const sources = selectedPaths(directory, changed, harness).filter((file) => /\.tsx?$/.test(file));
-  const sourceGroups = workspaceTools(directory, harness.workspaces, sources);
   const affected = new Set(changedPaths);
   const all: Finding[] = [];
   const taskMigrations = (): Applied => applied ?? taskApplied(directory, null);
-  const migration = onAppliedMigration(directory, harness, taskMigrations);
   const run = async (workspacePath: string, step: ToolStep, optional = false): Promise<void> => {
     all.push(...(await runInWorkspace(directory, workspacePath, step, optional)));
   };
+  const gate: GateRun = { directory, harness, legacy, groups, run, skipped: [] };
+  await checkPhase(gate, changed, changedPaths);
+  all.push(
+    ...audit(directory),
+    ...lockFindings(directory, changedPaths, harness.config),
+    ...migrationFindings(directory, harness, changedPaths, taskMigrations),
+    ...lintConfigFindings(directory, harness),
+    ...legacyAppendFindings(directory, harness.config),
+    ...legacyInvalidFindings(directory, harness.config),
+  );
+  await analysisPhase(gate, affected);
+  await testPhase(gate);
+  return verdictOf(gate, all, affected, membershipChanges(directory, harness, changedPaths, start), onAppliedMigration(directory, harness, taskMigrations));
+}
+
+/** The turn's source files the split rules count that joined or left their folder: on disk but not in the start tree, or in it but gone. */
+function membershipChanges(directory: string, harness: Harness, changedPaths: ReadonlySet<string>, start: string): string[] {
+  const sources = [...changedPaths].filter((file) => isFolderSource(file) && splitJudged(harness, file));
+  if (sources.length === 0) return [];
+  const listed = git(directory, ["--literal-pathspecs", "ls-tree", "-r", "--name-only", "-z", start, "--", ...sources]) ?? "";
+  const committed = new Set(listed.split("\0"));
+  return sources.filter((file) => fs.existsSync(path.join(directory, file)) !== committed.has(file));
+}
+
+interface GateRun {
+  directory: string;
+  harness: Harness;
+  legacy: ReadonlySet<string>;
+  groups: WorkspaceTools[];
+  run: (workspacePath: string, step: ToolStep, optional?: boolean) => Promise<void>;
+  skipped: string[];
+}
+
+async function checkPhase({ directory, harness, legacy, groups, run }: GateRun, changed: string[], changedPaths: ReadonlySet<string>): Promise<void> {
+  const sources = selectedPaths(directory, changed, harness).filter((file) => /\.tsx?$/.test(file));
+  const sourceGroups = workspaceTools(directory, harness.workspaces, sources);
   for (const { workspace, tools, dir } of groups) {
     for (const step of tools.typecheck.incremental(dir, workspace.next, typecheckProjects(dir, workspace))) await run(workspace.path, step);
     const files = sourceGroups.find((group) => group.workspace === workspace)?.files ?? [];
@@ -79,15 +119,10 @@ async function runDoneGate(directory: string, changed: string[], applied: Applie
   for (const { workspace, tools, dir } of toolWorkspaces(directory, harness.workspaces)) {
     if (tools.lint.preset !== undefined && presetInputChanged(changedPaths, workspace.path)) await run(workspace.path, tools.lint.preset(dir, workspace));
   }
-  all.push(
-    ...audit(directory),
-    ...lockFindings(directory, changedPaths, harness.config),
-    ...migrationFindings(directory, harness, changedPaths, taskMigrations),
-    ...lintConfigFindings(directory, harness),
-    ...legacyAppendFindings(directory, harness.config),
-    ...legacyInvalidFindings(directory, harness.config),
-  );
-  const skipped: string[] = [];
+}
+
+/** Dependency rules, which add the files that import a changed one to `affected`, unused code and duplicates. */
+async function analysisPhase({ directory, harness, groups, run, skipped }: GateRun, affected: Set<string>): Promise<void> {
   for (const group of groups) {
     const { workspace, dir, files } = group;
     const analysis = new Set(analysisOf(harness.config, workspace));
@@ -111,17 +146,34 @@ async function runDoneGate(directory: string, changed: string[], applied: Applie
       }
     }
   }
+}
+
+async function testPhase({ directory, harness, groups, run, skipped }: GateRun): Promise<void> {
+  const lists = vitestLists(directory, harness);
   // A workspace's own test script has no notion of related tests: it runs whole.
   for (const { workspace, tools, dir, files } of groups) {
     const noTests = skippedTest(workspace);
     if (noTests !== undefined) skipped.push(skippedLine(noTests.name, workspace.path, noTests.skipped));
     else await run(workspace.path, workspace.test === undefined ? tools.test.related(dir, files) : testScript(directory, dir, workspace.test), true);
+    const list = lists.get(workspace.path);
+    if (list !== undefined) await run(workspace.path, list, true);
   }
-  const blockingPaths = affected;
+}
+
+function verdictOf(
+  { harness, legacy, skipped }: GateRun,
+  all: Finding[],
+  blockingPaths: ReadonlySet<string>,
+  moved: readonly string[],
+  migration: (finding: Finding) => boolean,
+): GateResult {
   const isHarnessRule = (finding: Finding): boolean => HARNESS_RULES.has(finding.rule);
   const classOf = (finding: Finding): PathClass => classify(finding.file, harness, legacy);
+  // A source file added, deleted or moved leaves a split finding on a file the turn did not touch; a test edit does not.
+  const changedIn = (folder: string): boolean => moved.some((file) => file.startsWith(`${folder}/`));
+  const ours = (finding: Finding): boolean => blockingPaths.has(finding.file) || finding.folders?.some(changedIn) === true;
   const blocks = (finding: Finding): boolean =>
-    ALWAYS_BLOCKS(finding) || (blockingPaths.has(finding.file) && !migration(finding) && (!isHarnessRule(finding) || classOf(finding) === "owned"));
+    ALWAYS_BLOCKS(finding) || (ours(finding) && !migration(finding) && (!isHarnessRule(finding) || classOf(finding) === "owned"));
   const findings = all.filter(blocks);
   // Upstream tool findings outside this turn's files are the kit's, not the agent's: dropped rather than reported.
   const preExisting = all.filter((finding) => !blocks(finding) && (isHarnessRule(finding) || classOf(finding) !== "upstream"));

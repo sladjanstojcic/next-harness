@@ -3,10 +3,10 @@ import path from "node:path";
 import { z } from "zod";
 import { analysisOf, buildsNext, type HarnessConfig, type WorkspaceEntry } from "../../config.ts";
 import { managerCommands } from "./bootstrap.ts";
-import { lacksTypescriptApi, TYPESCRIPT_API, typescriptNative, typescriptVersion } from "../../presets/load-tool.ts";
-import { broughtByBase, bringsOwnBase, bringsOwnNext } from "../../tools/eslint-preset.ts";
+import { lacksTypescriptApi, TYPESCRIPT_API, typescriptNative, typescriptVersion } from "../../presets/workspace/load-tool.ts";
+import { broughtByBase, bringsOwnBase, bringsOwnNext } from "../../tools/eslint/eslint-preset.ts";
 import { bin } from "../../tools/tool-set.ts";
-import { isLintOnly } from "./lint-only/lint-only.ts";
+import { isLintOnly } from "./shapes/lint-only.ts";
 import { runsOwnTests } from "./tool-configs.ts";
 
 const HARNESS = path.resolve(import.meta.dirname, "../..");
@@ -36,6 +36,9 @@ const aliasVersion = (spec: string): string => spec.replace(/^npm:(?:@[^@/]+\/)?
 
 /** server-only is the starter's other runtime dependency; the harness itself does not import it. */
 const STARTER_RUNTIME: Readonly<Record<string, string>> = { "server-only": "0.0.1" };
+
+/** A tool that declares one exact version of another as its peer: it is asked for at the version the workspace resolves of that one. */
+const PINNED_TO: Readonly<Record<string, string>> = { "@vitest/coverage-v8": "vitest" };
 
 const inWorkspace = (workspace: WorkspaceEntry, command: string): string => (workspace.path === "" ? command : `(cd ${workspace.path} && ${command})`);
 
@@ -103,20 +106,36 @@ export function nativeTypescript(root: string, workspace: WorkspaceEntry): strin
  */
 export function peerInstall(root: string, config: HarnessConfig, workspace: WorkspaceEntry): string | undefined {
   const needed = needs(root, config, workspace);
-  // A second copy beside the one the project's own lint config runs could be a version its TypeScript refuses.
-  const brought = broughtByBase(path.join(root, workspace.path));
+  // A second copy beside the one the project's own lint config runs could be a version its TypeScript refuses. ESLint is
+  // never brought: a config package runs under the workspace's ESLint, also when it lists ESLint as a peer.
+  const brought = broughtByBase(path.join(root, workspace.path)).filter((name) => name !== "eslint");
   const missing = Object.entries(PEERS).filter(
     ([name, peer]) =>
       (peer.when === undefined || needed.has(peer.when)) && !brought.includes(name) && !atLeast(reachableVersion(root, workspace, name) ?? "", peer.minimum),
   );
   const native = nativeTypescript(root, workspace);
+  // A tool pinned to one the same line installs takes the version that line installs, the template's.
+  const pinnedVersion = (name: string): string | undefined => {
+    const pinned = PINNED_TO[name];
+    if (pinned === undefined || missing.some(([other]) => other === pinned)) return undefined;
+    const version = reachableVersion(root, workspace, pinned);
+    return version === "" ? undefined : version;
+  };
   const packages = [
-    ...missing.map(([name, peer]) => `${name}@${peer.version}`),
+    ...missing.map(([name, peer]) => `${name}@${pinnedVersion(name) ?? peer.version}`),
     ...(needsTypescriptApi(root, workspace) ? [`"${TYPESCRIPT_API}"`] : []),
     ...(native === undefined ? [] : [typescriptNative(native)]),
   ];
   if (packages.length === 0) return undefined;
   return inWorkspace(workspace, `${managerCommands(root).addDev} ${packages.join(" ")}`);
+}
+
+/** The workspace's installed ESLint when it is below the harness's minimum, with the command that installs the template's; none when no ESLint is installed. */
+export function eslintBelowMinimum(root: string, workspace: WorkspaceEntry): { version: string; minimum: string; command: string } | undefined {
+  const version = reachableVersion(root, workspace, "eslint");
+  const peer = PEERS.eslint;
+  if (version === undefined || version === "" || peer === undefined || atLeast(version, peer.minimum)) return undefined;
+  return { version, minimum: peer.minimum, command: inWorkspace(workspace, `${managerCommands(root).addDev} eslint@${peer.version}`) };
 }
 
 /** The install line for the runtime packages the starter files import and the workspace's package.json does not declare. */

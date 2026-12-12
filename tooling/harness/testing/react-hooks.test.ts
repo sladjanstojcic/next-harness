@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { runTool } from "../core/gates/run-tool.ts";
 import { HOOK_RULES } from "../presets/eslint-rules.ts";
-import { eslintPreset, expectedRules } from "../tools/eslint-preset.ts";
-import { adoptedElectron, DESK_APP, ELECTRON_LEGACY_CONFIG, SCAFFOLD } from "./electron-repo.ts";
+import { eslintPreset, expectedRules } from "../tools/eslint/eslint-preset.ts";
+import { adoptedElectron, DESK_APP, ELECTRON_LEGACY_CONFIG, SCAFFOLD } from "./repos/electron-repo.ts";
 import { APP, CNA_ESLINT, initialised, presetFindings, run, withPresetLines } from "./preset-fixture.ts";
 
 const ELECTRON = { path: "", shape: "electron-vite", next: false } as const;
@@ -109,9 +109,9 @@ describe("the hook rules beside a project's own react-hooks plugin", () => {
     "report once in %s, and not outside the renderer",
     async (_name, files, config) => {
       const component = `${R}/modules/notes/components/counter.tsx`;
-      const repo = adoptedElectron({ ...files, [component]: COUNTER, "src/main/notes/use-thing.ts": MAIN }, config);
+      const repo = adoptedElectron({ ...files, [component]: COUNTER, "src/main/lib/use-thing.ts": MAIN }, config);
       expect(hookFindings(repo.root, component)).toEqual(ERRORS);
-      expect(hookFindings(repo.root, "src/main/notes/use-thing.ts").filter((finding) => finding.startsWith("harness-"))).toEqual([]);
+      expect(hookFindings(repo.root, "src/main/lib/use-thing.ts").filter((finding) => finding.startsWith("harness-"))).toEqual([]);
       expect(aboutHooks(await runTool(repo.root, eslintPreset(repo.root, ELECTRON)))).toEqual([]);
     },
     240_000,

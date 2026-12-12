@@ -132,12 +132,22 @@ Plan „Code quality rules” je dobio fazu 6 s tri zadatka iz ovog istraživanj
 
 ## Šta nije provjereno
 
-- Proba je pokrenuta samo na kodu harness-a. Deset projekata nije pregledano, pa se pogoci na komponentama i serverskom kodu aplikacija ne znaju.
+[Provjere od 11. decembra 2026.](../../what-was-run.md#code-quality-rules) obuhvatile su i nova pravila i popravke za ESLint 10. Zato se broj nalaza ne može neposredno porediti s ranijom probom u kojoj se mijenjala samo verzija ESLinta.
+
+| Proba                                                                                 | Rezultat                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ažuriranje 6 pravih projekata                                                         | U svih 10 radnih prostora s ESLintom revizija je prijavila staru verziju, a init zatražio 10.16.0. ESLint je obradio 3066 datoteka bez pada. Makerkit nije dobio zahtjev za instalaciju. Poslije ažuriranja provjera je pala u svih 6 projekata. |
+| Ručno pročitani nalazi                                                                | Potvrđeno je 58 od 59, među njima svih 10 ugniježdenih uslovnih izraza u `.tsx` datotekama. Sporan je 1 nalaz za odbačenu grešku.                                                                                                                |
+| Po 1 novi red bez grananja u 5 datoteka s testovima u projektu s više radnih prostora | U 2 od 5 datoteka pokrivenost je ostala ispod 80 % samo zbog starih grana.                                                                                                                                                                       |
+| Svježi Electron projekat                                                              | Init je zatražio ESLint 10.16.0. Provjera je prošla uz `version: 'detect'`.                                                                                                                                                                      |
+| Svježi Node servis i paket                                                            | Prošlo je 19 koraka. Bez zajedničkog pretka u Gitu preskočena su 4. Servis je odgovorio na `/health`.                                                                                                                                            |
+| Sesije u Next.js i Electron projektu                                                  | U oba je revizija prijavila povratak na ESLint 9. Linter je prijavio gubitak uzroka greške i test bez provjere. U Next.js projektu bez `harness.config.ts` revizija je otkrila i ugniježdenu postavku ESLinta.                                   |
+
+- Prvobitna proba svih kandidata na kodu harness-a nije ponovljena na svih deset projekata iz istraživanja.
 - Pravila koja traže podatke o tipovima nisu pokrenuta: `no-misused-promises`, `prefer-readonly`, `naming-convention` i ostatak skupa `strict-type-checked`.
-- Korak pokrivenosti je mjeren samo na kodu harness-a i u probnom projektu. Rad u projektu s više radnih prostora nije mjeren.
+- Proba pokrivenosti u projektu s više radnih prostora ne pokazuje koliko često ranije nepokrivene grane blokiraju stvarne izmjene.
 - `sonarjs/no-ignored-exceptions` nije dalo pogodak ni na namjerno lošem uzorku s praznim `catch`. Nije provjereno traži li podatke o tipovima.
 - Dvanaest pogodaka koje daje samo Biome nije pročitano.
-- Pod ESLintom 10 nije pokrenuta nijedna sesija agenta. Svježi početni projekat za Node servis ne postoji, pa je taj oblik provjeren samo na pravom projektu. Popravke iz zadatka 15 nisu napisane, pa su provjereni uzroci, a ne rješenja. Plan sve troje provjerava u zadatku 17, u koracima 5 do 9.
 - Stranice Sonara ne kažu gdje se kod obrađuje kad analizu pokreće CI. Pripadnost autora rada „Code Red” firmi CodeScene nije provjerena. Posljednja verzija Qlty CLI-ja nije nađena.
 - Brojevi Anthropica, OpenAI-ja i Greptilea su tvrdnje proizvođača i nisu nezavisno potvrđeni.
 - Za dvije izmjerene praznine među provjerenim kandidatima nije nađen alat: opcija koju nijedan pozivalac ne šalje i pomoćna funkcija iste namjene s drugačijim tijelom. knip gleda izvoze i datoteke, a jscpd kopije teksta.

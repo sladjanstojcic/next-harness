@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeRepo } from "./temp-repo.ts";
-import { pocketbaseRepo } from "./pocketbase/pocketbase-repo.ts";
+import { pocketbaseRepo } from "./repos/pocketbase-repo.ts";
 import { harnessKnip, harnessKnipPackage, harnessKnipWorkspace } from "../presets/knip.ts";
 
 const PACKAGE = JSON.stringify({ dependencies: { "server-only": "0.0.1" }, devDependencies: { "@eslint/js": "9.39.5", eslint: "9.39.5" } });
@@ -10,7 +10,7 @@ describe("the knip preset", () => {
     const repo = makeRepo({ "package.json": PACKAGE, "src/shared/lib/env.ts": "export const env = {};\n" });
     expect(harnessKnip(repo.root)).toEqual({
       next: true,
-      entry: ["src/shared/lib/env.ts"],
+      entry: ["src/shared/lib/env.ts!"],
       ignore: ["tooling/harness/**"],
       ignoreDependencies: ["server-only", "@eslint/js"],
     });
@@ -60,6 +60,13 @@ describe("the knip preset", () => {
     expect(harnessKnipWorkspace({}, repo.root).ignoreDependencies).toEqual(["server-only"]);
   });
 
+  it("lists the scripts in scripts/ as plain entries, run with node, and leaves knip's default project alone", () => {
+    const repo = makeRepo({ "package.json": "{}", "scripts/rename.ts": "" });
+    const workspace = harnessKnipWorkspace({}, repo.root);
+    expect(workspace.entry).toEqual(["scripts/**/*.{js,mjs,cjs,ts,mts,cts}"]);
+    expect(workspace).not.toHaveProperty("project");
+  });
+
   it("gives a package the files its exports point at as entries, and judges their exports too", () => {
     const manifest = {
       name: "@repo/billing",
@@ -81,7 +88,7 @@ describe("the knip preset", () => {
     };
     const repo = makeRepo({ ...files, "packages/billing/package.json": JSON.stringify(manifest) });
     expect(harnessKnipPackage(`${repo.root}/packages/billing`)).toEqual({
-      entry: ["src/index.ts", "src/server.ts", "src/ui/*.tsx"],
+      entry: ["src/index.ts!", "src/server.ts!", "src/ui/*.tsx!"],
       includeEntryExports: true,
       ignore: ["prettier.config.ts"],
       ignoreDependencies: ["server-only"],

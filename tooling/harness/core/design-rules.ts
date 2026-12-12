@@ -18,6 +18,7 @@ export function designRulesFile(root: string): string | undefined {
       fs.lstatSync(path.join(root, file));
       return true;
     } catch {
+      // lstat fails only when nothing stands at this path or the path cannot be reached
       return false;
     }
   });

@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { makeRepo } from "../testing/temp-repo.ts";
 import { oxc } from "./oxc.ts";
 import type { ToolStep } from "../core/gates/run-tool.ts";
+import { WEAK_MATCHERS } from "../presets/eslint-rules.ts";
+import { SPLIT_ADVICE } from "../shapes/limits.ts";
 import { placeStep } from "./tool-set.ts";
 
 const DIR = "/repo/apps/web";
@@ -54,6 +56,44 @@ describe("oxlint findings", () => {
             }`;
     expect(oxc.lint.files(DIR, ["syntax.ts"], false).findings(syntax, 1)).toEqual([
       { rule: "oxlint", file: "syntax.ts", line: 1, message: "Unexpected token" },
+    ]);
+  });
+
+  it("size findings carry the split advice", () => {
+    const sizes = `{ "diagnostics": [{"message": "File has too many lines (260).","code": "eslint(max-lines)","severity": "error","filename": "long.ts","labels": [{"span": {"offset": 0,"length": 0,"line": 260,"column": 1}}]},
+{"message": "The function has too many lines (90).","code": "eslint(max-lines-per-function)","severity": "error","filename": "long.ts","labels": [{"span": {"offset": 0,"length": 0,"line": 3,"column": 1}}]}] }`;
+    const messages = [oxc.lint.files(DIR, ["long.ts"], false), oxc.lint.all(DIR)].flatMap((step) => step.findings(sizes, 1).map((finding) => finding.message));
+    expect(messages).toEqual([
+      `File has too many lines (260). ${SPLIT_ADVICE}`,
+      `The function has too many lines (90). ${SPLIT_ADVICE}`,
+      `File has too many lines (260). ${SPLIT_ADVICE}`,
+      `The function has too many lines (90). ${SPLIT_ADVICE}`,
+    ]);
+  });
+
+  it("the owned pass keeps the limit oxlint 1.87.0 states for the function rules, and splits only a long function", () => {
+    const functions = `{ "diagnostics": [
+{"message":"function \`c\` has a complexity of 21. Maximum allowed is 20.","code":"eslint(complexity)","severity":"error","filename":"cx.ts","labels":[{"span":{"line":1}}]},
+{"message":"Function 'd' has too many parameters (6). Maximum allowed is 5.","code":"eslint(max-params)","severity":"error","filename":"deep.ts","labels":[{"span":{"line":1}}]},
+{"message":"Blocks are nested too deeply (5). Maximum allowed is 4.","code":"eslint(max-depth)","severity":"error","filename":"deep.ts","labels":[{"span":{"line":2}}]},
+{"message":"The function \`long\` has too many lines (81). Maximum allowed is 80.","code":"eslint(max-lines-per-function)","severity":"error","filename":"long.ts","labels":[{"span":{"line":1}}]}] }`;
+    expect(oxc.lint.owned?.(DIR, ["cx.ts", "deep.ts", "long.ts"]).findings(functions, 1)).toEqual([
+      { rule: "complexity", file: "cx.ts", line: 1, message: "function `c` has a complexity of 21. Maximum allowed is 20." },
+      { rule: "max-params", file: "deep.ts", line: 1, message: "Function 'd' has too many parameters (6). Maximum allowed is 5." },
+      { rule: "max-depth", file: "deep.ts", line: 2, message: "Blocks are nested too deeply (5). Maximum allowed is 4." },
+      {
+        rule: "max-lines-per-function",
+        file: "long.ts",
+        line: 1,
+        message: `The function \`long\` has too many lines (81). Maximum allowed is 80. ${SPLIT_ADVICE}`,
+      },
+    ]);
+  });
+
+  it("the owned pass ends a restricted matcher's finding with the matcher's message, which oxlint 1.97.0 leaves in help", () => {
+    const weak = `{ "diagnostics": [{"message": "Use of \`toBeDefined\` is disallowed","code": "vitest(no-restricted-matchers)","severity": "error","help": "${WEAK_MATCHERS.toBeDefined}","filename": "src/a.test.ts","labels": [{"span": {"offset": 72,"length": 11,"line": 2,"column": 36}}]}] }`;
+    expect(oxc.lint.owned?.(DIR, ["src/a.test.ts"]).findings(weak, 1)).toEqual([
+      { rule: "no-restricted-matchers", file: "src/a.test.ts", line: 2, message: `Use of \`toBeDefined\` is disallowed. ${WEAK_MATCHERS.toBeDefined}` },
     ]);
   });
 

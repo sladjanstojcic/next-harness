@@ -9,12 +9,16 @@
     },
     {
       "name": "module-public-api",
-      "comment": "Import another module through index.ts, server.ts or actions/<name>-action.ts; keep internal imports inside their own module.",
+      "comment": "Import another module through index.ts, server.ts or actions/<name>-action.ts, which may sit in one area folder; keep internal imports inside their own module.",
       "severity": "error",
       "from": { "path": "^(?:src/)?(?:(app|modules/([^/]+))/|[^/]+\\.ts$)" },
       "to": {
         "path": "^(?:src/)?modules/([^/]+)/",
-        "pathNot": ["^(?:src/)?modules/$2/", "^(?:src/)?modules/[^/]+/(?:index\\.ts|server\\.ts|actions/[^/]+-action\\.ts)$"]
+        "pathNot": [
+          "^(?:src/)?modules/$2/",
+          "^(?:src/)?modules/[^/]+/(?:index\\.ts|server\\.ts|actions/[^/]+-action\\.ts|actions/[^/]+/[^/]+-action\\.ts)$",
+          "\\.fixture\\.tsx?$"
+        ]
       }
     },
     {
@@ -28,14 +32,14 @@
       "name": "domain-pure-core",
       "comment": "Put Node I/O in src/modules/<module>/server/; keep domain/ functions pure.",
       "severity": "error",
-      "from": { "path": "^(?:src/)?modules/[^/]+/domain/", "pathNot": "\\.test\\.tsx?$" },
+      "from": { "path": "^(?:src/)?modules/[^/]+/domain/", "pathNot": "\\.(?:test(?:-d)?|fixture)\\.tsx?$" },
       "to": { "dependencyTypes": ["core"] }
     },
     {
       "name": "domain-pure-path",
       "comment": "Put React UI in components/ and Next or I/O code in server/ or actions/; keep domain/ functions pure.",
       "severity": "error",
-      "from": { "path": "^(?:src/)?modules/[^/]+/domain/", "pathNot": "\\.test\\.tsx?$" },
+      "from": { "path": "^(?:src/)?modules/[^/]+/domain/", "pathNot": "\\.(?:test(?:-d)?|fixture)\\.tsx?$" },
       "to": { "path": ["(^|/)(react|react-dom|next)(/|$)", "/(components|server|actions)/", "^(?:src/)?modules/[^/]+/server\\.ts$"] }
     },
     {
@@ -49,7 +53,7 @@
       "name": "domain-not-backend",
       "comment": "Read data through the backend client in src/modules/<module>/server/ and pass it into domain/; keep domain/ functions pure.",
       "severity": "error",
-      "from": { "path": "^(?:src/)?modules/[^/]+/domain/", "pathNot": "\\.test\\.tsx?$" },
+      "from": { "path": "^(?:src/)?modules/[^/]+/domain/", "pathNot": "\\.(?:test(?:-d)?|fixture)\\.tsx?$" },
       "to": { "path": "^(?:src/)?backend/" }
     },
     {
@@ -61,10 +65,10 @@
     },
     {
       "name": "not-to-test",
-      "comment": "Keep test fixtures and assertions in colocated *.test.ts(x) files; move reusable production logic to domain/ or src/shared/lib/.",
+      "comment": "No production code imports a test or a fixture: a stand-in tests share is <name>.fixture.ts, used by tests only.",
       "severity": "error",
-      "from": { "pathNot": "\\.test\\.tsx?$" },
-      "to": { "path": "\\.test\\.tsx?$" }
+      "from": { "pathNot": "\\.(?:test(?:-d)?|fixture)\\.tsx?$" },
+      "to": { "path": "\\.(?:test|fixture)\\.tsx?$" }
     }
   ],
   "options": {

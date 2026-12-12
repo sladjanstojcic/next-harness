@@ -15,10 +15,13 @@ describe("auditContent", () => {
     expect(rules(file, '// import "server-only";')).toEqual(["server-only"]);
   });
 
-  it.each(["src/modules/a/server/get-a.test.ts", "src/modules/a/server/get-a.test.tsx"])("does not require server-only in colocated tests: %s", (file) => {
-    expect(rules(file, "export {};")).toEqual([]);
-    expect(rules(file, "Date.now();")).toEqual(["test-determinism"]);
-  });
+  it.each(["src/modules/a/server/get-a.test.ts", "src/modules/a/server/get-a.test.tsx", "src/modules/a/server/store.fixture.ts"])(
+    "does not require server-only in colocated tests and fixtures: %s",
+    (file) => {
+      expect(rules(file, "export {};")).toEqual([]);
+      expect(rules(file, "Date.now();")).toEqual(["test-determinism"]);
+    },
+  );
 
   it.each([
     ['"use server"; export const save = defineAction(schema, handler);', []],

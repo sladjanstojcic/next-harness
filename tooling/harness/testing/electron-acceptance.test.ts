@@ -12,9 +12,9 @@ import { initHarness } from "../core/init/init.ts";
 import { initLegacy } from "../core/legacy.ts";
 import { resolveHarness } from "../core/path-check.ts";
 import { stateDir } from "../core/state/state-file.ts";
-import { eslintPreset } from "../tools/eslint-preset.ts";
+import { eslintPreset } from "../tools/eslint/eslint-preset.ts";
 import { toolWorkspaces } from "../tools/index.ts";
-import { adoptedElectron, commitAll, ELECTRON_LEGACY, ELECTRON_LEGACY_CONFIG, electronProject, DESK_APP } from "./electron-repo.ts";
+import { adoptedElectron, commitAll, ELECTRON_LEGACY, ELECTRON_LEGACY_CONFIG, electronProject, DESK_APP } from "./repos/electron-repo.ts";
 import { run } from "./preset-fixture.ts";
 import type { RepoFixture } from "./temp-repo.ts";
 
@@ -71,7 +71,7 @@ describe("Desk App, an electron-vite project in the shape's layout, adopted with
           "created knip.config.ts: harness preset",
           "created .dependency-cruiser.json: harness preset",
           "updated tsconfig.node.json: include scripts/**/*.ts, e2e/**/*.ts, exclude tooling/harness, harness.config.ts, eslint.config.mjs, knip.config.ts",
-          "updated .gitignore: *.tsbuildinfo",
+          "updated .gitignore: *.tsbuildinfo, reports/mutation/, .stryker-tmp/",
         ].join("\n"),
       );
       expect(repo.report).toContain("Run the full gate: pnpm run check");
@@ -93,9 +93,12 @@ describe("Desk App, an electron-vite project in the shape's layout, adopted with
       commitAll(repo);
 
       const result = await ciGate(fs.realpathSync(repo.root));
-      expect(result.report.split("\n")).toEqual(
-        ["prettier", "eslint", "eslint-preset", "tsc", "audit", "depcruise", "knip", "jscpd", "vitest", "build"].map((step) => `${step}: passed`),
-      );
+      expect(result.report.split("\n")).toEqual([
+        ...["prettier", "eslint", "eslint-preset", "tsc", "audit", "depcruise", "knip", "jscpd", "knip-production", "vitest"].map((step) => `${step}: passed`),
+        "stryker: skipped (no merge base)",
+        "branch-coverage: skipped (no merge base)",
+        "build: passed",
+      ]);
       expect(result.passed).toBe(true);
       // The stub of the build that is not installed here ran in the project folder.
       expect(fs.existsSync(path.join(repo.root, "out/main/index.js"))).toBe(true);
@@ -147,13 +150,13 @@ describe("Desk App, an electron-vite project in the shape's layout, adopted with
       expect(DESK_APP["tsconfig.json"]).not.toContain("paths");
       const files: Record<string, string> = {
         [`${TASKS}/components/bad-view.tsx`]:
-          'import { readFileSync } from "node:fs";\nimport { ipcRenderer } from "electron";\nimport { store } from "../../../../../main/storage/client";\nimport { countLabel } from "@renderer/modules/notes/domain/count";\n\nexport const view = [readFileSync, ipcRenderer, store, countLabel];\n',
-        "src/main/storage/client.ts":
-          'import { createElement } from "react";\nimport { App } from "../../renderer/src/app";\nimport { format } from "@renderer/shared/lib/format";\n\nexport const store = [createElement, App, format];\n',
+          'import { readFileSync } from "node:fs";\nimport { ipcRenderer } from "electron";\nimport { store } from "../../../../../main/modules/notes/data/client";\nimport { countLabel } from "@renderer/modules/notes/domain/count";\n\nexport const view = [readFileSync, ipcRenderer, store, countLabel];\n',
+        "src/main/modules/notes/data/client.ts":
+          'import { createElement } from "react";\nimport { App } from "../../../../renderer/src/app";\nimport { format } from "@renderer/shared/lib/format";\n\nexport const store = [createElement, App, format];\n',
         "src/shared/bad.ts":
           'import { join } from "node:path";\nimport { app } from "electron";\nimport { App } from "../renderer/src/app";\nimport { format } from "@renderer/shared/lib/format";\n\nexport const bad = [join, app, App, format];\n',
         "src/preload/bad.ts":
-          'import { join } from "node:path";\nimport { store } from "../main/storage/client";\nimport { format } from "@renderer/shared/lib/format";\n\nexport const bad = [join, store, format];\n',
+          'import { join } from "node:path";\nimport { store } from "../main/modules/notes/data/client";\nimport { format } from "@renderer/shared/lib/format";\n\nexport const bad = [join, store, format];\n',
         [`${R}/app.tsx`]: 'import { countLabel } from "@renderer/modules/notes/domain/count";\n\nexport const App = countLabel;\n',
         [`${R}/shared/lib/format.ts`]: format,
         [`${R}/shared/lib/bad.ts`]: 'import { total } from "@renderer/modules/tasks";\n\nexport const bad = total;\n',
@@ -173,7 +176,7 @@ describe("Desk App, an electron-vite project in the shape's layout, adopted with
         "contract-pure-path src/shared/bad.ts": 3,
         [`domain-pure-path ${TASKS}/domain/second.ts`]: 1,
         // React, the renderer by a relative path and through its alias; from preload, through the alias.
-        "main-no-renderer src/main/storage/client.ts": 3,
+        "main-no-renderer src/main/modules/notes/data/client.ts": 3,
         "main-no-renderer src/preload/bad.ts": 1,
         // A module's internals through the alias, from another module and from app.tsx.
         [`module-public-api ${TASKS}/components/bad-view.tsx`]: 1,
@@ -196,7 +199,7 @@ describe("Desk App, an electron-vite project in the shape's layout, adopted with
       );
       expect(restricted).toEqual({
         [`${TASKS}/components/bad-view.tsx`]: ["node:fs", "electron"],
-        "src/main/storage/client.ts": ["react", "@renderer/shared/lib/format"],
+        "src/main/modules/notes/data/client.ts": ["react", "@renderer/shared/lib/format"],
         "src/shared/bad.ts": ["node:path", "electron", "@renderer/shared/lib/format"],
         "src/preload/bad.ts": ["node:path", "@renderer/shared/lib/format"],
         [`${R}/app.tsx`]: [],

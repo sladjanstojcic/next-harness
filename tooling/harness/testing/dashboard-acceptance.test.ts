@@ -4,7 +4,7 @@ import { ciGate } from "../core/gates/ci-gate.ts";
 import * as runner from "../core/gates/run-tool.ts";
 import { parseEvent } from "../core/hooks/event.ts";
 import { handleEvent } from "../core/hooks/handle.ts";
-import { DASHBOARD_LEGACY, DASHBOARD_LEGACY_FILES, DASHBOARD_MIGRATION, dashboardRepo, dashboardRepoWithoutSrc } from "./dashboard-repo.ts";
+import { DASHBOARD_LEGACY, DASHBOARD_LEGACY_FILES, DASHBOARD_MIGRATION, dashboardRepo, dashboardRepoWithoutSrc } from "./repos/dashboard-repo.ts";
 import type { RepoFixture } from "./temp-repo.ts";
 
 afterEach(() => vi.restoreAllMocks());

@@ -7,9 +7,9 @@ import { toolScripts } from "../core/init/tool-configs.ts";
 import { resolveHarness } from "../core/path-check.ts";
 import { harnessRuleBlocks } from "../presets/eslint-rules.ts";
 import { harnessKnipElectron } from "../presets/knip.ts";
-import { eslintPresetLines, expectedRules, exportsCall, presetCall } from "../tools/eslint-preset.ts";
+import { eslintPresetLines, expectedRules, exportsCall, presetCall } from "../tools/eslint/eslint-preset.ts";
 import { aliasesOf, cruiserAliases, fullTypecheck, incrementalTypecheck, reportTypecheck, typecheckProjects } from "../tools/typescript.ts";
-import { ELECTRON_CONFIG, DESK_APP } from "./electron-repo.ts";
+import { ELECTRON_CONFIG, DESK_APP } from "./repos/electron-repo.ts";
 import { makeRepo } from "./temp-repo.ts";
 
 const ELECTRON = { path: "", shape: "electron-vite", next: false } as const;
@@ -84,7 +84,7 @@ describe("the ESLint preset for the electron layout", () => {
     expect(restricted(`${R}/modules/notes/domain/total.ts`)).toContain("A domain/ rule is plain TypeScript");
     expect(restricted(`${R}/modules/notes/domain/total.test.ts`)).not.toContain("A domain/ rule is plain TypeScript");
     expect(restricted("src/shared/notes.ts")).toContain("All three parts load src/shared/");
-    expect(restricted("src/main/storage/client.ts")).toContain("they take no window code and no React");
+    expect(restricted("src/main/modules/notes/data/client.ts")).toContain("they take no window code and no React");
     expect(restricted("src/preload/index.ts")).toContain("A preload script is the bridge and nothing more");
     expect(restricted("electron.vite.config.ts")).toBe('"none"');
   });
@@ -106,9 +106,9 @@ describe("the ESLint preset for the electron layout", () => {
   it("judges packages and aliases only: a relative path is dependency-cruiser's, so an area folder named main or modules is no finding", () => {
     expect(denies(`${R}/modules/notes/components/side/row.tsx`, "../main/panel")).toBe(false);
     expect(denies(`${R}/shared/components/layout/frame.tsx`, "../modules/menu")).toBe(false);
-    expect(denies("src/main/storage/client.ts", "../../renderer/src/app")).toBe(false);
+    expect(denies("src/main/modules/notes/data/client.ts", "../../../../renderer/src/app")).toBe(false);
     expect(denies(`${R}/shared/components/layout/frame.tsx`, "@/modules/notes")).toBe(true);
-    expect(denies("src/main/storage/client.ts", "@/shared/lib/money")).toBe(true);
+    expect(denies("src/main/modules/notes/data/client.ts", "@/shared/lib/money")).toBe(true);
     expect(denies("src/shared/notes.ts", "@/shared/lib/money")).toBe(true);
   });
 
@@ -118,9 +118,9 @@ describe("the ESLint preset for the electron layout", () => {
     expect({ renderer: aliases.renderer, contract: aliases.contract }).toEqual({ renderer: ["@renderer/"], contract: ["@shared/"] });
     expect(Object.keys(aliases.paths).sort()).toEqual(["@renderer/*", "@shared/*"]);
     expect(aliases.paths["@renderer/*"]).toEqual([path.join(root, "src/renderer/src/*")]);
-    expect(denies("src/main/storage/client.ts", "@renderer/shared/lib/money", aliases)).toBe(true);
+    expect(denies("src/main/modules/notes/data/client.ts", "@renderer/shared/lib/money", aliases)).toBe(true);
     expect(denies(`${R}/shared/lib/money.ts`, "@renderer/modules/notes", aliases)).toBe(true);
-    expect(denies("src/main/storage/client.ts", "@/shared/lib/money", aliases)).toBe(false);
+    expect(denies("src/main/modules/notes/data/client.ts", "@/shared/lib/money", aliases)).toBe(false);
     expect(denies("src/preload/index.ts", "@shared/notes", aliases)).toBe(false);
     // Without a readable tsconfig the layout's own two aliases stand.
     const bare = makeRepo();
@@ -172,16 +172,20 @@ describe("the ESLint preset for the electron layout", () => {
     // The same ban as no-console, as a rule whose message says where logging belongs.
     const banned = expectedRules("src/main/index.ts", "electron");
     expect(banned["no-console"]).toBe("off");
-    expect(JSON.stringify(banned["no-restricted-properties"])).toContain("src/main/logging/log.ts");
+    expect(JSON.stringify(banned["no-restricted-properties"])).toContain("src/main/lib/log.ts");
     // Preload and renderer cannot import that helper, so their message does not send them to it.
     for (const file of [`${R}/app.tsx`, "src/preload/index.ts"]) {
       const outside = JSON.stringify(expectedRules(file, "electron")["no-restricted-properties"]);
       expect(outside, file).toContain("Do not log here: let the error throw, or send it to the main process over a channel");
-      expect(outside, file).not.toContain("Log through a file named log.ts");
+      expect(outside, file).not.toContain("Log through src/main/lib/log.ts");
     }
-    expect(JSON.stringify(expectedRules("src/shared/notes.ts", "electron")["no-restricted-properties"])).toContain("src/main/logging/log.ts");
-    for (const file of ["src/main/logging/log.ts", "scripts/release.ts"])
-      expect(expectedRules(file, "electron")["no-restricted-properties"], file).toBeUndefined();
+    // The contract cannot import the main process's helper either, so it hands the error to its caller.
+    const contract = JSON.stringify(expectedRules("src/shared/notes.ts", "electron")["no-restricted-properties"]);
+    expect(contract).toContain("Do not log here: return or throw the error so its caller can log it");
+    expect(contract).not.toContain("Log through src/main/lib/log.ts");
+    for (const file of ["src/main/lib/log.ts", "scripts/release.ts"]) expect(expectedRules(file, "electron")["no-restricted-properties"], file).toBeUndefined();
+    for (const file of ["src/main/modules/notes/data/log.ts", "src/main/app/log.ts", "src/main/log.ts"])
+      expect(JSON.stringify(expectedRules(file, "electron")["no-restricted-properties"]), file).toContain("Log through src/main/lib/log.ts");
   });
 });
 
@@ -189,7 +193,7 @@ describe("the knip preset for an electron-vite workspace", () => {
   it("names the entries of the three processes and ignores the generated code and harness.config.ts", () => {
     const { root } = project();
     expect(harnessKnipElectron(root)).toEqual({
-      entry: ["electron.vite.config.ts", "src/main/index.ts", "src/preload/index.ts", "src/renderer/index.html", `${R}/main.tsx`],
+      entry: ["electron.vite.config.ts", "src/main/index.ts!", "src/preload/index.ts!", "src/renderer/index.html!", `${R}/main.tsx!`],
       ignore: [`${R}/shared/ui/**`, "harness.config.ts", "tooling/harness/**"],
       ignoreDependencies: [],
     });
@@ -203,7 +207,7 @@ describe("the knip preset for an electron-vite workspace", () => {
     });
     expect(harnessKnipElectron(repo.root)).toEqual({
       ignoreWorkspaces: ["tooling/harness"],
-      workspaces: { ".": { entry: ["src/main/index.ts"], ignore: [], ignoreDependencies: [] } },
+      workspaces: { ".": { entry: ["src/main/index.ts!"], ignore: [], ignoreDependencies: [] } },
     });
   });
 });

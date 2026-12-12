@@ -22,14 +22,11 @@ const PRESETS = [
   "tooling/harness/shapes/limits.ts",
   "tooling/harness/shapes/shape.ts",
   "tooling/harness/shapes/tool-config-names.ts",
-  "tooling/harness/shapes/pocketbase/own-tools.ts",
-  "tooling/harness/shapes/node/server-condition.ts",
   "tooling/harness/core/init/bootstrap.ts",
   "tooling/harness/core/init/files.ts",
   "tooling/harness/core/upstream.ts",
-  ...filesUnder("tooling/harness/presets"),
-  // The guides' own test imports the shapes, which a fixture does not hold; a related-test run there would fail on it.
-  ...filesUnder("tooling/harness/guides").filter((file) => !file.endsWith(".test.ts")),
+  // The presets' own tests import harness files a fixture does not hold; a related-test run there would fail on them.
+  ...[...filesUnder("tooling/harness/presets"), ...filesUnder("tooling/harness/guides")].filter((file) => !file.endsWith(".test.ts")),
 ];
 
 /** A project from this template; `stack` gives it the components.json the template has, for a test that runs the full audit. */

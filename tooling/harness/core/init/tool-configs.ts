@@ -2,13 +2,23 @@ import fs from "node:fs";
 import path from "node:path";
 import { buildsNext, sourcePaths, sourceRootOf, type WorkspaceEntry } from "../../config.ts";
 import { TOOL_CONFIG_NAMES } from "../../shapes/tool-config-names.ts";
-import { cruisedBeside, jscpdOutput } from "../../tools/analysis.ts";
-import { eslintPresetLines, exportedName, exportsCall, presetCall, presetImport } from "../../tools/eslint-preset.ts";
+import { jscpdOutput } from "../../tools/analysis.ts";
+import { eslintPresetLines, exportedName, exportsCall, presetCall, presetImport } from "../../tools/eslint/eslint-preset.ts";
 import { isObject, readJson, starterSteps, writer, type Step } from "./files.ts";
-import { BUNDLE_IGNORED, developsHarness, formatIgnored, gitignoreStep, IGNORED, ignoreEntriesStep, rootIgnored, templateConfigSteps } from "./ignore-files.ts";
+import {
+  BUNDLE_IGNORED,
+  developsHarness,
+  formatIgnored,
+  gitignoreStep,
+  IGNORED,
+  ignoreEntriesStep,
+  MUTATION_IGNORED,
+  rootIgnored,
+  templateConfigSteps,
+} from "./ignore-files.ts";
 import { typecheckProjects } from "../../tools/typescript.ts";
 import { tsconfigSteps } from "./tsconfig-step.ts";
-import { cruiserPreset, knipPreset, vitestLines, vitestText } from "./shape-presets/shape-presets.ts";
+import { cruiserPreset, knipPreset, vitestLines, vitestText } from "./shapes/shape-presets.ts";
 import { LINT_SCRIPT } from "./wiring.ts";
 
 interface ToolConfig {
@@ -81,6 +91,7 @@ function packageJson(root: string, workspace: WorkspaceEntry): Record<string, un
   try {
     return readJson(path.join(root, workspace.path, "package.json"), "package.json") ?? {};
   } catch {
+    // a package.json that is not a JSON object declares no test script or tool key, and init does not edit it here
     return {};
   }
 }
@@ -91,6 +102,8 @@ function packageJson(root: string, workspace: WorkspaceEntry): Record<string, un
  */
 export function runsOwnTests(root: string, workspace: WorkspaceEntry): string | undefined {
   if (workspace.test !== undefined) return workspace.test;
+  // An older node-client-server workspace's test script runs node --test; its tests now run on Vitest.
+  if (workspace.shape === "node-client-server") return undefined;
   const { scripts } = packageJson(root, workspace);
   const test = isObject(scripts) ? scripts.test : undefined;
   return typeof test === "string" && !/\bvitest\b/.test(test) ? "test" : undefined;
@@ -128,7 +141,7 @@ export function toolConfigStep(root: string, workspace: WorkspaceEntry, tool: To
 }
 
 /** An app has build output and vendored UI to ignore; a package has neither. */
-const isApp = (workspace: WorkspaceEntry): boolean => workspace.shape !== "package";
+export const isApp = (workspace: WorkspaceEntry): boolean => workspace.shape !== "package";
 
 /** The tools whose config a workspace gets: Vitest only where the gates run it, Playwright only for a Next app the gates build. */
 function toolsOf(root: string, workspace: WorkspaceEntry): ToolConfig[] {
@@ -185,15 +198,14 @@ export function toolScripts(workspace: WorkspaceEntry, dir = "", starter = false
   const projects = typecheckProjects(dir, workspace);
   const sources = sourceRootOf(workspace) === "" ? sourcePaths(dir, "", soon).join(" ") : "src";
   const analysis = {
-    depcruise: `depcruise ${[sources, ...cruisedBeside(dir, workspace)].join(" ")} --config .dependency-cruiser.json`,
+    depcruise: `depcruise ${sources} --config .dependency-cruiser.json`,
     knip: "knip",
     jscpd: [`jscpd ${sources} --config ${presetImport(workspace.path, "jscpd.json")}`, ...jscpdOutput(workspace.shape)].join(" "),
   };
   return {
     lint: LINT_SCRIPT,
     typecheck: workspace.next ? "next typegen && tsc --noEmit" : projects.map((project) => `tsc --noEmit -p ${project}`).join(" && ") || "tsc --noEmit",
-    // A node-client-server workspace's test script is its own, which harness.config.ts names.
-    ...(workspace.shape === "node-client-server" ? {} : { test: "vitest run" }),
+    test: "vitest run",
     ...analysis,
     format: "prettier --write .",
   };
@@ -204,7 +216,7 @@ export function toolConfigSteps(root: string, workspace: WorkspaceEntry, force: 
   const browser = buildsNext(workspace);
   const app = isApp(workspace);
   const withoutStarter = ["electron-vite", "vite-spa", "node-service", "node-client-server"].includes(workspace.shape);
-  const ignored = [...(BUNDLE_IGNORED[workspace.shape] ?? IGNORED), ...(workspace.path === "" ? rootIgnored(root) : [])];
+  const ignored = [...(BUNDLE_IGNORED[workspace.shape] ?? IGNORED), ...MUTATION_IGNORED, ...(workspace.path === "" ? rootIgnored(root) : [])];
   const ownHarness = developsHarness(root);
   return [
     ...toolsOf(root, workspace).map((tool) => toolConfigStep(root, workspace, tool)),

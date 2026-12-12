@@ -215,9 +215,9 @@ git add -A && git commit -m "Add the harness"
 pnpm run check
 ```
 
-Every tool runs once per workspace, and each app is built, so the output has 31 lines for this project.
-29 end in `passed`; `playwright (apps/docs)` and `playwright (apps/web)` end in `skipped` until the app
-has a test in `e2e/`. Below them, under "Pre-existing in legacy
+Every tool runs once per workspace, and each app is built, so the output has 40 lines for this project.
+32 end in `passed`. `playwright (apps/docs)` and `playwright (apps/web)` end in `skipped` until the app has a
+test in `e2e/`, and `stryker` and `branch-coverage` in each of the three workspaces say `skipped (no merge base)`. Below them, under "Pre-existing in legacy
 files (not blocking)", the old findings are printed as a count per tool, followed by the first few in
 full.
 

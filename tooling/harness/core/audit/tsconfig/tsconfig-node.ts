@@ -33,7 +33,7 @@ const REQUIRED: readonly { option: keyof ts.CompilerOptions; holds: (options: ts
   { option: "paths", holds: (o) => o.paths === undefined, set: "no paths; use package.json imports (#/*)", why: "Node does not apply tsconfig paths" },
 ];
 
-/** A node-client-server workspace reports a #/ import in bin/ and src/ as a package, so its imports stay relative. */
+/** A node-client-server workspace sends a #/ or @/ import in src/ to a relative one, so its imports stay relative. */
 const RELATIVE_PATHS = "no paths; imports are relative, with the .ts extension";
 
 /**

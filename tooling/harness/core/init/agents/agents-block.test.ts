@@ -92,35 +92,55 @@ describe("agentsStep", () => {
 
   for (const eol of ["\n", "\r\n"]) {
     const name = JSON.stringify(eol);
-    it(`appends after one blank line and keeps ${name} line endings`, () => {
-      for (const before of [`# Project${eol}${eol}Own rules.${eol}`, `# Project${eol}Own rules.`]) {
+    it(`puts the block first and the text after one blank line, with ${name} line endings`, () => {
+      for (const before of [`# Project${eol}${eol}Own rules.${eol}`, `# Project${eol}Own rules.`, `${eol}${eol}# Project${eol}`]) {
         const repo = makeRepo({ "AGENTS.md": before });
         const block = harnessBlock(repo.root).replaceAll("\n", eol);
-        expect(run(repo).status).toBe("updated");
-        const lead = before.endsWith(eol) ? `${before}${eol}` : `${before}${eol}${eol}`;
-        expect(repo.read("AGENTS.md")).toBe(`${lead}${block}${eol}`);
+        const step = run(repo);
+        expect(step).toMatchObject({ status: "updated", detail: "harness rules added at the top, your text kept" });
+        const own = before.replace(/^(\r?\n)+/, "");
+        expect(repo.read("AGENTS.md")).toBe(`${block}${eol}${eol}${own.endsWith(eol) ? own : `${own}${eol}`}`);
         expect(run(repo).status).toBe("unchanged");
       }
     });
 
-    it(`replaces a stale block in place with ${name} line endings and keeps both outer texts`, () => {
-      const beforeText = `# Project${eol}${eol}`;
+    it(`replaces a stale block at the top in place with ${name} line endings, leading blank lines kept`, () => {
       const afterText = `${eol}${eol}## Own section${eol}Text.`;
-      const repo = makeRepo({ "AGENTS.md": `${beforeText}${BLOCK_START}${eol}old${eol}${BLOCK_END}${afterText}` });
+      const repo = makeRepo({ "AGENTS.md": `${eol}${BLOCK_START}${eol}old${eol}${BLOCK_END}${afterText}` });
       const block = harnessBlock(repo.root).replaceAll("\n", eol);
       const step = run(repo);
-      expect(step.status).toBe("updated");
-      expect(step.detail).toContain("replaced");
-      expect(repo.read("AGENTS.md")).toBe(`${beforeText}${block}${afterText}`);
+      expect(step).toMatchObject({ status: "updated", detail: "harness rules replaced, your text kept" });
+      expect(repo.read("AGENTS.md")).toBe(`${eol}${block}${afterText}`);
       expect(run(repo).status).toBe("unchanged");
     });
   }
 
-  it("appends when the only markers sit inside a code fence", () => {
+  it("moves a block from the middle to the top and keeps the rest in order", () => {
+    const repo = makeRepo();
+    const block = harnessBlock(repo.root);
+    for (const stale of [block, `${BLOCK_START}\nold\n${BLOCK_END}`]) {
+      repo.write("AGENTS.md", `# Project\n\nOwn rules.\n\n${stale}\n\n## Own section\n    indented\nText.\n`);
+      const step = run(repo);
+      expect(step).toMatchObject({ status: "updated", detail: "harness rules moved to the top, your text kept" });
+      expect(repo.read("AGENTS.md")).toBe(`${block}\n\n# Project\n\nOwn rules.\n\n## Own section\n    indented\nText.\n`);
+      expect(run(repo).status).toBe("unchanged");
+    }
+  });
+
+  it("moves the block above the user's text with CRLF kept", () => {
+    const repo = makeRepo();
+    const block = harnessBlock(repo.root).replaceAll("\n", "\r\n");
+    repo.write("AGENTS.md", `# Project\r\n\r\nOwn rules.\r\n\r\n${block}\r\n\r\n## Own section\r\nText.\r\n`);
+    expect(run(repo).detail).toBe("harness rules moved to the top, your text kept");
+    expect(repo.read("AGENTS.md")).toBe(`${block}\r\n\r\n# Project\r\n\r\nOwn rules.\r\n\r\n## Own section\r\nText.\r\n`);
+    expect(run(repo).status).toBe("unchanged");
+  });
+
+  it("adds the block at the top when the only markers sit inside a code fence", () => {
     const before = `Example:\n\n\`\`\`md\n${BLOCK_START}\n${BLOCK_END}\n\`\`\`\n`;
     const repo = makeRepo({ "AGENTS.md": before });
     expect(run(repo).status).toBe("updated");
-    expect(repo.read("AGENTS.md")).toBe(`${before}\n${harnessBlock(repo.root)}\n`);
+    expect(repo.read("AGENTS.md")).toBe(`${harnessBlock(repo.root)}\n\n${before}`);
   });
 
   it("keeps a file with a stray marker, and a folder, and does not throw", () => {
@@ -216,7 +236,7 @@ describe("agentsSizeNote", () => {
     const small = makeRepo();
     expect(agentsSizeNote(small.root)).toEqual([]);
     const large = makeRepo({ "AGENTS.md": `${"x".repeat(40_000)}\n` });
-    const bytes = Buffer.byteLength(`${"x".repeat(40_000)}\n\n${harnessBlock(large.root)}\n`);
+    const bytes = Buffer.byteLength(`${harnessBlock(large.root)}\n\n${"x".repeat(40_000)}\n`);
     expect(agentsSizeNote(large.root)).toEqual([
       `AGENTS.md is ${String(bytes)} bytes; Codex stops reading project instructions at 32 KiB (project_doc_max_bytes). Shorten the part outside the harness block.`,
     ]);

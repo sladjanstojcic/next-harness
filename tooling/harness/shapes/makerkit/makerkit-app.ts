@@ -69,15 +69,23 @@ function checkLib(parts: readonly string[]): PathVerdict {
   if (inside.length === 1 && folder === "server")
     return checkArea(inside, "the route's _lib/server/", SOURCE, `Keep _lib/server/ for TypeScript server code ${LAYOUT}.`);
   if (inside.length === 1 && folder === "schema") {
-    return checkArea(inside, "the route's _lib/schema/", /\.schema(?:\.test)?\.ts$/, `Name Zod schemas <name>.schema.ts in _lib/schema/ ${LAYOUT}.`);
+    return checkArea(
+      inside,
+      "the route's _lib/schema/",
+      /\.schema(?:\.(?:test|fixture))?\.ts$/,
+      `Name Zod schemas <name>.schema.ts in _lib/schema/ ${LAYOUT}.`,
+    );
   }
   return deny("nesting", `Keep the route's _lib/ flat apart from server/ for server code and schema/ for Zod schemas ${LAYOUT}.`);
 }
 
+/** Where the private folders of an app/ path begin: no URL reads a folder from there on. */
+const firstPrivate = (folders: readonly string[]): number => folders.findIndex((part) => part.startsWith("_"));
+
 function checkApp(parts: readonly string[]): PathVerdict {
   const name = parts.at(-1) ?? "";
   const folders = parts.slice(0, -1);
-  const privateAt = folders.findIndex((part) => part.startsWith("_"));
+  const privateAt = firstPrivate(folders);
   const routeFolders = privateAt === -1 ? folders : folders.slice(0, privateAt);
   if (routeFolders.some((part) => !KEBAB.test(part) && !ROUTE_SEGMENT.test(part) && !INTERCEPTING_SEGMENT.test(part))) return deny("file-name", ROUTE_NAME);
   if (privateAt === -1) {
@@ -121,7 +129,7 @@ function checkPath(path: string): PathVerdict {
         `Keep components/ for app-wide React components; route-local UI goes in the route's _components/ ${LAYOUT}.`,
       );
     case "config":
-      return checkArea(inside, "config/", /\.config(?:\.test)?\.tsx?$/, `Name app configuration config/<name>.config.ts(x) ${LAYOUT}.`);
+      return checkArea(inside, "config/", /\.config(?:\.(?:test|fixture))?\.tsx?$/, `Name app configuration config/<name>.config.ts(x) ${LAYOUT}.`);
     case "lib":
       if (inside[0] === "server" && inside.length > 1)
         return checkArea(inside.slice(1), "lib/server/", SOURCE, `Keep lib/server/ for TypeScript server code ${LAYOUT}.`);
@@ -169,6 +177,10 @@ export const makerkitApp: Shape = {
   checkPath,
   vendored: [],
   jsExceptions: ["next.config.mjs", "postcss.config.mjs"],
+  toolEntry: (path) => {
+    const parts = path.split("/");
+    return parts[0] === "app" && firstPrivate(parts.slice(1, -1)) === -1 && isNextSpecialFile(parts.at(-1) ?? "", parts.length === 2);
+  },
   limits: { fileLines: MAX_FILE_LINES, folderFiles: MAX_FOLDER_FILES, pageLines: MAX_PAGE_LINES },
   folderGuidance: () => `Group route-local UI in a _components/<area>/ subfolder or move the feature into a package under packages/features/ ${LAYOUT}.`,
   sameNameScope: () => undefined,

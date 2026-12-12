@@ -33,9 +33,12 @@ export interface Shape {
   vendoredAdvice?: string;
   jsExceptions: readonly string[];
   routeRoot?: string;
+  /** A file a tool loads by its fixed name from a folder of its own, by its workspace-relative path: a route's page.tsx. */
+  toolEntry?(path: string): boolean;
   limits: { fileLines: number; folderFiles: number; pageLines: number };
-  /** Workspace-relative folders with no folder-size limit. */
+  /** Workspace-relative folders, and the folders below them, with no folder-size limit. */
   unlimitedFolders?: readonly string[];
+  /** The way out of a full folder, given its workspace-relative path. */
   folderGuidance(folder: string): string;
   sameNameScope(path: string): string | undefined;
   content: ContentProfile;
@@ -44,8 +47,13 @@ export interface Shape {
   ciAdvice?: string;
 }
 
-/** A colocated test or type test (Vitest's `<name>.test-d.ts`), which sits beside the file it tests and counts towards no folder's size. */
-export const TEST_FILE = /\.test(?:-d)?\.tsx?$/;
+/**
+ * Test code, which sits beside the code it covers and counts towards no folder's size: a test, a type test (Vitest's
+ * `<name>.test-d.ts`) or a fixture (`<name>.fixture.ts`), a stand-in several tests share. A rule that spares a test spares
+ * a fixture too. The group is the extension, so `.replace(TEST_FILE, "$1")` names the file the test code stands beside.
+ */
+export const TEST_FILE = /\.(?:test(?:-d)?|fixture)(\.tsx?)$/;
+export const untested = (file: string): string => file.replace(TEST_FILE, "$1");
 export const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const ROUTE_SEGMENT = /^(?:\[(?:\.\.\.)?[^.[\]]+\]|\[\[\.\.\.[^.[\]]+\]\]|\([^)]+\)|@[a-zA-Z0-9_-]+)$/;
 export const INTERCEPTING_SEGMENT = /^(?:\(\.{1,3}\))+[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -205,17 +213,26 @@ export function codeIndexBuilder(workspaceDir: string) {
     sortedEntries(join(workspaceDir, folder))
       .filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name) && !TEST_FILE.test(entry.name))
       .map((entry) => entry.name);
-  return { lines, section, sources };
+  const folders = (folder: string): string[] =>
+    sortedEntries(join(workspaceDir, folder))
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
+  /** A folder's source files, then those of each area subfolder as `<area>/<file>`. */
+  const withAreas = (folder: string): string[] => [
+    ...sources(folder),
+    ...folders(folder).flatMap((area) => sources(`${folder}/${area}`).map((file) => `${area}/${file}`)),
+  ];
+  return { lines, section, sources, folders, withAreas };
 }
 
 /** The code index of a layout with src/backend/, src/modules/<module>/index.ts and src/shared/lib/, as the Vite and Node shapes have. */
 export function backendModulesIndex(workspaceDir: string): string[] {
-  const { lines, section, sources } = codeIndexBuilder(workspaceDir);
-  section("src/backend", "src/backend", sources("src/backend"));
+  const { lines, section, withAreas } = codeIndexBuilder(workspaceDir);
+  section("src/backend", "src/backend", withAreas("src/backend"));
+  section("shared/lib", "src/shared/lib", withAreas("src/shared/lib"));
   for (const entry of sortedEntries(join(workspaceDir, "src/modules")).filter((entry) => entry.isDirectory())) {
     section(entry.name, `src/modules/${entry.name}`, ["index.ts"]);
   }
-  section("shared/lib", "src/shared/lib", sources("src/shared/lib"));
   return lines;
 }
 
@@ -237,14 +254,29 @@ export function readsImportMetaEnv(compiler: typeof ts, node: ts.Node): boolean 
 export interface SharedFolderText {
   shape: string;
   nesting: string;
-  generic: PathVerdict;
+  /** The denial of an area subfolder whose name is not kebab-case. */
+  name: string;
+  /** The denial of a generic area name in shared/components/, hooks/ or lib/, given the folder's name. */
+  generic(folder: string): PathVerdict;
 }
 
-/** A React app's shared/, relative to that folder: generated primitives in ui/, flat lib/ and hooks/, and components/ with one area subfolder. */
+/** A shared lib/ folder has nowhere else to send code, so its generic-folder denial asks only for the topic. `end` closes the sentence. */
+export function libGenericDenial(lib: string, end: string): PathVerdict {
+  return deny("generic-folder", `Name the ${lib} subfolder after what its helpers are about (dates/, money/)${end}`);
+}
+
+/** An area subfolder of a lib/ folder: a kebab-case name, the whole name, and never a generic one. */
+export function checkLibArea(area: string, lib: string, name: string, end: string): PathVerdict {
+  if (!KEBAB.test(area)) return deny("file-name", name);
+  return GENERIC_FOLDERS.includes(area) ? libGenericDenial(lib, end) : { ok: true };
+}
+
+/** A React app's shared/, relative to that folder: generated primitives in ui/, and components/, hooks/ and lib/ with one area subfolder. */
 export function checkSharedFolder(parts: readonly string[], text: SharedFolderText): PathVerdict {
   const folder = parts[0] ?? "";
   if (folder === "ui" && parts.length >= 2) return { ok: true };
   if (!["components", "lib", "hooks"].includes(folder) || parts.length < 2) return deny("shared-shape", text.shape);
-  if (parts.length > (folder === "components" ? 3 : 2)) return deny("nesting", text.nesting);
-  return parts.length === 3 && GENERIC_FOLDERS.includes(parts[1] ?? "") ? text.generic : { ok: true };
+  if (parts.length > 3) return deny("nesting", text.nesting);
+  if (parts.length === 3 && !KEBAB.test(parts[1] ?? "")) return deny("file-name", text.name);
+  return parts.length === 3 && GENERIC_FOLDERS.includes(parts[1] ?? "") ? text.generic(folder) : { ok: true };
 }

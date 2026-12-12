@@ -20,30 +20,115 @@ the code belongs instead.
 - After a file write, PostToolUse runs the fast gate: Prettier writes, syntax lint, and the path and
   content audit of that file.
 - Typed ESLint rules and duplicate-export detection run in Done and CI, not here.
-- After a shell command, only the path and content audit runs, on the files changed since the snapshot
-  taken before the command.
+- Unused names (`no-unused-vars`) and file size (`max-lines`) are linted here but not reported; Done and
+  CI report them. An edit in several steps passes through a state with an import before its use, and a
+  file grows past the limit before the agent can see how to split it. Under oxlint the rule is matched by
+  its name without the plugin, so a project's own plugin rule named `max-lines` waits for Done too.
+- After a shell command, the same fast gate runs on the files changed since the snapshot taken before
+  the command. A file the command left equal to HEAD, as after a checkout, pull or merge, is skipped,
+  and so is a locked file, which the lock finding covers. With no file left, no tool runs. Its tools
+  share 60 s, under the hook's 90 s. In Claude Code a command that fails, is interrupted or times out
+  reaches the same hook through PostToolUseFailure; Codex runs PostToolUse for it. A failed Edit or
+  Write reaches that hook too, so its file is formatted and recorded as touched, although the edit
+  changed nothing.
 
 ## When the agent says it is done
 
 Stop runs the Done gate on the changes since the user's prompt: Next type generation, types, lint, the
 preset check, the audit, imports, unused code, duplicates and related tests.
 
-- Changed files and the files that import them block.
-- Findings outside that scope are reported separately and do not block.
+- It judges only the files this session recorded as touched. A file another agent changes in the same
+  checkout is left to that agent. What is recorded, and its limits, is under
+  [parallel agents](reference.md#parallel-agents).
+- Those files and the files that import them block. A `one-file-folder` or `folder-suffix-sibling` finding also
+  blocks when this turn added, deleted or moved a source file in the folder it names, so deleting a neighbour blocks
+  the file it leaves alone. An edit to a test, type test or fixture there does not count. Added, deleted and moved
+  are read against the tree saved when the prompt arrived, so a deletion committed before the turn ends still counts;
+  without a saved tree for the session, against HEAD.
+- In each workspace this session changed, Done also blocks on any [unit test Vitest leaves
+  out](#tests-that-run-nowhere).
+- Other findings outside that scope are reported separately and do not block.
 - Scope alone does not prove when a finding was introduced.
 - Task and shell snapshots are kept per agent session. The Done gate takes a lock under
   `.git/harness/`, so parallel agents in one checkout run it one at a time; see
   [parallel agents](reference.md#parallel-agents).
 
+## Tests that run nowhere
+
+In each workspace where the gate runs Vitest, it asks Vitest for the full list of test files with
+`vitest list --filesOnly`. Each `*.test.ts` or `*.test.tsx` missing from that list gets a `test-not-run`
+finding, even on the legacy list. This fails the `vitest` step in CI and blocks Done even when the
+related tests pass. Move the test beside its source or correct the workspace's Vitest config.
+
+The check leaves out the harness's own tests, separate Playwright workspaces and the `*.int.test.ts`
+files that Node services, client-server projects and Vite apps run separately. It leaves out browser
+tests in `e2e/` only where the shape has that folder. It skips workspaces where the gate runs the
+project's own test script.
+
 ## Before a push and in CI
 
-`pnpm check` runs the CI gate: format check, full typed lint, preset check, Next type generation,
-types, audit, depcruise, knip, jscpd, all unit tests, the production build and the browser smoke test.
-Every step runs, and all failures are reported. While it runs, the gate writes a line to stderr as
-each step ends, such as `eslint: passed (14 s)`, and each minute a long step runs, such as
-`playwright: running, 6 min`. The full report follows on stdout at the end. The CI gate takes the same lock as the Done gate, so
-two pushes from one checkout run one after the other instead of sharing `.next` and the browser test
-port.
+`pnpm check` runs the CI gate: format check, Next type generation, full typed lint, preset check,
+types, audit, depcruise, knip, jscpd, knip without the tests, all unit tests, mutation testing of changed
+domain files, branch coverage of changed files, the production build and the browser smoke test.
+Every step runs, and all failures are reported. Knip runs a second time, as the step `knip-production`,
+with `--production --include exports,files`: it leaves out the tests, so an export or a file that only
+tests or scripts import is a `knip-production` finding. A task that adds an export adds its first
+production caller. A fixture, `<name>.fixture.ts`, is test code: the knip presets list fixtures as entries
+that are not production entries, so this step reports neither the file nor its exports, and an export that
+only a fixture imports is a finding. In a package, an import by another workspace's test or fixture, or by
+any file of an e2e workspace such as a Playwright spec, is no production caller either. The Next preset lists the files in `scripts/` as entries that are not production
+entries, so this run leaves them out. As entries, they are not reported by default knip either:
+neither a script that nothing runs nor an unused export in one. The Done gate runs knip once, with the
+tests, so a caller that a later task adds does not block a turn, and `legacy init` does not record
+this step.
+
+After the unit tests, the step `stryker` runs mutation testing with Stryker in each workspace. It takes
+the domain files, the ones the `domain-test` rule asks a test for, that differ between HEAD and its
+merge base with the remote default branch. The same rule applies to scripts edited in place and scripts
+Git detects as moved, even across workspaces. The step ignores type-only imports, imports that bind
+names and the module paths in side-effect imports and re-exports. It skips a script if nothing else
+changed. Adding or removing a side-effect import such as `import "./setup.ts"` or
+`import {} from "./setup.ts"` counts as a change. The step can miss a swap of two side-effect imports
+or a change to the names an import binds. Stryker changes each file in small ways, such as `>` into
+`>=`, and runs the related tests against each change, a mutant. Below 80 % of the mutants killed by a
+failing test, each surviving mutant is a `stryker` finding with its file, line and kind. At 80 % or
+more the step passes and the report lists the survivors. Its config, report and sandbox stay in the
+harness's state folder inside `.git`. The pre-push gate has the full clone, so the step runs there. A
+shallow CI checkout lacks the merge base, and the step says `stryker: skipped (no merge base)` instead
+of failing; `fetch-depth: 0` in actions/checkout makes it run. A workspace without Stryker says
+`skipped (stryker not installed)`, one that runs its own test script `skipped (own test script)`, one
+without changed domain files `skipped (no changed domain files)`, and one whose changed domain files
+have no mutants, such as files that hold only types, `skipped (no mutants in changed domain files)`. A
+changed domain file with mutants that no test imports is one `stryker` finding, and failing unit tests
+are one `stryker-failed` line that points at the vitest step. A changed fixture is test code and is not
+mutated. The Done gate does not run it.
+
+Next, the step `branch-coverage` runs the tests beside the changed files in one Vitest run and measures
+how many branches of each changed file they run, so a branch that another changed file's test runs counts
+too. It takes the workspace's `.ts` files, not `.tsx`, tests, fixtures or vendored files, that differ between HEAD and the
+same merge base and have `<name>.test.ts` beside them. For both moved scripts and scripts edited in
+place, it applies the same import and re-export rule as mutation testing. It judges a file only if the
+workspace's Vitest config includes its test. It reuses the full list from the `vitest` step. If that list failed, the `vitest` step fails
+and coverage skips. Without a full list, coverage asks Vitest about the changed files' tests with
+`vitest list --filesOnly`. When that call fails, the step runs it once more and fails with Vitest's output under the line "Vitest could not
+list the workspace's test files:". When only the second call succeeds, the step still fails, with the
+first call's output under "Vitest listed the workspace's test files only on a second try, so no branch
+coverage was measured. The first try:". It runs only the included tests, in one Vitest run under V8
+coverage, with `@vitest/coverage-v8`. A file with branches of which those tests run less than 80 % is a
+`branch-coverage` finding: "The changed files' tests run 50 % of this file's branches; at least 80 % is
+required. Add a test for each branch without one; `vitest run --coverage` lists the lines." A file that
+its test never imports counts at 0 %. A file without its own test is not judged here: the harness asks for a test
+only in `domain/`, where the mutation step already fails on an untested branch. When a test of a changed
+file fails and no file is below 80 %, the step is one `branch-coverage-failed` line: "A test of a changed
+file failed; the test step lists it." Like the mutation step it runs in the pre-push gate and is skipped
+in a shallow CI checkout (`skipped (no merge base)`). It also says `skipped (no changed files with a
+test)`, `skipped (no @vitest/coverage-v8)`, `skipped (no changed files whose test Vitest includes)` and
+`skipped (own test script)`. The Done gate does not run it.
+
+While it runs, the gate writes a line to stderr as each step ends, such as `eslint: passed (14 s)`,
+and each minute a long step runs, such as `playwright: running, 6 min`. The full report follows on
+stdout at the end. The CI gate takes the same lock as the Done gate, so two pushes from one checkout
+run one after the other instead of sharing `.next` and the browser test port.
 
 With `e2eDatabase` in the config, CI starts a Supabase stack for each Next app with browser tests,
 before its build. The stack is a copy of the supabase folder with its migrations and seed, its own

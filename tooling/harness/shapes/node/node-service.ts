@@ -1,6 +1,7 @@
 import { checkBackendFolder, GENERATED_TYPES } from "../backend-folder.ts";
 import { checkModuleFiles, TEST_FILE, type ModuleLayout } from "../next-modules.ts";
-import { backendModulesIndex, deny, KEBAB, onlyGitkeepHidden, PLAIN_SHAPE, type PathVerdict, type Shape } from "../shape.ts";
+import { sharedLibAdvice } from "../limits.ts";
+import { backendModulesIndex, checkLibArea, deny, KEBAB, onlyGitkeepHidden, PLAIN_SHAPE, type PathVerdict, type Shape } from "../shape.ts";
 import { ALL_TOOL_CONFIG_NAMES, JS_TOOL_CONFIG_NAMES, OWN_VITEST_CONFIG } from "../tool-config-names.ts";
 import { nodeContent } from "./content.ts";
 import { NODE_LAYOUT as LAYOUT } from "./source-rules.ts";
@@ -26,8 +27,10 @@ const topEntries = [
 ];
 
 const WHERE = `the entry is src/main.ts, the app is built in src/app/app.ts, feature code and its routes.ts belong in src/modules/<module>/, the backend client in src/backend/ and cross-cutting code in src/shared/lib/ ${LAYOUT}`;
-/** A colocated unit or integration test (`<name>.test.ts`, `<name>.int.test.ts`) stands for its source file. */
-const untested = (file: string): string => file.replace(/(?:\.int)?\.test\.ts$/, ".ts");
+const NAME_ADVICE = `Use kebab-case file and folder names in src/, tooling/ and scripts/ ${LAYOUT}`;
+
+/** A colocated unit or integration test (`<name>.test.ts`, `<name>.int.test.ts`) or a fixture (`<name>.fixture.ts`) stands for its source file. */
+const untested = (file: string): string => file.replace(/(?:\.int)?\.(?:test|fixture)\.ts$/, ".ts");
 const generic = (folder: string): PathVerdict =>
   deny(
     "generic-folder",
@@ -36,7 +39,6 @@ const generic = (folder: string): PathVerdict =>
 
 const MODULE: ModuleLayout = {
   areaFolders: ["domain", "data"],
-  flatFolders: [],
   shapeAdvice: `Place module code in domain/ or data/; expose it through index.ts, beside routes.ts, types.ts and schemas.ts ${LAYOUT}`,
   nestingAdvice: `domain/ and data/ permit one area subfolder. Split a new src/modules/<module>/ for more depth ${LAYOUT}`,
   name: () => deny("file-name", `Use kebab-case names in src/modules/ ${LAYOUT}`),
@@ -49,11 +51,13 @@ export const NODE_PROBES: readonly string[] = [
   "src/worker.ts",
   "src/app/app.ts",
   "src/backend/{name}.ts",
+  "src/backend/{name}/{name}.ts",
   ...["index.ts", "routes.ts", "types.ts", "schemas.ts", "domain/{name}.ts", "domain/{name}.test.ts", "domain/{name}/{name}.ts"].map(
     (file) => `src/modules/{name}/${file}`,
   ),
   ...["data/{name}.ts", "data/{name}.int.test.ts", "data/{name}/{name}.ts"].map((file) => `src/modules/{name}/${file}`),
   "src/shared/lib/{name}.ts",
+  "src/shared/lib/{name}/{name}.ts",
 ];
 
 function checkModule(parts: readonly string[]): PathVerdict {
@@ -88,8 +92,8 @@ function checkSource(path: string): PathVerdict {
   if (area === "backend") return checkBackendFolder([...inside.slice(0, -1), untested(inside.at(-1) ?? "")], "src/backend/", LAYOUT);
   if (area === "shared") {
     if (inside[0] !== "lib" || inside.length < 2) return deny("shared-shape", `Put shared code in src/shared/lib/; a service has no shared UI ${LAYOUT}`);
-    if (inside.length > 2) return deny("nesting", `Keep src/shared/lib/ flat; move feature code into src/modules/<module>/ ${LAYOUT}`);
-    return ok;
+    if (inside.length > 3) return deny("nesting", `src/shared/lib/ permits one area subfolder; move feature code into src/modules/<module>/ ${LAYOUT}`);
+    return inside.length === 3 ? checkLibArea(inside[1] ?? "", "src/shared/lib/", NAME_ADVICE, ` ${LAYOUT}`) : ok;
   }
   return deny("src-shape", `src/ takes main.ts, worker.ts, app/, modules/, backend/ and shared/: ${WHERE}`);
 }
@@ -111,15 +115,15 @@ export const nodeService: Shape = {
   topFolders: ["src"],
   topAdvice: `Use an approved entry: service code belongs in src/; the top takes package.json, the tsconfig files, the tool configs, Dockerfile and Dockerfile.dockerignore ${LAYOUT}`,
   jsAdvice: `Use TypeScript (.ts); only a tool config that cannot be TypeScript may be JavaScript ${LAYOUT}`,
-  nameAdvice: `Use kebab-case file and folder names in src/, tooling/ and scripts/ ${LAYOUT}`,
+  nameAdvice: NAME_ADVICE,
   kebabFolders: ["src"],
   isNameExempt: (parts, index) => parts[index] === ".gitkeep",
   jsExceptions: JS_TOOL_CONFIG_NAMES,
   checkHidden: onlyGitkeepHidden(["src"], () => `Keep visible source files in src/; only .gitkeep may be hidden ${LAYOUT}`),
   checkPath,
   vendoredPattern: new RegExp(`^src/backend/[^/]+${GENERATED_TYPES.source}`),
-  folderGuidance: () =>
-    `Use one area subfolder in a module's domain/ or data/, or split a new src/modules/<module>/; keep src/backend/ and src/shared/lib/ flat ${LAYOUT}`,
+  folderGuidance: (folder) =>
+    `${sharedLibAdvice(folder, "src/shared/lib/") ?? "Use one area subfolder in a module's domain/ or data/, or in src/backend/, or split a new src/modules/<module>/; code several modules use goes to src/shared/lib/"} ${LAYOUT}`,
   sameNameScope(path) {
     if (!path.startsWith("src/modules/") || TEST_FILE.test(path)) return undefined;
     const [module, ...inside] = path.slice("src/modules/".length).split("/");

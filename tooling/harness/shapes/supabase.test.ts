@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkPath, resolveHarness } from "../core/path-check.ts";
-import { makerkitRepo } from "../testing/makerkit-repo.ts";
+import { makerkitRepo } from "../testing/repos/makerkit-repo.ts";
 import { makeRepo } from "../testing/temp-repo.ts";
 
 const SUPABASE = "apps/web/supabase";
@@ -42,14 +42,15 @@ describe("supabase shape", () => {
     ["migrations/2022121519_schema.sql", "module-shape"],
     ["migrations/20221215192558_Schema.sql", "module-shape"],
     ["migrations/20221215192558_schema.ts", "module-shape"],
-    ["migrations/old/20221215192558_schema.sql", "module-shape"],
+    ["migrations/old/20221215192558_schema.sql", "nesting"],
     ["schemas/privileges.sql", "module-shape"],
     ["schemas/1-privileges.sql", "module-shape"],
     ["schemas/00_privileges.sql", "module-shape"],
     ["tests/access.test.sql", "nesting"],
     ["tests/database/Access.test.sql", "file-name"],
     ["tests/database/nested/access.test.sql", "file-name"],
-    ["seeds/sub/x.sql", "file-name"],
+    ["seeds/sub/x.sql", "nesting"],
+    ["schemas/auth/00-privileges.sql", "nesting"],
     ["volume/Volume.sql", "file-name"],
     ["migrations/.env", "hidden-file"],
     ["README.txt", "unknown-root"],
@@ -66,6 +67,15 @@ describe("supabase shape", () => {
       rule: "module-shape",
       reason: "Name migrations <14-digit timestamp>_<name>.sql; create them with supabase migration new <name>.",
     });
+  });
+
+  it.each([
+    ["migrations/old/20221215192558_schema.sql", "the Supabase CLI reads only the files directly in migrations/"],
+    ["schemas/auth/00-privileges.sql", "Keep schemas/ flat, the layout the harness checks; it does not read schema paths from config.toml"],
+    ["seeds/demo/x.sql", "Keep seeds/ flat, the layout the harness checks; it does not read seed paths from config.toml"],
+  ])("keeps %s flat with its reason", (file, reason) => {
+    const found = verdict(file);
+    expect(found.ok ? "" : found.reason).toContain(reason);
   });
 
   it("judges a root supabase workspace the same way", () => {

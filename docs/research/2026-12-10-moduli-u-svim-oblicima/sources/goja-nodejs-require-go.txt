@@ -1,0 +1,50 @@
+Source: https://github.com/dop251/goja_nodejs/tree/1f56ff5bcf14/require
+The require module PocketBase v0.40.5 uses: go.mod pins github.com/dop251/goja_nodejs v0.0.0-20260212111938-1f56ff5bcf14
+(https://github.com/pocketbase/pocketbase/blob/v0.40.5/go.mod#L9). Copied 2026-12-11.
+
+== require/resolve.go
+   22  // NodeJS module search algorithm described by
+   23  // https://nodejs.org/api/modules.html#modules_all_together
+   24  func (r *RequireModule) resolve(modpath string) (module *js.Object, err error) {
+   25  	var start string
+   26  	err = nil
+   27  	if !filepath.IsAbs(modpath) {
+   28  		start = r.getCurrentModulePath()
+   29  	}
+   30  
+   31  	p := r.resolvePath(start, modpath)
+   32  	if isFileOrDirectoryPath(modpath) {
+   33  		if module = r.modules[p]; module != nil {
+   34  			return
+   35  		}
+  ...
+  196  func (r *RequireModule) getCurrentModulePath() string {
+  197  	var buf [2]js.StackFrame
+  198  	frames := r.runtime.CaptureCallStack(2, buf[:0])
+  199  	if len(frames) < 2 {
+  200  		return "."
+  201  	}
+  202  	return filepath.Dir(frames[1].SrcName())
+  203  }
+  ...
+== require/module.go
+  181  func (r *Registry) getCompiledSource(p string) (*js.Program, error) {
+  182  	r.Lock()
+  183  	defer r.Unlock()
+  184  
+  185  	prg := r.compiled[p]
+  186  	if prg == nil {
+  187  		buf, err := r.getSource(p)
+  188  		if err != nil {
+  189  			return nil, err
+  190  		}
+  191  		s := string(buf)
+  192  
+  193  		if filepath.Ext(p) == ".json" {
+  194  			s = "module.exports = JSON.parse('" + template.JSEscapeString(s) + "')"
+  195  		}
+  196  
+  197  		source := "(function(exports,require,module,__filename,__dirname){" + s + "\n})"
+  198  		parsed, err := js.Parse(p, source, parser.WithSourceMapLoader(r.srcLoader))
+  199  		if err != nil {
+  ...

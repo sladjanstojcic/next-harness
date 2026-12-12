@@ -3,11 +3,16 @@ import path from "node:path";
 import { CONFIG_FILE, expandWorkspaces, loadConfig } from "../config.ts";
 import { HARNESS_PACKAGE, harnessIsWorkspace } from "../core/init/bootstrap.ts";
 import { GENERATED_TYPE_GLOBS, generatedTypesIn } from "../shapes/backend-folder.ts";
-import { fromManifest, typeTests } from "./knip/manifest.ts";
+import { fromManifest, testEntries } from "./workspace/manifest.ts";
 
 /** Under src/, or at the top of a workspace without it; only the paths that exist are listed. */
 const inSources = (paths: string[]): string[] => ["src/", ""].flatMap((root) => paths.map((file) => `${root}${file}`));
-const ENTRY = inSources(["shared/lib/env.ts", "shared/lib/user-error.ts", "shared/lib/format.ts", "shared/lib/define-action.ts", "shared/lib/log.ts"]);
+/** `!` marks a production entry, the only kind `knip --production` starts from; tests and build configs stay unmarked. */
+const ENTRY = inSources(["shared/lib/env.ts!", "shared/lib/user-error.ts!", "shared/lib/format.ts!", "shared/lib/define-action.ts!", "shared/lib/log.ts!"]);
+/** A glob is listed once the folder it names exists. */
+const existsIn = (dir: string) => (pattern: string) => fs.existsSync(path.join(dir, pattern.replace(/!$/, "").replace(/\/[^/]*\*[^/]*$/, "")));
+/** Automation run with node: plain entries, so production mode, which starts from the `start` script, leaves them out. */
+const SCRIPTS = "scripts/**/*.{js,mjs,cjs,ts,mts,cts}";
 const IGNORE = inSources(["shared/ui/**", "shared/lib/utils.ts", ...GENERATED_TYPE_GLOBS.map((glob) => `backend/${glob}`)]);
 
 export interface HarnessKnipOptions {
@@ -34,14 +39,13 @@ interface KnipWorkspaces {
  * ignored. Only paths that exist and dependencies the workspace declares are listed, so knip has no stale entry to hint at.
  */
 export function harnessKnipWorkspace({ harness = "ignore" }: HarnessKnipOptions = {}, dir = process.cwd()): KnipWorkspace {
-  // A glob is listed once the folder it names exists.
-  const exists = (pattern: string) => fs.existsSync(path.join(dir, pattern.replace(/\/[^/]*\*[^/]*$/, "")));
+  const exists = existsIn(dir);
   // The PocketBase VM loads hooks and migrations by name, and the folder's own oxlint and oxfmt check them: no import knip can see.
   const pocketbase = expandWorkspaces(dir, loadConfig(dir)).filter((workspace) => workspace.shape === "pocketbase");
   const { configs, lists } = fromManifest(dir, pocketbase.length > 0 ? ["oxfmt", "oxlint"] : []);
   return {
     next: true,
-    entry: [...ENTRY.filter(exists), ...typeTests(dir)],
+    entry: [...ENTRY.filter(exists), ...(fs.existsSync(path.join(dir, "scripts")) ? [SCRIPTS] : []), ...testEntries(dir)],
     ignore: [
       ...IGNORE.filter(exists),
       ...configs,
@@ -64,26 +68,23 @@ export function harnessKnip(dir = process.cwd()): KnipWorkspace | KnipWorkspaces
 }
 
 /** What the electron-vite build starts from, and the generated shadcn code beside the renderer's own. */
-const ELECTRON_ENTRY = ["electron.vite.config.ts", "src/main/index.ts", "src/preload/index.ts", "src/renderer/index.html", "src/renderer/src/main.tsx"];
+const ELECTRON_ENTRY = ["electron.vite.config.ts", "src/main/index.ts!", "src/preload/index.ts!", "src/renderer/index.html!", "src/renderer/src/main.tsx!"];
 const ELECTRON_IGNORE = ["src/renderer/src/shared/ui/**", "src/renderer/src/shared/lib/utils.ts"];
 
-type KnipApp = Omit<KnipWorkspace, "next"> & { project?: string[] };
+type KnipApp = Omit<KnipWorkspace, "next">;
 type KnipAppPreset = KnipApp | { ignoreWorkspaces: string[]; workspaces: Record<string, KnipApp> };
 
 /**
  * Knip for an app without Next, run from its folder: the build's entries, vendored code ignored. Only paths that exist and
  * dependencies the workspace declares are listed, as in a Next app.
  */
-function appKnip(dir: string, entries: readonly string[], vendored: readonly string[], project: readonly string[] = []): KnipAppPreset {
-  // A glob is listed once the folder it names exists.
-  const exists = (pattern: string) => fs.existsSync(path.join(dir, pattern.replace(/\/[^/]*\*[^/]*$/, "")));
+function appKnip(dir: string, entries: readonly string[], vendored: readonly string[]): KnipAppPreset {
+  const exists = existsIn(dir);
   const { configs, lists } = fromManifest(dir);
-  // harness.config.ts sits at this workspace's top, where such a project has no other workspace, and no file imports it;
-  // a project limited to folders leaves it out already, and knip calls the entry stale.
+  // harness.config.ts sits at this workspace's top, where such a project has no other workspace, and no file imports it.
   const workspace = {
-    entry: [...entries.filter(exists), ...typeTests(dir)],
-    ...(project.length === 0 ? {} : { project: project.filter((glob) => fs.existsSync(path.join(dir, glob.split("/")[0] ?? ""))) }),
-    ignore: [...[...vendored, ...(project.length === 0 ? ["harness.config.ts"] : [])].filter(exists), ...configs],
+    entry: [...entries.filter(exists), ...testEntries(dir)],
+    ignore: [...[...vendored, "harness.config.ts"].filter(exists), ...configs],
     ...lists,
   };
   if (harnessIsWorkspace(dir)) return { ignoreWorkspaces: [HARNESS_PACKAGE], workspaces: { ".": workspace } };
@@ -96,7 +97,7 @@ export function harnessKnipElectron(dir = process.cwd()): KnipAppPreset {
 }
 
 /** What Vite builds from, and the generated shadcn code and backend types beside the app's own. */
-const VITE_ENTRY = ["index.html", "src/main.tsx", "vite.config.ts"];
+const VITE_ENTRY = ["index.html!", "src/main.tsx!", "vite.config.ts"];
 const VITE_IGNORE = ["src/shared/ui/**", "src/shared/lib/utils.ts", ...GENERATED_TYPE_GLOBS.map((glob) => `src/backend/${glob}`)];
 
 /** Knip for a vite-spa workspace: the page, the module it loads and the build config. */
@@ -108,14 +109,14 @@ export function harnessKnipVite(dir = process.cwd()): KnipAppPreset {
 export function harnessKnipNode(dir = process.cwd()): KnipAppPreset {
   return appKnip(
     dir,
-    ["src/main.ts", "src/worker.ts"],
+    ["src/main.ts!", "src/worker.ts!"],
     GENERATED_TYPE_GLOBS.map((glob) => `src/backend/${glob}`),
   );
 }
 
-/** Knip for a node-client-server workspace: each program in bin/, and the tests, which start a stand-in program by its path. */
+/** Knip for a node-client-server workspace: each program at the top of its side. */
 export function harnessKnipClientServer(dir = process.cwd()): KnipAppPreset {
-  return appKnip(dir, ["bin/*.ts", "test/*.test.ts", "test/support/*.ts"], [], ["bin/**/*.ts", "src/**/*.ts", "test/**/*.ts"]);
+  return appKnip(dir, ["src/client/*.ts!", "src/server/*.ts!"], []);
 }
 
 /** The Knip settings for a package: no Next plugin, and the exports of its entry files are judged too. */
@@ -144,7 +145,10 @@ export function harnessKnipPackage(dir = process.cwd()): KnipPackage {
   const exported = typeof manifest === "object" && manifest !== null && "exports" in manifest ? exportTargets(manifest.exports) : [];
   const { configs, lists } = fromManifest(dir);
   return {
-    entry: [...[...new Set(exported)].filter((target) => target.includes("*") || fs.existsSync(path.join(dir, target))), ...typeTests(dir)],
+    entry: [
+      ...[...new Set(exported)].filter((target) => target.includes("*") || fs.existsSync(path.join(dir, target))).map((target) => `${target}!`),
+      ...testEntries(dir),
+    ],
     includeEntryExports: true,
     ignore: [...configs, ...generatedTypesIn(dir, "src/server")],
     ...lists,

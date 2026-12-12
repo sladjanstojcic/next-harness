@@ -4,14 +4,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadConfig } from "../config.ts";
 import { makeRepo } from "../testing/temp-repo.ts";
 import { auditChanged } from "./audit/audit.ts";
-import { classify, legacyInvalidFindings, PRE_EXISTING_HEADING, readLegacy } from "./classes.ts";
+import { classify, legacyInvalidFindings, PRE_EXISTING_HEADING, readLegacy, splitLegacy } from "./classes.ts";
 import { ciGate } from "./gates/ci-gate.ts";
 import { doneGate } from "./gates/done-gate.ts";
 import * as runner from "./gates/run-tool.ts";
 import { parseEvent, type HookEvent } from "./hooks/event.ts";
 import { checkGuards } from "./hooks/guards.ts";
 import { handleEvent } from "./hooks/handle.ts";
-import { initLegacy, legacyAppendFindings } from "./legacy.ts";
 import { resolveHarness } from "./path-check.ts";
 
 afterEach(() => vi.restoreAllMocks());
@@ -108,6 +107,7 @@ describe("guards with path classes", () => {
   it("reports no harness rule for a shell edit to a legacy file", async () => {
     const repo = configuredRepo({ [LEGACY]: list(["src/utils/x.ts"]), "src/utils/x.ts": "export {};\n" });
     const command = "echo >> src/utils/x.ts";
+    vi.spyOn(runner, "runTool").mockResolvedValue([]);
     await handleEvent(bashEvent(repo.root, "PreToolUse", command), repo.root);
     repo.write("src/utils/x.ts", "export const x = 1;\n");
     expect(await handleEvent(bashEvent(repo.root, "PostToolUse", command), repo.root)).toEqual({ kind: "allow" });
@@ -161,57 +161,6 @@ describe("Done gate with path classes", () => {
   });
 });
 
-describe("legacy list", () => {
-  it("blocks entries added after the list was committed", () => {
-    const repo = configuredRepo({ [LEGACY]: list(["src/utils/x.ts"]) });
-    repo.write(LEGACY, list(["src/utils/x.ts", "src/utils/y.ts"]));
-    const findings = legacyAppendFindings(repo.root, loadConfig(repo.root));
-    expect(findings.map(({ rule, file }) => `${file} ${rule}`)).toEqual([`${LEGACY} legacy-append`]);
-    expect(findings[0]?.message).toContain("src/utils/y.ts");
-    repo.write(LEGACY, list([]));
-    expect(legacyAppendFindings(repo.root, loadConfig(repo.root))).toEqual([]);
-  });
-
-  it("is inert while the list is not in HEAD, and without a legacy setting", () => {
-    const repo = configuredRepo();
-    repo.write(LEGACY, list(["src/utils/x.ts"]));
-    expect(legacyAppendFindings(repo.root, loadConfig(repo.root))).toEqual([]);
-    expect(legacyAppendFindings(makeRepo().root, loadConfig(makeRepo().root))).toEqual([]);
-  });
-
-  it("writes the list once from the audit and refuses a second time", async () => {
-    vi.spyOn(runner, "runTool").mockResolvedValue([]);
-    const repo = configuredRepo({ "src/modules/mine/helpers/x.ts": "export {};\n", "src/modules/kit/helpers/y.ts": "export {};\n" });
-    const harness = resolveHarness(repo.root);
-    expect(await initLegacy(repo.root, harness)).toBe(`Wrote ${LEGACY} with 1 files. Commit it; until then legacy-append is inert.`);
-    expect(JSON.parse(repo.read(LEGACY))).toEqual({ version: 1, files: ["src/modules/mine/helpers/x.ts"] });
-    await expect(initLegacy(repo.root, harness)).rejects.toThrow("already exists");
-    await expect(initLegacy(repo.root, { ...harness, config: { workspaces: harness.config.workspaces } })).rejects.toThrow("legacy");
-  });
-
-  it("lists a well-placed file with a tool finding too, from the per-file reports, and names a tool that could not run", async () => {
-    const repo = configuredRepo({ "src/modules/mine/index.ts": "export const one = 1;\n", "src/modules/mine/helpers/x.ts": "export {};\n" });
-    const steps: string[] = [];
-    vi.spyOn(runner, "runTool").mockImplementation(async (_root, step) => {
-      steps.push([path.basename(step.command[0] ?? ""), ...step.command.slice(1, 3)].join(" "));
-      if (step.name === "eslint") return [{ rule: "no-console", file: "src/modules/mine/index.ts", message: "Unexpected console statement." }];
-      return step.name === "knip" ? [{ rule: "knip-failed", file: "", message: "knip crashed\nstack" }] : [];
-    });
-    expect(await initLegacy(repo.root, resolveHarness(repo.root))).toBe(
-      `Wrote ${LEGACY} with 2 files. Commit it; until then legacy-append is inert.\nThese steps did not run to the end, so their findings are not on the list and will fail CI:\nknip-failed: knip crashed`,
-    );
-    expect(JSON.parse(repo.read(LEGACY))).toEqual({ version: 1, files: ["src/modules/mine/helpers/x.ts", "src/modules/mine/index.ts"] });
-    expect(steps).toEqual([
-      "prettier --list-different .",
-      "eslint . --format",
-      "tsc --noEmit --pretty",
-      "depcruise src --config",
-      "knip --reporter json",
-      "jscpd src --config",
-    ]);
-  });
-});
-
 describe("whole-repository audits", () => {
   const nested = `export default { workspaces: [{ path: "apps/web", shape: "next-modules", tools: "none" }], legacy: "${LEGACY}" };\n`;
   const nestedRepo = () =>
@@ -227,6 +176,46 @@ describe("whole-repository audits", () => {
     const failing = await ciGate(repo.root);
     expect(failing.passed).toBe(false);
     expect(failing.findings.map(({ rule, file }) => `${file} ${rule}`)).toEqual(["apps/web/src/utils/y.ts src-shape"]);
+  });
+
+  it("reports the main-process and client-server module rules on a legacy file as pre-existing and blocks them on an owned file", () => {
+    const repo = configuredRepo({ [LEGACY]: list(["src/utils/x.ts"]) });
+    const rules = [
+      "main-module-public-api",
+      "main-lib-not-modules",
+      "main-domain-no-node",
+      "main-domain-pure",
+      "module-public-api",
+      "lib-not-modules",
+      "domain-no-node",
+      "domain-pure",
+    ];
+    const findings = rules.flatMap((rule) => ["src/utils/x.ts", "src/modules/mine/x.ts"].map((file) => ({ rule, file, message: "" })));
+    const { blocking, preExisting } = splitLegacy(repo.root, findings);
+    expect(preExisting.map(({ rule, file }) => `${file} ${rule}`)).toEqual(rules.map((rule) => `src/utils/x.ts ${rule}`));
+    expect(blocking.map(({ rule, file }) => `${file} ${rule}`)).toEqual(rules.map((rule) => `src/modules/mine/x.ts ${rule}`));
+  });
+
+  it("reports the PocketBase rules on a legacy handler as pre-existing and keeps a dependency-cruiser finding blocking", () => {
+    const repo = configuredRepo({ [LEGACY]: list(["src/utils/x.ts"]) });
+    const rules = [
+      "pb-entry-module",
+      "pb-require-scope",
+      "pb-require-path",
+      "pb-shared-pure",
+      "pb-boundary",
+      "pb-not-to-test",
+      "folder-suffix-sibling",
+      "one-file-folder",
+    ];
+    const findings = [...rules, "not-to-test"].flatMap((rule) => ["src/utils/x.ts", "src/modules/mine/x.ts"].map((file) => ({ rule, file, message: "" })));
+    const { blocking, preExisting } = splitLegacy(repo.root, findings);
+    expect(preExisting.map(({ rule, file }) => `${file} ${rule}`)).toEqual(rules.map((rule) => `src/utils/x.ts ${rule}`));
+    expect(blocking.map(({ rule, file }) => `${file} ${rule}`)).toEqual([
+      ...rules.map((rule) => `src/modules/mine/x.ts ${rule}`),
+      "src/utils/x.ts not-to-test",
+      "src/modules/mine/x.ts not-to-test",
+    ]);
   });
 
   it("exits 0 from the audit command when only legacy findings remain", () => {

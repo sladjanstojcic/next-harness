@@ -19,9 +19,9 @@ src/
     types.ts, schemas.ts
     domain/             pure .ts, a test beside each file; one optional area subfolder
     data/               I/O: backend and model calls, rendering, files; one optional area subfolder
-  backend/              flat .ts: the backend clients, model providers and their generated types
+  backend/              backend clients and model providers; one optional area subfolder; generated types at its top
   shared/
-    lib/                cross-cutting helpers, env.ts and log.ts; flat
+    lib/                cross-cutting helpers, env.ts and log.ts; one optional area subfolder
 ```
 
 - A module has no `components/`, `hooks/`, `server/` or `actions/`: a service renders no UI, and its I/O goes in

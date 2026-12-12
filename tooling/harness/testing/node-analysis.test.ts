@@ -28,6 +28,13 @@ const PASSING: Record<string, string> = {
   "src/backend/client.ts": 'import { env } from "#/shared/lib/env.ts";\n\nexport const db = { url: env };\n',
   "src/backend/database.types.ts": "export type Database = { ads: { id: string } };\n",
   "src/shared/lib/env.ts": "export const env = 'x';\n",
+  [`${ADS}/data/ads.fixture.ts`]: 'import { listAds } from "./ads.ts";\n\nexport const fakeAds = (): unknown => listAds();\n',
+  [`${ADS}/data/ads.test.ts`]: 'import { fakeAds } from "./ads.fixture.ts";\n\nexport const ads = fakeAds();\n',
+  [`${ADS}/data/ads.test-d.ts`]: 'import type { fakeAds } from "./ads.fixture.ts";\n\nexport type Fake = ReturnType<typeof fakeAds>;\n',
+  "src/modules/cart/domain/total.test.ts": 'import { fakeAds } from "../../ads/data/ads.fixture.ts";\n\nexport const total = fakeAds();\n',
+  "src/modules/cart/domain/total.test-d.ts":
+    'import type { fakeAds } from "../../ads/data/ads.fixture.ts";\n\nexport type Total = ReturnType<typeof fakeAds>;\n',
+  [`${ADS}/domain/price.test-d.ts`]: 'import type { fakeAds } from "../data/ads.fixture.ts";\n\nexport type Priced = ReturnType<typeof fakeAds>;\n',
 };
 
 /** One file per rule, and what each breaks. */
@@ -43,6 +50,9 @@ const BREAKING: Record<string, string> = {
   "src/modules/cart/index.ts": 'import { price } from "../ads/domain/price.ts";\n\nexport const cart = price;\n',
   [`${ADS}/domain/price.test.ts`]: 'import { price } from "./price.ts";\n\nexport const doubled = price(1);\n',
   [`${ADS}/domain/uses-test.ts`]: 'import { doubled } from "./price.test.ts";\n\nexport const usesTest = doubled;\n',
+  [`${ADS}/data/uses-fixture.ts`]: 'import { fakeAds } from "./ads.fixture.ts";\n\nexport const usesFixture = fakeAds;\n',
+  "src/modules/cart/data/carts.ts": 'import { fakeAds } from "../../ads/data/ads.fixture.ts";\n\nexport const carts = fakeAds;\n',
+  "src/modules/cart/domain/private.test.ts": 'import { listAds } from "../../ads/data/ads.ts";\n\nexport const listed = listAds();\n',
 };
 
 const cruise = async (root: string) =>
@@ -71,8 +81,12 @@ describe("dependency-cruiser for a node-service workspace", () => {
         "backend-own-code src/backend/up.ts",
         "module-public-api src/modules/cart/index.ts",
         `not-to-test ${ADS}/domain/uses-test.ts`,
+        `not-to-test ${ADS}/data/uses-fixture.ts`,
+        "not-to-test src/modules/cart/data/carts.ts",
+        "module-public-api src/modules/cart/domain/private.test.ts",
       ].sort(),
     );
+    expect((await cruise(repo.root)).find(({ file }) => file.endsWith("uses-fixture.ts"))?.message).toContain("a stand-in tests share is <name>.fixture.ts");
     for (const { message, rule } of await cruise(repo.root)) expect(message, rule).toMatch(/\(Node layout\)\.?$/);
   }, 120_000);
 
@@ -85,10 +99,10 @@ describe("the knip and Vitest presets for a node-service workspace", () => {
   it("names the entries that exist and ignores the generated types", () => {
     const files = { "src/main.ts": "", "src/backend/client.ts": "", "harness.config.ts": "" };
     expect(harnessKnipNode(makeRepo({ ...files, "src/worker.ts": "" }).root)).toMatchObject({
-      entry: ["src/main.ts", "src/worker.ts"],
+      entry: ["src/main.ts!", "src/worker.ts!"],
       ignore: ["src/backend/*.types.ts", "src/backend/*-types.ts", "harness.config.ts", "tooling/harness/**"],
     });
-    expect(harnessKnipNode(makeRepo(files).root)).toMatchObject({ entry: ["src/main.ts"] });
+    expect(harnessKnipNode(makeRepo(files).root)).toMatchObject({ entry: ["src/main.ts!"] });
   });
 
   it("leaves the integration tests out when asked, and keeps Vitest's own exclusions", () => {

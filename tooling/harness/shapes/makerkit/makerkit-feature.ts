@@ -9,6 +9,7 @@ import {
   onlyGitkeepHidden,
   PLAIN_SHAPE,
   sortedEntries,
+  untested,
   type ContentProfile,
   type PathVerdict,
   type Shape,
@@ -24,7 +25,6 @@ const SERVER_ADVICE = `Put server code in src/server/actions/, services/, polici
 const SRC_ADVICE = `Put feature code in src/components/, hooks/, schema/, server/ or shared/; only types.ts and shared.ts sit directly in src/ ${LAYOUT}.`;
 
 const stem = (name: string): string => name.split(".")[0] ?? "";
-const untested = (name: string): string => name.replace(/\.test(\.tsx?)$/, "$1");
 
 /** Files in one feature folder: kebab names, up to `areas` subfolders named after their area, and the folder's file pattern. */
 function checkArea(parts: readonly string[], folder: string, areas: number, file: RegExp, fileAdvice: string): PathVerdict {
@@ -62,7 +62,7 @@ function checkServer(parts: readonly string[]): PathVerdict {
 
 function checkSrc(parts: readonly string[]): PathVerdict {
   const [folder = "", ...inside] = parts;
-  if (inside.length === 0) return /^(?:types|shared)(?:\.test)?\.ts$/.test(folder) ? ok : deny("file-name", SRC_ADVICE);
+  if (inside.length === 0) return /^(?:types|shared)\.ts$/.test(untested(folder)) ? ok : deny("file-name", SRC_ADVICE);
   switch (folder) {
     case "components":
       return checkArea(inside, "src/components/", 2, SOURCE, `Keep src/components/ for React components ${LAYOUT}.`);
@@ -139,6 +139,7 @@ function packageExports(workspaceDir: string): [string, string][] {
     if (typeof exports !== "object" || exports === null) return [];
     return Object.entries(exports).flatMap(([key, value]) => (typeof value === "string" ? [[key, value] as [string, string]] : []));
   } catch {
+    // a package.json that is not JSON exports nothing to check
     return [];
   }
 }

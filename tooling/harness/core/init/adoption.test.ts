@@ -3,6 +3,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { makeRepo } from "../../testing/temp-repo.ts";
 import { initHarness } from "./init.ts";
+import { BLOCK_END, BLOCK_START } from "./agents/agents-block.ts";
+import { PRE_PUSH } from "./wiring.ts";
 
 const OFF = { force: false, starter: false };
 const LEGACY = "tooling/harness-legacy.json";
@@ -107,10 +109,10 @@ describe("init in an existing app", () => {
     );
     const old = dashboard(own, { eslint: "9.21.0", "eslint-config-prettier": "10.1.8", "typescript-eslint": "8.72.1", prettier: "3.9.6" });
     const line = installLine(initHarness(old.root, OFF).report);
-    expect(line).toContain(" eslint@9.39.5");
+    expect(line).toContain(" eslint@10.16.0");
     expect(line).not.toMatch(/eslint-config-prettier@|typescript-eslint@|prettier@|@eslint\/js@|jiti@|@axe-core\/playwright@/);
     const thin = dashboard({}, { eslint: "10.14.0" });
-    expect(installLine(initHarness(thin.root, OFF).report)).toMatch(/@eslint\/js@9\.39\.5 .*eslint-config-next@16\.4\.5 .*jiti@2\.7\.0/);
+    expect(installLine(initHarness(thin.root, OFF).report)).toMatch(/@eslint\/js@10\.0\.1 .*eslint-config-next@16\.4\.5 .*jiti@2\.7\.0/);
   });
 
   it("leaves every config that imports a preset out of the workspace's tsconfig.json, a kept one included", () => {
@@ -137,5 +139,20 @@ describe("init in an existing app", () => {
     repo.write(LEGACY, '{ "version": 1, "files": [] }\n');
     expect(initHarness(repo.root, OFF).report).not.toContain(step);
     expect(initHarness(dashboard({}).root, OFF).report).not.toContain(step);
+  });
+
+  it("closes with the repair path when an update replaces or moves the harness block, and not on a first adoption", () => {
+    const repair =
+      "The harness changed. On this update branch, run node tooling/harness/cli.ts check ci and give its findings to an agent; merge the branch when the gate passes.";
+    const closing = (files: Record<string, string>): string[] => initHarness(dashboard(files).root, OFF).closing;
+    const old = `${BLOCK_START}\nold rules\n${BLOCK_END}\n`;
+    const adopted = { ".githooks/pre-push": PRE_PUSH };
+    expect(closing({ ...adopted, "AGENTS.md": old })).toEqual([repair]);
+    expect(closing({ ...adopted, "AGENTS.md": `# Dashboard\n\n${old}` })).toEqual([repair]);
+    expect(closing({ "AGENTS.md": old })).toEqual([]);
+
+    const current = dashboard(adopted);
+    initHarness(current.root, OFF);
+    expect(initHarness(current.root, OFF).closing).toEqual([]);
   });
 });

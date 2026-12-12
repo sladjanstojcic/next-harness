@@ -11,23 +11,23 @@ src/
     server.ts           server-only public entry: queries, server components
     schemas.ts          Zod schemas
     types.ts            the module's types
-    actions/            flat: <name>-action.ts, one public Server Action file each
+    actions/            <name>-action.ts, one public Server Action file each; one optional area subfolder
     components/         feature UI; one optional area subfolder
     server/             queries and I/O; one optional area subfolder
     domain/             pure rules, a test beside each file; one optional area subfolder
-  backend/              optional and flat: the backend client and its generated types
+  backend/              optional: the backend client, one optional area subfolder; generated types at its top
   shared/
     ui/                 generated shadcn primitives
     components/         composed shared UI; one optional area subfolder
-    lib/                cross-cutting helpers; flat
-    hooks/              generic React hooks; flat
+    lib/                cross-cutting helpers; one optional area subfolder
+    hooks/              generic React hooks; one optional area subfolder
   proxy.ts, instrumentation.ts, instrumentation-client.ts
 e2e/                    Playwright browser tests
 public/                 static files
 ```
 
-- Another module or a route imports a module only through `index.ts`, `server.ts` or `actions/<name>-action.ts`. List
-  exports by name; never use `export *`.
+- Another module or a route imports a module only through `index.ts`, `server.ts` or `actions/<name>-action.ts`, in
+  its area folder when it has one. List exports by name; never use `export *`.
 - `index.ts` must not import server code or actions. `server.ts` imports `server-only`. A client component cannot
   import `server.ts` or a module's `server/` files.
 - Import a Server Action directly from its `"use server"` file, never through `index.ts`: Next pulls a client
@@ -60,9 +60,9 @@ public/                 static files
 - Need a pure business rule → put it in the module's `domain/`, with `<name>.test.ts` beside it.
 - Need a query or I/O → put it in the module's `server/`, with `import "server-only"`, and expose it through
   `server.ts`.
-- Need a database or backend client → put it in `src/backend/`: flat `.ts` files, the client and the types the
-  backend's CLI generates. An import of a backend package such as `pg` or `@supabase/supabase-js` anywhere else is
-  `backend-package`, unless it is `import type`.
+- Need a database or backend client → put it in `src/backend/`, with one optional area subfolder; the types the
+  backend's CLI generates stay at its top. An import of a backend package such as `pg` or `@supabase/supabase-js`
+  anywhere else is `backend-package`, unless it is `import type`.
 - Need a mutation callable from a client → put it in `actions/<name>-action.ts`, with `"use server"` as its first
   statement, and build it with `defineAction` from `src/shared/lib/define-action.ts`.
 - Need a cross-cutting helper → reuse or add it in `src/shared/lib/`.

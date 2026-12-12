@@ -2,8 +2,10 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { makerkitRepo } from "../../testing/makerkit-repo.ts";
+import { makerkitRepo } from "../../testing/repos/makerkit-repo.ts";
 import { makeRepo, type RepoFixture } from "../../testing/temp-repo.ts";
+import { parseEvent } from "../hooks/event.ts";
+import { handleEvent } from "../hooks/handle.ts";
 import { isLocked } from "../lock.ts";
 import { checkPath, resolveHarness } from "../path-check.ts";
 import { initHarness } from "./init.ts";
@@ -73,9 +75,11 @@ describe("a Turborepo's cache stays out of git", () => {
 
   it("adds .turbo/ to the root .gitignore where turbo.json is, with an app at the root or without one", () => {
     const app = unhooked(makeRepo(turbo));
-    expect(initHarness(app.root, OFF).report).toContain(".gitignore: .next/, test-results/, tooling/harness/node_modules/, .turbo/\n");
+    expect(initHarness(app.root, OFF).report).toContain(
+      ".gitignore: .next/, test-results/, reports/mutation/, .stryker-tmp/, tooling/harness/node_modules/, .playwright-mcp/, .turbo/\n",
+    );
     const monorepo = unhooked(makeRepo({ ...turbo, "harness.config.ts": MONOREPO, "apps/api/package.json": "{}\n" }));
-    expect(initHarness(monorepo.root, OFF).report).toContain("created .gitignore: tooling/harness/node_modules/, .turbo/\n");
+    expect(initHarness(monorepo.root, OFF).report).toContain("created .gitignore: tooling/harness/node_modules/, .playwright-mcp/, .turbo/\n");
     expect(monorepo.git("check-ignore", "--no-index", ".turbo/cache/a.json", "apps/api/.turbo/turbo-lint.log").trim().split("\n")).toHaveLength(2);
   });
 
@@ -83,6 +87,46 @@ describe("a Turborepo's cache stays out of git", () => {
     const plain = unhooked(makeRepo({ "package.json": "{}\n" }));
     expect(initHarness(plain.root, OFF).report).not.toContain(".turbo");
     const ignoring = unhooked(makeRepo({ ...turbo, ".gitignore": ".turbo\n" }));
-    expect(initHarness(ignoring.root, OFF).report).toContain("updated .gitignore: .next/, test-results/, tooling/harness/node_modules/\n");
+    expect(initHarness(ignoring.root, OFF).report).toContain(
+      "updated .gitignore: .next/, test-results/, reports/mutation/, .stryker-tmp/, tooling/harness/node_modules/, .playwright-mcp/\n",
+    );
+  });
+});
+
+describe("the Playwright MCP folder stays out of git", () => {
+  it("adds .playwright-mcp/ to a root .gitignore that lacks it, and a second init changes nothing", () => {
+    const repo = unhooked(makeRepo({ "package.json": "{}\n", ".gitignore": "/node_modules\n" }));
+    expect(initHarness(repo.root, OFF).ok).toBe(true);
+    const ignore = repo.read(".gitignore");
+    expect(ignore.split("\n")).toContain(".playwright-mcp/");
+    expect(initHarness(repo.root, OFF).report).toContain("unchanged .gitignore:");
+    expect(repo.read(".gitignore")).toBe(ignore);
+  });
+
+  it("writes the root .gitignore once for an app at the root", () => {
+    const repo = unhooked(makeRepo({ "package.json": "{}\n" }));
+    const report = initHarness(repo.root, OFF).report;
+    expect(report.split("\n").filter((line) => line.startsWith("created .gitignore:"))).toHaveLength(1);
+  });
+
+  it.each([
+    ["package", { "src/index.ts": "export const notes = 1;\n" }],
+    ["e2e", {}],
+    ["pocketbase", {}],
+  ])("ignores the folder at the root when the root workspace is a %s, which writes no .gitignore of its own", (shape, files) => {
+    const config = `export default { workspaces: [{ path: ".", shape: "${shape}" }] };\n`;
+    const repo = unhooked(makeRepo({ "package.json": "{}\n", ".gitignore": "/node_modules\n", "harness.config.ts": config, ...files }));
+    expect(initHarness(repo.root, OFF).report).toContain("updated .gitignore: tooling/harness/node_modules/, .playwright-mcp/\n");
+    expect(repo.git("check-ignore", "--no-index", ".playwright-mcp/console.log").trim()).toBe(".playwright-mcp/console.log");
+  });
+
+  it("gives no unknown-root finding for the tool's log after a shell command once init ignored the folder", async () => {
+    const repo = unhooked(makeRepo({ "package.json": "{}\n" }));
+    expect(initHarness(repo.root, OFF).ok).toBe(true);
+    const input = { hook_event_name: "PreToolUse", session_id: "notes", cwd: repo.root, tool_name: "Bash", tool_input: { command: "ls" } };
+    const bash = parseEvent("claude", input, repo.root);
+    await handleEvent(bash, repo.root);
+    repo.write(".playwright-mcp/console.log", "ready\n");
+    expect(await handleEvent({ ...bash, event: "post-tool" }, repo.root)).toEqual({ kind: "allow" });
   });
 });

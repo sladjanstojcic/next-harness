@@ -32,6 +32,7 @@ describe("e2e shape", () => {
     ".prettierignore",
     "tests/healthcheck.spec.ts",
     "tests/auth.setup.ts",
+    "tests/login.fixture.ts",
     "tests/.gitkeep",
     "tests/account/account.spec.ts",
     "tests/account/account.po.ts",
@@ -50,7 +51,7 @@ describe("e2e shape", () => {
     ["helpers.ts", "unknown-root", "put test code in tests/<suite>/"],
     ["vitest.config.ts", "unknown-root", "put test code in tests/<suite>/"],
     ["knip.config.ts", "unknown-root", "put test code in tests/<suite>/"],
-    ["tests/clients.ts", "module-shape", "Only <name>.spec.ts and <name>.setup.ts sit directly in tests/"],
+    ["tests/clients.ts", "module-shape", "Only <name>.spec.ts, <name>.setup.ts and <name>.fixture.ts sit directly in tests/"],
     ["tests/access-api/matrix/calls/tables/specs.ts", "nesting", "at most two levels of area folders"],
     ["tests/utils/mailbox.ts", "generic-folder", "Name the tests/ subfolder after what it tests or holds"],
     ["tests/access-api/helpers/rows.ts", "generic-folder", "Name the tests/ subfolder after what it tests or holds"],
@@ -89,7 +90,7 @@ describe("e2e shape", () => {
     const findings = auditChanged(audited.root, Object.keys(files));
     expect(findings.filter((finding) => finding.rule === "folder-size")).toHaveLength(11);
     expect(findings.find((finding) => finding.rule === "folder-size")?.message).toContain(
-      `${E2E}/tests/checkout/ has 11 source files (maximum 10). Group the files in a folder named after what they test, or split the suite in two (e2e layout).`,
+      `${E2E}/tests/checkout/ has 11 source files (maximum 10). Group the files in a folder named after what they test, or split the suite in two; helpers several suites use get a suite folder of their own, such as tests/page-objects/ (e2e layout).`,
     );
     expect(findings.filter((finding) => finding.rule === "inline-disable")).toEqual([
       {

@@ -81,9 +81,10 @@ Commit, so the tree is clean.
 7. Format the workspaces once in the preset's style, as printed:
    `(cd apps/api && pnpm exec prettier --write .); (cd packages/doc && pnpm exec prettier --write .)`
 8. `git add -A && git commit -m "Add the harness"`
-9. `pnpm run check`. Seventeen steps, each ending in `passed`: for the service prettier, eslint,
-   eslint-preset, tsc, depcruise, knip, jscpd and vitest, the same for the package, and the audit.
-   There is no build step.
+9. `pnpm run check`. Nineteen steps end in `passed`: for the service prettier, eslint, eslint-preset,
+   tsc, depcruise, knip, jscpd, knip-production and vitest, the same for the package, and the audit.
+   `stryker` and `branch-coverage` say `skipped (no merge base)` for each workspace: the repository has
+   no remote. There is no build step.
 
 A service folder that is not set up for Node yet gets two more printed steps, before the format step:
 
@@ -153,8 +154,8 @@ src/
     index.ts, routes.ts, types.ts, schemas.ts
     domain/              pure .ts, a test beside each file, one optional area subfolder
     data/                I/O: backend and model calls, rendering, files; one optional area subfolder
-  backend/               the clients and their generated types; flat .ts
-  shared/lib/            env.ts, log.ts, cross-cutting helpers; flat
+  backend/               the clients, one optional area subfolder; their generated types at its top
+  shared/lib/            env.ts, log.ts, cross-cutting helpers; one optional area subfolder
 ```
 
 - **Paths.** No `.tsx`, `components/`, `hooks/`, `server/` or `actions/`: a service renders no UI.

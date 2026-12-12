@@ -9,6 +9,7 @@ import type { Finding } from "./finding.ts";
 import { listFiles, trackedDependencyFolders } from "./list-files.ts";
 import { auditPaths } from "./path-rules.ts";
 import { auditPreloadBundles } from "./preload-bundle.ts";
+import { auditEslintVersion } from "./stack/eslint-version.ts";
 import { auditServerCondition } from "./stack/server-condition.ts";
 import { auditUiStack } from "./stack/ui-stack.ts";
 import { auditTsconfigs } from "./tsconfig/tsconfig-rules.ts";
@@ -45,11 +46,15 @@ export function audit(root: string): Finding[] {
     ...auditAgentsBlock(root),
     ...auditUiStack(root),
     ...auditServerCondition(root),
+    ...auditEslintVersion(root),
   ];
 }
 
-/** Rules a correct agent breaks between two calls: a domain rule is written one call before its test, a layout before its loading.tsx. */
-const DONE_ONLY_RULES = new Set(["domain-test", "layout-loading"]);
+/**
+ * Rules a correct agent breaks between two calls: a domain rule is written one call before its test, a layout before its
+ * loading.tsx, a module's first file before its entry.
+ */
+const DONE_ONLY_RULES = new Set(["domain-test", "layout-loading", "one-file-folder"]);
 
 /** The changed files only: the rules that read nothing else. Fast and the post-command audit run this; duplicate exports wait for Done. */
 export function auditChanged(root: string, files: string[]): Finding[] {

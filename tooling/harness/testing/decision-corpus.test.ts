@@ -114,7 +114,8 @@ function normalize(value: unknown, root: string): unknown {
     JSON.stringify(value ?? null)
       .replaceAll(real, "<root>")
       .replaceAll(root, "<root>")
-      .replace(/jscpd-[A-Za-z0-9]+/g, "jscpd-<tmp>"),
+      .replace(/jscpd-[A-Za-z0-9]+/g, "jscpd-<tmp>")
+      .replace(/vitest-list-[a-f0-9-]+\.json/g, "vitest-list-<tmp>.json"),
   );
   return JSON.parse(text);
 }
@@ -122,8 +123,12 @@ function normalize(value: unknown, root: string): unknown {
 describe("decision corpus", () => {
   it("matches the recorded decisions", async () => {
     const run = vi.spyOn(runner, "runTool").mockResolvedValue([]);
+    // The post-shell steps get the time left of their budget as timeout; a fixed clock records the budget itself.
+    vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 0, 1));
     const steps = () => {
-      const called = run.mock.calls.map(([, step]) => ({ name: step.name, command: step.command, timeoutMs: step.timeoutMs }));
+      // Each event runs in its own fixture repository; its temporary folder is replaced like the gates' root.
+      const command = (step: runner.ToolStep) => step.command.map((arg) => arg.replace(/^.*\/next harness-[^/]+\/repo(?=\/|$)/, "<root>"));
+      const called = run.mock.calls.map(([, step]) => ({ name: step.name, command: command(step), timeoutMs: step.timeoutMs }));
       run.mockClear();
       return called;
     };

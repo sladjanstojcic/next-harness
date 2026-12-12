@@ -3,14 +3,10 @@ import { audit } from "../core/audit/audit.ts";
 import { classify, readLegacy, splitLegacy } from "../core/classes.ts";
 import { codeIndex } from "../core/code-index.ts";
 import { checkPath, resolveHarness } from "../core/path-check.ts";
-import { doubleCast, harnessRuleBlocks, workarounds } from "../presets/eslint-rules.ts";
-import { TURBO_LEGACY_FILES, turboRepo } from "../testing/turbo-repo.ts";
-import { eslintPreset, eslintPresetLines, expectedRules } from "../tools/eslint-preset.ts";
-import { PACKAGE_PROBES } from "./package.ts";
+import { TURBO_LEGACY_FILES, turboRepo } from "../testing/repos/turbo-repo.ts";
 
 const PKG = "packages/billing";
 const LAYOUT = "(package layout)";
-const WORKSPACE = { path: PKG, shape: "package", next: false } as const;
 
 const findingsOf = (root: string, files: string[]) =>
   audit(root)
@@ -43,11 +39,17 @@ describe("package paths", () => {
     "src/server/stripe/client.ts",
     "src/domain/price.ts",
     "src/domain/price.test.ts",
+    "src/domain/price.fixture.ts",
     "src/domain/tax/vat.ts",
     "src/hooks/use-price.ts",
     "src/hooks/use-price.tsx",
     "src/hooks/use-price.test.tsx",
+    "src/hooks/prices/use-price.ts",
+    "src/hooks/prices/use-price.test.tsx",
     "src/lib/money.ts",
+    "src/lib/money/format.ts",
+    "src/lib/money/format.test.ts",
+    "src/lib/money/format.fixture.ts",
   ])("accepts %s", (file) => {
     expect(checkPath(`${PKG}/${file}`, resolveHarness(turboRepo().root))).toEqual({ ok: true });
   });
@@ -59,8 +61,12 @@ describe("package paths", () => {
     ["src/button.tsx", "module-shape"],
     ["src/actions/save-price-action.ts", "module-shape"],
     ["src/components/a/b/x.tsx", "nesting"],
-    ["src/hooks/prices/use-price.ts", "nesting"],
-    ["src/lib/money/format.ts", "nesting"],
+    ["src/hooks/prices/a/use-price.ts", "nesting"],
+    ["src/lib/money/a/format.ts", "nesting"],
+    ["src/hooks/helpers/use-price.ts", "generic-folder"],
+    ["src/lib/utils/format.ts", "generic-folder"],
+    ["src/hooks/prices/price.ts", "file-name"],
+    ["src/lib/Money/format.ts", "file-name"],
     ["src/domain/utils/x.ts", "generic-folder"],
     ["src/server/helpers/x.ts", "generic-folder"],
     ["src/components/PriceTag.tsx", "file-name"],
@@ -83,6 +89,22 @@ describe("package paths", () => {
     const verdict = checkPath(`${PKG}/${file}`, resolveHarness(turboRepo().root));
     expect(verdict).toMatchObject({ ok: false, rule });
     expect(verdict.ok ? "" : verdict.reason.endsWith(LAYOUT)).toBe(true);
+  });
+
+  it("gives each folder of src/ one area subfolder, and names a generic one's destination", () => {
+    const harness = resolveHarness(turboRepo().root);
+    const reason = (file: string) => {
+      const verdict = checkPath(`${PKG}/${file}`, harness);
+      return verdict.ok ? "" : verdict.reason;
+    };
+    expect(reason("src/lib/money/a/format.ts")).toBe(
+      `src/components/, server/, domain/, hooks/ and lib/ permit one area subfolder. Split a second package for more depth ${LAYOUT}`,
+    );
+    expect(reason("src/lib/utils/format.ts")).toContain("helpers shared across the package belong in an area of src/lib/ named after them");
+    expect(checkPath(`${PKG}/src/lib/money/format.ts`, harness)).toEqual({ ok: true });
+    const full = Object.fromEntries(Array.from({ length: 11 }, (_, n) => [`${PKG}/src/lib/step-${String(n)}.ts`, "export {};\n"]));
+    const message = audit(turboRepo(full).root).find(({ rule }) => rule === "folder-size")?.message ?? "";
+    expect(message).toContain("Use one area subfolder in src/components/, server/, domain/, hooks/ or lib/, or split a second package");
   });
 
   it("denies JavaScript in a package without src/ too, and tolerates only what the legacy list names", () => {
@@ -191,55 +213,5 @@ describe("package content", () => {
     expect(index).toContain("# packages/billing\n\n- `src/index.ts`: `Price`\n- `src/server.ts`: `getPrices`");
     expect(index).toContain("# packages/eslint-config\n");
     expect(index).not.toContain("button.tsx");
-  });
-});
-
-describe("the package ESLint preset", () => {
-  it("probes each folder and extension, an area level, a test and the entry files", () => {
-    expect(PACKAGE_PROBES.map((probe) => probe.replaceAll("{name}", "N"))).toEqual([
-      "src/components/N.ts",
-      "src/components/N.tsx",
-      "src/server/N.ts",
-      "src/domain/N.ts",
-      "src/components/N/N.tsx",
-      "src/server/N/N.ts",
-      "src/domain/N/N.ts",
-      "src/domain/N.test.ts",
-      "src/hooks/use-N.ts",
-      "src/hooks/use-N.tsx",
-      "src/lib/N.ts",
-      "src/index.ts",
-      "src/server.ts",
-      "src/schemas.ts",
-      "src/types.ts",
-    ]);
-    const probes = eslintPreset("/repo/packages/billing", WORKSPACE, () => "n").command.slice(3);
-    expect(probes).toEqual(PACKAGE_PROBES.map((probe) => probe.replaceAll("{name}", "n")));
-    const harness = resolveHarness(turboRepo().root);
-    for (const probe of probes) expect(checkPath(`${PKG}/${probe}`, harness), probe).toEqual({ ok: true });
-  });
-
-  it("holds the general rules everywhere, allows adapter casts in src/server/ and keeps src/domain/ pure", () => {
-    const settings = (probe: string) => expectedRules(probe, "package");
-    const selectors = (rule: unknown) => (Array.isArray(rule) ? rule.slice(1).map((entry: { selector: string }) => entry.selector) : []);
-    expect(settings("src/lib/a.ts")["@typescript-eslint/no-explicit-any"]).toBe("error");
-    expect(selectors(settings("src/lib/a.ts")["no-restricted-syntax"])).toEqual(selectors(["error", ...workarounds, doubleCast]));
-    expect(settings("src/lib/a.ts")["@typescript-eslint/no-unsafe-type-assertion"]).toBe("error");
-    expect(settings("src/server/a.ts")["@typescript-eslint/no-unsafe-type-assertion"]).toBeUndefined();
-    expect(settings("src/server.ts")["@typescript-eslint/no-unsafe-type-assertion"]).toBe("error");
-    expect(settings("src/domain/a.ts")["no-restricted-imports"]).toBeDefined();
-    expect(settings("src/domain/a/a.ts")["no-restricted-imports"]).toBeDefined();
-    expect(settings("src/domain/a.test.ts")["no-restricted-imports"]).toBeUndefined();
-    expect(settings("src/components/a.tsx")["no-restricted-imports"]).toBeUndefined();
-    expect(expectedRules("src/domain/a.ts")["no-restricted-imports"]).toBeUndefined();
-    expect(JSON.stringify(harnessRuleBlocks("package"))).not.toContain("src/modules");
-  });
-
-  it("prints the package layout in the lines for a kept config", () => {
-    expect(eslintPresetLines(WORKSPACE, "export default [];\n")).toEqual([
-      'import { harnessEslint } from "../../tooling/harness/presets/eslint.ts";',
-      '...harnessEslint({ root: import.meta.dirname, layout: "package" }),',
-    ]);
-    expect(eslintPresetLines(WORKSPACE, 'import tseslint from "typescript-eslint";\n')[1]).toContain('layout: "package", base: false');
   });
 });

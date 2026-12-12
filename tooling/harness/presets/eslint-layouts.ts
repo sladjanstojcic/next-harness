@@ -4,7 +4,7 @@
  * without src/ ("app-root"), a shared package's src/, an Electron app's src/main/, src/preload/, src/renderer/ and src/shared/,
  * a Vite single-page app's src/app/, src/modules/, src/backend/ and src/shared/ ("spa"), or a PocketBase backend's
  * pb_hooks/, pb_migrations/, shared/, types/ and tests/ ("pocketbase"), a Playwright suite's tests/ ("e2e"), a Node service's src/app/, src/modules/, src/backend/ and src/shared/lib/ ("service"),
- * or a command and a service in one package, with bin/, src/client/, src/server/, src/shared/ and test/ ("client-server").
+ * or a command and a service in one package, with src/client/, src/server/, src/shared/ and test/ ("client-server").
  */
 export type PresetLayout = "app" | "app-root" | "package" | "electron" | "spa" | "pocketbase" | "e2e" | "service" | "client-server";
 /** The layouts with no log helper of their own: no console exemption. */
@@ -38,13 +38,14 @@ export const ADAPTER_GLOBS: Record<Exclude<PresetLayout, WithoutAdapters>, strin
   pocketbase: "types/**",
   service: "src/{modules/*/data,backend}/**",
 };
-/** Where console output is the point: automation, and an app's own log helper. A client-server workspace is the other way round: see CLIENT_SERVER_CONSOLE. */
-export const CONSOLE: Record<Exclude<PresetLayout, WithoutLog | "client-server">, string[]> = {
+/** Where console output is the point: automation, and an app's own log helper, one for each side of a client-server workspace. */
+export const CONSOLE: Record<Exclude<PresetLayout, WithoutLog>, string[]> = {
   app: ["tooling/**", "scripts/**", "src/shared/lib/log.ts"],
   "app-root": ["tooling/**", "scripts/**", "shared/lib/log.ts"],
-  electron: ["tooling/**", "scripts/**", "src/main/**/log.ts"],
+  electron: ["tooling/**", "scripts/**", "src/main/lib/log.ts"],
   spa: ["tooling/**", "scripts/**", "src/shared/lib/log.ts"],
   service: ["tooling/**", "scripts/**", "src/shared/lib/log.ts"],
+  "client-server": ["tooling/**", "scripts/**", "src/client/lib/log.ts", "src/server/lib/log.ts"],
 };
 /** Where the generated shadcn components live, by layout; a package holds none. */
 export const UI: Record<Exclude<PresetLayout, WithoutUi>, string> = {

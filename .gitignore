@@ -13,7 +13,10 @@ node_modules/
 # testing
 /coverage
 /test-results/
+.playwright-mcp/
 /playwright-report/
+/reports/mutation/
+/.stryker-tmp/
 
 # next.js
 /.next/

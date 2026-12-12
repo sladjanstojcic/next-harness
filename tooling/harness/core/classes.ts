@@ -29,6 +29,8 @@ const PATH_RULES: Record<PathRule, true> = {
 export const HARNESS_RULES: ReadonlySet<string> = new Set([
   ...Object.keys(PATH_RULES),
   "folder-size",
+  "folder-suffix-sibling",
+  "one-file-folder",
   "duplicate-file-name",
   "tsconfig-strict",
   "tsconfig-node",
@@ -45,27 +47,49 @@ export const HARNESS_RULES: ReadonlySet<string> = new Set([
   "test-determinism",
   "duplicate-export",
   "inline-disable",
+  "process-comment",
+  "swallowed-error",
+  "branch-coverage",
   "package-boundary",
   "backend-package",
   "node-import",
   "thin-route",
   "entry-side",
-  "runtime-package",
   "electron-security",
   "electron-bridge",
   "ipc-channel",
   "preload-bundle",
   "ui-stack",
+  "eslint-version",
   "pb-entry-module",
   "pb-require-scope",
+  "pb-require-path",
   "pb-shared-pure",
   "pb-boundary",
+  "pb-not-to-test",
+  "main-module-public-api",
+  "main-lib-not-modules",
+  "main-domain-no-node",
+  "main-domain-pure",
+  "module-public-api",
+  "lib-not-modules",
+  "domain-no-node",
+  "domain-pure",
+  "test-not-run",
 ]);
 
 export const ALWAYS_BLOCKS = (finding: Finding): boolean =>
-  ["agents-block", "harness-lock", "legacy-append", "legacy-invalid", "migration-applied", "nested-lint-config", "preset-missing", "server-condition"].includes(
-    finding.rule,
-  ) || finding.rule.endsWith("-failed");
+  [
+    "agents-block",
+    "harness-lock",
+    "legacy-append",
+    "legacy-invalid",
+    "migration-applied",
+    "nested-lint-config",
+    "preset-missing",
+    "server-condition",
+    "test-not-run",
+  ].includes(finding.rule) || finding.rule.endsWith("-failed");
 
 export function classify(file: string, harness: Harness, legacy: ReadonlySet<string>): PathClass {
   if (isVendoredIn(harness, file)) return "vendored";
@@ -91,6 +115,7 @@ function parseLegacy(gitRoot: string, legacy: string): Set<string> | "invalid" {
   try {
     parsed = JSON.parse(fs.readFileSync(file, "utf8"));
   } catch {
+    // text that is not JSON fails the schema below, which reports the list as invalid
     parsed = undefined;
   }
   const result = legacyList.safeParse(parsed);

@@ -7,7 +7,7 @@ import { handleEvent } from "../core/hooks/handle.ts";
 import { STARTER_HELPERS } from "../shapes/next-probes.ts";
 import { stateDir } from "../core/state/state-file.ts";
 import { depcruise, jscpd } from "../tools/analysis.ts";
-import { eslintPreset } from "../tools/eslint-preset.ts";
+import { eslintPreset } from "../tools/eslint/eslint-preset.ts";
 import { APP, APP_WITHOUT_SRC, initialised, run } from "./preset-fixture.ts";
 import { makeRepo, type RepoFixture } from "./temp-repo.ts";
 
@@ -112,6 +112,7 @@ describe("create-next-app without --src-dir, with no harness.config.ts", () => {
     const hooks = session(repo);
     await hooks.prompt();
     expect(await hooks.write(PRICE, PRICE_SOURCE)).toEqual({ kind: "allow" });
+    expect(await hooks.write("modules/billing/index.ts", 'export { double } from "./domain/price";\n')).toEqual({ kind: "allow" });
     const stop = await hooks.stop();
     expect(stop.kind).toBe("block");
     expect(stop.findings).toEqual([
@@ -161,15 +162,28 @@ describe("init --starter in that project", () => {
     expect(findings.find(({ rule }) => rule === "shared-not-modules")?.message).toContain("cross-cutting code belongs in shared/lib/.");
   }, 120_000);
 
-  it("with src/, the same proxy.ts is the same finding", async () => {
+  it("with src/, the same proxy.ts is the same finding, and another module's fixture is for its tests only", async () => {
     const repo = initialised(APP);
     repo.write("src/modules/billing/server/adapter.ts", 'import "server-only";\n\nexport const adapt = (value: unknown): number => value as number;\n');
+    repo.write("src/modules/billing/server/adapter.fixture.ts", "export const fakeAdapt = (): number => 1;\n");
+    const usesFixture = (name: string) => `import { fakeAdapt } from "@/modules/billing/server/adapter.fixture";\n\nexport const ${name} = fakeAdapt;\n`;
+    repo.write("src/modules/cart/server/cart.test.ts", usesFixture("cartTest"));
+    repo.write("src/modules/cart/server/cart.ts", usesFixture("cart"));
+    repo.write(
+      "src/modules/cart/domain/total.test-d.ts",
+      'import type { fakeAdapt } from "@/modules/billing/server/adapter.fixture";\n\nexport type Total = typeof fakeAdapt;\n',
+    );
+    repo.write("src/modules/cart/server/private.test.ts", 'import { adapt } from "@/modules/billing/server/adapter";\n\nexport const adapted = adapt;\n');
     repo.write("src/proxy.ts", PROXY);
     const findings = await runner.runTool(
       repo.root,
       depcruise.report(repo.root, { ...WORKSPACE, sourceRoot: "src/" }, new Set(), () => undefined),
     );
-    expect(findings.map(({ file, rule }) => `${file} ${rule}`)).toEqual(["src/proxy.ts module-public-api"]);
+    expect(findings.map(({ file, rule }) => `${file} ${rule}`).sort()).toEqual([
+      "src/modules/cart/server/cart.ts not-to-test",
+      "src/modules/cart/server/private.test.ts module-public-api",
+      "src/proxy.ts module-public-api",
+    ]);
   }, 120_000);
 });
 

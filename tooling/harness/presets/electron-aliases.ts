@@ -1,6 +1,6 @@
 /** The import aliases an Electron project declares, read once for dependency-cruiser and for the ESLint boundaries. */
 import path from "node:path";
-import { call, isRecord, member } from "./load-tool.ts";
+import { call, isRecord, member } from "./workspace/load-tool.ts";
 
 export interface ElectronAliases {
   /** Prefixes that name src/renderer/src/, such as "@/" and "@renderer/". */
@@ -46,6 +46,7 @@ export function electronAliases(ts: unknown, dir: string): ElectronAliases {
     const root = parse(ts, path.join(dir, "tsconfig.json"));
     configs = [root, ...root.references.map((file) => parse(ts, file))];
   } catch {
+    // without a readable tsconfig, electron-vite's default aliases apply
     return DEFAULT_ALIASES;
   }
   const paths: Record<string, string[]> = {};

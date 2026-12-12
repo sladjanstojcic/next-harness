@@ -1,0 +1,85 @@
+Source: https://pocketbase.io/docs/js-overview/ ("Extend with JavaScript - Overview")
+Copied 2026-12-11. Page text without markup, from "JavaScript engine" to the end of "Loading modules"; code samples kept.
+
+JavaScript engine  The prebuilt PocketBase v0.17+ executable comes with embedded ES5 JavaScript engine (goja) 
+which enables you to write custom server-side code using plain JavaScript. You can start by creating *.pb.js 
+file(s) inside a pb_hooks
+directory next to your executable. // pb_hooks/main.pb.js
+routerAdd("GET", "/hello/{name}", (e) => {
+let name = e.request.pathValue("name")
+return e.json(200, { "message": "Hello " + name })
+})
+onRecordAfterUpdateSuccess((e) => {
+console.log("user updated...", e.record.get("email"))
+e.next()
+}, "users")  For convenience, when making changes to the files inside pb_hooks, the process will
+automatically restart/reload itself (currently supported only on UNIX based platforms). The
+*.pb.js files are loaded per their filename sort order. For most parts, the JavaScript APIs are derived from 
+Go with 2 main differences: Go exported method and field names are converted to camelCase, for example:
+app.FindRecordById("example", "RECORD_ID") becomes
+$app.findRecordById("example", "RECORD_ID"). Errors are thrown as regular JavaScript exceptions and not 
+returned as Go values.  Global objects  Below is a list with some of the commonly used global objects that 
+are accessible from everywhere: __hooks
+- The absolute path to the app pb_hooks directory. $app - The current running PocketBase application 
+instance. $apis.* - API routing helpers and middlewares. $os.* - OS level primitives (deleting directories, 
+executing shell commands, etc.). $security.* - Low level helpers for creating and parsing JWTs, random string 
+generation, AES encryption, etc. And many more - for all exposed APIs, please refer to the
+JSVM reference docs.  TypeScript declarations and code completion  While you can't use directly TypeScript 
+(without transpiling it to JS on your own), PocketBase
+comes with builtin ambient TypeScript declarations that can help providing information
+and documentation about the available global variables, methods and arguments, code completion, etc. as
+long as your editor has TypeScript LSP support
+(most editors either have it builtin or available as plugin). The types declarations are stored in
+pb_data/types.d.ts file. You can point to those declarations using the
+reference triple-slash directive
+at the top of your JS file: /// <reference path="../pb_data/types.d.ts" />
+onBootstrap((e) => {
+e.next()
+console.log("App initialized!")
+})  If after referencing the types your editor still doesn't perform linting, then you can try to rename your
+file to have .pb.ts extension.  Caveats and limitations   Handlers scope  Each handler function (hook, route, 
+middleware, etc.) is
+serialized and executed in its own isolated context as a separate "program". This means
+that you don't have access to custom variables and functions declared outside of the handler scope. For
+example, the below code will fail: const name = "test"
+onBootstrap((e) => {
+e.next()
+console.log(name) // <-- name will be undefined inside the handler
+})  The above serialization and isolation context is also the reason why error stack trace line numbers may
+not be accurate. One possible workaround for sharing/reusing code across different handlers could be to move 
+and export the
+reusable code portion as local module and load it with require() inside the handler but keep in
+mind that the loaded modules use a shared registry and mutations should be avoided when possible to prevent
+concurrency issues:  onBootstrap((e) => {
+e.next()
+const config = require(`${__hooks}/config.js`)
+console.log(config.name)
+})   Relative paths  Relative file paths are relative to the current working directory (CWD) and not to the
+pb_hooks.
+To get an absolute path to the pb_hooks directory you can use the global
+__hooks variable.  Loading modules   Please note that the embedded JavaScript engine is not a Node.js or 
+browser environment, meaning
+that modules that rely on APIs like window, fs,
+fetch, buffer or any other runtime specific API not part of the ES5 spec may not
+work! You can load modules either by specifying their local filesystem path or by using their name, which will
+automatically search in: the current working directory (affects also relative paths) any node_modules 
+directory any parent node_modules directory Currently only CommonJS (CJS) modules are supported and can be 
+loaded with
+const x = require(...).
+ECMAScript modules (ESM) can be loaded by first precompiling and transforming your dependencies with a bundler
+like
+rollup,
+webpack,
+browserify, etc. A common usage of local modules is for loading shared helpers or configuration parameters, 
+for example: // pb_hooks/utils.js
+module.exports = {
+hello: (name) => {
+console.log("Hello " + name)
+}
+}    // pb_hooks/main.pb.js
+onBootstrap((e) => {
+e.next()
+const utils = require(`${__hooks}/utils.js`)
+utils.hello("world")
+})   Loaded modules use a shared registry and mutations should be avoided when possible to prevent
+concurrency issues.

@@ -1,0 +1,36 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { harnessPlaywright } from "./playwright.ts";
+
+afterEach(() => vi.unstubAllEnvs());
+
+interface Config {
+  forbidOnly: boolean;
+  use: { baseURL: string };
+  webServer: { command: string; reuseExistingServer: boolean };
+}
+
+describe("harnessPlaywright", () => {
+  it("serves e2e/ from next start on port 3210 by default, reusing a running server outside CI", () => {
+    vi.stubEnv("SMOKE_PORT", undefined);
+    vi.stubEnv("CI", undefined);
+    const config = harnessPlaywright() as Config;
+    expect(config.use.baseURL).toBe("http://127.0.0.1:3210");
+    expect(config.webServer.command).toBe("pnpm exec next start --hostname 127.0.0.1 --port 3210");
+    expect(config.webServer.reuseExistingServer).toBe(true);
+    expect(config.forbidOnly).toBe(false);
+  });
+
+  it("takes SMOKE_PORT, and in CI starts its own server and forbids test.only", () => {
+    vi.stubEnv("SMOKE_PORT", "4321");
+    vi.stubEnv("CI", "1");
+    const config = harnessPlaywright() as Config;
+    expect(config.use.baseURL).toBe("http://127.0.0.1:4321");
+    expect(config.webServer.reuseExistingServer).toBe(false);
+    expect(config.forbidOnly).toBe(true);
+  });
+
+  it.each(["0", "70000", "smoke"])("refuses SMOKE_PORT=%s", (port) => {
+    vi.stubEnv("SMOKE_PORT", port);
+    expect(() => harnessPlaywright()).toThrow("Set SMOKE_PORT to a valid port for the e2e/ smoke server.");
+  });
+});

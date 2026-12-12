@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { runTool } from "../../core/gates/run-tool.ts";
 import { CLIENT_SERVER_PROBES } from "../../shapes/client-server/client-server.ts";
-import { eslintPreset, presetCall } from "../../tools/eslint-preset.ts";
+import { eslintPreset, presetCall } from "../../tools/eslint/eslint-preset.ts";
 import { run } from "../preset-fixture.ts";
 import { consumerRepo } from "../template-repo.ts";
 
@@ -19,26 +19,24 @@ const TSCONFIG = JSON.stringify({
     verbatimModuleSyntax: true,
     types: ["node"],
   },
-  include: ["bin", "scripts", "src", "test"],
+  include: ["scripts", "src"],
 });
 const TARGET = "export const value = 1;\n";
 /** The files the rows import, so every import resolves and only the boundaries speak. */
 const TARGETS = {
   "package.json": JSON.stringify({ name: "ad-tool", type: "module" }),
   "tsconfig.json": TSCONFIG,
-  "bin/tool.ts": TARGET,
-  "src/client/b.ts": TARGET,
-  "src/server/b.ts": TARGET,
+  "src/server/notesd.ts": TARGET,
+  "src/client/lib/b.ts": TARGET,
+  "src/server/lib/b.ts": TARGET,
   "src/shared/b.ts": TARGET,
-  "test/support/b.ts": TARGET,
 };
 
 const importing = (specifier: string): string => `import { value } from "${specifier}";\n\nexport const used = value;\n`;
 const builtin = (name: string): string => `import * as module from "${name}";\n\nexport const used = module;\n`;
 const RESTRICTED = ["no-restricted-imports"];
 const FLOATING = ["@typescript-eslint/no-floating-promises"];
-const NODE_TESTS =
-  'import { describe, it, suite, test } from "node:test";\n\ntest("x", () => {});\ntest.skip("y", () => {});\ndescribe("z", () => {\n  it("w", () => {});\n});\nsuite("v", () => {});\n';
+const CONSOLE = ["no-restricted-properties"];
 const WORK = "export const work = async (): Promise<void> => {};\n\n";
 const BANG = "export const first = [1].at(0)!;\n";
 const OBJECT_CAST = "type Ad = { id: string };\n\nexport const ad = {} as Ad;\n";
@@ -48,47 +46,66 @@ const DOUBLE_CAST_RULES = ["@typescript-eslint/no-unsafe-type-assertion", "no-re
 
 /** One file per row, and the rules expected there. */
 const ROWS: [file: string, code: string, expected: string[]][] = [
-  ["src/client/to-server.ts", importing("../server/b.ts"), RESTRICTED],
-  ["src/client/area/to-server.ts", importing("../../server/b.ts"), RESTRICTED],
-  ["src/client/to-src-server.ts", importing("../../src/server/b.ts"), RESTRICTED],
+  ["src/client/to-server.ts", importing("../server/lib/b.ts"), RESTRICTED],
+  ["src/client/app/to-server.ts", importing("../../server/lib/b.ts"), RESTRICTED],
+  ["src/client/modules/notes/data/to-server.ts", importing("../../../../server/lib/b.ts"), RESTRICTED],
+  ["src/client/to-src-server.ts", importing("../../src/server/lib/b.ts"), RESTRICTED],
   ["src/client/to-shared.ts", importing("../shared/b.ts"), []],
-  ["src/client/area/own.ts", importing("../b.ts"), []],
-  ["src/server/to-client.ts", importing("../client/b.ts"), RESTRICTED],
-  ["src/server/area/to-client.ts", importing("../../client/b.ts"), RESTRICTED],
+  ["src/client/app/own.ts", importing("../lib/b.ts"), []],
+  ["src/client/modules/notes/domain/own.ts", importing("../../../lib/b.ts"), []],
+  ["src/server/to-client.ts", importing("../client/lib/b.ts"), RESTRICTED],
+  ["src/server/app/to-client.ts", importing("../../client/lib/b.ts"), RESTRICTED],
   ["src/server/to-shared.ts", importing("../shared/b.ts"), []],
-  ["src/server/to-bin.ts", importing("../../bin/tool.ts"), RESTRICTED],
-  ["src/server/area/to-bin.ts", importing("../../../bin/tool.ts"), RESTRICTED],
-  ["src/client/to-test.ts", importing("../../test/support/b.ts"), RESTRICTED],
+  ["src/server/to-entry.ts", importing("./notesd.ts"), RESTRICTED],
+  ["src/server/app/to-entry.ts", importing("../notesd.ts"), RESTRICTED],
+  ["src/server/modules/notes/data/to-entry.ts", importing("../../../notesd.ts"), RESTRICTED],
+  ["src/server/notesd.int.test.ts", importing("./notesd.ts"), []],
+  ["src/server/modules/notes/data/to-entry.int.test.ts", importing("../../../notesd.ts"), []],
+  ["src/server/app/to-entry.fixture.ts", importing("../notesd.ts"), []],
+  ["src/client/to-server.test.ts", importing("../server/lib/b.ts"), RESTRICTED],
+  ["src/client/app/to-server.fixture.ts", importing("../../server/lib/b.ts"), RESTRICTED],
+  ["src/server/app/to-client.test-d.ts", importing("../../client/lib/b.ts"), RESTRICTED],
   ["src/server/files.ts", builtin("node:fs"), []],
-  ["src/shared/to-client.ts", importing("../client/b.ts"), RESTRICTED],
-  ["src/shared/to-server.ts", importing("../server/b.ts"), RESTRICTED],
-  ["src/shared/to-bin.ts", importing("../../bin/tool.ts"), RESTRICTED],
-  ["src/shared/to-client-top.ts", importing("../../src/client/b.ts"), RESTRICTED],
-  ["src/server/area/to-client-top.ts", importing("../../../src/client/b.ts"), RESTRICTED],
-  ["src/client/re-export.ts", 'export { value } from "../server/b.ts";\n', RESTRICTED],
+  ["src/shared/to-client.ts", importing("../client/lib/b.ts"), RESTRICTED],
+  ["src/shared/to-server.ts", importing("../server/lib/b.ts"), RESTRICTED],
+  ["src/shared/to-entry.ts", importing("../server/notesd.ts"), RESTRICTED],
+  ["src/shared/notes/to-client.ts", importing("../../client/lib/b.ts"), RESTRICTED],
+  ["src/shared/to-client-top.ts", importing("../../src/client/lib/b.ts"), RESTRICTED],
+  ["src/server/app/to-client-top.ts", importing("../../../src/client/lib/b.ts"), RESTRICTED],
+  ["src/client/re-export.ts", 'export { value } from "../server/lib/b.ts";\n', RESTRICTED],
   ["src/shared/to-shared.ts", importing("./b.ts"), []],
   ["src/shared/files.ts", builtin("node:fs"), RESTRICTED],
   ["src/shared/hash.ts", builtin("node:crypto"), []],
-  ["bin/server.ts", importing("../src/server/b.ts"), []],
-  ["src/client/log.ts", "console.log(1);\n", ["no-console"]],
-  ["src/shared/log.ts", "console.log(1);\n", ["no-console"]],
-  ["src/server/log.ts", "console.log(1);\n", []],
-  ["bin/log.ts", "console.log(1);\n", []],
-  ["test/log.test.ts", "console.log(1);\n", []],
+  ...["util", "buffer", "path", "url", "path/posix"].map((name): [string, string, string[]] => [
+    `src/shared/${name.replace("/", "-")}.ts`,
+    builtin(`node:${name}`),
+    [],
+  ]),
+  ["src/shared/streams.ts", builtin("node:stream"), RESTRICTED],
+  ["src/server/serve.ts", importing("./lib/b.ts"), []],
+  ["src/client/app/log.ts", "console.log(1);\n", CONSOLE],
+  ["src/shared/log.ts", "console.log(1);\n", CONSOLE],
+  ["src/server/log.ts", "console.log(1);\n", CONSOLE],
+  ["src/client/notes.ts", "console.log(1);\n", CONSOLE],
+  ["src/server/modules/notebook/data/log.ts", "console.log(1);\n", CONSOLE],
+  ["src/server/lib/time/log.ts", "console.log(1);\n", CONSOLE],
+  ["src/server/lib/log.ts", "console.log(1);\n", []],
+  ["src/client/lib/log.ts", "console.log(1);\n", []],
+  ["src/server/modules/notebook/data/log.test.ts", "console.log(1);\n", CONSOLE],
   ["scripts/install.ts", "console.log(1);\n", []],
-  ["vitest.config.ts", "console.log(1);\n", []],
-  ["test/calls.test.ts", NODE_TESTS, []],
-  ["test/floats.test.ts", `import { test } from "node:test";\n\n${WORK}test("x", () => {\n  work();\n});\n`, FLOATING],
+  ["vitest.config.ts", "console.log(1);\n", CONSOLE],
+  ["src/server/floats.test.ts", `import { test } from "vitest";\n\n${WORK}test("x", () => {\n  work();\n});\n`, ["harness-vitest/expect-expect", ...FLOATING]],
   ["src/server/floats.ts", `${WORK}work();\n`, FLOATING],
-  ["test/support/fake.ts", BANG, []],
+  ["src/server/lib/fake.fixture.ts", BANG, []],
+  ["src/server/lib/fake.test-d.ts", BANG, []],
   ["src/server/bang.ts", BANG, ["@typescript-eslint/no-non-null-assertion"]],
   // No folder holds adapter casts: the two sides are nearly all the code. Tests keep their exemption from no-unsafe-type-assertion.
   ["src/server/object-cast.ts", OBJECT_CAST, OBJECT_CAST_RULES],
   ["src/server/double-cast.ts", DOUBLE_CAST, DOUBLE_CAST_RULES],
   ["src/client/object-cast.ts", OBJECT_CAST, OBJECT_CAST_RULES],
   ["src/client/double-cast.ts", DOUBLE_CAST, DOUBLE_CAST_RULES],
-  ["test/object-cast.test.ts", OBJECT_CAST, ["@typescript-eslint/consistent-type-assertions"]],
-  ["test/double-cast.test.ts", DOUBLE_CAST, ["no-restricted-syntax"]],
+  ["src/server/object-cast.test.ts", OBJECT_CAST, ["@typescript-eslint/consistent-type-assertions"]],
+  ["src/server/double-cast.test.ts", DOUBLE_CAST, ["no-restricted-syntax"]],
 ];
 
 interface Result {
@@ -99,15 +116,15 @@ interface Result {
 const project = (config = THIN) => consumerRepo({ ...TARGETS, ...Object.fromEntries(ROWS.map(([file, code]) => [file, code])), "eslint.config.ts": config });
 
 describe("the ESLint boundaries of a node-client-server workspace", () => {
-  it("keep the two sides apart, src/shared/ to itself and node:crypto, src/ off bin/ and test/, console out of the command's code, and casts out of all code", () => {
+  it("keep the two sides apart, src/shared/ to itself and Node built-ins without I/O, src/ off the entries but for a test beside one, console in src/<side>/lib/log.ts alone, and casts out of all code", () => {
     const { root } = project();
     const results = JSON.parse(run(root, "eslint", ["-f", "json", ...ROWS.map(([file]) => file)]).output) as Result[];
     const found = (file: string) => results.find(({ filePath }) => filePath.endsWith(file))?.messages ?? [{ ruleId: "not linted", message: "" }];
     expect(ROWS.map(([file]) => [file, [...new Set(found(file).map(({ ruleId }) => ruleId))]])).toEqual(ROWS.map(([file, , expected]) => [file, expected]));
     for (const [file] of ROWS)
       for (const { ruleId, message } of found(file))
-        if (ruleId === "no-restricted-imports" || ruleId === "no-restricted-syntax") {
-          expect(message.endsWith("(client-server layout)"), message).toBe(true);
+        if (ruleId?.startsWith("no-restricted-") === true) {
+          expect(message, message).toMatch(/\(client-server layout\)\.?$/);
           expect(message, message).not.toContain("adapter");
         }
   }, 120_000);
@@ -121,4 +138,20 @@ describe("the preset presence check of a node-client-server workspace", () => {
     const { root } = project();
     expect(await runTool(root, eslintPreset(root, WORKSPACE))).toEqual([]);
   }, 240_000);
+});
+
+describe("the console messages of a node-client-server workspace", () => {
+  it("send a side to its log helper and src/shared/ back to its caller", () => {
+    const { root } = project();
+    const results = JSON.parse(run(root, "eslint", ["-f", "json", "src/server/log.ts", "src/shared/log.ts"]).output) as Result[];
+    const messages = (file: string) => results.find(({ filePath }) => filePath.endsWith(file))?.messages.map(({ message }) => message);
+    expect([messages("src/server/log.ts"), messages("src/shared/log.ts")]).toEqual([
+      [
+        "'console.log' is restricted from being used. Log through src/client/lib/log.ts or src/server/lib/log.ts, its side's one place console is allowed (client-server layout).",
+      ],
+      [
+        "'console.log' is restricted from being used. Do not log here: return or throw the error so its caller can log it; console is allowed only in src/client/lib/log.ts and src/server/lib/log.ts (client-server layout).",
+      ],
+    ]);
+  }, 120_000);
 });

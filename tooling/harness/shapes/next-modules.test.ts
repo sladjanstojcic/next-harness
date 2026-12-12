@@ -7,7 +7,7 @@ import { checkPath, isVendoredIn, resolveHarness } from "../core/path-check.ts";
 import { harnessEslint } from "../presets/eslint.ts";
 import { harnessKnipWorkspace } from "../presets/knip.ts";
 import { makeRepo } from "../testing/temp-repo.ts";
-import { eslintPreset, eslintPresetLines, expectedRules } from "../tools/eslint-preset.ts";
+import { eslintPreset, eslintPresetLines, expectedRules } from "../tools/eslint/eslint-preset.ts";
 import { nextModules, nextModulesAtRoot } from "./next-modules.ts";
 import { sourceProbes } from "./next-probes.ts";
 
@@ -46,6 +46,8 @@ describe("next-modules paths without src/", () => {
     "shared/ui/button.tsx",
     "shared/components/nav/menu.tsx",
     "shared/hooks/use-toggle.ts",
+    "shared/hooks/forms/use-field.ts",
+    "modules/billing/actions/invoices/send-invoice-action.ts",
     "proxy.ts",
     "instrumentation.ts",
     "instrumentation-client.ts",
@@ -74,7 +76,12 @@ describe("next-modules paths without src/", () => {
     ["modules/billing/domain/a/b/x.ts", "nesting"],
     ["modules/billing/domain/utils/x.ts", "generic-folder"],
     ["shared/x.ts", "shared-shape"],
-    ["shared/lib/money/format.ts", "nesting"],
+    ["shared/lib/money/iso/format.ts", "nesting"],
+    ["shared/hooks/forms/text/use-field.ts", "nesting"],
+    ["shared/hooks/helpers/use-field.ts", "generic-folder"],
+    ["modules/billing/actions/invoices/drafts/send-invoice-action.ts", "nesting"],
+    ["modules/billing/actions/misc/send-invoice-action.ts", "generic-folder"],
+    ["modules/billing/actions/invoices/send-invoice.ts", "module-shape"],
     ["shared/components/common/x.tsx", "generic-folder"],
     ["app/.secret.ts", "hidden-file"],
     ["modules/billing/x.js", "js-file"],
@@ -125,6 +132,7 @@ describe("next-modules content without src/", () => {
     "modules/billing/actions/save-price-action.ts": '"use server";\nexport async function savePrice() {}\n',
     "modules/billing/components/form.tsx": "export const Form = () => null;\n",
     "modules/cart/components/form.tsx": '"use client";\nimport { getPrices } from "@/modules/billing/server";\nexport const Form = () => getPrices();\n',
+    "modules/cart/index.ts": 'export { Form } from "./components/form";\n',
   };
 
   it("applies every content rule to the folders at the top, and none to the config files", () => {
@@ -192,7 +200,7 @@ describe("the presets without src/", () => {
 
   it("gives knip the helpers and vendored code where they are", () => {
     const repo = rootLayout({ "shared/lib/env.ts": "export const env = {};\n", "shared/ui/button.tsx": "" });
-    expect(harnessKnipWorkspace({ harness: "analyse" }, repo.root)).toMatchObject({ entry: ["shared/lib/env.ts"], ignore: ["shared/ui/**"] });
+    expect(harnessKnipWorkspace({ harness: "analyse" }, repo.root)).toMatchObject({ entry: ["shared/lib/env.ts!"], ignore: ["shared/ui/**"] });
     const withBackend = rootLayout({ "shared/ui/button.tsx": "", "backend/client.ts": "" });
     expect(harnessKnipWorkspace({ harness: "analyse" }, withBackend.root).ignore).toEqual(["shared/ui/**", "backend/*.types.ts", "backend/*-types.ts"]);
   });
@@ -204,7 +212,8 @@ describe("the backend folder", () => {
     ["", nextModulesAtRoot],
   ])("holds the one client under %j and treats its generated types as vendored", (root, shape) => {
     expect(shape.checkPath(`${root}backend/client.ts`)).toEqual({ ok: true });
-    expect(shape.checkPath(`${root}backend/db/client.ts`)).toMatchObject({ ok: false, rule: "nesting" });
+    expect(shape.checkPath(`${root}backend/db/client.ts`)).toEqual({ ok: true });
+    expect(shape.checkPath(`${root}backend/db/pool/client.ts`)).toMatchObject({ ok: false, rule: "nesting" });
     expect(shape.vendoredPattern?.test(`${root}backend/database.types.ts`)).toBe(true);
     expect(shape.vendoredPattern?.test(`${root}backend/client.ts`)).toBe(false);
     expect(shape.content.backend?.allowed.test(`${root}backend/client.ts`)).toBe(true);

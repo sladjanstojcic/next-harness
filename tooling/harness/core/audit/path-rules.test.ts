@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs";
 import { dirname } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
+import { FOLDER_SPLIT_ADVICE } from "../../shapes/limits.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
+import { ROOT_FOLDER_GUIDANCE } from "../root-layout.ts";
 import { formatFindings } from "./finding.ts";
 import { listFiles } from "./list-files.ts";
 import { auditPaths } from "./path-rules.ts";
@@ -16,6 +18,50 @@ describe("auditPaths", () => {
     const findings = auditPaths(repo.root, listFiles(repo.root));
     expect(findings).toHaveLength(11);
     expect(findings[0]).toMatchObject({ rule: "folder-size", message: expect.stringContaining("components/") as unknown });
+  });
+
+  it("folder-size findings carry the split advice", () => {
+    const repo = makeRepo(sources("src/modules/notes/components", 11));
+    const [finding] = auditPaths(repo.root, ["src/modules/notes/components/file-0.ts"]);
+    expect(finding?.rule).toBe("folder-size");
+    expect(finding?.message.endsWith(FOLDER_SPLIT_ADVICE)).toBe(true);
+  });
+
+  it("folder-size findings in a root folder keep the root guidance before the split advice", () => {
+    const repo = makeRepo(sources("scripts", 11));
+    const [finding] = auditPaths(repo.root, ["scripts/file-0.ts"]);
+    expect(finding?.message).toContain(`${ROOT_FOLDER_GUIDANCE} ${FOLDER_SPLIT_ADVICE}`);
+    expect(finding?.message.endsWith(FOLDER_SPLIT_ADVICE)).toBe(true);
+  });
+
+  it("folder-size findings close a shape's guidance with a period before the split advice", () => {
+    const repo = makeRepo({
+      "harness.config.ts": 'export default { workspaces: [{ path: ".", shape: "vite-spa" }] };\n',
+      ...sources("src/modules/notes/components", 11),
+    });
+    const [finding] = auditPaths(repo.root, ["src/modules/notes/components/file-0.ts"]);
+    expect(finding?.message).toContain(`layout). ${FOLDER_SPLIT_ADVICE}`);
+  });
+
+  it("folder-size findings in a package send shared code to a second package, not to shared/", () => {
+    const repo = makeRepo({
+      "harness.config.ts": 'export default { workspaces: [{ path: ".", shape: "package", next: false }] };\n',
+      ...sources("src/lib", 11),
+    });
+    const [finding] = auditPaths(repo.root, ["src/lib/file-0.ts"]);
+    expect(finding?.rule).toBe("folder-size");
+    expect(finding?.message).toContain("a second package");
+    expect(finding?.message).not.toContain("shared/");
+  });
+
+  it("folder-size findings in a full Electron main-process area name a second area, not a deeper level", () => {
+    const repo = makeRepo({
+      "harness.config.ts": 'export default { workspaces: [{ path: ".", shape: "electron-vite" }] };\n',
+      ...sources("src/main/modules/notes/data/files", 11),
+    });
+    const [finding] = auditPaths(repo.root, ["src/main/modules/notes/data/files/file-0.ts"]);
+    expect(finding).toMatchObject({ rule: "folder-size", message: expect.stringContaining("a second area beside it in data/") as unknown });
+    expect(finding?.message).not.toContain("Use one area subfolder");
   });
 
   it("exempts Next route special and metadata files from folder-size", () => {
@@ -42,9 +88,10 @@ describe("auditPaths", () => {
     expect(auditPaths(repo.root, listFiles(repo.root))).toEqual([]);
   });
 
-  it("does not count colocated tests or assets toward the folder limit", () => {
+  it("does not count colocated tests, fixtures or assets toward the folder limit", () => {
     const repo = makeRepo(sources("src/modules/a/components", 10));
     for (let i = 0; i < 10; i++) repo.write(`src/modules/a/components/file-${i}.test.tsx`, "");
+    repo.write("src/modules/a/components/store.fixture.ts", "export {};\n");
     repo.write("src/modules/a/components/logo.svg", "<svg />");
     expect(auditPaths(repo.root, listFiles(repo.root))).toEqual([]);
   });
@@ -83,7 +130,7 @@ describe("auditPaths", () => {
 
   it("reports only the requested side of a cross-module duplicate", () => {
     const changed = "src/modules/b/server/get-x.ts";
-    const repo = makeRepo({ "src/modules/a/server/get-x.ts": "", [changed]: "" });
+    const repo = makeRepo({ "src/modules/a/server/get-x.ts": "", [changed]: "", "src/modules/b/index.ts": "" });
     expect(auditPaths(repo.root, [changed])).toEqual([
       expect.objectContaining({ rule: "duplicate-file-name", file: changed, message: expect.stringContaining("src/modules/a/server/get-x.ts") as unknown }),
     ]);

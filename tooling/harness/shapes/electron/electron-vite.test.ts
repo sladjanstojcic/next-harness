@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { codeIndex } from "../../core/code-index.ts";
-import { isLocked } from "../../core/lock.ts";
 import { checkPath, isVendoredIn, resolveHarness } from "../../core/path-check.ts";
-import { loadConfig } from "../../config.ts";
-import { ELECTRON_CONFIG } from "../../testing/electron-repo.ts";
+import { ELECTRON_CONFIG } from "../../testing/repos/electron-repo.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
 import { ELECTRON_PROBES, electronVite } from "./electron-vite.ts";
 
@@ -35,13 +33,27 @@ describe("electron-vite paths", () => {
     "e2e/smoke.test.ts",
     "src/main/index.ts",
     "src/main/index.test.ts",
-    "src/main/storage/client.ts",
-    "src/main/storage/client.test.ts",
-    "src/main/db/schema.ts",
+    "src/main/index.test-d.ts",
+    "src/main/app/window.ts",
+    "src/main/lib/log.ts",
+    "src/main/modules/notes/index.ts",
+    "src/main/modules/notes/handlers.ts",
+    "src/main/modules/notes/handlers.test-d.ts",
+    "src/main/modules/notes/types.ts",
+    "src/main/modules/notes/domain/total.ts",
+    "src/main/modules/notes/domain/total.test.ts",
+    "src/main/modules/notes/domain/pricing/total.ts",
+    "src/main/modules/notes/data/store.ts",
+    "src/main/modules/notes/data/store.fixture.ts",
+    "src/main/modules/notes/data/files/reader.ts",
     "src/main/.gitkeep",
     "src/preload/index.ts",
     "src/preload/index.d.ts",
     "src/preload/api.ts",
+    "src/preload/notes/notes-api.ts",
+    "src/main/app/windows/main.ts",
+    `${R}/modules/notes/hooks/forms/use-note.ts`,
+    `${R}/shared/hooks/layout/use-online.ts`,
     "src/renderer/index.html",
     `${R}/main.tsx`,
     `${R}/app.tsx`,
@@ -74,14 +86,26 @@ describe("electron-vite paths", () => {
 
   it.each([
     [`${R}/utils/x.ts`, "src-shape", "modules/<module>/"],
-    ["src/main/helpers/x.ts", "generic-folder", "after its area"],
+    ["src/main/notes/store.ts", "src-shape", "src/main/modules/<module>/"],
+    ["src/main/window.ts", "src-shape", "src/main/ takes index.ts, app/, modules/<module>/ and lib/"],
+    ["src/main/app/windows/main/frame.ts", "nesting", "src/main/app/ permits one area subfolder"],
+    ["src/main/app/helpers/main.ts", "generic-folder", "after its area"],
+    ["src/main/modules/notes/store.ts", "module-shape", "domain/ or data/"],
+    ["src/main/modules/notes/server.test-d.ts", "module-shape", "domain/ or data/"],
+    ["src/main/modules/notes.v2/index.ts", "file-name", "kebab-case"],
+    ["src/main/app/windows.v2/main.ts", "file-name", "kebab-case"],
+    ["src/preload/common.v2/bridge.ts", "file-name", "kebab-case"],
+    ["src/main/modules/store.ts", "src-shape", "src/main/ takes index.ts, app/, modules/<module>/ and lib/"],
+    ["src/main/modules/notes/components/x.ts", "module-shape", "domain/ or data/"],
+    ["src/main/modules/notes/data/files/old/x.ts", "nesting", "one area subfolder"],
+    ["src/main/modules/notes/data/helpers/x.ts", "generic-folder", "after its area"],
+    ["src/main/modules/notes/domain/total.tsx", "file-name", "Keep src/main/ for TypeScript (.ts)"],
     ["src/lib/x.ts", "src-shape", "src/ takes main/, preload/, renderer/ and shared/"],
     ["src/app/page.tsx", "src-shape", "src/ takes main/, preload/, renderer/ and shared/"],
     ["src/x.ts", "src-shape", "src/ takes main/"],
-    ["src/main/window.ts", "src-shape", "src/main/ takes index.ts, the entry"],
-    ["src/main/storage/http/client.ts", "nesting", "one level of area folders"],
-    ["src/main/storage/panel.tsx", "file-name", "Keep src/main/ for TypeScript (.ts)"],
-    ["src/preload/api/notes.ts", "nesting", "Keep src/preload/ flat"],
+    ["src/preload/api/notes/notes.ts", "nesting", "src/preload/ permits one area subfolder"],
+    ["src/preload/common/notes.ts", "generic-folder", "after its area"],
+    ["src/preload/notes/notes.tsx", "file-name", "Keep src/preload/ for TypeScript (.ts)"],
     ["src/renderer/src/App.tsx", "file-name", "kebab-case"],
     [`${R}/components/versions.tsx`, "src-shape", "modules/<module>/"],
     [`${R}/versions.tsx`, "src-shape", "takes main.tsx, app.tsx, env.d.ts and CSS files"],
@@ -94,9 +118,12 @@ describe("electron-vite paths", () => {
     [`${R}/modules/notes/components/helpers/x.tsx`, "generic-folder", "after its area"],
     [`${R}/modules/notes/domain/total.tsx`, "file-name", "pure TypeScript (.ts)"],
     [`${R}/modules/notes/hooks/note.ts`, "file-name", "use-<name>.ts(x)"],
-    [`${R}/modules/notes/hooks/forms/use-note.ts`, "nesting", "Keep hooks/ flat"],
+    [`${R}/modules/notes/hooks/forms/text/use-note.ts`, "nesting", "hooks/ permit one area subfolder"],
+    [`${R}/modules/notes/hooks/utils/use-note.ts`, "generic-folder", "after its area"],
+    [`${R}/shared/hooks/layout/sizes/use-online.ts`, "nesting", `${R}/shared/hooks/ and ${R}/shared/lib/ permit one area subfolder`],
+    [`${R}/shared/hooks/misc/use-online.ts`, "generic-folder", `${R}/shared/hooks/ subfolder after its area`],
     [`${R}/shared/utils/x.ts`, "shared-shape", "shared/components/, lib/ or hooks/"],
-    [`${R}/shared/lib/dates/format.ts`, "nesting", "shared/lib/ and hooks/ flat"],
+    [`${R}/shared/lib/dates/iso/format.ts`, "nesting", `${R}/shared/hooks/ and ${R}/shared/lib/ permit one area subfolder`],
     ["src/shared/common/x.ts", "generic-folder", "after its area"],
     ["src/shared/storage/status/codes.ts", "nesting", "one level of area folders"],
     ["src/shared/badge.tsx", "file-name", "Keep src/shared/ for TypeScript (.ts)"],
@@ -119,6 +146,21 @@ describe("electron-vite paths", () => {
   it("lets every probe path through, so the preset check judges only paths the shape allows", () => {
     const harness = atRoot();
     for (const probe of ELECTRON_PROBES) expect(checkPath(probe.replaceAll("{name}", "a-1"), harness), probe).toEqual({ ok: true });
+  });
+
+  it("tells a full folder of the main process where its files go, and where shared code goes", () => {
+    const sharing = "code several main modules use goes to src/main/lib/, and code the renderer needs too to src/shared/";
+    for (const folder of ["src/main/modules/notes/data", "apps/desk/src/main/modules/notes/domain"])
+      expect(electronVite.folderGuidance(folder), folder).toBe(`Use one area subfolder, or split a new src/main/modules/<module>/; ${sharing} ${LAYOUT}`);
+    expect(electronVite.folderGuidance("src/main/modules/notes/data/files")).toBe(
+      `An area permits no subfolder: move part of it into a second area beside it in data/, or split a new src/main/modules/<module>/; ${sharing} ${LAYOUT}`,
+    );
+    expect(electronVite.folderGuidance("src/main/app")).toBe(
+      `Use one area subfolder, and move feature code into src/main/modules/<module>/; ${sharing} ${LAYOUT}`,
+    );
+    const renderer = electronVite.folderGuidance(`${R}/modules/notes/components`);
+    expect(renderer).toContain(`code several renderer modules use goes to ${R}/shared/, and code the main process needs too to src/shared/`);
+    expect(renderer).not.toContain("src/main/");
   });
 
   it("applies under a workspace folder, where the app keeps its own README and .gitignore", () => {
@@ -145,51 +187,15 @@ describe("electron-vite paths", () => {
 describe("backend packages in an electron-vite workspace", () => {
   it("allows them in the main process and judges the renderer", () => {
     const backend = electronVite.content.backend;
-    expect(backend?.allowed.test("src/main/storage/client.ts")).toBe(true);
+    expect(backend?.allowed.test("src/main/modules/notes/data/client.ts")).toBe(true);
     expect(backend?.scope.test(`${R}/app.tsx`)).toBe(true);
     expect(backend?.allowed.test(`${R}/app.tsx`)).toBe(false);
     expect(backend?.message.endsWith(LAYOUT)).toBe(true);
   });
 });
 
-describe("the lock in an electron-vite workspace", () => {
-  it.each([
-    "electron.vite.config.ts",
-    "electron-builder.yml",
-    "tsconfig.json",
-    "tsconfig.base.json",
-    "tsconfig.node.json",
-    "tsconfig.web.json",
-    "eslint.config.ts",
-  ])("covers %s at the root", (file) => {
-    const repo = makeRepo({ "harness.config.ts": ELECTRON_CONFIG });
-    expect(isLocked(file, loadConfig(repo.root), repo.root)).toBe(true);
-  });
-
-  it("leaves source and packaging files open, and the same names in a repository without the shape", () => {
-    const repo = makeRepo({ "harness.config.ts": ELECTRON_CONFIG });
-    const config = loadConfig(repo.root);
-    for (const file of ["src/main/index.ts", "components.json", "build/icon.png", "src/main/tsconfig.json.ts"])
-      expect(isLocked(file, config, repo.root), file).toBe(false);
-    const plain = makeRepo();
-    for (const file of ["electron.vite.config.ts", "tsconfig.node.json"]) expect(isLocked(file, loadConfig(plain.root), plain.root), file).toBe(false);
-  });
-
-  it("opens a new workspace's configs until a commit holds a file of it", () => {
-    const repo = nested();
-    const config = loadConfig(repo.root);
-    const configs = (app: string): string[] => [`apps/${app}/electron.vite.config.ts`, `apps/${app}/tsconfig.node.json`];
-    for (const file of configs("desk")) expect(isLocked(file, config, repo.root), file).toBe(true);
-    for (const file of configs("pos")) expect(isLocked(file, config, repo.root), file).toBe(false);
-    repo.write("apps/pos/package.json", "{}\n");
-    repo.git("add", "-A");
-    repo.git("commit", "-q", "-m", "Add pos");
-    for (const file of configs("pos")) expect(isLocked(file, config, repo.root), file).toBe(true);
-  });
-});
-
 describe("the code index of an electron-vite workspace", () => {
-  it("lists the contract, each renderer module's index.ts and the renderer's shared/lib", () => {
+  it("lists the contract, each main and renderer module's index.ts and the renderer's shared/lib", () => {
     const repo = makeRepo({
       "harness.config.ts": ELECTRON_CONFIG,
       "src/shared/ipc.ts": 'export const IPC = { appInfo: "app:info" } as const;\nexport interface AppInfo {\n  name: string;\n}\n',
@@ -199,11 +205,17 @@ describe("the code index of an electron-vite workspace", () => {
       [`${R}/modules/notes/domain/total.ts`]: "export const total = 1;\n",
       [`${R}/shared/lib/money.ts`]: "export const formatMoney = (value: number): string => String(value);\n",
       "src/main/index.ts": "export const hidden = 1;\n",
+      "src/main/modules/notes/index.ts": 'export { registerNotesHandlers } from "./handlers";\n',
+      "src/main/modules/notes/domain/count.ts": "export const counted = 1;\n",
     });
     const index = codeIndex(repo.root);
     expect(index).toContain("## src/shared (the contract between main, preload and renderer)\n\n- `ipc.ts`: `IPC`, `AppInfo`\n- `storage/status.ts`: `Status`");
     expect(index).toContain("## notes\n\n- `index.ts`: `NoteForm`");
     expect(index).toContain("## renderer shared/lib\n\n- `money.ts`: `formatMoney`");
+    expect(index.indexOf("## renderer shared/lib")).toBeLessThan(index.indexOf("## notes"));
+    expect(index).toContain("## main notes\n\n- `index.ts`: `registerNotesHandlers`");
+    expect(index.indexOf("## src/shared (")).toBeLessThan(index.indexOf("## main notes"));
+    expect(index).not.toContain("counted");
     expect(index).not.toContain("hidden");
     expect(index).not.toContain("ignored");
     expect(index).not.toContain("total");

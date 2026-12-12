@@ -1,0 +1,17 @@
+$ find dist -type f | sort
+dist/pb_hooks/lib/stamp.js
+dist/pb_hooks/modules/notes/domain/title.js
+dist/pb_hooks/modules/notes/handlers.js
+dist/pb_hooks/modules/notes/index.js
+dist/pb_hooks/modules/notes/nested.pb.js
+dist/pb_hooks/notes.pb.js
+dist/shared/limits.js
+
+$ ../bin/pocketbase serve ... (log, first line)
+2026/12/11 11:14:53 Server started at http://127.0.0.1:28091
+
+$ curl -s http://127.0.0.1:28091/api/notes/acme
+{"message":"[lib] Note for acme","limit":42}
+
+$ curl -s -w ' %{http_code}' http://127.0.0.1:28091/api/nested
+{"data":{},"message":"File not found.","status":404} 404

@@ -16,6 +16,7 @@ export function readUpstream(gitRoot: string, config: HarnessConfig): ReadonlySe
   try {
     parsed = JSON.parse(fs.readFileSync(path.join(gitRoot, config.upstream), "utf8"));
   } catch {
+    // a missing or unreadable list names no upstream files
     return new Set();
   }
   const result = upstreamList.safeParse(parsed);

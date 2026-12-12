@@ -19,6 +19,9 @@ Not every file in an adopted project is yours to fix, so each file has a class:
 | upstream | on the upstream list: kit code                                    | not applied                                  | block when the file is changed     |
 | vendored | generated code, such as `src/shared/ui/`                          | not applied                                  | direct edits are denied            |
 
+One exception applies to every class. A [unit test Vitest leaves out](gates.md#tests-that-run-nowhere)
+blocks the gate even if nobody changed the file.
+
 ## The lock
 
 An agent that can edit the harness can switch it off, so it cannot. Locked: `tooling/harness/`,
@@ -60,14 +63,13 @@ The content rule `backend-package` keeps the connection to a backend in one fold
 backend package outside that folder is a finding that says where the client belongs. A type-only
 import, a test file and code outside the workspace's source pass.
 
-| Shape                                                               | Where a backend package may be imported                    |
-| ------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `vite-spa`, `node-service`                                          | `src/backend/`                                             |
-| `next-modules`                                                      | `src/backend/`, or `backend/` in the layout without it     |
-| `electron-vite`                                                     | `src/main/`                                                |
-| `package`                                                           | `src/server/`                                              |
-| `node-client-server`                                                | nowhere at run time: `runtime-package` reports any package |
-| `makerkit-app`, `makerkit-feature`, `e2e`, `supabase`, `pocketbase` | not judged                                                 |
+| Shape                                                                                     | Where a backend package may be imported                |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `vite-spa`, `node-service`                                                                | `src/backend/`                                         |
+| `next-modules`                                                                            | `src/backend/`, or `backend/` in the layout without it |
+| `electron-vite`                                                                           | `src/main/`                                            |
+| `package`                                                                                 | `src/server/`                                          |
+| `makerkit-app`, `makerkit-feature`, `e2e`, `supabase`, `pocketbase`, `node-client-server` | not judged                                             |
 
 The built-in list is `@supabase/`, `pocketbase`, `appwrite`, `node-appwrite`, `convex`, `@prisma/`,
 `drizzle-orm`, `pg`, `postgres`, `mysql2`, `mongodb`, `mongoose`, `better-sqlite3`, `@libsql/client`,
@@ -84,8 +86,9 @@ export default defineHarness({
 ## The rules in AGENTS.md
 
 The agent reads the rules from a block in `AGENTS.md` that init writes, from the guides in
-`tooling/harness/guides/`. The audit rule `agents-block` fails while the block is missing, broken or
-differs from what init would write now, so the rules the agent reads match the ones the guards hold.
+`tooling/harness/guides/`. The audit rule `agents-block` fails while the block is missing, broken,
+below other text or differs from what init would write now, so the rules the agent reads match the
+ones the guards hold.
 [What init writes](init.md#agentsmd-and-claudemd) shows each case.
 
 ## Measuring the harness
@@ -101,6 +104,18 @@ pnpm harness:blocks --false 1a2b3c "why"     # you, not the agent: mark a block 
 After the first real project the table says which rules earn their place. Agents may list blocks;
 marking one false is denied to them.
 
+The log also records when a block clears: a later write of the same file passes in the same session, or
+that session's Done gate passes. A shell command clears nothing, since its event names no files. The
+table splits each rule's blocks after a write or at the Done gate three ways:
+
+- `<1min`: a later write of the same file cleared it within 60 seconds. A rule mostly cleared there
+  fell in the middle of an edit, and is a candidate to wait for the end of the turn.
+- `later`: a later write or the Done gate cleared it.
+- `open`: nothing cleared it.
+
+A denial before a write is never cleared, since it stopped the call before anything was written, and
+shows `-`. So do the blocks written before this version: they have no outcome.
+
 ## Parallel agents
 
 Several agents in one checkout (worktrees, a reviewer beside an implementer) keep separate task and
@@ -108,6 +123,25 @@ shell snapshots per session. The Done gate and the CI gate take one lock, so onl
 generation, incremental `tsc`, the build and the browser tests at a time. A dead, corrupt or abandoned
 lock is removed. A live Done gate's lock is awaited for up to five minutes; a live CI gate's lock is
 awaited for up to an hour, so a Done gate never takes it over from a push that is still running.
+
+Each session records the files it touches: the paths of its Edit, Write and `apply_patch` calls, and
+the files that changed between a shell command's start and end, whether the command succeeded or
+failed. The record starts empty at every prompt. The Done gate judges only the recorded files that
+differ from the prompt's snapshot, so another agent's changes in the same checkout never block this
+session, and a session that touched nothing passes without running a tool.
+
+The record has three limits, because the hook sees only what changed between a command's start and end:
+
+- A file another agent writes while this session's shell command runs counts as this session's.
+- A file a background command (`run_in_background`) writes after the command returns is not recorded,
+  so the Done gate does not judge it.
+- Parallel subagents share their parent's session. When one subagent's shell command starts while
+  another's is still running, the second start replaces the first's snapshot, and a file the first
+  command changed before that is not recorded.
+
+When a shell command destroys the task state, the Done gate falls back to the copy taken before that
+command and judges every change since the prompt; with no state at all it judges everything that
+differs from HEAD or its upstream.
 
 A session started in one worktree may write into another worktree of the same repository. An Edit or
 Write call there is judged by the worktree that holds the file: its paths, its lock and its config. In
@@ -117,7 +151,8 @@ a worktree without installed packages every call is denied except the plain inst
 ## Inside `tooling/harness/`
 
 ```text
-cli.ts              hook <claude|codex> · check <fast|done|ci> · audit · blocks · legacy init · legacy prune · upstream sync · init · lock · unlock
+cli.ts              the entry the hooks, the package scripts and the pre-push hook run
+cli-main.ts         its commands: hook <claude|codex> · check <fast|done|ci> · audit · blocks · legacy init · legacy prune · upstream sync · init · lock · unlock
 config.ts           defineHarness, loading harness.config.ts, workspaces and the longest-path match
 package.json        the harness's own pins (typescript for the compiler API, zod), so the folder works as a subtree
 shapes/
@@ -129,8 +164,8 @@ shapes/
   makerkit/         a Makerkit apps/web with its content rules, and a Makerkit feature package
   e2e.ts            a folder of Playwright tests beside the apps: tests/<suite>/ and its names
   supabase.ts       a Supabase folder: migration, schema, seed and test names
-  pocketbase/       a PocketBase backend: hook, migration and declaration paths, the entry rules and
-                    the import boundary with the app (pb-boundary)
+  pocketbase/       a PocketBase backend: hook, module, migration and declaration paths, the entry rules,
+                    the module boundaries and the import boundary with the app (pb-boundary)
   limits.ts         file, folder and page size limits
   shape.ts          the contract every shape implements
 guides/             the AGENTS.md block: one guide per shape and common.md, each with a line limit
@@ -172,7 +207,7 @@ Every file obeys the same rules as application code.
 
 Next 16.4.5 · React 19.3.1 · TypeScript 6.0.3 (`strict`, `noUncheckedIndexedAccess`,
 `exactOptionalPropertyTypes`, `noImplicitOverride`, `verbatimModuleSyntax`, `erasableSyntaxOnly`) ·
-Tailwind 4.3.4 · shadcn 4.23.0 · ESLint 9.39.5 with typescript-eslint 8.72.1 and eslint-plugin-react-hooks 7.1.1 · Prettier 3.9.10 ·
+Tailwind 4.3.4 · shadcn 4.23.0 · ESLint 10.16.0 with typescript-eslint 8.72.1 and eslint-plugin-react-hooks 7.1.1 · Prettier 3.9.10 ·
 Vitest 5.1.0 · Playwright 1.64.1 with @axe-core/playwright 4.14.0 · knip 6.44.1 · dependency-cruiser 18.7.2 · jscpd 5.4.2 · zod 4.6.7.
 Exact versions, no ranges; every config file is TypeScript.
 

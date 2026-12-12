@@ -1,5 +1,5 @@
 {
-  "plugins": ["typescript"],
+  "plugins": ["typescript", "vitest"],
   "categories": { "correctness": "off" },
   "rules": {
     "typescript/ban-ts-comment": ["error", { "ts-check": true, "ts-ignore": true, "ts-expect-error": true, "ts-nocheck": true }],
@@ -7,12 +7,65 @@
     "typescript/no-non-null-assertion": "error",
     "no-console": "error",
     "no-eval": "error",
-    "max-lines": ["error", { "max": 250, "skipBlankLines": false, "skipComments": false }]
+    "max-lines": ["error", { "max": 250, "skipBlankLines": false, "skipComments": true }],
+    "max-depth": ["error", { "max": 4 }],
+    "max-params": ["error", { "max": 5 }],
+    "complexity": ["error", { "max": 20 }],
+    "preserve-caught-error": "error",
+    "no-nested-ternary": "error"
   },
   "overrides": [
     {
-      "files": ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.setup.ts"],
-      "rules": { "typescript/no-non-null-assertion": "off" }
+      "files": ["**/*.ts"],
+      "rules": { "max-lines-per-function": ["error", { "max": 80, "skipBlankLines": true, "skipComments": true }] }
+    },
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx", "**/*.fixture.ts", "**/*.fixture.tsx", "**/*.spec.ts", "**/*.setup.ts"],
+      "rules": {
+        "typescript/no-non-null-assertion": "off",
+        "max-depth": "off",
+        "max-params": "off",
+        "complexity": "off",
+        "max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": [
+        "**/src/**/*.{test,fixture}.ts",
+        "**/src/**/*.{test,fixture}.tsx",
+        "**/{app,modules,shared}/**/*.{test,fixture}.ts",
+        "**/{app,modules,shared}/**/*.{test,fixture}.tsx",
+        "**/scripts/**/*.{test,fixture}.ts"
+      ],
+      "rules": {
+        "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expect*", "assert*"] }],
+        "vitest/no-restricted-matchers": [
+          "error",
+          {
+            "toBeDefined": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "resolves.toBeDefined": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "rejects.toBeDefined": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "not.toBeDefined": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "resolves.not.toBeDefined": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "rejects.not.toBeDefined": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "toBeTruthy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "resolves.toBeTruthy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "rejects.toBeTruthy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "not.toBeTruthy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "resolves.not.toBeTruthy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "rejects.not.toBeTruthy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "toBeFalsy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "resolves.toBeFalsy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "rejects.toBeFalsy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "not.toBeFalsy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "resolves.not.toBeFalsy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "rejects.not.toBeFalsy": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "not.toBeUndefined": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "resolves.not.toBeUndefined": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.",
+            "rejects.not.toBeUndefined": "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value."
+          }
+        ]
+      }
     }
   ]
 }

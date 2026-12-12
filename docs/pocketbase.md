@@ -8,14 +8,19 @@ parent: Adopt it
 
 The hooks and migrations of a [PocketBase](https://pocketbase.io) backend can sit in a folder beside a
 Next.js app, in TypeScript that the project's own `tsc` build turns into the JavaScript PocketBase
-loads. The folder's shape, `pocketbase`, gives it a closed layout, a lock on applied migrations and two
-checks for what PocketBase requires of an entry file. It is switched on in `harness.config.ts`, never
-detected. The harness does not build the hooks, start PocketBase or install it.
+loads. The folder's shape, `pocketbase`, gives it a closed layout with modules, a lock on applied
+migrations and the checks of [PocketBase rules](pocketbase-rules.md). It is switched on in
+`harness.config.ts`, never detected. The harness does not build the hooks, start PocketBase or install it.
 
 The steps below were run on macOS on Apple silicon, on a fresh create-next-app 16.4.6 project with
 `src/` whose twelve steps of [An existing Next.js project](next-app.md) had passed, with the
 PocketBase 0.40.5 binary for darwin arm64. The full check then passed sixteen steps and skipped the
-PocketBase test step. An earlier run, on Linux, checked the folder with oxlint and oxfmt.
+PocketBase test step; that run predates the step `knip-production`. An earlier run, on Linux, checked the
+folder with oxlint and oxfmt. The module layout, steps 4 to 8 and 10, was run again on Linux x86-64 on
+11 December 2026, on a clone of this template with the `linux_amd64` zip; steps 7 and 10 show that run's
+output. All ten steps ran once more that day on Linux x86-64, on a fresh create-next-app 16.5.1 project
+with `src/`. Its full check passed seventeen steps and skipped four: the PocketBase test step, and
+`stryker` in the app and in the folder and `branch-coverage` in the app, which have no merge base.
 [What was run](what-was-run.md) lists what was not run.
 
 ## The layout
@@ -24,15 +29,20 @@ PocketBase test step. An earlier run, on Linux, checked the folder with oxlint a
 pocketbase/
   pb_hooks/
     <name>.pb.ts          entry files PocketBase loads; flat, kebab-case
-    <area>/<name>.ts      code an entry requires; one level of area folders
-  pb_migrations/<digits>_<name>.ts   flat; they run in file-name order
-  shared/<name>.ts        pure values and types the hooks and the app both read; flat
-  types/                  the vendored pocketbase-<version>.d.ts and your own declarations; flat
+    modules/<module>/     a feature: index.ts, the entry an entry requires, beside handlers.ts, types.ts, schemas.ts
+      domain/             pure rules, a <name>.test.ts beside each file; one optional area subfolder
+      data/               I/O: $app records, $http, $os, files, mail; one optional area subfolder
+    lib/                  helpers every module uses; one optional area subfolder
+  pb_migrations/<digits>_<name>.ts   flat, since PocketBase reads only this folder; they run in file-name order
+  shared/<name>.ts        pure values and types the hooks and the app both read; one optional area subfolder
+  types/                  the vendored pocketbase-<version>.d.ts at its top; one optional area subfolder
   tests/<suite>/<name>.test.ts   tests against a running PocketBase; no type tests (*.test-d.ts)
   tsconfig.json, package.json, README.md, .gitignore
 ```
 
-- Area folders are named after their area (`sessions/`); `utils`, `lib` and the like are denied.
+- PocketBase loads only the files directly in `pb_hooks/`, so the entries stay there and a `.pb.ts`
+  inside a module is denied. An entry reaches a module through `` `${__hooks}/modules/<module>/index.js` ``.
+  Area subfolders are named after their area (`pricing/`); `utils`, `lib` and the like are denied.
   `pb_migrations/` has no folder-size limit; the vendored `types/pocketbase*.d.ts` has none at all and
   is denied to direct edits.
 - `shared/` has no `require`, no PocketBase globals (`$app`, `$os` and the rest) and no Node built-ins,
@@ -85,7 +95,7 @@ folder in the root's `.prettierignore` as `/pocketbase`, so a `src/lib/pocketbas
 Its first four numbered steps are the folder's, sections 3 to 5 here; 5 holds two:
 
 ```text
-  1. Install the harness's tools (init does not install): (cd pocketbase && pnpm add -D @eslint/js@9.39.5 jiti@2.7.0)
+  1. Install the harness's tools (init does not install): (cd pocketbase && pnpm add -D @eslint/js@10.0.1 jiti@2.7.0)
   2. Give pocketbase/ its own tsconfig.json with "strict": true, "moduleDetection": "legacy" and the folders pb_hooks, pb_migrations, shared and types in "include" (init does not write it).
   3. Copy pb_data/types.d.ts, which PocketBase writes at its first serve, to pocketbase/types/pocketbase-<version>.d.ts.
   4. Declare require for the hooks in pocketbase/types/require.d.ts: declare function require<T = unknown>(path: string): T;
@@ -120,10 +130,19 @@ root's: in the run both packages went into its `devDependencies`, saved without 
 }
 ```
 
+`pocketbase/tsconfig.build.json`, the build's, leaves the tests beside `domain/` out of `dist/`:
+
+```json
+{
+  "extends": "./tsconfig.json",
+  "exclude": ["**/*.test.ts"]
+}
+```
+
 `moduleDetection: "legacy"` keeps an entry without `import` or `export` a script, as PocketBase runs it.
 `module: "commonjs"` emits the `exports.name = …` form that PocketBase's `require` reads. `"types": []`
-keeps the app's `@types/node` out. The harness type-checks the folder with this file, and the audit rule
-`tsconfig-strict` holds it to `strict: true`. `pocketbase/.gitignore` holds `pb_data/` and `dist/`.
+keeps the app's `@types/node` out. The harness type-checks and lints the folder, tests included, with
+`tsconfig.json`, and the audit rule `tsconfig-strict` holds it to `strict: true`. `pocketbase/.gitignore` holds `pb_data/` and `dist/`.
 
 ## 5. Vendor the declarations
 
@@ -138,19 +157,22 @@ It prints `Server started at http://127.0.0.1:28090`. Stop it with Ctrl+C, copy 
 this serve reads `pb_hooks/`, where it cannot run an entry still in TypeScript. The file had 24,850
 lines and declares no `require`, so `types/require.d.ts` holds the declaration init printed.
 
-## 6. Write an entry, the code it requires, and a migration
+## 6. Write an entry, the module it requires, and a migration
 
-`pb_hooks/greetings.pb.ts` is the entry. Its `require` sits inside the handler, typed by its argument:
+`pb_hooks/greetings.pb.ts` is the entry. Its `require` sits inside the handler, typed by its argument,
+and names the module's `index.js`:
 
 ```ts
 routerAdd("GET", "/api/greetings/{name}", (event) => {
-  const { greeting } = require<typeof import("./greetings/greeting.js")>(`${__hooks}/greetings/greeting.js`);
+  const { greeting } = require<typeof import("./modules/greetings/index.js")>(`${__hooks}/modules/greetings/index.js`);
   event.json(200, { message: greeting(event.request?.pathValue("name") ?? "") });
 });
 ```
 
-`pb_hooks/greetings/greeting.ts` exports `greeting(name: string): string`, which returns
-`` `Hello, ${name}!` ``. `pb_migrations/1763100000_create_notes.ts` creates a collection:
+The module `pb_hooks/modules/greetings/` holds three files. `domain/greeting.ts` exports
+`greeting(name: string): string`, which returns `` `Hello, ${name}!` ``. `domain/greeting.test.ts`
+beside it checks that `greeting("Acme")` is `"Hello, Acme!"` with Vitest. `index.ts` is
+`export { greeting } from "./domain/greeting.js";`. `pb_migrations/1763100000_create_notes.ts` creates a collection:
 
 ```ts
 migrate(
@@ -170,11 +192,12 @@ migrate(
 In `pocketbase/`:
 
 ```sh
-pnpm exec tsc -p tsconfig.json
+pnpm exec tsc -p tsconfig.build.json
 ../../bin/pocketbase serve --dir pb_data --hooksDir dist/pb_hooks --migrationsDir dist/pb_migrations --http 127.0.0.1:28090
 ```
 
-The build writes the three files to `dist/` in the same folders. With the server up:
+The build writes four files to `dist/` in the same folders, the entry, the module's `index.js` and
+`domain/greeting.js`, and the migration, and leaves the test out. With the server up:
 
 ```text
 $ curl -s http://127.0.0.1:28090/api/greetings/harness
@@ -205,8 +228,8 @@ git add -A && git commit -m "Add the PocketBase backend"
 node tooling/harness/cli.ts check ci
 ```
 
-The folder's steps sit between the app's `tsc` and `audit`, its test step after `vitest`; all other
-steps passed. The folder's ESLint leaves `dist/` and `pb_data/` alone:
+The folder's steps sit between the app's `tsc` and `audit`, its test and mutation steps after `vitest`.
+The folder's ESLint leaves `dist/` and `pb_data/` alone, and lints the test through `tsconfig.json`:
 
 ```text
 prettier (pocketbase): passed
@@ -214,37 +237,13 @@ eslint (pocketbase): passed
 eslint-preset (pocketbase): passed
 tsc (pocketbase): passed
 test (pocketbase): skipped (no test script)
+stryker (pocketbase): skipped (no merge base)
 ```
 
-## The two entry rules
+In the template clone the app's `vitest` failed one test of the template itself, which holds its own
+`AGENTS.md` to 200 lines: init added the PocketBase guide there. A create-next-app project has no such test.
 
-PocketBase runs an entry as a script, and each handler in its own VM. The compiler accepts both
-mistakes below; PocketBase does not. A top-level `export` in an entry is `pb-entry-module`:
+## The rules
 
-```text
-pocketbase/pb_hooks/greetings.pb.ts:1 pb-entry-module — PocketBase loads an entry as a script, not a module: move this into pb_hooks/<area>/ and require it inside the handler; take types through import("...") expressions or ambient declarations in types/ (PocketBase layout).
-```
-
-Built and served anyway, PocketBase does not start:
-`failed to execute greetings.pb.js: - ReferenceError: exports is not defined`.
-
-A `require` at the top of an entry is `pb-require-scope`:
-
-```text
-pocketbase/pb_hooks/greetings.pb.ts:1 pb-require-scope — Call require() inside the handler: PocketBase runs each handler in its own VM, where a value from the file's top level does not exist (PocketBase layout).
-```
-
-Built and served anyway, the server starts, and the route answers 400 with
-`ReferenceError: greeting is not defined` in the log.
-
-## The lock, denied commands and tests
-
-- A migration the branch's upstream or the remote default branch held when the prompt arrived is
-  applied: it cannot be edited, deleted or moved, by tool or by shell, and its format and lint findings
-  never block. Add a new one instead. The rules are those of [the Supabase lock](configuration.md#shapes-without-a-page-of-their-own).
-- Rewriting the migration history is your step: `pocketbase migrate down` and
-  `pocketbase migrate history-sync` are denied in every project. `migrate up`, `migrate create`,
-  `migrate collections`, `serve` and `superuser` stay allowed.
-- Tests against a running PocketBase go in `tests/<suite>/<name>.test.ts`. They run in the gates only
-  when the workspace entry names a package script, such as `test: "test:pocketbase"`; without it the
-  step is skipped. The test step has a twenty-minute limit.
+The entry rules, the module boundaries, the migration lock, the denied commands, the tests and the
+move from the older layout are on [PocketBase rules](pocketbase-rules.md).

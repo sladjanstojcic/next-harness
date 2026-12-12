@@ -11,8 +11,15 @@ e2e/                    browser tests
 src/
   main/                 the Node main process
     index.ts            the entry, and nothing else at this level
-    <area>/             one level of area folders (storage/, db/, ipc/): .ts files
-  preload/              flat .ts files: the bridge only
+    app/                the windows, and the one place that registers handlers; one optional area subfolder
+    modules/<module>/
+      index.ts          the public entry
+      handlers.ts       the module's ipcMain handlers
+      types.ts, schemas.ts
+      domain/           pure .ts, a test beside each file; one optional area subfolder
+      data/             I/O: the database, files, devices, the network; one optional area subfolder
+    lib/                cross-cutting main helpers, with log.ts and open-external.ts; one optional area subfolder
+  preload/              .ts files, the bridge only: index.ts and one optional area subfolder
   renderer/
     index.html
     src/
@@ -22,20 +29,21 @@ src/
         index.ts, types.ts, schemas.ts
         components/     feature UI; one optional area subfolder
         domain/         pure .ts, a test beside each file; one optional area subfolder
-        hooks/          flat, use-<name>.ts(x)
+        hooks/          use-<name>.ts(x); one optional area subfolder
       shared/
         ui/             generated shadcn primitives
         components/     composed shared UI; one optional area subfolder
-        lib/            renderer helpers; flat
-        hooks/          generic React hooks; flat
-  shared/               the contract between the three: pure .ts, flat, one optional area folder
+        lib/            renderer helpers; one optional area subfolder
+        hooks/          generic React hooks; one optional area subfolder
+  shared/               the contract between the three: pure .ts, one optional area folder
 ```
 
 - The renderer imports no `electron`, no Node built-in and nothing from `src/main/` or `src/preload/`.
 - `src/shared/` imports no Electron, Node or React and none of the other three. Main and preload import no renderer
   code and no React. Preload imports only `electron` and `src/shared/`.
-- A renderer module has no `server.ts`, `server/` or `actions/`, and is used from outside only through its `index.ts`.
-  Renderer `shared/` imports no module. No cycles.
+- A main or renderer module is used from outside only through its `index.ts`. A renderer module has no `server.ts`,
+  `server/` or `actions/`. A main module's `domain/` imports no Node built-in, no `electron` and no `data/`.
+  `src/main/lib/` imports no module and nothing from `app/`; renderer `shared/` imports no module. No cycles.
 - The aliases are the project's own `paths`: `@/` or `@renderer/` to `src/renderer/src/`, and `@shared/` to
   `src/shared/`. A relative import of `src/shared/` is allowed.
 - Area folders are named after their area. `utils`, `helpers`, `common`, `misc`, `shared`, `lib`, `core`, `base`,
@@ -50,13 +58,13 @@ src/
 
 ## Where code goes
 
-- Need Node, files, a database or the network → put it in an area folder of `src/main/`, such as
-  `src/main/storage/client.ts`. A backend package such as `pg` is imported in `src/main/` only, unless the import is
-  `import type` (`backend-package`).
+- Need Node, files, a database or the network → put it in the `data/` of a main module, such as
+  `src/main/modules/notes/data/store.ts`. A backend package such as `pg` is imported in `src/main/` only, unless the
+  import is `import type` (`backend-package`).
 - Need the renderer to call the main process → name the channel as a constant in `src/shared/`, with the types both
-  sides use; handle it in `src/main/<area>/` with `ipcMain.handle`, and expose it in `src/preload/` with
-  `contextBridge`. A channel written as a string where it is used is `ipc-channel`; `ipcRenderer` or `contextBridge`
-  outside `src/preload/` is `electron-bridge`.
+  sides use; handle it in `src/main/modules/<module>/handlers.ts` with `ipcMain.handle`, register that in
+  `src/main/app/`, and expose it in `src/preload/` with `contextBridge`. A channel written as a string where it is
+  used is `ipc-channel`; `ipcRenderer` or `contextBridge` outside `src/preload/` is `electron-bridge`.
 - Need a screen or feature UI → put it in `src/renderer/src/modules/<module>/components/`, and read the main process
   through the API the preload exposes on `window`.
 - Need a pure rule → put it in the module's `domain/` as `.ts`, with `<name>.test.ts` beside it. A rule both sides use
@@ -66,10 +74,8 @@ src/
 - Need a renderer helper or composed component → put it in `src/renderer/src/shared/lib/` or `shared/components/`.
 - Need environment values → read `process.env` in `src/main/` only, and pass the value on through the contract in
   `src/shared/`. Declare the names in `.env.example`.
-- Need logging → console output belongs in a file named `log.ts` in a `src/main/` area folder, such as
-  `src/main/logging/log.ts`. Preload and renderer do not log: let the error throw, or send it to main over a channel.
-- Need to open a link in the browser → call `shell.openExternal` in one file named `open-external.ts` in a `src/main/`
-  area folder (`src/main/links/open-external.ts`), which checks the address first.
+- Need logging → console output belongs in `src/main/lib/log.ts`; preload and renderer let the error throw or send it.
+- Need to open a link → `shell.openExternal` with a non-literal address belongs in `src/main/lib/open-external.ts`.
 - Need a window → keep `nodeIntegration`, `contextIsolation`, `sandbox`, `webSecurity`, `webviewTag` and
   `enableRemoteModule` at their safe defaults. `electron-security` reports each loosened one, a `<webview>` element
   and `@electron/remote`.

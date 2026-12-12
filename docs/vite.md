@@ -21,7 +21,7 @@ export default defineHarness({
 
 ## Adopt it, step by step
 
-Run on a fresh project from create-vite 9.3.4 (`react-ts`), with Vite 8.3.8, React Router 8.5.1 and
+Run on a fresh project from create-vite 9.3.4 (`react-ts`), with Vite 8.4.2, React Router 8.5.4 and
 TypeScript 7.0.2. It reached a passing check in eighteen steps, without a legacy list.
 
 **Before you start.** Create the app, add the router and commit:
@@ -49,13 +49,11 @@ git add -A && git commit -m "Scaffold"
    ```
 
 4. `pnpm install`.
-5. `node tooling/harness/cli.ts init` again. It writes the wiring and prints fourteen steps, which are
-   steps 6 to 15 here; step 12 holds five of them. It creates `AGENTS.md` with the harness's rules, 116
-   lines here, and a `CLAUDE.md` that imports it. It also prints steps for a CI job; that workflow is
-   optional.
-6. Run the printed `pnpm add -D` line. Copy it from your terminal; it names exact versions. The template
-   has TypeScript 7, whose JavaScript API typescript-eslint cannot use. So the line ends with two aliases,
-   and the step explains them:
+5. `node tooling/harness/cli.ts init` again. It writes the wiring and prints fourteen steps, which are steps 6 to 15
+   here; step 12 holds five of them. It creates `AGENTS.md` with the harness's rules, 129 lines here, and a
+   `CLAUDE.md` that imports it. It also prints steps for a CI job; that workflow is optional.
+6. Run the printed `pnpm add -D` line. Copy it from your terminal; it names exact versions. The template has
+   TypeScript 7, whose JavaScript API typescript-eslint cannot use. So the line ends with two aliases, and the step explains them:
 
    ```text
    "typescript@npm:@typescript/typescript6@^6.0.2" typescript-native@npm:typescript@7.0.2
@@ -65,14 +63,15 @@ git add -A && git commit -m "Scaffold"
    name `typescript-native`, so `tsc` stays the project's own: `pnpm exec tsc -v` prints `Version 7.0.2`.
    The second alias is printed only when no folder above the workspace holds a TypeScript.
 
-7. Make the change init asks of `tsconfig.node.json`, which has comments, so init does not edit it:
+7. Make the changes init asks of `tsconfig.node.json`, which has comments, so init does not edit it:
 
    ```text
    kept tsconfig.node.json: has comments or is not plain JSON; set by hand:
+       "include": [..., "scripts/**/*.ts", "e2e/**/*.ts"]
        "exclude": [..., "tooling/harness", "harness.config.ts", "eslint.config.ts", "prettier.config.ts", "vitest.config.ts", "knip.config.ts"]
    ```
 
-   The template has no `exclude` there, so add the key with these names and drop the `...`.
+   Add the two names to the template's `include`, and add `exclude`, which it lacks, with these names; drop the `...`.
 
 8. Add `"strict": true` to `compilerOptions` in `tsconfig.app.json`.
 9. Add `"strict": true` to `compilerOptions` in `tsconfig.node.json`.
@@ -85,9 +84,10 @@ git add -A && git commit -m "Scaffold"
 13. `pnpm exec prettier --write .`, to put the app's own files in the preset's style once. On the
     template it rewrote seven files, among them what shadcn wrote.
 14. `git add -A && git commit -m "Add the harness"`
-15. `pnpm run check`. It fails, on the template's own code only; seven of ten steps pass. ESLint reports
-    the `!` in `src/main.tsx` and the raw `<button>` in `src/App.tsx`, knip reports `react-router` as
-    an unused dependency, and the audit reports the template's names:
+15. `pnpm run check`. It fails, on the template's own code only. Of thirteen steps, eight pass, eslint, the audit and
+    knip fail, and `stryker` and `branch-coverage` say `skipped (no merge base)`, as the repository has no remote.
+    ESLint reports the `!` in `src/main.tsx` and the raw `<button>` in `src/App.tsx`, knip reports `react-router`
+    as an unused dependency, and the audit reports the template's names:
 
     ```text
     src/App.css:1 file-name — Use kebab-case file and folder names in src/, e2e/, tooling/ and scripts/; [param] and (group) folders belong only in src/app/ (Vite layout)
@@ -97,8 +97,8 @@ git add -A && git commit -m "Scaffold"
 16. Replace the template's `App.tsx` with routes: `git rm src/App.tsx src/App.css`, then write the three
     files below.
 17. `git add -A && git commit -m "Routes in src/app"`
-18. `pnpm run check`. Ten steps, each ending in `passed`: prettier, eslint, eslint-preset, tsc, audit,
-    depcruise, knip, jscpd, vitest and build. `vite build` writes `dist/`.
+18. `pnpm run check`. Eleven steps end in `passed`: prettier, eslint, eslint-preset, tsc, audit, depcruise, knip, jscpd,
+    knip-production, vitest and build; `stryker` and `branch-coverage` say `skipped (no merge base)`. `vite build` writes `dist/`.
 
 `src/app/router.tsx` holds the whole route tree:
 
@@ -173,10 +173,10 @@ src/
     index.ts, types.ts, schemas.ts
     components/            one optional area subfolder
     domain/                pure .ts, a test beside each file, one optional area subfolder
-    hooks/                 flat, use-<name>.ts(x)
+    hooks/                 use-<name>.ts(x); one optional area subfolder
     data/                  calls to the backend; .ts, one optional area subfolder
-  backend/                 the backend client and the generated types; flat .ts
-  shared/                  ui/ (generated shadcn), components/, lib/, hooks/
+  backend/                 the backend client, one optional area subfolder; generated types at its top
+  shared/                  ui/ (generated shadcn); components/, hooks/ and lib/ with one optional area subfolder
 ```
 
 - A module has one public entry, `index.ts`, which may export data functions. It has no `server.ts`,

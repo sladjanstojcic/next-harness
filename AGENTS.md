@@ -1,15 +1,3 @@
-# Working in next-harness
-
-## What this repository is
-
-A guarded Next.js template, with no product, authentication or database on `main`. Use Node 24 and pnpm 12.4.2.
-Dependencies are pinned exactly. The harness in `tooling/harness/` runs as TypeScript directly through Node and follows
-the same rules as application code.
-
-`next.config.ts` sets `agentRules: false`, so Next writes no instruction block of its own and the Next.js rule below is
-this repository's. Where an installed guide marks an API deprecated, use its replacement. It also forwards development
-browser warnings and errors to the terminal (`logging.browserToTerminal`).
-
 <!-- harness:start — written by `node tooling/harness/cli.ts init`; edit outside this block -->
 
 ## Architecture and why
@@ -25,23 +13,23 @@ src/
     server.ts           server-only public entry: queries, server components
     schemas.ts          Zod schemas
     types.ts            the module's types
-    actions/            flat: <name>-action.ts, one public Server Action file each
+    actions/            <name>-action.ts, one public Server Action file each; one optional area subfolder
     components/         feature UI; one optional area subfolder
     server/             queries and I/O; one optional area subfolder
     domain/             pure rules, a test beside each file; one optional area subfolder
-  backend/              optional and flat: the backend client and its generated types
+  backend/              optional: the backend client, one optional area subfolder; generated types at its top
   shared/
     ui/                 generated shadcn primitives
     components/         composed shared UI; one optional area subfolder
-    lib/                cross-cutting helpers; flat
-    hooks/              generic React hooks; flat
+    lib/                cross-cutting helpers; one optional area subfolder
+    hooks/              generic React hooks; one optional area subfolder
   proxy.ts, instrumentation.ts, instrumentation-client.ts
 e2e/                    Playwright browser tests
 public/                 static files
 ```
 
-- Another module or a route imports a module only through `index.ts`, `server.ts` or `actions/<name>-action.ts`. List
-  exports by name; never use `export *`.
+- Another module or a route imports a module only through `index.ts`, `server.ts` or `actions/<name>-action.ts`, in
+  its area folder when it has one. List exports by name; never use `export *`.
 - `index.ts` must not import server code or actions. `server.ts` imports `server-only`. A client component cannot
   import `server.ts` or a module's `server/` files.
 - Import a Server Action directly from its `"use server"` file, never through `index.ts`: Next pulls a client
@@ -74,9 +62,9 @@ public/                 static files
 - Need a pure business rule → put it in the module's `domain/`, with `<name>.test.ts` beside it.
 - Need a query or I/O → put it in the module's `server/`, with `import "server-only"`, and expose it through
   `server.ts`.
-- Need a database or backend client → put it in `src/backend/`: flat `.ts` files, the client and the types the
-  backend's CLI generates. An import of a backend package such as `pg` or `@supabase/supabase-js` anywhere else is
-  `backend-package`, unless it is `import type`.
+- Need a database or backend client → put it in `src/backend/`, with one optional area subfolder; the types the
+  backend's CLI generates stay at its top. An import of a backend package such as `pg` or `@supabase/supabase-js`
+  anywhere else is `backend-package`, unless it is `import type`.
 - Need a mutation callable from a client → put it in `actions/<name>-action.ts`, with `"use server"` as its first
   statement, and build it with `defineAction` from `src/shared/lib/define-action.ts`.
 - Need a cross-cutting helper → reuse or add it in `src/shared/lib/`.
@@ -105,18 +93,18 @@ The rules above are enforced; a denial or a finding says where the code goes ins
 - Before a write, the hooks deny a path or name the layout does not take, `.env` files other than `.env.example` (with
   `env: "local"` in `harness.config.ts`, only the `.env*.local` files), `pnpm-lock.yaml` (edit `package.json` and run
   `pnpm install`), vendored files, applied migrations and named destructive or deploying shell commands.
-- After a write, the file is formatted, its syntax linted and its path and content audited. After a shell command, the
-  files it changed are audited.
-- At the end of a turn the Done gate runs types, lint, the audit, import rules, unused code, duplicates and related
-  tests on what changed since the prompt. A finding on a changed file or one that imports it blocks.
-- Size limits: a file at most 250 lines, counting blanks and comments; a route's `page.tsx` at most 60; a folder at
-  most 10 source files, not counting tests beside their source. Vendored, generated files are exempt.
+- After a write or a shell command, the files it changed are formatted, linted and audited; unused names and file size
+  are judged at the end of the turn, when the Done gate runs types, lint, the audit, import rules, unused code,
+  duplicates and related tests on what this turn changed. A finding there or in a file importing one blocks.
+- Size limits: a file at most 250 lines, comments not counted; split by responsibility, never by deleting comments. A
+  route's `page.tsx` at most 60, comments counted; a folder at most 10 source files, tests excluded. Use the `full-folder` skill
+  to split by topic, never by count. Outside tests a function takes at most 5 parameters, nests blocks 4 deep, has
+  complexity 20 and, in a `.ts` file, 80 lines without blanks and comments. Vendored, generated files are exempt.
 - Run the full gate, the one CI and the pre-push hook run, with `node tooling/harness/cli.ts check ci`; a project's own
-  `check` script may run something else.
-- `node tooling/harness/cli.ts audit` runs the harness audit alone.
+  `check` script may run something else. `node tooling/harness/cli.ts audit` runs the harness audit alone.
 - `vitest run <path>`, through the project's package manager, runs one test file; run it in its workspace's folder.
-- Tests sit beside their source as `<name>.test.ts(x)`. Keep unit tests deterministic: no real clock, randomness or
-  network.
+- Tests sit beside their source as `<name>.test.ts(x)`, a stand-in several share as `<name>.fixture.ts`, under Vitest
+  made with `test.extend`; no real clock, randomness or network. In CI, each new export needs a production caller.
 - A compile-time type test is `<name>.test-d.ts(x)` beside its source, the one file where `@ts-expect-error` is
   allowed; not with the `oxc` tools, and not in a `pocketbase` or `e2e` folder, whose names deny it.
 - On a fresh clone the hooks deny every call until `pnpm install --frozen-lockfile` has run.
@@ -145,6 +133,18 @@ Full rules: <https://sladjanstojcic.github.io/next-harness/>
 
 <!-- harness:end -->
 
+# Working in next-harness
+
+## What this repository is
+
+A guarded Next.js template, with no product, authentication or database on `main`. Use Node 24 and pnpm 12.4.2.
+Dependencies are pinned exactly. The harness in `tooling/harness/` runs as TypeScript directly through Node and follows
+the same rules as application code.
+
+`next.config.ts` sets `agentRules: false`, so Next writes no instruction block of its own and the Next.js rule above is
+this repository's. Where an installed guide marks an API deprecated, use its replacement. It also forwards development
+browser warnings and errors to the terminal (`logging.browserToTerminal`).
+
 ## Developing the harness
 
 - A rule lives once, in code, and the guards, the audit and the block above read it there. A workspace's folders, names
@@ -160,7 +160,7 @@ Full rules: <https://sladjanstojcic.github.io/next-harness/>
 - Test the harness with `pnpm vitest run tooling/harness`. `tooling/harness/testing/` builds disposable git
   repositories of each kind of project and runs the acceptance tests on them. Review a change against
   `docs/review-rubric.md` as well as the automated checks.
-- `harness.config.ts` at the root says which shape applies to which folder. This repository has none, so it is one
+- `harness.config.ts` at the root says which shape applies to which folder. This repository's is one
   `next-modules` workspace. The fields are in [docs/configuration.md](docs/configuration.md); the file classes, the
   lock and the block log in [docs/reference.md](docs/reference.md); the gates in [docs/gates.md](docs/gates.md).
 - The shapes, each with its page:

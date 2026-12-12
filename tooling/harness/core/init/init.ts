@@ -1,8 +1,9 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { agentsSizeNote, agentsStep, claudeStep } from "./agents/agents-block.ts";
-import { designRulesSteps } from "./design-rules/design-rules-step.ts";
+import { agentsSizeNote, agentsStep, blockChanged, claudeStep } from "./agents/agents-block.ts";
+import { fullFolderSteps } from "./agents/full-folder.ts";
+import { designRulesSteps } from "./ui-stack/design-rules-step.ts";
 import { HARNESS_PACKAGE, managerCommands } from "./bootstrap.ts";
 import { codexHooksSetting, withHooksFeature } from "./codex-user.ts";
 import { compareHooks, hooksBlock, mergeHooks, type HooksBlock } from "./hooks-merge.ts";
@@ -12,17 +13,17 @@ import { resolveHarness, type Harness } from "../path-check.ts";
 import { ALL_TOOL_CONFIG_NAMES } from "../../shapes/tool-config-names.ts";
 import { bin } from "../../tools/tool-set.ts";
 import { gitignoreStep, rootIgnored, rootIgnoreSteps } from "./ignore-files.ts";
-import { TYPESCRIPT_API_REASON, TYPESCRIPT_NATIVE_REASON } from "../../presets/load-tool.ts";
+import { TYPESCRIPT_API_REASON, TYPESCRIPT_NATIVE_REASON } from "../../presets/workspace/load-tool.ts";
 import { browserCommand, nativeTypescript, needsTypescriptApi, peerInstall, starterInstall, toolCommand } from "./peers.ts";
-import { runsOwnTests, toolConfigSteps, toolScripts, usesPrettierPreset } from "./tool-configs.ts";
-import { shadcnTodo } from "./shadcn/shadcn-steps.ts";
-import { e2eTodo, isLintOnly, lintOnlySteps } from "./lint-only/lint-only.ts";
-import { pocketbaseTodo } from "./pocketbase/pocketbase-steps.ts";
-import { viteTodo } from "./vite/vite-steps.ts";
-import { nodeTodo } from "./node/node-steps.ts";
-import { clientServerTodo } from "./client-server/client-server-steps.ts";
+import { isApp, runsOwnTests, toolConfigSteps, toolScripts, usesPrettierPreset } from "./tool-configs.ts";
+import { shadcnTodo } from "./ui-stack/shadcn-steps.ts";
+import { e2eTodo, isLintOnly, lintOnlySteps } from "./shapes/lint-only.ts";
+import { pocketbaseTodo } from "./shapes/pocketbase-steps.ts";
+import { viteTodo } from "./shapes/vite-steps.ts";
+import { nodeTodo } from "./shapes/node-steps.ts";
+import { clientServerTodo } from "./shapes/client-server-steps.ts";
 import { CONFIG_FILE, isConfigOnly, type WorkspaceEntry } from "../../config.ts";
-import { ciReport, CLAUDE_HOOKS, CODEX_CONFIG, CODEX_HOOKS, HOOKS_PATH, PACKAGE_SCRIPTS, PRE_PUSH, PREPARE } from "./wiring.ts";
+import { ciReport, CLAUDE_HOOKS, CODEX_CONFIG, CODEX_HOOKS, HOOKS_PATH, isAdopted, PACKAGE_SCRIPTS, PRE_PUSH, PREPARE } from "./wiring.ts";
 
 function hooksStep(root: string, label: string, wanted: HooksBlock, force: boolean): Step {
   const file = path.join(root, label);
@@ -33,19 +34,25 @@ function hooksStep(root: string, label: string, wanted: HooksBlock, force: boole
     return { target: label, status: "updated", detail: "hooks added, other keys kept", apply: write({ ...current, hooks: wanted }) };
   const parsed = hooksBlock.safeParse(current.hooks);
   if (!parsed.success) throw new Error(`${label} holds a hooks block init cannot read: ${parsed.error.message}`);
-  const { differing, hasHarness, kept } = compareHooks(parsed.data, wanted);
+  const { differing, added, hasHarness, kept } = compareHooks(parsed.data, wanted);
   const others = `${String(kept)} other hook ${kept === 1 ? "entry" : "entries"}`;
-  if (differing.length === 0) return { target: label, status: "unchanged", detail: kept === 0 ? "hooks" : `hooks, ${others}` };
+  if (differing.length === 0 && added.length === 0) return { target: label, status: "unchanged", detail: kept === 0 ? "hooks" : `hooks, ${others}` };
   const apply = write({ ...current, hooks: mergeHooks(parsed.data, wanted) });
   const events = differing.join(", ");
   if (!hasHarness) return { target: label, status: "updated", detail: `harness hooks added, ${others} kept`, apply };
+  if (differing.length === 0) return { target: label, status: "updated", detail: `harness hooks added in ${added.join(", ")}, ${others} kept`, apply };
   if (!force)
     return {
       target: label,
       status: "conflict",
       detail: `harness hooks differ in ${events}; --force replaces them there and keeps ${others}`,
     };
-  return { target: label, status: "updated", detail: `harness hooks replaced in ${events}, ${others} kept`, apply };
+  return {
+    target: label,
+    status: "updated",
+    detail: `harness hooks replaced in ${events}${added.length > 0 ? `, added in ${added.join(", ")}` : ""}, ${others} kept`,
+    apply,
+  };
 }
 
 function codexConfigStep(root: string, force: boolean): Step {
@@ -198,12 +205,14 @@ export interface InitOptions {
 /**
  * Writes the harness wiring every consumer shares and each eslint-prettier workspace's tool configs, but a config-only package's; nothing is written
  * while a step conflicts and force is off. The git config step applies first, so a git failure precedes any file write.
+ * `closing` holds the lines the CLI prints after everything else, the user-hook result included.
  */
-export function initHarness(root: string, { force, starter }: InitOptions): { report: string; ok: boolean } {
+export function initHarness(root: string, { force, starter }: InitOptions): { report: string; ok: boolean; closing: string[] } {
   const harness = resolveHarness(root);
   const all = harness.workspaces;
   const workspaces = all.filter((workspace) => workspace.tools === "eslint-prettier" && !isConfigOnly(root, workspace));
   const atRoot = workspaces.find((workspace) => workspace.path === "");
+  const rootWritesGitignore = atRoot !== undefined && !isLintOnly(atRoot) && isApp(atRoot);
   const steps = [
     hooksPathStep(root, force),
     hooksStep(root, ".claude/settings.json", CLAUDE_HOOKS, force),
@@ -212,9 +221,10 @@ export function initHarness(root: string, { force, starter }: InitOptions): { re
     prePushStep(root, force),
     agentsStep(root),
     claudeStep(root),
+    ...fullFolderSteps(root),
     ...designRulesSteps(root, all),
     scriptsStep(root, "package.json", PACKAGE_SCRIPTS, { prepare: PREPARE, ...(atRoot === undefined ? {} : toolScripts(atRoot, root, starter)) }, force),
-    ...(atRoot === undefined ? [gitignoreStep(root, "", rootIgnored(root))] : []),
+    ...(rootWritesGitignore ? [] : [gitignoreStep(root, "", rootIgnored(root))]),
     ...workspaces.flatMap((workspace) =>
       isLintOnly(workspace)
         ? lintOnlySteps(root, workspace)
@@ -229,8 +239,9 @@ export function initHarness(root: string, { force, starter }: InitOptions): { re
   ];
   const lines = steps.map((step) => `${step.status} ${step.target}: ${step.detail}`);
   if (steps.some((step) => step.status === "conflict")) {
-    return { report: [...lines, "Nothing was written. Rerun with --force to replace the conflicting wiring."].join("\n"), ok: false };
+    return { report: [...lines, "Nothing was written. Rerun with --force to replace the conflicting wiring."].join("\n"), ok: false, closing: [] };
   }
+  const updated = isAdopted(root) && blockChanged(root);
   for (const step of steps) step.apply?.();
   const formatted = formatWritten(
     root,
@@ -245,5 +256,10 @@ export function initHarness(root: string, { force, starter }: InitOptions): { re
       ...nextSteps(root, harness, workspaces, steps, starter),
     ].join("\n"),
     ok: true,
+    closing: updated
+      ? [
+          `The harness changed. On this update branch, run node ${HARNESS_PACKAGE}/cli.ts check ci and give its findings to an agent; merge the branch when the gate passes.`,
+        ]
+      : [],
   };
 }

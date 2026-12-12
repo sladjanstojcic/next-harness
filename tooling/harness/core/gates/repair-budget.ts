@@ -2,6 +2,7 @@ import { z } from "zod";
 import { appliedPins, pinAppliedRefs } from "../state/applied-refs.ts";
 import { snapshotTree } from "../state/snapshot.ts";
 import { pruneSessionState, sessionFile, writeState } from "../state/state-file.ts";
+import { clearTouched } from "../state/touched.ts";
 import type { GateResult } from "./gate-result.ts";
 
 export const taskState = z.object({
@@ -32,6 +33,7 @@ export function startTask(root: string, sessionId: string): void {
     lastReport: null,
     applied: pinAppliedRefs(root),
   } satisfies TaskState);
+  clearTouched(root, sessionId);
 }
 
 export function decideStop(state: TaskState, result: GateResult): { verdict: "pass" | "block" | "give-up"; next: TaskState } {

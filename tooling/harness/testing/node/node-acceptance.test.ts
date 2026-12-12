@@ -5,7 +5,7 @@ import { audit } from "../../core/audit/audit.ts";
 import * as runner from "../../core/gates/run-tool.ts";
 import { parseEvent } from "../../core/hooks/event.ts";
 import { handleEvent } from "../../core/hooks/handle.ts";
-import { nodeMonorepo, nodeProject } from "./node-repo.ts";
+import { nodeMonorepo, nodeProject } from "../repos/node-repo.ts";
 import type { RepoFixture } from "../temp-repo.ts";
 
 afterEach(() => vi.restoreAllMocks());
@@ -87,7 +87,7 @@ describe("Ad API, a Node service in the node-service shape", () => {
     expect(await hooks.write(`${ADS}/types.ts`, "export interface Ad {\n  id: string;\n}\n")).toEqual({ kind: "allow" });
     steps.length = 0;
     expect(await hooks.stop()).toEqual({ kind: "allow" });
-    expect(steps.map((step) => step.split(":")[0])).toEqual(["tsc", "eslint", "depcruise", "knip", "jscpd", "vitest"]);
+    expect(steps.map((step) => step.split(":")[0])).toEqual(["tsc", "eslint", "depcruise", "knip", "jscpd", "vitest", "test-not-run"]);
   });
 });
 

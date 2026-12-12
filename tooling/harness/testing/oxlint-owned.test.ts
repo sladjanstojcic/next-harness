@@ -6,37 +6,98 @@ import { ciGate } from "../core/gates/ci-gate.ts";
 import { doneGate } from "../core/gates/done-gate.ts";
 import { fastGate } from "../core/gates/fast-gate.ts";
 import * as runner from "../core/gates/run-tool.ts";
-import { harnessRuleBlocks } from "../presets/eslint-rules.ts";
+import { MAX_COMPLEXITY, MAX_DEPTH, MAX_FILE_LINES, MAX_FUNCTION_LINES, MAX_PARAMS, SPLIT_ADVICE } from "../shapes/limits.ts";
+import { VITEST_PLUGIN, WEAK_MATCHERS } from "../presets/eslint-rules.ts";
+import { expectedRules } from "../tools/eslint/eslint-preset.ts";
 import { oxc, OXLINT_OWNED } from "../tools/oxc.ts";
-import { MAKERKIT_KIT_ROUTE, MAKERKIT_ROUTE, makerkitConfig, makerkitRepo } from "./makerkit-repo.ts";
+import { MAKERKIT_KIT_ROUTE, MAKERKIT_ROUTE, makerkitConfig, makerkitRepo } from "./repos/makerkit-repo.ts";
 
 afterEach(() => vi.restoreAllMocks());
 
-const PLAN_RULES = ["typescript/no-explicit-any", "typescript/ban-ts-comment", "typescript/no-non-null-assertion", "no-console", "no-eval", "max-lines"];
+const PLAN_RULES = [
+  "typescript/no-explicit-any",
+  "typescript/ban-ts-comment",
+  "typescript/no-non-null-assertion",
+  "no-console",
+  "no-eval",
+  "max-lines",
+  "max-depth",
+  "max-params",
+  "complexity",
+  "preserve-caught-error",
+  "no-nested-ternary",
+];
+const TEST_FILES = ["**/*.test.ts", "**/*.test.tsx", "**/*.fixture.ts", "**/*.fixture.tsx", "**/*.spec.ts", "**/*.setup.ts"];
+/** The test files the harness's Vitest preset runs and their fixtures; oxlint ignores a `!e2e/**` pattern in an override's files. */
+const VITEST_FILES = [
+  "**/src/**/*.{test,fixture}.ts",
+  "**/src/**/*.{test,fixture}.tsx",
+  "**/{app,modules,shared}/**/*.{test,fixture}.ts",
+  "**/{app,modules,shared}/**/*.{test,fixture}.tsx",
+  "**/scripts/**/*.{test,fixture}.ts",
+];
 
 const oxlintConfig = z.object({
+  plugins: z.array(z.string()),
   rules: z.record(z.string(), z.unknown()),
   overrides: z.array(z.object({ files: z.array(z.string()), rules: z.record(z.string(), z.unknown()) })),
 });
 
 const preset = () => oxlintConfig.parse(JSON.parse(fs.readFileSync(OXLINT_OWNED, "utf8")));
 
-const eslintName = (rule: string): string => rule.replace(/^typescript\//, "@typescript-eslint/");
+const eslintName = (rule: string): string => rule.replace(/^typescript\//, "@typescript-eslint/").replace(/^vitest\//, `${VITEST_PLUGIN}/`);
 
 describe("the owned oxlint preset", () => {
   it("sets the plan's rules and nothing else", () => {
     expect(Object.keys(preset().rules).sort()).toEqual([...PLAN_RULES].sort());
   });
 
+  it("counts blank lines and not comments, at the harness's file limit", () => {
+    expect(preset().rules["max-lines"]).toEqual(["error", { max: MAX_FILE_LINES, skipBlankLines: false, skipComments: true }]);
+  });
+
+  it("oxlint-owned values equal the constants", () => {
+    const { rules, overrides } = preset();
+    expect([rules["max-depth"], rules["max-params"], rules.complexity]).toEqual([
+      ["error", { max: MAX_DEPTH }],
+      ["error", { max: MAX_PARAMS }],
+      ["error", { max: MAX_COMPLEXITY }],
+    ]);
+    expect(overrides[0]?.rules["max-lines-per-function"]).toEqual(["error", { max: MAX_FUNCTION_LINES, skipBlankLines: true, skipComments: true }]);
+  });
+
   it("takes every setting from the ESLint preset's table, so both projects get the same rules", () => {
-    const [all, , tests] = harnessRuleBlocks();
-    for (const [rule, setting] of Object.entries(preset().rules)) expect(setting, rule).toEqual(all?.rules[eslintName(rule)]);
-    const [override] = preset().overrides;
-    // Vitest test files, and the spec and setup files of Playwright in an e2e workspace.
-    expect(override?.files).toEqual(["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.setup.ts"]);
-    const offInTests = Object.keys(preset().rules).filter((rule) => tests?.rules[eslintName(rule)] === "off");
-    expect(override?.rules).toEqual(Object.fromEntries(offInTests.map((rule) => [rule, "off"])));
-    expect(offInTests).toEqual(["typescript/no-non-null-assertion"]);
+    const [source, typescript, test] = ["src/a.tsx", "src/a.ts", "src/a.test.ts"].map((probe) => expectedRules(probe));
+    for (const [rule, setting] of Object.entries(preset().rules)) expect(setting, rule).toEqual(source?.[eslintName(rule)]);
+    // .ts files only, then Vitest test files and the spec and setup files of Playwright in an e2e workspace, then Vitest's alone.
+    expect(preset().overrides.map((override) => override.files)).toEqual([["**/*.ts"], TEST_FILES, VITEST_FILES]);
+    const [tsOnly, tests] = preset().overrides;
+    expect(tsOnly?.rules).toEqual({ "max-lines-per-function": typescript?.["max-lines-per-function"] });
+    const owned = [...Object.keys(preset().rules), ...Object.keys(tsOnly?.rules ?? {})];
+    const offInTests = owned.filter((rule) => (test?.[eslintName(rule)] ?? "off") === "off");
+    expect(tests?.rules).toEqual(Object.fromEntries(offInTests.map((rule) => [rule, "off"])));
+    expect(offInTests).toEqual(["typescript/no-non-null-assertion", "max-depth", "max-params", "complexity", "max-lines-per-function"]);
+  });
+
+  it("flags tests without an assertion and weak matchers in the files Vitest runs, as the ESLint preset does", () => {
+    const vitest = preset().overrides[2];
+    expect(preset().plugins).toEqual(["typescript", "vitest"]);
+    const eslint = expectedRules("src/a.test.ts", "app", undefined, false, true);
+    for (const [rule, setting] of Object.entries(vitest?.rules ?? {})) expect(setting, rule).toEqual(eslint[eslintName(rule)]);
+    expect(Object.keys(vitest?.rules ?? {})).toEqual(["vitest/expect-expect", "vitest/no-restricted-matchers"]);
+    expect(vitest?.rules["vitest/no-restricted-matchers"]).toEqual(["error", WEAK_MATCHERS]);
+    const matched = (file: string): boolean => VITEST_FILES.some((glob) => path.posix.matchesGlob(file, glob));
+    const flagged = [
+      "src/a.test.ts",
+      "scripts/a.test.ts",
+      "apps/web/src/a.test.tsx",
+      "src/modules/notes/domain/a.test.ts",
+      "modules/notes/a.test.ts",
+      "src/modules/notes/data/store.fixture.ts",
+      "modules/notes/store.fixture.tsx",
+    ];
+    expect(flagged.filter(matched)).toEqual(flagged);
+    expect(["e2e/login.test.ts", "apps/e2e/tests/login/login.test.ts", "apps/e2e/tests/login.fixture.ts", "test/unit.test.ts"].filter(matched)).toEqual([]);
   });
 
   it("lints with the harness's config, ignoring ignore files, as its own step", () => {
@@ -53,9 +114,14 @@ describe("the owned oxlint preset", () => {
   it("block 9aec2d: states the line limit, which oxlint 1.87.0 leaves in help", () => {
     const output = `{ "diagnostics": [{"message": "File has too many lines (260).","code": "eslint(max-lines)","severity": "error","help": "Maximum allowed is 250.","filename": "long.ts","labels": [{"span": {"offset": 6279,"length": 0,"line": 260,"column": 25}}]}] }`;
     expect(oxc.lint.owned?.("/w", ["long.ts"]).findings(output, 1)).toEqual([
-      { rule: "max-lines", file: "long.ts", line: 260, message: "File has too many lines (260). (maximum 250 lines, blank lines and comments count)" },
+      {
+        rule: "max-lines",
+        file: "long.ts",
+        line: 260,
+        message: `File has too many lines (260). (maximum 250 lines, blank lines count, comments do not). ${SPLIT_ADVICE}`,
+      },
     ]);
-    expect(oxc.lint.all("/w").findings(output, 1)[0]?.message).toBe("File has too many lines (260).");
+    expect(oxc.lint.all("/w").findings(output, 1)[0]?.message).toBe(`File has too many lines (260). ${SPLIT_ADVICE}`);
   });
 });
 

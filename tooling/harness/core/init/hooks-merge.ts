@@ -21,8 +21,10 @@ function events(current: HooksBlock, wanted: HooksBlock): string[] {
 }
 
 export interface HooksComparison {
-  /** Events whose harness entries are missing or differ from the wanted ones. */
+  /** Events whose harness entries differ from the wanted ones. */
   differing: string[];
+  /** Events the harness wants that hold no harness entry yet, such as an event a newer harness registers. */
+  added: string[];
   /** Whether the current block holds any harness hook at all. */
   hasHarness: boolean;
   /** Hook entries that are not the harness's and survive a merge. */
@@ -31,8 +33,11 @@ export interface HooksComparison {
 
 export function compareHooks(current: HooksBlock, wanted: HooksBlock): HooksComparison {
   const all = events(current, wanted);
+  const missing = (event: string): boolean => split(current[event] ?? [], true).length === 0;
+  const changed = all.filter((event) => !isDeepStrictEqual(split(current[event] ?? [], true), wanted[event] ?? []));
   return {
-    differing: all.filter((event) => !isDeepStrictEqual(split(current[event] ?? [], true), wanted[event] ?? [])),
+    differing: changed.filter((event) => !missing(event)),
+    added: changed.filter(missing),
     hasHarness: all.some((event) => split(current[event] ?? [], true).length > 0),
     kept: all.reduce((sum, event) => sum + split(current[event] ?? [], false).length, 0),
   };

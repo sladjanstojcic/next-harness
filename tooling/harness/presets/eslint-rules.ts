@@ -1,8 +1,8 @@
 /** The harness rule options the preset sets and the presence check compares; no ESLint import, so the gates can read them. */
 import fs from "node:fs";
-import { builtinModules } from "node:module";
+import { builtinModules, createRequire } from "node:module";
 import path from "node:path";
-import { MAX_FILE_LINES } from "../shapes/limits.ts";
+import { MAX_COMPLEXITY, MAX_DEPTH, MAX_FILE_LINES, MAX_FUNCTION_LINES, MAX_PARAMS } from "../shapes/limits.ts";
 import type { ElectronAliases } from "./electron-aliases.ts";
 
 export type { ElectronAliases };
@@ -24,7 +24,7 @@ const castAdviceIn = (layout: PresetLayout, adapter: (folder: string) => string)
 /** no-console has one fixed message, so in an Electron app the same ban is a rule that says where logging belongs. */
 const ELECTRON_CONSOLE = {
   object: "console",
-  message: "Log through a file named log.ts in a src/main/ area folder (src/main/logging/log.ts), the one place console is allowed (Electron layout).",
+  message: "Log through src/main/lib/log.ts, the one place console is allowed (Electron layout).",
 };
 
 const namedExports = {
@@ -65,7 +65,7 @@ const rawControlsIn = (layout: PresetLayout, shadcn: boolean): { selector: strin
 /** A cast on require's result goes unchecked: TypeScript infers a generic require's type from the cast itself. */
 const requireCast = {
   selector: "TSAsExpression > CallExpression[callee.name='require']",
-  message: 'Give require its type instead of casting its result: require<typeof import("./<area>/<name>.js")>(...) (PocketBase layout).',
+  message: 'Give require its type instead of casting its result: require<typeof import("./modules/<module>/index.js")>(...) (PocketBase layout).',
 };
 /** In a PocketBase backend require() is the module system, and the shape's own rule judges where it sits. */
 const requireBanIn = (layout: PresetLayout) => [layout === "pocketbase" ? requireCast : requireCall];
@@ -80,7 +80,7 @@ export const workarounds = workaroundsIn("app");
  */
 const PACKAGE_DOMAIN: RuleBlock = {
   files: ["src/domain/**/*.ts"],
-  ignores: ["**/*.test.ts"],
+  ignores: ["**/*.test.ts", "**/*.test-d.ts", "**/*.fixture.ts"],
   rules: {
     "no-restricted-imports": [
       "error",
@@ -97,16 +97,21 @@ const PACKAGE_DOMAIN: RuleBlock = {
   },
 };
 
-/**
- * node:test's runner awaits what test() and describe() return, so a test file calls them bare at its top. The option
- * matches a bare call by name and a member call such as test.skip() by the name of its type.
- */
-const NODE_TEST_CALLS = { from: "package", package: "node:test", name: ["test", "it", "describe", "suite", "skip", "todo", "only"] };
-/** A client-server workspace keeps its tests and the stand-ins they share in test/, and nowhere else. */
-const testFilesIn = (layout: PresetLayout): string[] =>
-  layout === "client-server" ? ["test/**/*.ts"] : ["**/*.test.{ts,tsx}", ...(layout === "e2e" ? ["**/*.spec.ts", "**/*.setup.ts"] : [])];
-const nodeTestCallsIn = (layout: PresetLayout): RuleBlock["rules"] =>
-  layout === "client-server" ? { "@typescript-eslint/no-floating-promises": ["error", { allowForKnownSafeCalls: [NODE_TEST_CALLS] }] } : {};
+/** Tests, type tests and the fixtures they share. */
+const testFilesIn = (layout: PresetLayout): string[] => ["**/*.{test,test-d,fixture}.{ts,tsx}", ...(layout === "e2e" ? ["**/*.spec.ts", "**/*.setup.ts"] : [])];
+/** Function limits for source code; a .tsx component is markup, so only a .ts function has a line limit. */
+const structureIn = (layout: PresetLayout): RuleBlock[] => [
+  {
+    files: ["**/*.{ts,tsx}"],
+    ignores: testFilesIn(layout),
+    rules: { "max-depth": ["error", { max: MAX_DEPTH }], "max-params": ["error", { max: MAX_PARAMS }], complexity: ["error", { max: MAX_COMPLEXITY }] },
+  },
+  {
+    files: ["**/*.ts"],
+    ignores: testFilesIn(layout),
+    rules: { "max-lines-per-function": ["error", { max: MAX_FUNCTION_LINES, skipBlankLines: true, skipComments: true }] },
+  },
+];
 
 const BAN_TS_COMMENT = { "ts-check": true, "ts-ignore": true, "ts-expect-error": true, "ts-nocheck": true };
 
@@ -124,33 +129,34 @@ export interface RuleBlock {
   rules: Record<string, Setting>;
 }
 
-/** A client-server workspace keeps the rule in src/client/ and src/shared/ only: the rest is the command's or the project's own. */
-const CLIENT_SERVER_CONSOLE: RuleBlock = { files: ["**/*.{ts,tsx}"], ignores: ["src/client/**", "src/shared/**"], rules: { "no-console": "off" } };
+const consoleExemptionIn = (layout: PresetLayout): RuleBlock[] => (hasLog(layout) ? [{ files: CONSOLE[layout], rules: { "no-console": "off" } }] : []);
 
-const consoleExemptionIn = (layout: PresetLayout): RuleBlock[] => {
-  if (layout === "client-server") return [CLIENT_SERVER_CONSOLE];
-  return hasLog(layout) ? [{ files: CONSOLE[layout], rules: { "no-console": "off" } }] : [];
-};
-
-const ELECTRON_CONSOLE_BLOCK: RuleBlock = {
+const banConsole = (message: string): Setting => ["error", { object: "console", message }];
+/** The console ban with a message that names where logging belongs, outside the layout's own log helpers. */
+const consoleBanIn = (layout: "electron" | "client-server", message: string): RuleBlock => ({
   files: ["**/*.{ts,tsx}"],
-  ignores: CONSOLE.electron,
-  rules: { "no-console": "off", "no-restricted-properties": ["error", ELECTRON_CONSOLE] },
-};
-/** Preload and renderer may not import the main process's log helper, so their message does not send them there. */
-const ELECTRON_CONSOLE_OUTSIDE_MAIN: RuleBlock = {
-  files: ["src/{preload,renderer}/**/*.{ts,tsx}"],
-  rules: {
-    "no-restricted-properties": [
-      "error",
-      {
-        object: "console",
-        message:
-          "Do not log here: let the error throw, or send it to the main process over a channel; console is allowed only in a file named log.ts in a src/main/ area folder (Electron layout).",
-      },
-    ],
-  },
-};
+  ignores: CONSOLE[layout],
+  rules: { "no-console": "off", "no-restricted-properties": banConsole(message) },
+});
+const ELECTRON_CONSOLE_BLOCK = consoleBanIn("electron", ELECTRON_CONSOLE.message);
+/** Code that may not import the layout's log helper gets a message that does not send it there. */
+const noLogIn = (files: string[], advice: string, helpers: string): RuleBlock => ({
+  files,
+  rules: { "no-restricted-properties": banConsole(`Do not log here: ${advice}; console is allowed only in ${helpers}.`) },
+});
+const electronConsoleIn = (files: string[], advice: string): RuleBlock => noLogIn(files, advice, "src/main/lib/log.ts (Electron layout)");
+const CLIENT_SERVER_CONSOLE = [
+  consoleBanIn("client-server", "Log through src/client/lib/log.ts or src/server/lib/log.ts, its side's one place console is allowed (client-server layout)."),
+  noLogIn(
+    ["src/shared/**/*.ts"],
+    "return or throw the error so its caller can log it",
+    "src/client/lib/log.ts and src/server/lib/log.ts (client-server layout)",
+  ),
+];
+const ELECTRON_CONSOLE_OUTSIDE_MAIN = [
+  electronConsoleIn(["src/{preload,renderer}/**/*.{ts,tsx}"], "let the error throw, or send it to the main process over a channel"),
+  electronConsoleIn(["src/shared/**/*.ts"], "return or throw the error so its caller can log it"),
+];
 
 /**
  * The preset registers eslint-plugin-react-hooks under a name of its own. ESLint refuses two different plugin objects
@@ -175,12 +181,50 @@ const hooksIn = (layout: PresetLayout): RuleBlock[] => {
   return [{ files: ["**/*.{ts,tsx}"], ignores: ["e2e/**", "scripts/**", "tooling/**"], rules: HOOK_RULES }];
 };
 
+/** Registered under a name of the harness's own, for the reason HOOKS_PLUGIN has one. */
+export const VITEST_PLUGIN = "harness-vitest";
+const WEAK = "Assert the value itself (toBe, toEqual, toMatchObject); this matcher passes for almost any wrong value.";
+const NEGATED = ["not.", "resolves.not.", "rejects.not."];
+/** The plugin compares a key with the whole chain, so each modifier chain is a key of its own; not.toBeNull narrows a type and stays. */
+export const WEAK_MATCHERS: Readonly<Record<string, string>> = Object.fromEntries(
+  [
+    ...["toBeDefined", "toBeTruthy", "toBeFalsy"].flatMap((matcher) => ["", "resolves.", "rejects.", ...NEGATED].map((modifier) => modifier + matcher)),
+    ...NEGATED.map((modifier) => `${modifier}toBeUndefined`),
+  ].map((chain) => [chain, WEAK]),
+);
+
+/** Whether `@vitest/eslint-plugin` resolves from the workspace; the preset and its check set the plugin's rules only then. */
+export function usesVitestPlugin(workspaceDir: string): boolean {
+  try {
+    createRequire(path.join(workspaceDir, "package.json")).resolve("@vitest/eslint-plugin");
+    return true;
+  } catch {
+    // Not installed yet: the preset lints without the plugin's rules until init's install line has run.
+    return false;
+  }
+}
+
+/** Vitest's test files, type tests and fixtures: an e2e workspace's tests are Playwright's. */
+const vitestIn = (layout: PresetLayout, vitest: boolean): RuleBlock[] =>
+  !vitest || layout === "e2e"
+    ? []
+    : [
+        {
+          files: ["**/*.{test,test-d,fixture}.{ts,tsx}"],
+          ignores: ["e2e/**"],
+          rules: {
+            [`${VITEST_PLUGIN}/expect-expect`]: ["error", { assertFunctionNames: ["expect", "expect*", "assert*"] }],
+            [`${VITEST_PLUGIN}/no-restricted-matchers`]: ["error", WEAK_MATCHERS],
+          },
+        },
+      ];
+
 /**
  * The harness's own rules, block by block in the preset's order: the preset spreads them into its config, and the
  * presence check folds the blocks matching a probe path into the settings that path must have. Each block that sets
  * no-restricted-syntax replaces the earlier one's options, so with `shadcn` every one of them carries the raw controls.
  */
-export function harnessRuleBlocks(layout: PresetLayout = "app", aliases?: ElectronAliases, shadcn = false): RuleBlock[] {
+export function harnessRuleBlocks(layout: PresetLayout = "app", aliases?: ElectronAliases, shadcn = false, vitest = false): RuleBlock[] {
   const [workarounds, neverCast, doubleCast] = [workaroundsIn(layout), neverCastIn(layout), doubleCastIn(layout)];
   const controls = rawControlsIn(layout, shadcn);
   return [
@@ -195,12 +239,15 @@ export function harnessRuleBlocks(layout: PresetLayout = "app", aliases?: Electr
         "@typescript-eslint/no-unsafe-return": "error",
         "@typescript-eslint/no-unsafe-argument": "error",
         "@typescript-eslint/no-floating-promises": "error",
+        "@typescript-eslint/no-unnecessary-type-assertion": "error",
         "@typescript-eslint/switch-exhaustiveness-check": "error",
         "@typescript-eslint/no-non-null-assertion": "error",
         "no-console": "error",
         "no-eval": "error",
         "no-new-func": "error",
-        "max-lines": ["error", { max: MAX_FILE_LINES, skipBlankLines: false, skipComments: false }],
+        "preserve-caught-error": "error",
+        "no-nested-ternary": "error",
+        "max-lines": ["error", { max: MAX_FILE_LINES, skipBlankLines: false, skipComments: true }],
         "no-restricted-syntax": ["error", ...workarounds, ...controls],
         ...requireImportsIn(layout),
       },
@@ -221,16 +268,17 @@ export function harnessRuleBlocks(layout: PresetLayout = "app", aliases?: Electr
         "@typescript-eslint/no-non-null-assertion": "off",
         "@typescript-eslint/no-unsafe-type-assertion": "off",
         "no-restricted-syntax": ["error", namedExports, neverCast, ...requireBanIn(layout), doubleCast, ...controls],
-        ...nodeTestCallsIn(layout),
       },
     },
     TYPE_TESTS,
+    ...structureIn(layout),
     ...(layout === "package" ? [PACKAGE_DOMAIN] : []),
     ...consoleExemptionIn(layout),
     ...hooksIn(layout),
-    ...(layout === "electron" ? [ELECTRON_CONSOLE_BLOCK, ELECTRON_CONSOLE_OUTSIDE_MAIN, ...electronBoundaryBlocks(aliases)] : []),
+    ...vitestIn(layout, vitest),
+    ...(layout === "electron" ? [ELECTRON_CONSOLE_BLOCK, ...ELECTRON_CONSOLE_OUTSIDE_MAIN, ...electronBoundaryBlocks(aliases)] : []),
     ...(layout === "spa" ? viteBoundaryBlocks() : []),
     ...(layout === "service" ? nodeBoundaryBlocks() : []),
-    ...(layout === "client-server" ? clientServerBoundaryBlocks() : []),
+    ...(layout === "client-server" ? [...CLIENT_SERVER_CONSOLE, ...clientServerBoundaryBlocks()] : []),
   ];
 }

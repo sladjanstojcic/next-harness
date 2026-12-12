@@ -7,7 +7,7 @@ import { shapeOf } from "../shapes/index.ts";
 import { CLIENT_SERVER_LAYOUT } from "../shapes/client-server/source-rules.ts";
 import type { ToolStep } from "../core/gates/run-tool.ts";
 import { knipFindings, type UsedElsewhere } from "./analysis/knip-findings.ts";
-import { presetImport } from "./eslint-preset.ts";
+import { presetImport } from "./eslint/eslint-preset.ts";
 import { explainRun } from "./test-script.ts";
 import { bin, CHECK_TIMEOUT_MS, relativePath } from "./tool-set.ts";
 import { checksByProject, cruiserAliases } from "./typescript.ts";
@@ -38,7 +38,7 @@ const dependencyOutput = z.object({
 });
 const duplicateFile = z.object({ name: z.string(), start: z.number() });
 const duplicateOutput = z.object({ duplicates: z.array(z.object({ firstFile: duplicateFile, secondFile: duplicateFile })) });
-const declarations = z.record(z.string(), z.string()).optional();
+const declarations = z.record(z.string(), z.string()).default({});
 const packageOutput = z.object({
   dependencies: declarations,
   devDependencies: declarations,
@@ -50,7 +50,7 @@ function installedPackages(root: string): Set<string> {
   const value: unknown = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
   return new Set(
     Object.values(packageOutput.parse(value))
-      .flatMap((group) => Object.keys(group ?? {}))
+      .flatMap((group) => Object.keys(group))
       .filter((name) => fs.existsSync(path.join(root, "node_modules", name, "package.json"))),
   );
 }
@@ -67,7 +67,10 @@ function dependencyResult(root: string, workspace: WorkspaceEntry, stdout: strin
       if (dependency.coreModule) continue;
       if (dependency.couldNotResolve) {
         const specifier = dependency.resolved;
-        const name = specifier.startsWith("@") ? specifier.split("/").slice(0, 2).join("/") : (specifier.split("/")[0] ?? "");
+        const name = specifier
+          .split("/")
+          .slice(0, specifier.startsWith("@") ? 2 : 1)
+          .join("/");
         if (specifier.startsWith(".") || specifier.startsWith("@/") || !installed.has(name)) affected.add(importer);
         continue;
       }
@@ -121,20 +124,15 @@ const check = (dir: string, name: string, tool: string, args: string[], timeoutM
   findings: () => [],
 });
 
-/** In a node-client-server workspace src/shared/ is flat and holds only what both sides use. */
+/** In a node-client-server workspace each side has modules and lib/, and src/shared/ holds only what both sides use. */
 const duplicateAdvice = (workspace: WorkspaceEntry): string =>
   workspace.shape === "node-client-server"
-    ? `share the implementation within the side, or in src/shared/ when both sides use it ${CLIENT_SERVER_LAYOUT}`
+    ? `share the implementation within the module, in the side's lib/ when several of its modules use it, or in src/shared/ when both sides use it ${CLIENT_SERVER_LAYOUT}`
     : `share the implementation within the module or in ${shapeOf(workspace.shape, sourceRootOf(workspace)).moduleRoot ?? sourceRootOf(workspace)}shared/lib/.`;
 /** What depcruise and jscpd read: src/, or the areas and the files beside app/ that exist at the top of a workspace without src/. */
 const sources = (dir: string, workspace: WorkspaceEntry): string[] => (sourceRootOf(workspace) === "" ? sourcePaths(dir, "") : ["src"]);
-
-/** depcruise judges only what it reads, and fails on a folder that does not exist; jscpd leaves these out. */
-export const cruisedBeside = (dir: string, workspace: WorkspaceEntry): string[] =>
-  workspace.shape === "node-client-server" ? ["bin", "test"].filter((folder) => fs.existsSync(path.join(dir, folder))) : [];
 const cruised = (dir: string, workspace: WorkspaceEntry): string[] => [
   ...sources(dir, workspace),
-  ...cruisedBeside(dir, workspace),
   "--config",
   ".dependency-cruiser.json",
   ...cruiserAliases(dir, workspace),
@@ -166,6 +164,12 @@ export const knip = {
     findings: (stdout) => knipFindings(dir, stdout, usedElsewhere),
   }),
   check: (dir: string): ToolStep => check(dir, "knip", "knip", []),
+  /** Without the tests and their entries, judged by its report like a package's; CI only, see productionKnip. */
+  production: (dir: string, usedElsewhere?: () => UsedElsewhere): ToolStep => ({
+    name: "knip-production",
+    command: [bin(dir, "knip"), "--production", "--include", "exports,files", "--reporter", "json", ...(usedElsewhere === undefined ? [] : ["--no-exit-code"])],
+    findings: (stdout) => knipFindings(dir, stdout, usedElsewhere, true),
+  }),
 };
 
 /** Where jscpd's report goes outside a Next app: a folder every project ignores, since it has no .next/ for the preset's. */

@@ -1,11 +1,16 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { templateRepo } from "../../testing/template-repo.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
+import { SPLIT_ADVICE } from "../../shapes/limits.ts";
 import { audit, auditChanged } from "../audit/audit.ts";
+import { doneGate } from "./done-gate.ts";
 import { fastGate } from "./fast-gate.ts";
+import * as runner from "./run-tool.ts";
+
+afterEach(() => vi.restoreAllMocks());
 
 let root: string;
 const area = "src/modules/tmp-fast";
@@ -98,12 +103,21 @@ describe("fast gate with the template tools", () => {
     expect(result.findings).toContainEqual(expect.objectContaining({ rule: "module-shape", file }));
   }, 120_000);
 
-  it("counts all 251 lines", async () => {
-    const file = write("components/long.ts", Array(251).fill("// counted").join("\n"));
-    const result = await fastGate(root, [file]);
-    expect(result.passed).toBe(false);
-    expect(result.findings).toContainEqual(expect.objectContaining({ rule: "max-lines", file }));
-  }, 120_000);
+  it("leaves unused names to Done and CI", async () => {
+    const file = write("components/unused.ts", 'import { cn } from "@/shared/lib/utils";\n\nexport const value = 1;\n');
+    expect(await fastGate(root, [file])).toEqual({ passed: true, findings: [], preExisting: [], report: "" });
+    const done = await doneGate(root, [file]);
+    expect(done.passed).toBe(false);
+    expect(done.findings).toContainEqual(expect.objectContaining({ rule: "@typescript-eslint/no-unused-vars", file }));
+  }, 240_000);
+
+  it("leaves file size to Done and CI", async () => {
+    const file = write("components/long.ts", Array.from({ length: 251 }, (_, index) => `export const counted${String(index)} = ${String(index)};`).join("\n"));
+    expect(await fastGate(root, [file])).toEqual({ passed: true, findings: [], preExisting: [], report: "" });
+    const done = await doneGate(root, [file]);
+    expect(done.passed).toBe(false);
+    expect(done.findings).toContainEqual(expect.objectContaining({ rule: "max-lines", file, message: expect.stringContaining(SPLIT_ADVICE) as unknown }));
+  }, 240_000);
 
   it("reports the eleventh source file even when only that file is selected", async () => {
     for (let index = 0; index < 10; index++) write(`components/item-${index}.ts`, `export const item${index} = ${index};\n`);
@@ -147,4 +161,38 @@ describe("fast gate with the template tools", () => {
     expect((await fastGate(alias, [path.join(alias, file)])).passed).toBe(true);
     expect(fs.readFileSync(path.join(root, file), "utf8")).toBe("export const aliased = { value: 1 };\n");
   }, 120_000);
+});
+
+describe("fast gate with a time budget", () => {
+  it("ends a step that runs past the budget as a reported failure", async () => {
+    const repo = makeRepo({ "src/shared/lib/x.ts": "export const x = 1;\n", "node_modules/.bin/prettier": "#!/bin/sh\nsleep 30\n" });
+    fs.chmodSync(path.join(repo.root, "node_modules/.bin/prettier"), 0o755);
+    const started = performance.now();
+    const result = await fastGate(repo.root, ["src/shared/lib/x.ts"], 500);
+    expect(result.findings).toContainEqual(expect.objectContaining({ rule: "prettier-failed", message: expect.stringContaining("timed out") as unknown }));
+    expect(result.findings.filter((finding) => finding.rule.endsWith("-failed")).map((finding) => finding.rule)).toEqual(["prettier-failed"]);
+    expect(performance.now() - started).toBeLessThan(10_000);
+  }, 40_000);
+});
+
+describe("fast gate with the oxc tool set", () => {
+  const file = "src/shared/lib/notes.ts";
+  it.each([
+    ["unused names", "oxlint", "eslint(no-unused-vars)", "no-unused-vars", "Identifier 'cn' is imported but never used."],
+    ["file size", "oxlint-owned", "eslint(max-lines)", "max-lines", "File has too many lines (251)."],
+  ])("leaves %s to Done and CI", async (_topic, step, code, rule, message) => {
+    const repo = makeRepo({
+      "harness.config.ts": 'export default { workspaces: [{ path: ".", shape: "next-modules", tools: "oxc" }] };\n',
+      "node_modules/.bin/oxlint": "",
+      "node_modules/.bin/oxfmt": "",
+      [file]: "export const notes = 1;\n",
+    });
+    vi.spyOn(runner, "runTool").mockImplementation(async (_root, run) =>
+      run.name === step ? run.findings(JSON.stringify({ diagnostics: [{ message, code, filename: file }] }), 1) : [],
+    );
+    expect(await fastGate(repo.root, [file])).toEqual({ passed: true, findings: [], preExisting: [], report: "" });
+    const done = await doneGate(repo.root, [file]);
+    expect(done.passed).toBe(false);
+    expect(done.findings).toContainEqual(expect.objectContaining({ rule, file, message: expect.stringContaining(message) as unknown }));
+  });
 });

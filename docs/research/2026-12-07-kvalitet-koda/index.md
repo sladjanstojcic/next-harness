@@ -215,7 +215,15 @@ Oznaka „iz sesija” znači da je problem viđen u stvarnim projektima. Oznaka
 
 - Kategorije recenzija razvrstali su agenti čitači. Isti nalaz se može brojati dva puta kad se recenzija zadatka i završna recenzija preklapaju.
 - Odgovori agenata poslije blokade su razvrstani pravilima i ručnim čitanjem 61 poteza. Drugi čitalac bi mogao pomjeriti nekoliko slučajeva.
-- Zapisi sesija za Codex nisu pregledani, osim broja sesija u jednom projektu.
-- Nijedan prijedlog nije izgrađen ni pokrenut. Trošak od 1,6 s je mjeren na praznom predlošku, a ne na velikom projektu.
-- StrykerJS nije pokrenut ni na jednom projektu. Vrijeme pokretanja u CI-ju je procjena.
-- `common.md` ima 44 od 45 dozvoljenih redova. Prijedlozi 2, 9 i 11 zato traže da se drugi red skrati ili premjesti na stranicu dokumentacije.
+- U prvobitnom uzorku za Codex je poznat samo broj sesija u jednom projektu. Kasnije je pregledan zapis nove sesije za podjelu punog foldera.
+- Još nije izmjereno koliko provjera poslije komande u ljusci usporava rad na velikom projektu. Vrijeme je mjereno samo na praznom predlošku.
+- Nije izmjereno koliko su se na duži rok promijenili broj blokada zbog tuđih izmjena i učestalost brisanja komentara.
+
+[Provjere od 11. decembra 2026.](../../what-was-run.md#code-quality-rules) obuhvatile su izmjene kroz ljusku, rad u istom projektu i podjelu punog foldera. Pokazale su i zašto još nema pouzdane procjene trajanja mutacionog testiranja u CI-ju.
+
+| Proba                                               | Ishod i granica provjere                                                                                                                                                                                                        |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Po 2 istovremene sesije u 2 svježa Next.js projekta | U oba projekta greška je blokirala samo sesiju koja ju je napisala. Provjera je obuhvatila i rad podagenta. Druga sesija nije pisala dok je trajala komanda u ljusci.                                                           |
+| Po 2 zadatka za Claude Code i Codex                 | Oba su podijelila foldere po temi prije upisa 11. datoteke. Nijedan nije dobio `folder-size`. Samo je Codex otvorio vodič, jednom. Oba alata su kasnije prikazala vještinu na spisku. Nije provjereno hoće li je sami otvoriti. |
+| StrykerJS u 3 radna prostora istog projekta         | Ni u jednom nije uspio učitati postavke za Vitest. Poslije popravke proba na tom projektu nije ponovljena.                                                                                                                      |
+| Selidba glavnog procesa Electron aplikacije         | StrykerJS je prvo prekoračio vremensko ograničenje na 27 premještenih datoteka. Poslije popravke nije ostala nijedna za provjeru.                                                                                               |

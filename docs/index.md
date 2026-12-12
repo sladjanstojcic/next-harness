@@ -14,8 +14,8 @@ wrong place, checked after every edit, and checked again before it ends its turn
  agent writes a file              agent runs a command              agent says "done"
         │                                │                                │
    PreToolUse ── guard ──▶          PreToolUse ── snapshot             Stop
-   "src/utils/x.ts? no:             PostToolUse ── audit what            │
-    put it in a module"             the command changed             Done gate: types, lint,
+   "src/utils/x.ts? no:             PostToolUse ── fast gate on          │
+    put it in a module"             what the command changed        Done gate: types, lint,
         │                                │                          audit, boundaries, dead
    PostToolUse ── fast gate              │                          code, copies, related tests
    prettier · lint · audit               │                          ─ blocks, with the fix ─

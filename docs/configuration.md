@@ -118,13 +118,35 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
   pocketbase shapes.
 - **`backendPackages`** adds package names to the list the `backend-package` rule knows; see
   [the reference](reference.md#shapes-and-backend-packages).
+- **`remoteCommands`** lists command prefixes whose command runs on another machine, such as
+  `remoteCommands: ["mm exec", "mm run"]`. The guard `rm-outside-repo` denies a removal by `rm` or
+  `find … -delete` outside the checkout or in `.git`, and a temp folder (`/tmp`, or the folder `os.tmpdir()`
+  names) or a folder that holds one, even inside the checkout. It allows a target strictly inside the temp
+  folder unless it holds the checkout, and judges a removal inside an unquoted `$(…)` or backticks. It
+  follows a `cd` the shell must have run first: one joined to the removal by `&&`, or one that starts its
+  command before `;` or a new line; a line that ends with `&&`, `||` or `|` goes on to the next, as in the
+  shell. After a `cd` the shell may skip or run in a subshell (behind `&&` or `||`, in a pipe,
+  or before `||`, `|` or `&`), or one it cannot read, such as `cd "$DIR"`, `cd "notes"`, `cd a\ b`,
+  `cd -`, `pushd` or `popd`, a relative target is denied with "The harness cannot tell which folder this
+  command is in after that `cd`; remove by absolute path." until a `cd` to an absolute path. When a `cd`
+  argument holds `$(` or a backtick, quoted or not, a relative removal inside it is denied the same way. The guard does not
+  judge a command with one of these prefixes: not its arguments, not a quoted script and not its
+  heredoc body. A prefix matches whole words at the start of a command, so `mm exec` takes
+  `mm exec vm -- rm -rf ~/x` but not `mm execute`. A remote command that holds `$(`, a backtick, `<(`
+  or `>(` is judged, because bash runs those on this machine first. A command after it on the same
+  line or the next is local and judged, and the force-push, Prisma and Supabase guards still read the remote command's text. A
+  heredoc body is skipped only when the remote command ends its line, redirections such as `2>&1`
+  aside; after `| tail -20` the body is judged. List
+  only commands to disposable machines: a command to a server that matters, such as `ssh`, stays out
+  of the list and keeps the guard.
 - **`tools`** picks the tool set: `eslint-prettier` (ESLint, Prettier, tsc and Vitest, as without a
   config), `oxc` (`oxlint -f json`, `oxfmt --list-different`, the project's `tsc`, Vitest) or `none`.
   The whole-workspace oxfmt and oxlint steps leave out the vendored files a shape names by pattern,
   such as a pocketbase workspace's `types/pocketbase*.d.ts`.
 - **`test: "<package script>"`** runs that script through the project's package manager instead of
   Vitest, in CI and in Done. Done runs the whole script, not only related tests. A pocketbase
-  workspace without it runs no tests: the step is skipped, not run with Vitest.
+  workspace without it runs no tests: the step is skipped, not run with Vitest. A `node-client-server`
+  workspace runs Vitest and ignores the key, which an older config of that shape still names.
 - **`next: true`** adds Next type generation, and `next build` and the browser tests where the
   workspace is at the root or has the `next-modules` shape.
 - **`e2eDatabase`** gives the browser tests a fresh Supabase stack of their own, for a project whose
@@ -145,6 +167,16 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
 - A binary is looked up from the workspace folder up to the root. A missing type checker, linter or
   formatter is `<tool>-failed` on the workspace's `package.json`, with the install to run. A missing
   `vitest` skips the test step.
+- The CI step `stryker` runs `@stryker-mutator/core` with its Vitest runner in the workspace's folder,
+  on the workspace's changed domain files. Init's install line names both packages wherever it names
+  Vitest. Without them the step is skipped; see [the gates](gates.md#before-a-push-and-in-ci).
+- The CI step `branch-coverage` runs Vitest with `@vitest/coverage-v8` in the workspace's folder. That
+  package declares one exact Vitest version as its peer, so init's install line names it at the version
+  of the Vitest the workspace resolves, and at the template's version where the workspace has no Vitest
+  yet. Without it the step is skipped.
+- The lint preset's rules for Vitest tests come from `@vitest/eslint-plugin`, which init's install line
+  names wherever it names Vitest. Until the workspace has installed it, the preset lints without those
+  two rules.
 - `next build` and the browser tests in `e2e/` run for a Next workspace at the root and for every
   `next-modules` workspace with `next: true`, each in its own folder. A Makerkit app keeps its own build.
 - A failing `test` script is `test-failed` with the end of its output. A failing Vitest run is
@@ -165,7 +197,8 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
 
 **`supabase`.** The database folder: `migrations/` named `<14 digits>_<name>.sql`, `schemas/NN-name.sql`,
 seeds, tests and templates. An applied migration under its `migrations/` cannot be edited, deleted or
-moved, by tool or by shell; add a new one with `supabase migration new <name>`.
+moved, by tool or by shell; add a new one with `supabase migration new <name>`. It holds SQL and no
+feature code, so it has no modules.
 
 - Applied means the branch's upstream or the remote default branch held it when the prompt arrived.
   Those commits are pinned, so a push during the task changes nothing. Without either, it means the
@@ -180,7 +213,7 @@ moved, by tool or by shell; add a new one with `supabase migration new <name>`.
   [A PocketBase backend](pocketbase.md).
 
 **`e2e`.** A folder of Playwright tests beside the apps, such as `apps/e2e`: browser tests and tests
-through the real API.
+through the real API. It holds test suites and no feature code, so it has no modules.
 
 - Its top takes `package.json`, `playwright.config.ts`, `tsconfig.json`, `.gitignore`, the `.env`
   files, `README*.md`, `AGENTS.md`, `CLAUDE.md`, its own ESLint and Prettier configs, `.prettierignore`
@@ -209,9 +242,9 @@ through the real API.
 
 Knip starts from these entries, and the session-start code index lists these files' exports.
 
-| Shape                | Knip entries                                                                                                                   | Code index                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| `electron-vite`      | `electron.vite.config.ts`, `src/main/index.ts`, `src/preload/index.ts`, `src/renderer/index.html`, `src/renderer/src/main.tsx` | `src/shared/`, each renderer module's `index.ts`, the renderer's `shared/lib/` |
-| `vite-spa`           | `index.html`, `src/main.tsx`, `vite.config.ts`                                                                                 | `src/backend/`, each module's `index.ts`, `shared/lib/`                        |
-| `node-service`       | `src/main.ts`, `src/worker.ts`                                                                                                 | `src/backend/`, each module's `index.ts`, `shared/lib/`                        |
-| `node-client-server` | `bin/*.ts`, `test/*.test.ts`, `test/support/*.ts`                                                                              | `src/shared/`, `bin/`                                                          |
+| Shape                | Knip entries                                                                                                                   | Code index                                                                                    |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `electron-vite`      | `electron.vite.config.ts`, `src/main/index.ts`, `src/preload/index.ts`, `src/renderer/index.html`, `src/renderer/src/main.tsx` | `src/shared/`, the renderer's `shared/lib/`, each renderer module's `index.ts`                |
+| `vite-spa`           | `index.html`, `src/main.tsx`, `vite.config.ts`                                                                                 | `src/backend/`, `shared/lib/`, each module's `index.ts`                                       |
+| `node-service`       | `src/main.ts`, `src/worker.ts`                                                                                                 | `src/backend/`, `shared/lib/`, each module's `index.ts`                                       |
+| `node-client-server` | `src/client/*.ts`, `src/server/*.ts`                                                                                           | `src/shared/` and its area folders, the entries at the top of `src/client/` and `src/server/` |

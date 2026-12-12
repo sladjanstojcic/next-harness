@@ -15,6 +15,7 @@ function hasFormLibrary(workspaceDir: string): boolean {
     const parsed = manifest.safeParse(JSON.parse(fs.readFileSync(file, "utf8")));
     return parsed.success && [parsed.data.dependencies, parsed.data.devDependencies].some((group) => group?.["react-hook-form"] !== undefined);
   } catch {
+    // a package.json that is not JSON names no form library
     return false;
   }
 }
@@ -57,11 +58,45 @@ export function codeIndex(root: string): string {
     if (ui !== undefined && usesShadcn(dir)) lines.push(...interfaceGuidance(dir, ui));
     lines.push(...workspace.shapeImpl.codeIndex(dir));
   }
-  const markdown = `${lines.join("\n")}\n`;
-  if (Buffer.byteLength(markdown) <= 8192) return markdown;
-  const note = "\n[Code index truncated at 8 KB. Read module public files for the remaining exports.]\n";
-  const bytes = Buffer.from(markdown);
-  let end = 8192 - Buffer.byteLength(note);
+  return fitted(lines);
+}
+
+const LIMIT = 8192;
+const NOTE = "\n[Code index truncated at 8 KB. Read module public files for the remaining exports.]\n";
+// The shared helpers and the backend stay listed whole: they are what an agent would otherwise write a second time.
+const KEPT_SECTION = /^## (?:src\/backend|(?:renderer )?shared\/lib|src\/shared(?: \(.*\))?)$/;
+const EXPORT_LINE = /^- `[^`]+`: /;
+
+/**
+ * The index within 8 KB: past it, the module sections lose their export lines one at a time from the last one up,
+ * keeping their headings, and only when that is not enough are the bytes cut.
+ */
+function fitted(lines: readonly string[]): string {
+  const markdown = (kept: readonly string[]): string => `${kept.join("\n")}\n`;
+  if (Buffer.byteLength(markdown(lines)) <= LIMIT) return markdown(lines);
+  const room = LIMIT - Buffer.byteLength(NOTE);
+  let size = Buffer.byteLength(markdown(lines));
+  const dropped = new Set<number>();
+  const kept = (): string => markdown(lines.filter((_, at) => !dropped.has(at)));
+  const drop = (at: number): void => {
+    dropped.add(at);
+    size -= Buffer.byteLength(lines[at] ?? "") + 1;
+  };
+  const headings = lines.flatMap((line, at) => (line.startsWith("## ") && !KEPT_SECTION.test(line) ? [at] : []));
+  for (const start of headings.toReversed()) {
+    const next = lines.findIndex((line, at) => at > start && line.startsWith("#"));
+    const body = lines.slice(start + 1, next === -1 ? undefined : next);
+    if (!body.some((line) => EXPORT_LINE.test(line)) || !body.every((line) => line === "" || EXPORT_LINE.test(line))) continue;
+    for (let offset = body.length - 1; offset > 0 && size > room; offset--) {
+      if (!EXPORT_LINE.test(body[offset] ?? "")) continue;
+      drop(start + 1 + offset);
+      // an emptied section keeps one blank line before the next heading, not two
+      if (offset === 1) drop(start + 1);
+    }
+    if (size <= room) return kept() + NOTE;
+  }
+  const bytes = Buffer.from(kept());
+  let end = LIMIT - Buffer.byteLength(NOTE);
   while (((bytes[end] ?? 0) & 0xc0) === 0x80) end--;
-  return bytes.subarray(0, end).toString("utf8") + note;
+  return bytes.subarray(0, end).toString("utf8") + NOTE;
 }

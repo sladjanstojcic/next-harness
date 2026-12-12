@@ -16,7 +16,7 @@ function isRequireOrImport(ts: Compiler, node: ts.CallExpression): boolean {
 }
 
 /** The module specifier a node names: an import or export, an import assignment, require(), import(), or an import() type. */
-function specifierOf(ts: Compiler, node: ts.Node): string | undefined {
+export function specifierOf(ts: Compiler, node: ts.Node): string | undefined {
   let specifier: ts.Node | undefined;
   if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) specifier = node.moduleSpecifier;
   else if (ts.isExternalModuleReference(node)) specifier = node.expression;

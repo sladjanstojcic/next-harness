@@ -7,11 +7,11 @@ import { runTool } from "../core/gates/run-tool.ts";
 import { initHarness } from "../core/init/init.ts";
 import { initLegacy } from "../core/legacy.ts";
 import { resolveHarness } from "../core/path-check.ts";
-import { bringsOwnBase, bringsOwnNext, eslintPreset, eslintPresetLines } from "../tools/eslint-preset.ts";
+import { bringsOwnBase, bringsOwnNext, eslintPreset, eslintPresetLines } from "../tools/eslint/eslint-preset.ts";
 import { placeStep } from "../tools/tool-set.ts";
 import { run } from "./preset-fixture.ts";
-import { adoptedTurbo, TURBO_APP_LINES, TURBO_PRESET, TURBO_UI_LINES, turboProject } from "./turbo-adopted.ts";
-import { TURBO_LEGACY, TURBO_LEGACY_FILES } from "./turbo-repo.ts";
+import { adoptedTurbo, TURBO_APP_LINES, TURBO_PRESET, TURBO_UI_LINES, turboProject } from "./repos/turbo-adopted.ts";
+import { TURBO_LEGACY, TURBO_LEGACY_FILES } from "./repos/turbo-repo.ts";
 
 const APP = { path: "apps/web", shape: "next-modules", next: true, sourceRoot: "" } as const;
 const UI = { path: "packages/ui", shape: "package", next: false } as const;

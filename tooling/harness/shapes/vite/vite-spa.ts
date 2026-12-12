@@ -4,13 +4,16 @@ import {
   backendModulesIndex,
   checkSharedFolder,
   deny,
+  libGenericDenial,
   onlyGitkeepHidden,
   PLAIN_SHAPE,
   ROUTE_SEGMENT,
+  untested,
   type PathVerdict,
   type SharedFolderText,
   type Shape,
 } from "../shape.ts";
+import { sharedLibAdvice } from "../limits.ts";
 import { ALL_TOOL_CONFIG_NAMES, INTEGRATION_TEST, JS_TOOL_CONFIG_NAMES, OWN_VITEST_CONFIG } from "../tool-config-names.ts";
 import { viteContent } from "./content.ts";
 import { VITE_LAYOUT as LAYOUT } from "./source-rules.ts";
@@ -40,14 +43,12 @@ const WHERE = `routes belong in src/app/, feature code in src/modules/<module>/,
 const ROUTE_FILES: readonly string[] = ["page.tsx", "layout.tsx", "error.tsx", "not-found.tsx"];
 const generic = (folder: string): PathVerdict =>
   deny("generic-folder", `Name the ${folder} subfolder after its area (e.g. pricing/, drafts/); code used across modules belongs in src/shared/lib/ ${LAYOUT}`);
-const untested = (file: string): string => file.replace(/\.test(\.tsx?)$/, "$1");
 
-/** A module without the server: no server.ts, server/ or actions/; data/ holds its calls to the backend, and hooks/ is flat. */
+/** A module without the server: no server.ts, server/ or actions/; data/ holds its calls to the backend. */
 const MODULE: ModuleLayout = {
-  areaFolders: ["components", "domain", "data"],
-  flatFolders: ["hooks"],
+  areaFolders: ["components", "domain", "hooks", "data"],
   shapeAdvice: `Place module code in components/, domain/, hooks/ or data/; expose it through index.ts, beside types.ts and schemas.ts ${LAYOUT}`,
-  nestingAdvice: `Keep hooks/ flat; components/, domain/ and data/ permit one area subfolder. Split a new src/modules/<module>/ for more depth ${LAYOUT}`,
+  nestingAdvice: `components/, domain/, hooks/ and data/ permit one area subfolder. Split a new src/modules/<module>/ for more depth ${LAYOUT}`,
   name: () => deny("file-name", `Use kebab-case names in src/modules/ ${LAYOUT}`),
   generic: (folder) => generic(`${folder}/`),
 };
@@ -64,14 +65,17 @@ export const VITE_PROBES: readonly string[] = [
   "src/app/[{name}]/page.tsx",
   "src/backend/{name}.ts",
   "src/backend/{name}.test.ts",
+  "src/backend/{name}/{name}.ts",
   ...["index.ts", "types.ts", "schemas.ts"].map((file) => `src/modules/{name}/${file}`),
   ...["components/{name}.ts", "components/{name}.tsx", "components/{name}/{name}.tsx", "domain/{name}.ts", "domain/{name}/{name}.ts"].map(
     (file) => `src/modules/{name}/${file}`,
   ),
-  ...["domain/{name}.test.ts", "hooks/use-{name}.ts", "hooks/use-{name}.tsx", "data/{name}.ts", "data/{name}/{name}.ts"].map(
+  ...["domain/{name}.test.ts", "hooks/use-{name}.ts", "hooks/use-{name}.tsx", "hooks/{name}/use-{name}.ts", "data/{name}.ts", "data/{name}/{name}.ts"].map(
     (file) => `src/modules/{name}/${file}`,
   ),
-  ...["components/{name}.tsx", "components/{name}/{name}.tsx", "lib/{name}.ts", "hooks/{name}.ts"].map((file) => `src/shared/${file}`),
+  ...["components/{name}.tsx", "components/{name}/{name}.tsx", "lib/{name}.ts", "lib/{name}/{name}.ts", "hooks/{name}.ts", "hooks/{name}/{name}.ts"].map(
+    (file) => `src/shared/${file}`,
+  ),
   "e2e/{name}.test.ts",
   "scripts/{name}.ts",
 ];
@@ -93,10 +97,13 @@ const MODULE_TEXT: ClientModuleText = {
   layout: LAYOUT,
 };
 
+const NAME_ADVICE = `Use kebab-case file and folder names in src/, e2e/, tooling/ and scripts/; [param] and (group) folders belong only in src/app/ ${LAYOUT}`;
+
 const SHARED_TEXT: SharedFolderText = {
   shape: `Put shared code in src/shared/components/, lib/ or hooks/; generated primitives belong in src/shared/ui/ ${LAYOUT}`,
-  nesting: `Keep src/shared/lib/ and hooks/ flat; src/shared/components/ permits one area subfolder. Move feature code into src/modules/<module>/ ${LAYOUT}`,
-  generic: generic("src/shared/components/"),
+  name: NAME_ADVICE,
+  nesting: `src/shared/components/, src/shared/hooks/ and src/shared/lib/ permit one area subfolder. Move feature code into src/modules/<module>/ ${LAYOUT}`,
+  generic: (folder) => (folder === "lib" ? libGenericDenial("src/shared/lib/", ` ${LAYOUT}`) : generic(`src/shared/${folder}/`)),
 };
 
 function checkPath(path: string): PathVerdict {
@@ -126,7 +133,7 @@ export const viteSpa: Shape = {
   topFolders,
   topAdvice: `Use an approved entry: application code belongs in src/, static files in public/, browser tests in e2e/, harness code in tooling/ and automation in scripts/ ${LAYOUT}`,
   jsAdvice: `Use TypeScript (.ts/.tsx); only a tool config that cannot be TypeScript may be JavaScript ${LAYOUT}`,
-  nameAdvice: `Use kebab-case file and folder names in src/, e2e/, tooling/ and scripts/; [param] and (group) folders belong only in src/app/ ${LAYOUT}`,
+  nameAdvice: NAME_ADVICE,
   kebabFolders: ["src", "e2e"],
   isNameExempt(parts, index) {
     const part = parts[index] ?? "";
@@ -141,8 +148,8 @@ export const viteSpa: Shape = {
   vendored: ["src/shared/ui/", "src/shared/lib/utils.ts"],
   vendoredPattern: new RegExp(`^src/backend/[^/]+${GENERATED_TYPES.source}`),
   routeRoot: "src/app/",
-  folderGuidance: () =>
-    `Use one area subfolder in a module's components/, domain/ or data/, or split a new src/modules/<module>/; keep hooks/, src/backend/ and src/shared/lib/ flat ${LAYOUT}`,
+  folderGuidance: (folder) =>
+    `${sharedLibAdvice(folder, "src/shared/lib/") ?? "Use one area subfolder in a module's components/, domain/, hooks/ or data/, in src/shared/ or in src/backend/, or split a new src/modules/<module>/; code several modules use goes to src/shared/"} ${LAYOUT}`,
   sameNameScope(path) {
     if (!path.startsWith("src/modules/") || TEST_FILE.test(path)) return undefined;
     const [module, ...inside] = path.slice("src/modules/".length).split("/");

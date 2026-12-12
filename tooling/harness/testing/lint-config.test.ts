@@ -91,9 +91,12 @@ describe("real ESLint configuration", () => {
     }
   }, 120_000);
 
-  it("counts all 251 lines", () => {
+  it("counts all 251 code lines", () => {
     const modulePath = folder("src/modules");
-    const file = write(`${modulePath}/components/long.ts`, Array(251).fill("// counted").join("\n"));
+    const file = write(
+      `${modulePath}/components/long.ts`,
+      Array.from({ length: 251 }, (_, index) => `export const counted${String(index)} = ${String(index)};`).join("\n"),
+    );
     const result = run("eslint", [file, "--max-warnings", "0"]);
     expect(result.status, result.output).toBe(1);
     expect(result.output).toContain("max-lines");

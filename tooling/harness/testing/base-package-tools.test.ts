@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { expandWorkspaces, loadConfig } from "../config.ts";
 import { initHarness } from "../core/init/init.ts";
 import { peerInstall } from "../core/init/peers.ts";
-import { toolLoader } from "../presets/load-tool.ts";
-import { eslintPresetLines } from "../tools/eslint-preset.ts";
+import { toolLoader } from "../presets/workspace/load-tool.ts";
+import { eslintPresetLines } from "../tools/eslint/eslint-preset.ts";
 import { makeRepo } from "./temp-repo.ts";
 
 const APP = "apps/web";
@@ -22,6 +22,13 @@ function install(root: string, folder: string, name: string, source: string): vo
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name, version: "9.0.0", main: "index.js" }));
   fs.writeFileSync(path.join(dir, "index.js"), source);
+}
+
+/** A package.json that says which version of a tool the workspace has installed. */
+function versionIn(dir: string, name: string, version: string): void {
+  const folder = path.join(dir, "node_modules", name);
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, "package.json"), JSON.stringify({ name, version }));
 }
 
 /** A create-turbo app as pnpm installs it: the app lists ESLint only, and typescript-eslint sits inside the config package. */
@@ -151,19 +158,62 @@ describe("tools the project's own lint config already brings", () => {
     expect(failure).toThrow("install it in that workspace");
   });
 
-  it("asks for ESLint where the installed one predates 9.37.0, whose no-restricted-imports first takes allowTypeImports in a pattern", () => {
+  it("asks for ESLint where the installed one is below 10.0.0", () => {
     const repo = project();
     const [workspace] = expandWorkspaces(repo.root, loadConfig(repo.root));
     if (workspace === undefined) throw new Error("no workspace");
-    const eslint = (version: string): void => {
-      const dir = path.join(repo.dir, "node_modules/eslint");
-      fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "eslint", version }));
-    };
-    eslint("9.36.0");
-    expect(peerInstall(repo.root, loadConfig(repo.root), workspace)).toContain(" eslint@9.39.5");
-    eslint("9.37.0");
+    versionIn(repo.dir, "eslint", "9.39.5");
+    expect(peerInstall(repo.root, loadConfig(repo.root), workspace)).toContain(" eslint@10.16.0");
+    versionIn(repo.dir, "eslint", "10.0.0");
     expect(peerInstall(repo.root, loadConfig(repo.root), workspace)).not.toContain(" eslint@");
+  });
+
+  it("asks for ESLint 10 where the config package lists ESLint as a peer, since that package runs under the workspace's ESLint", () => {
+    const repo = project();
+    const peer = { name: BASE, exports: { "./next-js": "./next.js" }, peerDependencies: { eslint: "^9.39.5" }, devDependencies: BROUGHT };
+    repo.write("packages/eslint-config/package.json", JSON.stringify(peer));
+    const [workspace] = expandWorkspaces(repo.root, loadConfig(repo.root));
+    if (workspace === undefined) throw new Error("no workspace");
+    versionIn(repo.dir, "eslint", "9.39.5");
+    expect(peerInstall(repo.root, loadConfig(repo.root), workspace)).toContain(" eslint@10.16.0");
+  });
+
+  it("asks for typescript-eslint where the installed one predates 8.56.0, its first to declare ESLint 10", () => {
+    const repo = project();
+    const [workspace] = expandWorkspaces(repo.root, loadConfig(repo.root));
+    if (workspace === undefined) throw new Error("no workspace");
+    versionIn(repo.dir, "typescript-eslint", "8.55.0");
+    expect(peerInstall(repo.root, loadConfig(repo.root), workspace)).toContain(" typescript-eslint@8.72.1");
+    versionIn(repo.dir, "typescript-eslint", "8.56.0");
+    expect(peerInstall(repo.root, loadConfig(repo.root), workspace)).not.toContain(" typescript-eslint@");
+  });
+
+  it("asks for the coverage package at the workspace's Vitest version", () => {
+    const repo = project();
+    const [workspace] = expandWorkspaces(repo.root, loadConfig(repo.root));
+    if (workspace === undefined) throw new Error("no workspace");
+    expect(peerInstall(repo.root, loadConfig(repo.root), workspace)).toContain(" @vitest/coverage-v8@5.1.0");
+    const dir = path.join(repo.dir, "node_modules/vitest");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "vitest", version: "5.1.2" }));
+    expect(peerInstall(repo.root, loadConfig(repo.root), workspace)).toContain(" @vitest/coverage-v8@5.1.2");
+    fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "vitest", version: "4.1.0" }));
+    const line = peerInstall(repo.root, loadConfig(repo.root), workspace);
+    expect(line).toContain(" vitest@5.1.0");
+    expect(line).toContain(" @vitest/coverage-v8@5.1.0");
+  });
+
+  it("asks for the Vitest ESLint plugin where the workspace runs Vitest, and not in a lint-only one", () => {
+    const repo = project();
+    repo.write(
+      "harness.config.ts",
+      CONFIG.replace('"apps/*", shape: "next-modules", next: true }', `"${APP}", shape: "next-modules", next: true }, { path: "apps/e2e", shape: "e2e" }`),
+    );
+    repo.write("apps/e2e/package.json", "{}\n");
+    const [web, e2e] = expandWorkspaces(repo.root, loadConfig(repo.root));
+    if (web === undefined || e2e === undefined) throw new Error("no workspace");
+    expect(peerInstall(repo.root, loadConfig(repo.root), web)).toContain(" @vitest/eslint-plugin@1.6.28");
+    expect(peerInstall(repo.root, loadConfig(repo.root), e2e)).not.toContain("@vitest/eslint-plugin");
   });
 
   it("keeps a workspace's TypeScript 7 under a second name only when no folder above holds a typescript that brings `tsc`", () => {

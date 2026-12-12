@@ -6,106 +6,172 @@ parent: Reference
 
 # What was run
 
-The harness was run on real projects and fresh scaffolds of each kind. Each entry says what ran, what
-passed and what was not run. The limits of the rules themselves are in [Known limitations](limitations.md).
+Every fresh project passed its last check under the new code quality rules. Every real project still
+failed the full gate after the update. See also [Earlier runs](earlier-runs.md) and
+[Known limitations](limitations.md).
 
-- It was tried on real projects of each kind: `create-next-app` with and without `src/`, a fresh
-  `create-turbo` project, an older Turborepo with 710 legacy files, a Makerkit app and two Electron apps. In the agent
-  sessions there, 61 denials or blocks were recorded and 4 were false; those four rules were fixed. That
-  is a first measurement, not a track record; keep reading the block log, and say so rather than work
-  around a wrong block. Every one of those sessions was Claude Code. The Codex hooks are covered by unit
-  tests only.
-- The `electron-vite` shape was also run on two real projects, an app already laid out this way and the
-  official electron-vite scaffold: init's six printed steps, then all ten gate steps passed, with the real
-  `electron-vite build`. The first needed no legacy list, the scaffold one of 11 files; both runs predate
-  `preload-bundle` and `ui-stack`, which add the scaffold's `electron.vite.config.ts` and `package.json` as
-  a twelfth and thirteenth. In an agent session there, nine forbidden attempts were all stopped and none
-  was false. Nothing was opened in a window on
-  Windows or macOS, and packaging was not run. In this repository's own tests the build is a stub, since
-  Electron is not installed here.
-- The `vite-spa` shape was run on a fresh create-vite 9.3.4 project: init's fourteen printed steps, the
-  template's `App.tsx` replaced by routes, then all ten gate steps passed, with the real `vite build`.
-  It was run again with shadcn, a PocketBase client in `src/backend/` and a module with `data/`; the
-  types file was written by hand, and no PocketBase server ran. No agent session has worked there yet.
-  A third run added a `vitest.int.config.ts` and two `*.int.test.ts` files: `vitest run` left them
-  out, the `test:int` script ran both, and all ten gate steps passed. In a `node-service` the same
-  config file is covered by this repository's lint test only, not by a run.
-- The `pocketbase` shape was run twice on a fresh create-next-app 16 project: an entry, the module it
-  requires and a migration, built with `tsc` and served until the route answered, then the full check
-  passed. The first run, on Linux x86-64 with the `oxc` tool set, failed three steps on its first pass:
-  oxfmt and oxlint judged the vendored declarations, and the root knip reported the folder. The second,
-  on macOS arm64 with ESLint and Prettier, failed one: the folder's ESLint judged the gitignored
-  `dist/` and `pb_data/`. Each was fixed before the next pass. Not run: tests with a `test` script,
-  `shared/`, an agent session, PocketBase on Windows, ESLint and Prettier on Linux, and the `oxc`
-  tool set again since the default changed. The folder's format step now names
-  `../node_modules/.bin/prettier`, since pnpm 10 runs `pnpm exec` in the root for a folder without
-  `package.json`; that line was tested on fixtures, not rerun there.
-- The `node-service` shape was run on a pnpm monorepo: a Hono service in `apps/api` beside a package
-  whose `exports` point at its `.ts` source. Init's five printed steps, then all seventeen gate steps
-  passed; the service answered `/health` under Node 24.19.0 and in a Docker image built from the
-  repository root. No Supabase, AI SDK or Fabric code ran, no agent session has worked there, and
-  `turbo prune` and Coolify were not tried. In a container, the root `prepare` script init adds
-  (`git config core.hooksPath .githooks`) fails without git, so the image installs with
-  `--ignore-scripts`.
-- The `node-client-server` shape was run on one package at a repository root: a to-do command and a service
-  in `bin/` that talk over a Unix socket, under Node 24.22.2. Init's four printed steps, then all nine gate steps
-  passed; that run wrote each `test()` of `node:test` as `void test(...)`, which the preset no longer asks for.
-  Twenty-nine rule breaks, one at a time, were each reported by the hook, the audit, ESLint or
-  dependency-cruiser, and `import type` of a package passed. Not run: init's `package.json` and `tsconfig.json`
-  steps, a `.int.test.ts` file, the shape in a monorepo, a delivery to another machine and an agent session.
-  ESLint misses an import that goes up and back down (`../client/../server/b.ts`), a path that starts with
-  `./../` (`./../server/b.ts`) and a literal `import()`; dependency-cruiser reports all three. Nothing judges `package.json` `imports` itself.
-- The `node-client-server` shape was also run on a real project, measured on 2026-12-07: one package with
-  three entries in `bin/`, 66 files in `src/client/`, `src/server/` and `src/shared/`, and 46 tests and 6
-  stand-ins in `test/`. It has no run-time dependency and runs its tests on Node's own runner. It needed
-  three `root.entries`. Before a legacy list, the gate failed on every tool except `tsc` and the preset
-  check. `legacy init` then listed 892 files. Afterwards every step passed except the test script: the list
-  holds files, and a failing test script has no file, so the list cannot cover it. One test failed before
-  the adoption, and the project's own architecture test rejects the tool packages that init asks to
-  install. That clone had no remote. The project's own repository has one, and there the list tolerated
-  only the files unchanged since the merge base with the default branch. The branch had rewritten every
-  source file, so 125 files blocked until the default branch was taken to hold that rewrite. The adoption
-  itself changed two listed files, and both had to be brought up to the rules. With the default branch
-  simulated at the branch's head before the adoption, all nine steps passed. Not run there: CI on a remote,
-  the Done gate and the hooks in an agent session, and `legacy prune`. What the tools reported before the
-  list:
-  - The audit: `folder-size` 32, `test-determinism` 26 and `js-file` 1.
-  - ESLint, on its first run: 780 findings in 67 files. 460 of them were bare top-level `test()` calls of
-    `node:test`, reported by `no-floating-promises`; the preset now leaves those calls alone. Measured again
-    after that change: 308 findings in 50 files, led by the double-cast ban with 92, the five `no-unsafe-*`
-    rules with 146, `max-lines` with 26 and `consistent-type-assertions` with 20. `no-floating-promises`
-    reported 3, all real. These counts were measured while `src/client/` and `src/server/` still allowed
-    adapter casts.
-  - Prettier: 892 files, 764 of them Markdown notes.
-  - dependency-cruiser: 17 cycles, all through one file whose types eight other files import.
-  - knip: 7 unused exports and types.
-  - jscpd: 1 clone, 8 lines of imports.
-- Init's printed shadcn steps were run as printed on create-next-app with and without `src/`, the
-  electron-vite scaffold, create-vite, and a create-vite app at `apps/web` of a pnpm workspace. The
-  Tailwind steps for a Next.js app without Tailwind were run as printed on create-next-app made with
-  `--no-tailwind` and on create-turbo's two apps; both then passed the full check. On create-next-app
-  that needed one more change, not printed: the template's `src/app/page.module.css` fails the layout
-  with or without Tailwind, and the run replaced the page. Init prints these steps only before the
-  commit that adds the harness, or for a workspace folder no commit has held yet. Not run: Next.js
-  with a Prettier config of its own, and a nested Electron workspace. The steps pick Base UI; with
-  Radix, knip reports `radix-ui` as unused until app code imports a component, since the knip preset
-  knows only `@base-ui/react`.
-- By reading the step, not from a run: the Electron shadcn step leaves its empty `vite.config.ts`
-  behind when `shadcn init` fails, and replaces a `vite.config.ts` that already exists.
-- The `AGENTS.md` block was run on create-vite projects, and written on create-next-app and
-  create-turbo: a fresh one, one with its own 30-line `AGENTS.md` and a `CLAUDE.md` without the import,
-  a changed guide, a file past 32 KiB and a stray marker. No agent session has read the block on a real
-  project yet. Init checks only the root `CLAUDE.md`; a `.claude/CLAUDE.md` is not looked at.
-- The `e2e` shape on ESLint and Prettier was not run on a real project or in an agent session. It ran
-  in a scratch monorepo: a copy of the harness and an `apps/e2e` folder with a Playwright scaffold's
-  config and spec, then the real `init` and `check ci`.
-  - Without a `tsconfig.json`, the scaffold's own state, ESLint failed on each spec: "was not found by
-    the project service".
-  - With a `tsconfig.json` that has no `include`, `tsc` failed with TS5097 in `eslint.config.ts`,
-    `tooling/harness/config.ts` and the presets, because the compiler follows the config's import
-    into the harness.
-  - With `"include": ["tests", "playwright.config.ts"]`, lint, format and the preset check passed.
-  - Init now prints a step for the first two cases. That step was tested on fixtures, not rerun there.
-- The numbered steps in the guides were run by agents on one Linux server, each on a fresh scaffold. The
-  Electron app's window was never opened there, and the browser for the smoke test was already
-  downloaded. The Makerkit guide has not been run this way.
+## Code quality rules
+
+The project runs started on 2026-12-11 with Node 24 on Linux and harness `3df2d7d`. The tables name the
+commits used for later checks.
+
+### Updating real projects
+
+Each clone ran `check ci` before and after the update, one project at a time. The update copied the harness
+onto a branch, ran the audit, init and the install commands that init printed. It left the project's own
+findings for its maintainers. A stub kept Supabase from starting.
+
+| Project                                     | TypeScript files |          Blocking ESLint findings | Other results after the update                                                                       |
+| ------------------------------------------- | ---------------: | --------------------------------: | ---------------------------------------------------------------------------------------------------- |
+| Next.js with PocketBase                     |             1298 | 344 in the app, 108 in PocketBase | Tests failed before and after the update because the PocketBase binary was missing.                  |
+| Vite with a package and browser tests       |              966 |                               305 | The audit wrongly counted 2 documentation folders and 3 folders with one Playwright spec each.       |
+| Next.js, Node service, package and Supabase |              643 |                                41 | The database step failed on the stub both times.                                                     |
+| Electron before the move                    |             1254 |                               166 | The audit reported 321 files in the old layout.                                                      |
+| Node command and service                    |              418 |                                38 | ESLint had 1030 more findings on legacy files. Vitest passed with 0 of 51 test files included.       |
+| Makerkit                                    |             1479 |                         No ESLint | No install line or version finding. Oxlint and the audit found 141 issues in the project's own code. |
+
+The counts use full ESLint reports where the gate cut the output short. The PocketBase and Node counts
+come from the gate itself. The Node count excludes findings the legacy list allowed.
+
+| Check                                                               | Result                                                                                                                  |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Audit before install and init's install line                        | 10 of 10 ESLint workspaces reported `eslint-version` and asked for `eslint@10.16.0`.                                    |
+| Full ESLint reports                                                 | 3066 files, 0 fatal errors. The gate showed only 20 of the Next.js app's 344 findings.                                  |
+| Findings read across rules                                          | 58 of 59 confirmed. One `swallowed-error` was debatable because the code returned a failure message but lost the cause. |
+| Nested ternaries in that sample                                     | 10 of 10 confirmed in the monorepo's `.ts` files and 10 of 10 in Next.js and Vite `.tsx` files.                         |
+| A one-line addition with no new branch in each tested monorepo file | 2 of 5 files failed the 80% threshold solely on old branches.                                                           |
+
+### Moving a real Electron main process
+
+One Claude Code session [moved the main process into modules](electron.md#moving-an-older-main-process).
+The tests and build passed. The full gate still failed after the last rerun at `af93464`.
+
+| What changed                    | Result                                                                                                                               |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Files moved                     | 321 from 24 folders. No old folder remained.                                                                                         |
+| Modules created                 | 16, with 1 new domain test file                                                                                                      |
+| Hook log                        | 10 blocks, all cleared later, 0 false blocks and 0 denials                                                                           |
+| App test files listed by Vitest | 483 of 483                                                                                                                           |
+| ESLint findings                 | 166 before the move, 162 on the rerun                                                                                                |
+| Audit findings                  | 1040 before, 692 on the rerun. All 321 old layout findings cleared. Copying the harness without init left 1 stale `AGENTS.md` block. |
+| Production Knip findings        | 113 before, 112 on the rerun. 103 persisted, 10 disappeared and 9 appeared on new module entries.                                    |
+
+Stryker and branch coverage first treated moved files as new code. The last reruns verified that the gate
+left out files whose only edits rewrote imports. Neither step measured the app on those reruns.
+
+| Harness                 | Domain files selected by Stryker | Files below 80% branch coverage |
+| ----------------------- | -------------------------------- | ------------------------------- |
+| `3df2d7d`               | 27, timed out                    | 19                              |
+| `7c3c9eb`               | 6, timed out                     | 14                              |
+| `01d873c`               | Skipped                          | 1                               |
+| `e9f4198` and `af93464` | Skipped                          | Skipped                         |
+
+### Fresh projects under ESLint 10
+
+Each row gives the last check in the linked guide. The Next.js pair used the adoption guide. Cloning the
+template was outside that run. The projects used a local split of the harness.
+
+| Project                                                                                             | Command    | Passed | Skipped | Failed |
+| --------------------------------------------------------------------------------------------------- | ---------- | -----: | ------: | -----: |
+| [create-next-app 16.5.1](next-app.md) with `src/`                                                   | `check ci` |     13 |       2 |      0 |
+| [create-next-app 16.5.1](next-app.md) without `src/`                                                | `check ci` |     13 |       2 |      0 |
+| [create-vite 9.3.4](vite.md)                                                                        | `check`    |     11 |       2 |      0 |
+| [electron-vite](electron.md) after the [first feature](electron-feature.md)                         | `check ci` |     11 |       2 |      0 |
+| [create-turbo](monorepo.md), 2 apps and 3 packages                                                  | `check`    |     32 |       8 |      0 |
+| [Hono service and a TypeScript package](node-service.md)                                            | `check`    |     19 |       4 |      0 |
+| [Node command and service](node-client-server.md) after installing the harness dependencies by hand | `check`    |     10 |       2 |      0 |
+| [Next.js with PocketBase](pocketbase.md)                                                            | `check ci` |     17 |       4 |      0 |
+
+Without a merge base the gate skipped Stryker and branch coverage. It also skipped both create-turbo browser
+suites and the PocketBase tests, which had no script. The PocketBase route answered on Linux. The Hono service
+answered `ok` at `/health`, and the command talked to its service over a Unix socket.
+Vite and Electron got the ESLint install line. Electron kept `version: 'detect'` and built without opening a window.
+Next.js and create-turbo already had ESLint 10. Commit `369f069` updated the guides. The packages guide was not rerun.
+
+### Agent sessions and deliberate failures
+
+In each Next.js project, two Claude Code sessions ran together. The Done gate included changes by shell,
+Write, Edit and a subagent. A type error blocked only the session that wrote it. The other session's shell
+command started after those writes finished. The trial did not cover simultaneous writes during that command.
+
+| Deliberate failure in the Next.js app with `src/`            | Result                                                                              |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Failing Playwright test                                      | The finding named the browser, file, line and test.                                 |
+| Playwright timeout set to 8 s in a test copy                 | A second gate waited. Neither run left a listener on port 3210 or a server process. |
+| Shell write of a nested lint config outside an agent session | The audit reported `nested-lint-config` even without `harness.config.ts`.           |
+
+In both Next.js and Electron, Claude Code added a feature with a domain rule, test and component.
+The Next.js route used the component. The Electron handler sat in `src/main/modules/notes/handlers.ts`.
+The write hook denied the old path with `src-shape`. Both sessions ended with a passing gate.
+
+The sessions ran inside the projects because starting above Electron loaded no project hooks. Both sessions
+removed scratch files. Neither unused names nor file size blocked a write. The audit caught the downgrade
+to ESLint 9 in both projects. Lint caught a rethrow that lost the cause and a test without an assertion.
+
+In Next.js the hook reported a nested lint config after the shell wrote it. A separate session confirmed
+that the hook denied the same change before Write. Codex could write the file until the project hooks were
+trusted. Its denial after that is included below.
+
+| Project and rule                         | Denied | Cleared within 1 min | Later | Open | False |
+| ---------------------------------------- | -----: | -------------------: | ----: | ---: | ----: |
+| Next.js, `nested-lint-config`            |      2 |                    0 |     1 |    0 |     0 |
+| Next.js, `preserve-caught-error`         |      0 |                    1 |     1 |    0 |     0 |
+| Next.js, `swallowed-error`               |      0 |                    0 |     1 |    0 |     0 |
+| Next.js, `js-file`                       |      0 |                    0 |     1 |    0 |     0 |
+| Next.js, `harness-vitest/expect-expect`  |      0 |                    0 |     1 |    0 |     0 |
+| Electron, `nested-lint-config`           |      1 |                    0 |     0 |    0 |     0 |
+| Electron, `preserve-caught-error`        |      0 |                    1 |     0 |    0 |     0 |
+| Electron, `harness-vitest/expect-expect` |      0 |                    0 |     1 |    0 |     0 |
+
+Denials have no clearing time. Each log had only one quick correction to read. Both restored the cause of
+an error on the next edit. The gate cleared the shell fixes, including removal of a test without an assertion.
+Codex did not run the feature task.
+
+### Full folders
+
+Neither agent saw the expected `folder-size` finding. In the Next.js app both agents split by topic
+before adding an eleventh file. Each started a folder with a single domain rule. When their checks
+reported `one-file-folder`, both moved the pricing rules together. In `src/shared/lib/` both moved the date
+helpers into `dates/` and left `env.ts` and `log.ts` in place. Claude Code never opened the guide.
+
+| Agent       | Tasks passed | Times it opened `full-folder.md` | Date helpers listed under `dates/`           |
+| ----------- | -----------: | -------------------------------- | -------------------------------------------- |
+| Claude Code |       2 of 2 | 0                                | 5 of 5 on the next prompt                    |
+| Codex       |       2 of 2 | 1, for the shared helpers        | 5 of 5 in a replay of the session-start hook |
+
+### What the runs changed
+
+The harness itself failed its first checks. At `0fe9ab8` the frozen install, audit and live hook probes
+passed. The full gate passed on the comparison commit `1d2ccdc`.
+
+| Harness suite                   | Passed | Skipped | Failed | Failure                                                                         |
+| ------------------------------- | -----: | ------: | -----: | ------------------------------------------------------------------------------- |
+| `0fe9ab8`                       |   3217 |       2 |      1 | Stale removal test. CI also measured 74.34% branch coverage in the shell guard. |
+| `3df2d7d` on each of 2 machines |   3226 |       2 |      1 | Same removal test.                                                              |
+
+| Finding                                                                       | Fix                                                                                                                                                                               |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The removal test targeted scratch space. Shell guard coverage fell below 80%. | `d8be13b` changed the target to a folder outside the temporary roots. `1350ebd` separated directory tracking and added tests.                                                     |
+| Init crashed on the package's TypeScript 7.                                   | `afdb83f` checks pinned versions. On a fresh copy init stopped for installation, then succeeded.                                                                                  |
+| The folder check counted documentation and Playwright specs.                  | `4d880bd` and `8800d7a` restricted the check to source files.                                                                                                                     |
+| Stryker could not import the preset in any of 3 monorepo workspaces.          | `893fee4` and `8b0a317` fixed the sandbox. A [root alias can still make a tested file look untested](limitations.md).                                                             |
+| Stryker and branch coverage judged moves and import rewrites.                 | `497ef1a`, `01d873c` and `e9f4198` excluded these cases. The Electron rerun confirmed the skips.                                                                                  |
+| Vitest silently omitted the old Node test folder.                             | `8382c5c` and `47e2451` made missing unit tests block even on the legacy list.                                                                                                    |
+| The guide went unread in 3 of 4 tasks.                                        | `bad6cdc` and `af93464` made init install the skill. Both clients listed [the skill](research/2026-12-11-full-folder-skill/index.md). The later trials below measured actual use. |
+
+### What these runs did not cover
+
+- The real updates skipped `git subtree pull`, init's formatting command and the manual TypeScript config
+  change in the Vite app. The real Vite app, monorepo and Node command did not repeat the update after the fixes.
+- The fresh PocketBase run covered Linux only. It did not exercise the migration lock, the older layout move
+  or the separate rule examples. The Electron window stayed closed.
+- The concurrent sessions and full-folder trials ran noninteractively. The logs held too few quick
+  corrections to review the planned sample of three per project.
+- The harness suite results above predate the fixes. They do not establish a passing full gate on the final branch.
+
+## Harness skill trials
+
+In the [skill trials at `b07d86c`](research/2026-12-12-harness-skills/index.md), Claude Code and
+Codex used `full-folder` before each folder split and left it unused in the control. Claude Code also moved
+unrelated stock files. Both clients met the file and function limits and wrote tests that caught
+both deliberate defects, so the harness kept `full-folder` and skipped `split-file` and `test-behavior`.

@@ -56,6 +56,76 @@ describe("code index", () => {
     expect(result).not.toContain("�");
   });
 
+  const MODULES = Array.from({ length: 60 }, (_, module) => `notes${String(module).padStart(2, "0")}`);
+  const moduleFiles = (prefix: string): Record<string, string> =>
+    Object.fromEntries(
+      MODULES.map((name) => [
+        `${prefix}src/modules/${name}/index.ts`,
+        Array.from({ length: 10 }, (_, index) => `export const ${name}PublicValue${index} = 1;`).join("\n"),
+      ]),
+    );
+
+  it("keeps shared/lib whole past 8 KB", () => {
+    const files = moduleFiles("");
+    const shared = { format: ["formatMoney", "formatDate"], log: ["logError"], "user-error": ["UserError", "toUserMessage"] };
+    for (const [file, names] of Object.entries(shared)) {
+      files[`src/shared/lib/${file}.ts`] = names.map((name) => `export const ${name} = 1;`).join("\n");
+    }
+    const index = codeIndex(makeRepo(files).root);
+    expect(Buffer.byteLength(index)).toBeLessThanOrEqual(8192);
+    for (const name of Object.values(shared).flat()) expect(index).toContain(`\`${name}\``);
+    for (const name of MODULES) expect(index).toContain(`\n## ${name}\n`);
+    expect(index.indexOf("## shared/lib")).toBeLessThan(index.indexOf("## notes00"));
+    expect(index).toContain("`notes00PublicValue0`");
+    expect(index).not.toContain("`notes59PublicValue0`");
+    expect(index).toContain("[Code index truncated at 8 KB.");
+  });
+
+  it.each([
+    ["shared/lib", "next-modules", "src/shared/lib"],
+    ["src/backend", "vite-spa", "src/backend"],
+    ["src/shared (the contract between main, preload and renderer)", "electron-vite", "src/shared"],
+    ["renderer shared/lib", "electron-vite", "src/renderer/src/shared/lib"],
+    ["src/shared", "node-client-server", "src/shared"],
+  ])("keeps %s whole when it follows another workspace's modules past 8 KB", (heading, shape, folder) => {
+    const workspaces = [
+      { path: "apps/web", shape: "next-modules" },
+      { path: "apps/other", shape, test: "test" },
+    ];
+    const files: Record<string, string> = { ...moduleFiles("apps/web/"), "harness.config.ts": `export default ${JSON.stringify({ workspaces })};\n` };
+    const shared = Array.from({ length: 10 }, (_, file) => `helper${file}`);
+    for (const name of shared) {
+      files[`apps/other/${folder}/${name}.ts`] = Array.from({ length: 10 }, (_, index) => `export const ${name}Value${index} = 1;`).join("\n");
+    }
+    const index = codeIndex(makeRepo(files).root);
+    expect(Buffer.byteLength(index)).toBeLessThanOrEqual(8192);
+    expect(index).toContain(`\n## ${heading}\n\n- \`helper0.ts\`: `);
+    for (const name of shared) expect(index).toContain(`\`${name}Value9\``);
+    expect(index).toContain("`notes00PublicValue0`");
+    expect(index).toContain("[Code index truncated at 8 KB.");
+  });
+
+  it("drops the last module's export lines one at a time, keeping the ones that fit", () => {
+    const names = (prefix: string): string => Array.from({ length: 10 }, (_, index) => `export const ${prefix}PublicValue${index} = 1;`).join("\n");
+    const actions = Array.from({ length: 40 }, (_, action) => `save${String(action).padStart(2, "0")}`);
+    const files = Object.fromEntries(actions.map((name) => [`src/modules/notes/actions/${name}-action.ts`, `"use server";\n${names(name)}`]));
+    const index = codeIndex(makeRepo({ ...files, "src/modules/notes/index.ts": names("notes") }).root);
+    expect(Buffer.byteLength(index)).toBeLessThanOrEqual(8192);
+    expect(index).toContain("`notesPublicValue0`");
+    expect(index).toContain("`save00PublicValue0`");
+    expect(index).not.toContain("`save39PublicValue0`");
+    expect(index).toContain("[Code index truncated at 8 KB.");
+  });
+
+  it("cuts bytes on a character boundary when the shared helpers alone pass 8 KB", () => {
+    const names = Array.from({ length: 1000 }, (_, index) => `value as žžValue${index}`).join(", ");
+    const source = `const value = 1;\nexport { ${names} };`;
+    const index = codeIndex(makeRepo({ "src/shared/lib/format.ts": source }).root);
+    expect(Buffer.byteLength(index)).toBeLessThanOrEqual(8192);
+    expect(index).toMatch(/\[Code index truncated at 8 KB\. Read module public files for the remaining exports\.\]\n$/);
+    expect(index).not.toContain("�");
+  });
+
   it("handles the template with no modules or shared files", () => {
     expect(codeIndex(makeRepo().root)).toContain("## shared/lib");
   });

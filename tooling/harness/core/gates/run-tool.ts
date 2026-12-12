@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { setPriority } from "node:os";
 import { join } from "node:path";
 import { parseEnv } from "node:util";
@@ -19,7 +19,9 @@ export interface ToolStep {
   /** Values set over the allowlisted environment, such as the browser test database's URL and keys. */
   env?: Record<string, string>;
   timeoutMs?: number;
-  findings(stdout: string, exitCode: number): Finding[];
+  /** A temporary machine-readable report instead of stdout. Only a successful command can supply it. */
+  reportFile?: string;
+  findings(output: string, exitCode: number): Finding[];
   /** Keeps findings on git-ignored files: tsc reports a route's type error in Next's ignored .next/types/. */
   keepIgnored?: boolean;
   /** One line for a failure the tool's own output explains at length, such as a missing config; undefined keeps that output. */
@@ -35,7 +37,8 @@ interface Execution {
   timedOut: boolean;
 }
 
-function childEnvironment(root: string): NodeJS.ProcessEnv {
+/** The environment a tool runs in: the process's own, cut to an allowlist and the names `.env.example` declares. */
+export function childEnvironment(root: string): NodeJS.ProcessEnv {
   const example = join(root, ".env.example");
   const declared = existsSync(example) ? Object.keys(parseEnv(readFileSync(example, "utf8"))) : [];
   const keys = new Set([
@@ -97,6 +100,7 @@ function execute(root: string, step: ToolStep): Promise<Execution> {
       try {
         process.kill(-child.pid, name);
       } catch {
+        // the process group is gone or was never made, so signal the child alone
         child.kill(name);
       }
     };
@@ -125,16 +129,20 @@ function execute(root: string, step: ToolStep): Promise<Execution> {
   });
 }
 
+/** The part of a failed tool's output a finding carries. */
+export const firstLines = (output: string): string => output.split(/\r?\n/).slice(0, 40).join("\n");
+
 export async function runTool(root: string, step: ToolStep): Promise<Finding[]> {
   const result = await execute(root, step);
   let output = step.reportsOnStdout === true && result.stdout.trim() !== "" ? result.stdout : result.stdout + result.stderr;
   if (result.timedOut) output = `Tool timed out after ${step.timeoutMs ?? 120_000} ms.\n${output}`;
-  const failure = (): Finding[] => [
-    { rule: `${step.name}-failed`, file: "", message: step.explain?.(output) ?? output.split(/\r?\n/).slice(0, 40).join("\n") },
-  ];
-  if (result.code === null) return failure();
+  const failure = (): Finding[] => [{ rule: `${step.name}-failed`, file: "", message: step.explain?.(output) ?? firstLines(output) }];
   try {
-    const findings = step.findings(result.stdout, result.code);
+    if (result.code === null || (step.reportFile !== undefined && result.code !== 0)) return failure();
+    // A random report path must not make the same Done failure look new.
+    if (step.reportFile !== undefined && !existsSync(step.reportFile)) throw new Error("The tool did not write its report.");
+    const report = step.reportFile === undefined ? result.stdout : readFileSync(step.reportFile, "utf8");
+    const findings = step.findings(report, result.code);
     // Judged after the exit code: a format or lint step whose only findings are on git-ignored files passes.
     if (findings.length === 0 && result.code !== 0) return failure();
     return step.keepIgnored === true ? findings : judgedFindings(root, findings);
@@ -144,5 +152,7 @@ export async function runTool(root: string, step: ToolStep): Promise<Finding[]> 
     const cause = lines.find((line) => /^\s*\w*Error\b/.test(line)) ?? lines[0];
     output = `${cause === undefined ? "" : `${cause.trim()}\n`}Cannot parse ${step.name} output: ${error instanceof Error ? error.message : String(error)}\n${output}`;
     return failure();
+  } finally {
+    if (step.reportFile !== undefined) rmSync(step.reportFile, { force: true });
   }
 }

@@ -8,7 +8,10 @@ parent: Adopt it
 
 `node tooling/harness/cli.ts init [--starter] [--codex-user] [--force]` is safe to run again. It keeps
 other keys and hooks, refuses changed harness wiring unless `--force` is given, and never replaces a
-config the project already has. A package script of your own under a harness name, such as `check` or
+config the project already has. An event whose settings hold no harness hook, such as one a newer harness
+registers or one whose harness hook was removed by hand, gets it without `--force`, as in
+`updated .claude/settings.json: harness hooks added in PostToolUseFailure, 1 other hook entry kept`.
+A package script of your own under a harness name, such as `check` or
 `audit`, also stays: init prints the harness's line for it, and `--force` writes it. The pre-push hook
 and CI call the gate directly, so your script changes nothing there.
 
@@ -23,7 +26,9 @@ as through `pnpm run check`, is not recognised, and the steps are printed again.
 
 **Ignore files.** The root `.gitignore` gets `tooling/harness/node_modules/`, since create-next-app
 ignores only `/node_modules`; the audit reports any committed `node_modules` file as
-`tracked-node-modules`. Beside a `turbo.json` it also gets `.turbo/`, Turborepo's cache and logs.
+`tracked-node-modules`. It also gets `.playwright-mcp/`, where the Playwright MCP browser tool writes its
+logs in the folder the session started in, so the layout check does not report them as `unknown-root`.
+Beside a `turbo.json` it also gets `.turbo/`, Turborepo's cache and logs.
 The root `.prettierignore`, which Prettier and oxfmt read, gets `tooling/harness`
 and `harness.config.ts`, and so does `.eslintignore`, which oxlint reads, when a workspace uses oxc. A
 project's `prettier --write .`, `oxfmt` or `oxlint --fix` then leaves the locked harness alone. A
@@ -56,6 +61,21 @@ prints a step to give it one that names `tests` and `playwright.config.ts`.
 **Agent rules.** `AGENTS.md` gets the harness's rules for the agent, and `CLAUDE.md` the line that
 brings them to Claude Code; see [below](#agentsmd-and-claudemd).
 
+**Splitting a full folder.** Init installs the `full-folder` skill at the repository root for
+[both clients](research/2026-12-11-full-folder-skill/index.md). Commit both files.
+
+```text
+created .claude/skills/full-folder/SKILL.md: full-folder skill
+created .agents/skills/full-folder/SKILL.md: full-folder skill
+```
+
+Init builds both files from `tooling/harness/guides/full-folder.md`. It reports `unchanged` on a rerun
+and `updated` when it replaces an older generated copy. Edits to a generated copy are lost on update.
+It reports `kept` for a file without the harness marker or a path through a symbolic link. In that
+case, move the link or rename your skill's folder and its `name` in `SKILL.md` before you run init
+again. For example, you can keep your skill and its supporting files in `.agents/skills/custom/`
+or `.claude/skills/custom/` without changing the root layout.
+
 **Design rules.** A project with an interface and neither `DESIGN_RULES.md` nor `docs/DESIGN_RULES.md`
 gets a default `DESIGN_RULES.md` at its root: what the interface never and always does, and the
 screenshots in light and dark mode and at 390 px to take before interface work is done. A project has
@@ -86,25 +106,31 @@ shape's layout and "where code goes" sections, then the checks, the lock, the re
 linters cannot see. Every
 path and rule in it comes from the shape's code. With several workspaces, the workspaces that use the
 same guide share one pair of sections, whose headings name their folders, and one line above the
-pairs says that each pair's paths start at those folders. Your own text stays outside the markers:
+pairs says that each pair's paths start at those folders. The block goes at the top of the file and
+your own text follows it, outside the markers:
 
 ```text
 created AGENTS.md: harness rules
-updated AGENTS.md: harness rules appended, your text kept
+updated AGENTS.md: harness rules added at the top, your text kept
+updated AGENTS.md: harness rules moved to the top, your text kept
 updated AGENTS.md: harness rules replaced, your text kept
 unchanged AGENTS.md: harness rules
 ```
 
-The first is a project without the file, the second one with its own text. On a project with a
-30-line `AGENTS.md` those 30 lines stayed as they were, and the block followed them. The third line
-comes after a harness update changed a rule. The block is compared with every run of spaces and line
-breaks counted as one, so your own Prettier may rewrap it.
+The first is a project without the file, the second one with its own text: that text stays as it
+was, one blank line below the block. The third is a file whose block sits below text of its own, as
+an older init wrote it: the block moves to the top and the rest stays in its order. The fourth comes
+after a harness update changed a rule. In a project that a commit already holds, the third and the
+fourth make init print, as its last line, the line that starts [the repair path](adopt.md#update-the-harness).
+The block is at the top because an agent reads it first, and
+Codex stops reading at 32 KiB: past that, only your own text is cut. The block is compared with every
+run of spaces and line breaks counted as one, so your own Prettier may rewrap it.
 
-The audit rule `agents-block` keeps the block current. A missing, broken or stale block fails the
-audit, and with it the gate:
+The audit rule `agents-block` keeps the block current. A missing, broken or stale block, or one below
+text of your own, fails the audit, and with it the gate:
 
 ```text
-AGENTS.md:1 agents-block — The harness rules in AGENTS.md are missing or out of date. Run: node tooling/harness/cli.ts init, then commit only AGENTS.md and CLAUDE.md; any other step init prints is the user's.
+AGENTS.md:1 agents-block — The harness rules in AGENTS.md are missing, out of date or below other text. Run: node tooling/harness/cli.ts init, then commit only AGENTS.md and CLAUDE.md; any other step init prints is the user's.
 ```
 
 The agent may run init: plain `node tooling/harness/cli.ts init` passes the shell guard while the
@@ -204,6 +230,10 @@ The lock is what protects a project's lint config. The second line is a check, i
 tool config, the workspace's `package.json` or `harness.config.ts` changed, that the preset is still
 active. One Node process asks the workspace's own ESLint for the config of one freshly named path in
 every folder and extension the shape allows code in. Every rule the preset sets on that path must hold as
-an error with the harness's options. Otherwise a `preset-missing` finding names the rule and the path.
+an error with the harness's options; for the five size rules a stricter limit holds too. Otherwise a
+`preset-missing` finding names the rule and the path.
 Two gaps no probe closes: the config file is code and can read the check's arguments, and a rule turned
 off only for `.mts` or `.cts` files goes unseen while the shape denies those extensions.
+The check reads a size rule's `max` only. A `maximum` beside a `max`, which ESLint reads first in
+`max-depth`, `max-params` and `complexity`, passes unseen, and so does `complexity`'s `variant`. A bare
+`"max-params": "error"` gives a `preset-missing` finding although its default of 3 is stricter.

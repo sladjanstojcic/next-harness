@@ -59,8 +59,9 @@ describe("init in a create-vite react-ts project (vite-spa)", () => {
       const vitest = repo.read(`${prefix}vitest.config.ts`);
       expect(vitest).toContain('import viteConfig from "./vite.config.ts";');
       expect(vitest).toContain("mergeConfig(viteConfig, harnessVitest({ integration: false }))");
-      // The template's .gitignore ignores dist already; only the build info is new.
-      expect(report).toContain(`updated ${prefix}.gitignore: *.tsbuildinfo\n`);
+      // The template's .gitignore ignores dist and node_modules already; the root one also takes the browser tool's folder.
+      const rootOnly = at === "." ? ", .playwright-mcp/" : "";
+      expect(report).toContain(`updated ${prefix}.gitignore: *.tsbuildinfo, reports/mutation/, .stryker-tmp/${rootOnly}\n`);
       expect(repo.read(`${prefix}.gitignore`).match(/^\/?dist\/?$/gm)).toEqual(["dist"]);
       const scripts = z.object({ scripts: z.record(z.string(), z.string()) }).parse(JSON.parse(repo.read(`${prefix}package.json`))).scripts;
       expect(scripts.typecheck).toBe("tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json");
@@ -84,7 +85,7 @@ describe("init in a create-vite react-ts project (vite-spa)", () => {
     const repo = project(".", { ...SCAFFOLD, ".gitignore": "" });
     const { report, ok } = initHarness(repo.root, { force: false, starter: false });
     expect(ok, report).toBe(true);
-    expect(report).toContain("created .gitignore: dist/, *.tsbuildinfo, tooling/harness/node_modules/\n");
+    expect(report).toContain("created .gitignore: dist/, *.tsbuildinfo, reports/mutation/, .stryker-tmp/, tooling/harness/node_modules/, .playwright-mcp/\n");
   });
 
   it("leaves a lint script that is not the template's oxlint out of the oxlint step", () => {

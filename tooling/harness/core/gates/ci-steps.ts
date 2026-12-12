@@ -42,6 +42,15 @@ export function knipStep(root: string, { dir, workspace }: WorkspaceTools, perFi
   return perFile ? knip.report(dir) : knip.check(dir);
 }
 
+/**
+ * Knip without the tests as callers, in CI and pre-push only: the Done gate keeps one knip run, so an export whose
+ * production caller a later task adds does not block a turn, and a legacy list records no such finding.
+ */
+export function productionKnip(root: string, harness: Harness, { dir, workspace }: WorkspaceTools): ToolStep[] {
+  if (!analysisOf(harness.config, workspace).includes("knip")) return [];
+  return [knip.production(dir, workspace.shape === "package" ? () => importedFromPackage(root, workspace.path, harness) : undefined)];
+}
+
 /** A workspace's depcruise, knip and jscpd steps, in that order; `output` is a folder for jscpd's per-file report. */
 export function analysisSteps(root: string, harness: Harness, group: WorkspaceTools, perFile: boolean, output: string): (ToolStep | SkippedStep)[] {
   const { dir, workspace } = group;

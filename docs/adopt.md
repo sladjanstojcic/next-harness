@@ -54,19 +54,141 @@ Tailwind up, and nothing checks it.
 - **Claude Code:** accept the workspace trust dialog. `.claude/settings.json` wires the hooks.
 - **Codex:** trust the project's `.codex/` configuration and review the hooks in `/hooks`.
 
-Init writes the harness's rules for the agent into `AGENTS.md`, below any text of your own, and
+Init writes the harness's rules for the agent at the top of `AGENTS.md`, above any text of your own, and
 makes `CLAUDE.md` import that file for Claude Code. [What init writes](init.md#agentsmd-and-claudemd)
 shows each case.
 
 ## Update the harness
 
+Update on a branch of its own, and merge it when the full gate passes there. Make the branch, then pull
+the new harness and run init, both in your own terminal, since `tooling/harness/` is locked for agents:
+
 ```sh
+git switch -c harness-update
 git subtree pull --prefix=tooling/harness https://github.com/sladjanstojcic/next-harness.git harness --squash
 node tooling/harness/cli.ts init    # adds wiring the new version needs, refreshes the rules in AGENTS.md
 ```
 
-Run both in your own terminal. `tooling/harness/` is locked for agents. Until init has run and its
-`AGENTS.md` change is committed, the Done gate, the pre-push hook and CI fail with `agents-block`.
+Then run each install command init prints. It is the one step that is not a finding to fix, and
+[what this version changed](#what-this-version-changed) says what the commands name. A workspace on
+ESLint whose installed ESLint is older than 10.0.0 gets `eslint-version` on its `package.json` until
+its command has run. That finding fails the pre-push hook and CI unless the file is on the legacy list, so
+do not push the branch before then.
+
+The first update with the `full-folder` skill installs it for Claude Code and Codex.
+
+```text
+created .claude/skills/full-folder/SKILL.md: full-folder skill
+created .agents/skills/full-folder/SKILL.md: full-folder skill
+```
+
+Commit both [generated files](init.md) with `AGENTS.md` and the rest of what init wrote. The local
+gates read the updated rules in your working copy. CI reads the commit, where an `AGENTS.md` with
+the old rules fails with `agents-block`.
+
+When init replaced or moved the harness rules in a project that a commit already holds, its last line
+says what comes next:
+
+```text
+The harness changed. On this update branch, run node tooling/harness/cli.ts check ci and give its findings to an agent; merge the branch when the gate passes.
+```
+
+The agent fixes the findings on that branch, in as many commits as it needs. It splits a file or a
+function by responsibility and never adds an inline disable. A file that belongs in a new place moves
+there with `git mv` before it is edited, since the hook judges the path of each edit. When the gate
+passes, push the branch and merge it.
+
+With a legacy list, two kinds of finding on a listed file are treated apart. A finding of the
+harness's own code rules, such as `folder-size` or `process-comment`, is reported as pre-existing and
+does not block; a repository check such as `agents-block` still blocks. A tool finding, from lint, types, the import rules, knip or the duplicate check, is tolerated
+in CI only while the file is unchanged against the comparison base, the merge base with the remote
+default branch; once the branch changes the file, it blocks. A file whose only findings come from the
+new rules is not on the list: the agent fixes it, or you add it after `pnpm harness:unlock`.
+`legacy init` refuses while a list exists, and an entry the agent adds is blocked as `legacy-append`.
+
+### What this version changed
+
+New rules, each a finding to fix:
+
+- **Functions:** outside tests and fixtures, a function takes at most 5 parameters (`max-params`),
+  nests blocks 4 deep (`max-depth`) and has a complexity of 20 (`complexity`). In a `.ts` file it has
+  at most 80 lines, blank lines and comments not counted (`max-lines-per-function`).
+- **Content:** `process-comment`, a comment that cites the plan or a task instead of a reason;
+  `swallowed-error`, a `catch` that drops the error without a comment that says why;
+  `preserve-caught-error`, a new error thrown without the caught one as its cause; `no-nested-ternary`;
+  and, under ESLint only, `no-unnecessary-type-assertion`, a cast that does not change the type.
+- **Tests:** in Vitest tests and fixtures, `harness-vitest/expect-expect`, a test without an assertion,
+  and `harness-vitest/no-restricted-matchers`, a matcher such as `toBeTruthy` that passes for almost any
+  value. ESLint reports them once `@vitest/eslint-plugin` is installed; oxlint, as `vitest/…`, needs no
+  install but checks only the test and fixture paths its preset lists. Playwright tests are left out. In
+  every shape that checks imports with dependency-cruiser, `not-to-test` also reports production code that
+  imports a `<name>.fixture.ts`.
+- **Folders:** `folder-suffix-sibling` and `one-file-folder` report a folder split by count, and a
+  `folder-size` finding points to the `full-folder` skill for a split by topic.
+- **After a shell command:** the files the command changed and left different from the last commit are
+  formatted, linted and audited, as after an edit. A file the same command commits is left to the Done
+  gate ([Known limitations](limitations.md)).
+- **CI steps:** `knip-production`, `stryker` and `branch-coverage`, described in
+  [the gates](gates.md#before-a-push-and-in-ci). `legacy init` records none of them.
+- **ESLint 10:** `eslint-version`, described above, in each workspace on ESLint except a package
+  without `src/`.
+
+`knip-production` runs knip without the tests. It starts from the entries marked with `!` and from
+those Knip finds by itself, such as the file the `start` script runs. The presets mark theirs. An entry
+your own `knip.config.ts` adds for production code, and that Knip does not find by itself, needs the
+mark too, such as `"src/worker.ts!"`; without it, a file or an export only that entry uses is
+reported. With a legacy list, an export or a file that only tests import is reported in CI unless its
+file is listed and unchanged against the comparison base.
+
+Init prints an install command for a workspace only where a tool the harness needs is missing or older
+than the harness's minimum. On ESLint, that command names `eslint@10.16.0` where ESLint is missing or
+older than 10.0.0. In a workspace that runs Vitest it may name `@vitest/eslint-plugin`,
+`@vitest/coverage-v8`, `@stryker-mutator/core` and `@stryker-mutator/vitest-runner`, each one that is
+missing there or below its minimum. A package without `src/` holds only configuration, runs no tool and is not looked at
+([packages.md](packages.md)). A lint config of your own that pins a plugin which fails under ESLint 10
+needs that plugin updated as well.
+
+Looser, with nothing to repair:
+
+- Comments no longer count toward a file's 250 lines.
+- More code folders take one area subfolder named after its area, as in `src/shared/lib/dates/` of a
+  Next.js app. The rules block in `AGENTS.md` names each folder that takes one. A folder it calls flat
+  stays flat, such as a [Makerkit](makerkit.md) package's `hooks/` and `schema/` and
+  [Supabase](configuration.md#shapes-without-a-page-of-their-own)'s `migrations/`, `schemas/` and `seeds/`.
+- A stand-in that several tests share is `<name>.fixture.ts`, beside the code it stands in for, in every
+  shape.
+- The Done gate judges the files this session's edits and commands changed, and the files that import
+  them, so another agent's edits in the same checkout no longer block it. A file another agent writes
+  while one of this session's shell commands runs still counts as this session's
+  ([Known limitations](limitations.md)).
+- The check after a write leaves unused names and file size to the end of the turn, where the Done gate
+  and CI report them.
+- The removal guard allows a target inside the temp folder and follows `cd`.
+- Init ignores `.playwright-mcp/`, where the browser tool writes its logs.
+- The block log records when a block clears ([Measuring the harness](reference.md#measuring-the-harness)).
+
+Three kinds of project move code, each by a section of its page. The moved code meets rules that the
+old layout did not have, each listed on its rules page with the fix:
+
+- **Electron:** the main process moves from area folders into `src/main/modules/`, `app/` and `lib/`:
+  [Moving an older main process](electron.md#moving-an-older-main-process). Its imports meet
+  `main-module-public-api`, `main-lib-not-modules`, `main-domain-no-node` and `main-domain-pure`, each
+  `domain/` source file other than a test or fixture needs its test (`domain-test`), and its `console` calls belong in
+  `src/main/lib/log.ts` ([the shape](electron.md#the-shape)).
+- **node-client-server:** each side takes modules, the entries leave `bin/` for the top of their side,
+  the tests leave `test/` for a place beside their source on Vitest, and the programs load packages at
+  run time: [Moving an older client-server project](node-client-server.md#moving-an-older-client-server-project).
+  Its imports meet `module-public-api`, `lib-not-modules`, `domain-no-node` and `domain-pure`, each
+  `domain/` source file other than a test or fixture needs its test (`domain-test`), and its `console` calls belong in each side's
+  `lib/log.ts` ([its rules](node-client-server-rules.md)).
+- **PocketBase:** `pb_hooks/<area>/` moves into `pb_hooks/modules/<area>/`:
+  [Moving an older project](pocketbase-rules.md#moving-an-older-project). Its requires meet
+  `module-public-api`, `pb-not-to-test`, `lib-not-modules` and `domain-pure`, each `domain/` source file other
+  than a test or fixture needs its test (`domain-test`), and an entry's relative `require` is `pb-require-path`
+  ([the module boundaries](pocketbase-rules.md#the-module-boundaries),
+  [the entry rules](pocketbase-rules.md#the-three-entry-rules)).
+
+### Earlier versions
 
 A project that started from the template without the three subtree lines of
 [its first step](new-project.md#1-clone-and-install) holds `tooling/harness/` as plain files, and the

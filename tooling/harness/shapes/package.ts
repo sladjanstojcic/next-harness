@@ -1,12 +1,11 @@
 import { backendProfile, GENERATED_TYPES } from "./backend-folder.ts";
 import { checkModuleFiles, MODULE_ENTRIES, type ModuleLayout } from "./next-modules.ts";
-import { deny, exportLine, KEBAB, onlyGitkeepHidden, PLAIN_SHAPE, type ContentProfile, type PathVerdict, type Shape } from "./shape.ts";
+import { deny, exportLine, KEBAB, onlyGitkeepHidden, PLAIN_SHAPE, untested, type ContentProfile, type PathVerdict, type Shape } from "./shape.ts";
 import { ALL_TOOL_CONFIG_NAMES, JS_TOOL_CONFIG_NAMES } from "./tool-config-names.ts";
 
 const LAYOUT = "(package layout)";
 const ok: PathVerdict = { ok: true };
-const areaFolders = ["components", "server", "domain"];
-const flatFolders = ["hooks", "lib"];
+const areaFolders = ["components", "server", "domain", "hooks", "lib"];
 const topEntries = [
   "src",
   "package.json",
@@ -23,17 +22,16 @@ const topEntries = [
 
 const ACTIONS_ADVICE = `Server Actions live in an app's module (under apps/<app>/, in modules/<module>/actions/<name>-action.ts) and call this package's server.ts; a package holds no actions/ and no "use server" ${LAYOUT}`;
 
-/** A package is one module of the app, moved: the same folders without actions/, plus flat hooks/ and lib/. */
+/** A package is one module of the app, moved: the same folders without actions/, plus hooks/ and lib/, each with one area subfolder. */
 const PACKAGE_LAYOUT: ModuleLayout = {
   areaFolders,
-  flatFolders,
   shapeAdvice: `Place package code in src/components/, server/, domain/, hooks/ or lib/; expose it through src/index.ts or src/server.ts ${LAYOUT}`,
-  nestingAdvice: `Keep src/hooks/ and src/lib/ flat; src/components/, server/ and domain/ permit one area subfolder. Split a second package for more depth ${LAYOUT}`,
+  nestingAdvice: `src/components/, server/, domain/, hooks/ and lib/ permit one area subfolder. Split a second package for more depth ${LAYOUT}`,
   name: () => deny("file-name", `Use kebab-case file and folder names in src/ ${LAYOUT}`),
   generic: (folder) =>
     deny(
       "generic-folder",
-      `Name the src/${folder}/ subfolder after its area (e.g. pricing/, documents/); helpers shared across the package belong in src/lib/ ${LAYOUT}`,
+      `Name the src/${folder}/ subfolder after its area (e.g. pricing/, documents/); helpers shared across the package belong in an area of src/lib/ named after them, as in src/lib/money/ ${LAYOUT}`,
     ),
 };
 
@@ -44,12 +42,17 @@ const PACKAGE_LAYOUT: ModuleLayout = {
 export const PACKAGE_PROBES: readonly string[] = [
   "src/components/{name}.ts",
   "src/components/{name}.tsx",
-  ...areaFolders.filter((folder) => folder !== "components").map((folder) => `src/${folder}/{name}.ts`),
-  ...areaFolders.map((folder) => `src/${folder}/{name}/{name}.${folder === "components" ? "tsx" : "ts"}`),
+  "src/server/{name}.ts",
+  "src/domain/{name}.ts",
+  "src/components/{name}/{name}.tsx",
+  "src/server/{name}/{name}.ts",
+  "src/domain/{name}/{name}.ts",
   "src/domain/{name}.test.ts",
   "src/hooks/use-{name}.ts",
   "src/hooks/use-{name}.tsx",
+  "src/hooks/{name}/use-{name}.ts",
   "src/lib/{name}.ts",
+  "src/lib/{name}/{name}.ts",
   ...MODULE_ENTRIES.map((file) => `src/${file}`),
 ];
 
@@ -64,7 +67,7 @@ function checkPath(path: string): PathVerdict {
   if (inside[0] === "domain" && name.endsWith(".tsx")) {
     return deny("file-name", `Keep src/domain/ for pure TypeScript (.ts); React UI belongs in src/components/ ${LAYOUT}`);
   }
-  if (inside[0] === "hooks" && !/^use-[a-z0-9-]+\.tsx?$/.test(name.replace(/\.test(\.tsx?)$/, "$1"))) {
+  if (inside[0] === "hooks" && !/^use-[a-z0-9-]+\.tsx?$/.test(untested(name))) {
     return deny("file-name", `Name hooks use-<name>.ts(x) in src/hooks/ ${LAYOUT}`);
   }
   return ok;
@@ -109,7 +112,8 @@ export const packageShape: Shape = {
   checkPath,
   vendoredPattern: new RegExp(`^src/server/[^/]+${GENERATED_TYPES.source}`),
   vendoredAdvice: `regenerate <file> with the backend's CLI; keep your own types in src/types.ts ${LAYOUT}`,
-  folderGuidance: () => `Use one area subfolder in src/components/, server/ or domain/, or split a second package; keep src/hooks/ and src/lib/ flat ${LAYOUT}`,
+  folderGuidance: () =>
+    `Use one area subfolder in src/components/, server/, domain/, hooks/ or lib/, or split a second package, also for code several packages use ${LAYOUT}`,
   content,
   codeIndex(workspaceDir) {
     const lines = ["src/index.ts", "src/server.ts"].flatMap((file) => exportLine(workspaceDir, file) ?? []);

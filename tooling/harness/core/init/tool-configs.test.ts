@@ -40,7 +40,7 @@ describe("init tool configs", () => {
     expect(repo.read("eslint.config.ts")).toBe(fs.readFileSync(path.join(template, "eslint.config.ts"), "utf8").replace(', harness: "lint"', ""));
     expect(repo.read("vitest.config.ts")).toContain("harnessVitest()");
     expect(repo.read("knip.config.ts")).toContain("harnessKnip()");
-    expect(repo.read(".gitignore")).toBe(".next/\ntest-results/\ntooling/harness/node_modules/\n");
+    expect(repo.read(".gitignore")).toBe(".next/\ntest-results/\nreports/mutation/\n.stryker-tmp/\ntooling/harness/node_modules/\n.playwright-mcp/\n");
     expect(repo.read(".prettierignore")).toBe(
       "pnpm-lock.yaml\nsrc/shared/ui\nsrc/backend/*.types.ts\nsrc/backend/*-types.ts\n.next\ntooling/harness\nharness.config.ts\n",
     );
@@ -48,7 +48,7 @@ describe("init tool configs", () => {
     expect(exists(repo.root, "e2e/smoke.test.ts")).toBe(false);
     expect(result.report).not.toContain("Prettier is not installed");
     expect(nextSteps(result.report)).toEqual([
-      expect.stringMatching(/^ {2}1\. Install the harness's tools \(init does not install\): pnpm add -D @eslint\/js@9\.39\.5 .*vitest@5\.1\.0$/),
+      expect.stringMatching(/^ {2}1\. Install the harness's tools \(init does not install\): pnpm add -D @eslint\/js@10\.0\.1 .*vitest@5\.1\.0$/),
       "  2. Make the change each kept file above asks for: tsconfig.json",
       '  3. Add Tailwind, which shadcn styles its components with (init does not edit these files): put @import "tailwindcss"; first in src/app/globals.css, add turbopack: { rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } } to the config in next.config.ts, and run pnpm add -D tailwindcss @tailwindcss/turbopack',
       "  4. Set up shadcn, whose components the lint rule then asks for (init does not run it): pnpm dlx shadcn@latest init -t next -b base -p nova",
@@ -173,8 +173,8 @@ describe("init tool configs", () => {
       "harness:lock",
       "harness:unlock",
     ]);
-    expect(repo.read("apps/dashboard/.gitignore")).toBe(".next/\ntest-results/\n");
-    expect(repo.read(".gitignore")).toBe("/.next/\ntooling/harness/node_modules/\n");
+    expect(repo.read("apps/dashboard/.gitignore")).toBe(".next/\ntest-results/\nreports/mutation/\n.stryker-tmp/\n");
+    expect(repo.read(".gitignore")).toBe("/.next/\ntooling/harness/node_modules/\n.playwright-mcp/\n");
     expect(repo.read("apps/dashboard/.prettierignore")).toBe("pnpm-lock.yaml\nsrc/shared/ui\nsrc/backend/*.types.ts\nsrc/backend/*-types.ts\n.next\n");
     expect(repo.read(".prettierignore")).toBe("tooling/harness\nharness.config.ts\n");
     expect(exists(repo.root, ".eslintignore")).toBe(false);

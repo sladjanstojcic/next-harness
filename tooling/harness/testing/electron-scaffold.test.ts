@@ -5,7 +5,7 @@ import { splitLegacy } from "../core/classes.ts";
 import { ciGate } from "../core/gates/ci-gate.ts";
 import { initLegacy } from "../core/legacy.ts";
 import { checkPath, resolveHarness } from "../core/path-check.ts";
-import { adoptedElectron, commitAll, ELECTRON_LEGACY, ELECTRON_LEGACY_CONFIG, SCAFFOLD } from "./electron-repo.ts";
+import { adoptedElectron, commitAll, ELECTRON_LEGACY, ELECTRON_LEGACY_CONFIG, SCAFFOLD } from "./repos/electron-repo.ts";
 
 const R = "src/renderer/src";
 /**
@@ -45,7 +45,7 @@ describe("the official electron-vite scaffold (react-ts), adopted with a legacy 
         "created .dependency-cruiser.json: harness preset",
         "updated tsconfig.node.json: include scripts/**/*.ts, e2e/**/*.ts, src/shared/**/*, exclude tooling/harness, harness.config.ts, eslint.config.mjs, vitest.config.ts, knip.config.ts",
         "updated tsconfig.web.json: include src/shared/**/*",
-        "updated .gitignore: *.tsbuildinfo",
+        "updated .gitignore: *.tsbuildinfo, reports/mutation/, .stryker-tmp/",
       ].join("\n"),
     );
     expect(repo.report).toContain("legacy init");
@@ -88,9 +88,12 @@ describe("the official electron-vite scaffold (react-ts), adopted with a legacy 
 
     const result = await ciGate(fs.realpathSync(repo.root));
     const steps = result.report.split("\n").filter((line) => /^[a-z-]+: (?:passed|failed|skipped)/.test(line));
-    expect(steps, result.report).toEqual(
-      ["prettier", "eslint", "eslint-preset", "tsc", "audit", "depcruise", "knip", "jscpd", "vitest", "build"].map((step) => `${step}: passed`),
-    );
+    expect(steps, result.report).toEqual([
+      ...["prettier", "eslint", "eslint-preset", "tsc", "audit", "depcruise", "knip", "jscpd", "knip-production", "vitest"].map((step) => `${step}: passed`),
+      "stryker: skipped (no merge base)",
+      "branch-coverage: skipped (no merge base)",
+      "build: passed",
+    ]);
     expect(result.passed).toBe(true);
     expect(result.report).toContain("Pre-existing in legacy files (not blocking):");
     // The generator's own lint and type debt, and the toolkit helper its preload script imports, are old debt too.

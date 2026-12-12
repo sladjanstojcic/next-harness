@@ -28,10 +28,10 @@ create-next-app makes the repository and the first commit itself. Then `cd my-ap
 
 ## With or without src/
 
-Without `--src-dir`, create-next-app puts `app/` at the root, and Next.js ignores `src/app/` while it
-exists. The harness then keeps the same shape one level up: routes in `app/`, features in
-`modules/<module>/`, shared code in `shared/`. It reads this from git: `app/` holds a file git lists and
-`src/app/` holds none. Nothing is configured, and an empty folder does not switch the layout.
+Without `--src-dir`, create-next-app puts `app/` at the root, and Next.js ignores `src/app/` while it exists.
+The harness then keeps the same shape one level up: routes in `app/`, features in `modules/<module>/`, shared
+code in `shared/`, and a topic folder such as `shared/lib/dates/` (`src/shared/lib/dates/` with `src/`). Git
+decides, with nothing to configure: `app/` holds a file git lists and `src/app/` holds none.
 
 A folder counts once git lists a file under it, tracked or untracked and not ignored, so an empty
 folder from `mkdir` changes nothing and every clone agrees. Every other workspace, an empty one too,
@@ -82,9 +82,9 @@ node tooling/harness/cli.ts init --starter
 ```
 
 This run writes the wiring and prints what it did, one line per file: the hooks for Claude Code and
-Codex, the pre-push hook, the package scripts, and a config for Prettier, Vitest, knip, Playwright and
-dependency-cruiser. `--starter` also copies the `shared/lib/` helpers that the content rules point at,
-under `src/` or beside `app/`, and two browser tests: `e2e/smoke.test.ts` and `e2e/accessibility.test.ts`.
+Codex, the `full-folder` skill for both, the pre-push hook, package scripts, and configs for Prettier,
+Vitest, knip, Playwright and dependency-cruiser. `--starter` copies the `shared/lib/` helpers under `src/`
+or beside `app/`. It also adds two browser tests, `e2e/smoke.test.ts` and `e2e/accessibility.test.ts`.
 
 It also sets git's `core.hooksPath`, writes `.prettierignore`, adds two entries to `.gitignore`, and
 adds `allowImportingTsExtensions` and an `exclude` list to `tsconfig.json`.
@@ -93,8 +93,8 @@ adds `allowImportingTsExtensions` and an `exclude` list to `tsconfig.json`.
 A tool config you already had is kept. For `eslint.config.mjs` init prints the three lines to add; you
 use them in step 7.
 
-It writes the harness's rules for the agent into `AGENTS.md`, between two marker lines, below the text
-create-next-app put there, and prints `updated AGENTS.md: harness rules appended, your text kept`. It
+It writes the harness's rules for the agent into `AGENTS.md`, between two marker lines, above the text
+create-next-app put there, and prints `updated AGENTS.md: harness rules added at the top, your text kept`. It
 creates `CLAUDE.md` with the line `@AGENTS.md`, so Claude Code reads the same rules.
 
 It then prints the steps for a CI job. They are optional for now: add them to `.github/workflows/`
@@ -199,14 +199,14 @@ git add -A && git commit -m "Add the harness"
 pnpm run check
 ```
 
-On the fresh scaffold all twelve steps passed on the first run, in under a minute. After pnpm's echo
-of the command it prints one line per step, from `prettier: passed` to `playwright: passed`.
+On a fresh create-next-app 16.5.1 scaffold with `src/`, thirteen steps passed on the first run, in under a minute, and
+`stryker` and `branch-coverage` said `skipped (no merge base)`. After pnpm's echo of the command it prints one line per step, from `prettier: passed` to `playwright: passed`.
 
 ## The backend client
 
 A connection to a database or hosted backend lives in `src/backend/`, or `backend/` beside `app/`
-without `src/`. The folder is optional and flat: the client, its test, and the types the backend's CLI
-generates, named `*.types.ts` or `*-types.ts`. Those are vendored: the Write tool does not edit them,
+without `src/`. The folder is optional: the client and its test, with one optional area subfolder, and at
+its top the types the backend's CLI generates, named `*.types.ts` or `*-types.ts`. Those are vendored: the Write tool does not edit them,
 so regenerate them through the shell. `shared/` and `domain/` do not import the folder, and it imports
 only `shared/lib/`.
 

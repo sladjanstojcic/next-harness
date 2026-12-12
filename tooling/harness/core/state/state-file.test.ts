@@ -17,11 +17,12 @@ describe("per-session state files", () => {
     const { root } = makeRepo();
     writeState(root, sessionFile("task", "old"), { tree: "t" });
     writeState(root, sessionFile("shell", "old"), { tree: "t" });
+    writeState(root, sessionFile("touched", "old"), "src/a.ts");
     writeState(root, sessionFile("task", "new"), { tree: "t" });
     writeState(root, "unlock.json", { until: 1 });
     const week = 7 * 86_400_000;
     const old = new Date(1_000_000);
-    for (const name of ["task-old.json", "shell-old.json"]) fs.utimesSync(path.join(stateDir(root), name), old, old);
+    for (const name of ["task-old.json", "shell-old.json", "touched-old.json"]) fs.utimesSync(path.join(stateDir(root), name), old, old);
     pruneSessionState(root, 1_000_000 + week + 1);
     expect(fs.readdirSync(stateDir(root)).sort()).toEqual(["task-new.json", "unlock.json"]);
   });
