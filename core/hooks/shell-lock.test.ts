@@ -48,6 +48,37 @@ const editAndCommit = (repo: RepoFixture) => (): void => {
 };
 
 describe("the shell lock check after a command that moves HEAD", () => {
+  it("accepts a committed move and deletion on merge and at Stop, but catches a later local deletion", async () => {
+    const removed = "tooling/harness/old.ts";
+    const moved = "tooling/harness/moved.md";
+    const repo = makeRepo({ [removed]: "obsolete\n", [CONFIG]: "export default [];\n" }, { agents: true });
+    repo.git("checkout", "-qb", "updated");
+    repo.git("mv", CONFIG, moved);
+    repo.git("rm", "-q", removed);
+    repo.git("commit", "-qm", "Move the config and retire the old file");
+    repo.git("checkout", "-q", "main");
+    const bash = bashEvent(repo.root);
+    await handleEvent({ ...bash, event: "user-prompt" }, repo.root);
+    const pulled = await lockedBy(repo, () => repo.git("merge", "-q", "--ff-only", "updated"));
+    const stop = await handleEvent({ ...bash, event: "stop" }, repo.root);
+    expect({ pulled, stopped: stop.findings ?? [] }).toEqual({ pulled: [], stopped: [] });
+    expect(stop.kind).toBe("allow");
+    await handleEvent({ ...bash, event: "user-prompt" }, repo.root);
+    expect(await lockedBy(repo, () => repo.remove(moved))).toEqual([moved]);
+    expect(await handleEvent({ ...bash, event: "stop" }, repo.root)).toMatchObject({ kind: "block", findings: [{ file: moved, rule: "harness-lock" }] });
+    expect(await lockedBy(repo, () => repo.write(removed, "restored locally\n"))).toEqual([removed]);
+  });
+
+  it("still reports a locked deletion committed inside the shell command", async () => {
+    const repo = repoWithBranch();
+    expect(
+      await lockedBy(repo, () => {
+        repo.git("rm", "-q", CONFIG);
+        repo.git("commit", "-qm", "Delete the lint config");
+      }),
+    ).toEqual([CONFIG]);
+  });
+
   it("reports a locked file only when the command edits it, committed or not, never when it brings in existing commits", async () => {
     const repo = repoWithBranch();
     const base = repo.git("rev-parse", "HEAD").trim();
@@ -114,6 +145,8 @@ describe("the shell lock check after a command that moves HEAD", () => {
     const committed = await handleEvent({ ...bash, event: "post-tool" }, repo.root);
     expect(committed.findings?.map((finding) => finding.file)).toEqual(files);
     expect(committed.reason).not.toContain("formatter");
+    for (const file of files) expect(committed.reason).toContain(file);
+    expect(committed.reason?.match(/pnpm harness:unlock/g)).toHaveLength(1);
   });
 
   it("allows every case while unlocked", async () => {

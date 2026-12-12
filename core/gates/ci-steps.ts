@@ -77,14 +77,14 @@ export function testStep(root: string, { tools, dir, workspace }: WorkspaceTools
   return skippedTest(workspace) ?? tools.test.all(dir);
 }
 
-const LISTED_PER_STEP = 5;
+export const LISTED_PER_STEP = 5;
 
 /** Old debt in short: a count per step, the first findings of each, and how many the list leaves out. */
-export function summarizePreExisting(byStep: ReadonlyMap<string, Finding[]>): string {
+export function summarizePreExisting(byStep: ReadonlyMap<string, Finding[]>, limit = LISTED_PER_STEP): string {
   const steps = [...byStep].filter(([, found]) => found.length > 0);
   const count = (total: number, noun: string): string => `${String(total)} ${noun}${total === 1 ? "" : "s"}`;
   const counts = steps.map(([name, found]) => `${name}: ${count(found.length, "finding")} in ${count(new Set(found.map(({ file }) => file)).size, "file")}`);
-  const listed = steps.flatMap(([, found]) => found.slice(0, LISTED_PER_STEP));
+  const listed = steps.flatMap(([, found]) => found.slice(0, limit));
   const omitted = steps.reduce((total, [, found]) => total + found.length, 0) - listed.length;
   const more = omitted > 0 ? [`… and ${String(omitted)} more, not listed; \`pnpm run audit\` and each tool print theirs in full.`] : [];
   return [...counts, formatFindings(listed), ...more].join("\n");
