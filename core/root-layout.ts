@@ -22,6 +22,8 @@ const ROOT_ENTRIES: readonly string[] = [
   "DESIGN_RULES.md",
   "LICENSE",
   "CHANGELOG.md",
+  // mamachine reads it to prepare a project machine.
+  "mamachine.yaml",
 ];
 const JS_EXCEPTIONS: readonly string[] = [];
 /** The root ignore files init writes so a project's formatter and oxlint leave the harness alone. */
