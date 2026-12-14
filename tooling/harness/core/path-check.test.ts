@@ -160,6 +160,7 @@ describe("checkPath", () => {
     ".gitattributes",
     "LICENSE",
     "CHANGELOG.md",
+    "mamachine.yaml",
   ])("allows %s", (file) => {
     expect(checkPath(file)).toEqual({ ok: true });
   });

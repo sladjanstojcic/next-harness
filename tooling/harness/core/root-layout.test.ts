@@ -49,6 +49,7 @@ const TODAY_ROOT_ENTRIES = [
   "DESIGN_RULES.md",
   "LICENSE",
   "CHANGELOG.md",
+  "mamachine.yaml",
 ];
 
 describe("root layout", () => {
