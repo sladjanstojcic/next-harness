@@ -25,7 +25,7 @@ describe("tests the workspace's Vitest does not include", () => {
       "e2e/sign-in.test.ts": PLAYWRIGHT,
       "tooling/harness/presets/vitest.test.ts": TEST,
     });
-    const step = lists(repo.root).get("");
+    const step = lists(repo.root).get("")?.[0];
     if (step === undefined) throw new Error("the workspace has no step");
     const found = await runTool(repo.root, step);
     expect(found.map(({ rule, file }) => ({ rule, file }))).toEqual([
@@ -37,7 +37,7 @@ describe("tests the workspace's Vitest does not include", () => {
 
   it("finds nothing when Vitest includes every unit test and its config prints a banner", async () => {
     const repo = templateRepo({ "vitest.config.ts": `console.log("Loading notes");\n${VITEST}`, [IN_SRC]: TEST });
-    const step = lists(repo.root).get("");
+    const step = lists(repo.root).get("")?.[0];
     if (step?.reportFile === undefined) throw new Error("the workspace has no report");
     expect(await runTool(repo.root, step)).toEqual([]);
     expect(fs.existsSync(step.reportFile)).toBe(false);
@@ -52,7 +52,7 @@ describe("tests the workspace's Vitest does not include", () => {
       [file]: TEST,
       "src/shared/count.test.ts": TEST,
     });
-    const step = lists(repo.root).get("");
+    const step = lists(repo.root).get("")?.[0];
     if (step === undefined) throw new Error("the workspace has no step");
     expect(await runTool(repo.root, step)).toEqual([expect.objectContaining({ rule: "test-not-run", file })]);
   }, 120_000);
@@ -64,20 +64,50 @@ describe("tests the workspace's Vitest does not include", () => {
       "test/price.test.ts": TEST,
       "src/client/app/socket.int.test.ts": TEST,
     });
-    const step = lists(repo.root).get("");
+    const step = lists(repo.root).get("")?.[0];
     if (step === undefined) throw new Error("the workspace has no step");
     expect((await runTool(repo.root, step)).map(({ file }) => file)).toEqual(["test/price.test.ts"]);
   }, 120_000);
 
+  it("checks database tests against their own Vitest mode without accepting unrelated omissions", async () => {
+    const db = "src/account.db.test.ts";
+    const repo = templateRepo({
+      "harness.config.ts": 'export default { workspaces: [{ path: ".", shape: "makerkit-feature" }] };',
+      "package.json": JSON.stringify({ scripts: { "test:db": "vitest run --mode db" } }),
+      "vitest.config.ts": `export default ({ mode }) => ({ test: { include: mode === "db" ? ["${db}", "src/stray.test.ts"] : ["src/price.test.ts"] } })`,
+      "src/price.test.ts": TEST,
+      "src/stray.test.ts": TEST,
+      [db]: "throw new Error('Never execute database tests during discovery');",
+      "src/missing.db.test.ts": TEST,
+    });
+    const steps = lists(repo.root).get("");
+    if (!steps) throw new Error("the workspace has no step");
+    const found = [];
+    for (const step of steps) found.push(...(await runTool(repo.root, step)));
+    expect(found.map(({ file }) => file).sort()).toEqual(["src/missing.db.test.ts", "src/stray.test.ts"]);
+  }, 120_000);
+
+  it.each(["", "vitest run --mode db src/only.test.ts"])("keeps database tests in the default check without a full db command (%s)", (script) => {
+    const file = "src/account.db.test.ts";
+    const repo = makeRepo({
+      "harness.config.ts": 'export default { workspaces: [{ path: ".", shape: "makerkit-feature" }] };',
+      "package.json": JSON.stringify({ scripts: { "test:db": script } }),
+      [file]: TEST,
+    });
+    const steps = lists(repo.root).get("");
+    expect(steps).toHaveLength(1);
+    expect(steps?.[0]?.findings("[]", 0)).toEqual([expect.objectContaining({ rule: "test-not-run", file })]);
+  });
+
   it("names the source folders in an app without src/", () => {
     const repo = makeRepo({ "app/page.tsx": "", "test/price.test.ts": TEST });
-    const step = lists(repo.root).get("");
+    const step = lists(repo.root).get("")?.[0];
     expect(step?.findings("[]", 0)[0]?.message).toContain("in app/, modules/ or shared/.");
   });
 
   it("leaves the runner to report a failed list and rejects a malformed list", () => {
     const repo = makeRepo({ "test/price.test.ts": TEST });
-    const step = lists(repo.root).get("");
+    const step = lists(repo.root).get("")?.[0];
     expect(step?.findings("[]", 1)).toEqual([]);
     expect(() => step?.findings("{}", 0)).toThrow();
   });
@@ -89,9 +119,9 @@ describe("tests the workspace's Vitest does not include", () => {
     ["failed command", "require('node:fs').writeFileSync(process.argv[1], '[]'); process.exit(1)"],
   ])("fails and removes the list when the report is unusable (%s)", async (_reason, script) => {
     const repo = makeRepo({ [IN_SRC]: TEST });
-    const step = lists(repo.root).get("");
+    const step = lists(repo.root).get("")?.[0];
     if (step?.reportFile === undefined) throw new Error("the workspace has no report");
-    expect(lists(repo.root).get("")?.reportFile).not.toBe(step.reportFile);
+    expect(lists(repo.root).get("")?.[0]?.reportFile).not.toBe(step.reportFile);
     const command = [process.execPath, "-e", script, step.reportFile];
     const found = await runTool(repo.root, { ...step, command });
     expect(found.map(({ rule }) => rule)).toEqual(["test-not-run-failed"]);
@@ -130,7 +160,7 @@ describe("tests the workspace's Vitest does not include", () => {
     expect([...steps.keys()]).toEqual(["packages/notes"]);
     expect(
       steps
-        .get("packages/notes")
+        .get("packages/notes")?.[0]
         ?.findings("[]", 0)
         .map(({ file }) => file),
     ).toEqual(["test/note.test.ts"]);
