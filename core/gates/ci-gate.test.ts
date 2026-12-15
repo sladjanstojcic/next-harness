@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as auditor from "../audit/audit.ts";
@@ -52,6 +53,36 @@ describe("CI gate", () => {
     expect(result.report).toContain("src/shared/lib/");
     expect(result.report).toContain("Unused exports");
     expect(result.report).toContain("playwright: passed");
+  });
+
+  it("keeps a missing database test blocking even when lint on the same unchanged legacy file is tolerated", async () => {
+    const unit = "src/shared/price.test.ts";
+    const db = "src/shared/price.db.test.ts";
+    const repo = makeRepo(
+      {
+        "harness.config.ts": 'export default { workspaces: [{ path: ".", shape: "makerkit-feature" }], legacy: "tooling/harness-legacy.json" };',
+        "tooling/harness-legacy.json": JSON.stringify({ version: 1, files: [db] }),
+        "package.json": JSON.stringify({ scripts: { "test:db": "vitest run --mode db" } }),
+        [unit]: "",
+        [db]: "",
+      },
+      { agents: true },
+    );
+    const lint = { rule: "no-console", file: db, message: "Old console call" };
+    const modes: (string | undefined)[] = [];
+    vi.spyOn(runner, "runTool").mockImplementation(async (_root, step) => {
+      if (step.name === "oxlint") return [lint];
+      if (step.name !== "test-not-run") return [];
+      const index = step.command.indexOf("--mode");
+      const mode = index < 0 ? "default" : step.command[index + 1];
+      modes.push(mode);
+      return step.findings(JSON.stringify(mode === "db" ? [] : [{ file: path.join(fs.realpathSync(repo.root), unit) }]), 0);
+    });
+    const result = await ciGate(repo.root);
+    expect(modes).toEqual(["default", "db"]);
+    expect(result.passed).toBe(false);
+    expect(result.findings).toEqual([expect.objectContaining({ rule: "test-not-run", file: db })]);
+    expect(result.preExisting).toContainEqual(lint);
   });
 
   it("reports every successful step", async () => {
