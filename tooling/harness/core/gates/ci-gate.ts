@@ -77,7 +77,7 @@ async function runCiGate(directory: string, harness: Harness, ratchet: boolean, 
   }
   for (const group of groups) await run(group.workspace.path, [testStep(directory, group)], true);
   for (const group of groups) await run(group.workspace.path, await mutationStep(directory, group, skip));
-  for (const group of groups) await run(group.workspace.path, coverageStep(directory, group, ci.lists.get(group.workspace.path)?.included));
+  for (const group of groups) await run(group.workspace.path, coverageStep(directory, group, ci.lists.get(group.workspace.path)?.[0]?.included));
   await nextBuildPhase(ci, groups);
   for (const { workspace, dir } of groups) {
     if (workspace.shape === "electron-vite") await run(workspace.path, [electronBuild(dir)]);
@@ -174,8 +174,8 @@ function ciRun(directory: string, harness: Harness, untouched: ReadonlySet<strin
         }
         const check = async (): Promise<Finding[]> => {
           const result = await runTool(directory, placed);
-          const list = step.name === "vitest" ? ci.lists.get(workspacePath) : undefined;
-          if (list !== undefined) result.push(...(await runInWorkspace(directory, workspacePath, list)));
+          const lists = step.name === "vitest" ? ci.lists.get(workspacePath) : undefined;
+          for (const list of lists ?? []) result.push(...(await runInWorkspace(directory, workspacePath, list)));
           return result;
         };
         await ci.record(name, check, workspacePath);

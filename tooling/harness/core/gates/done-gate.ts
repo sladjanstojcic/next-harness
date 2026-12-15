@@ -155,8 +155,7 @@ async function testPhase({ directory, harness, groups, run, skipped }: GateRun):
     const noTests = skippedTest(workspace);
     if (noTests !== undefined) skipped.push(skippedLine(noTests.name, workspace.path, noTests.skipped));
     else await run(workspace.path, workspace.test === undefined ? tools.test.related(dir, files) : testScript(directory, dir, workspace.test), true);
-    const list = lists.get(workspace.path);
-    if (list !== undefined) await run(workspace.path, list, true);
+    for (const list of lists.get(workspace.path) ?? []) await run(workspace.path, list, true);
   }
 }
 

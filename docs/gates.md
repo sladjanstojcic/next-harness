@@ -68,6 +68,11 @@ files that Node services, client-server projects and Vite apps run separately. I
 tests in `e2e/` only where the shape has that folder. It skips workspaces where the gate runs the
 project's own test script.
 
+In a `makerkit-feature` package with `"test:db": "vitest run --mode db"`, the gates check
+`*.db.test.ts` against `vitest list --filesOnly --mode db`. A missing database test still fails the gate.
+All other unit tests must appear in the default list. Listing files does not run the database suite.
+Run `pnpm run test:db` separately in the package with its test database available.
+
 ## Before a push and in CI
 
 `pnpm check` runs the CI gate: format check, Next type generation, full typed lint, preset check,
