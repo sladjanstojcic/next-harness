@@ -92,7 +92,10 @@ this step.
 
 The mutation sandbox leaves out local scratch directories named `.superpowers` and local environment
 files named `.env.local` or `.env.*.local`. It also leaves out packaged macOS apps under `dist/` because
-their frameworks contain links to directories. The example environment file stays available. The initial
+their frameworks contain links to directories. Disk images, Windows installers and unpacked Windows
+applications under `dist/` would otherwise be copied on each restart. The sandbox skips `*.dmg`,
+`*-setup.exe`, `win-unpacked` and `win-*-unpacked` directly under `dist/`. Other files such as
+`dist/library.js` and the example environment file remain available. The initial
 instrumented Vitest run has ten minutes within the existing deadline for the whole step.
 On hosts with up to 16 GiB of RAM, Stryker uses at most three workers and never more than the
 available CPUs. On larger hosts Stryker chooses the worker count.

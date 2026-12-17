@@ -28,6 +28,10 @@ export function sandboxFiles(repo: RepoFixture): void {
       const here = (file: string) => existsSync(path.join(import.meta.dirname, "../../../..", file));
       expect(here(".env.example")).toBe(true);
       expect(here("dist/mac-arm64/Sample.app/Contents/Info.plist")).toBe(false);
+      expect(here("dist/Sample.dmg")).toBe(false);
+      expect(here("dist/Sample-setup.exe")).toBe(false);
+      expect(here("dist/win-unpacked/resources/app.asar")).toBe(false);
+      expect(here("dist/win-arm64-unpacked/resources/app.asar")).toBe(false);
       expect(here("dist/library.js")).toBe(true);
       expect(here(".env.local")).toBe(false);
       expect(here("nested/.env.test.local")).toBe(false);
@@ -36,7 +40,15 @@ export function sandboxFiles(repo: RepoFixture): void {
     `,
   );
   onFeature(repo, { [PRICE]: isAbove, [PRICE_TEST]: 'import { existsSync } from "node:fs";\nimport path from "node:path";\n' + body });
-  repo.write("dist/mac-arm64/Sample.app/Contents/Info.plist", "sample");
+  for (const file of [
+    "mac-arm64/Sample.app/Contents/Info.plist",
+    "Sample.dmg",
+    "Sample-setup.exe",
+    "win-unpacked/resources/app.asar",
+    "win-arm64-unpacked/resources/app.asar",
+  ]) {
+    repo.write(`dist/${file}`, "sample");
+  }
   repo.write("dist/library.js", "export const sample = 1;");
   for (const file of [".env.example", ".env.local", "nested/.env.test.local", ".superpowers/session/notes.txt", "nested/.superpowers/notes.txt"]) {
     repo.write(file, "SAMPLE=1\n");
