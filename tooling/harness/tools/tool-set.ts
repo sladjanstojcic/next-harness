@@ -43,6 +43,8 @@ export interface MissingTool {
 
 /** A format, lint, type or analysis step: long enough on a machine busy with other agents, and inside the 300 s a client gives the hook at the end of a turn. */
 export const CHECK_TIMEOUT_MS = 240_000;
+/** The whole workspace's typed ESLint, run only by `check ci` and its report, never by a hook: one took 457 s on a busy machine. */
+export const FULL_LINT_TIMEOUT_MS = 600_000;
 /** A whole test run: long enough for a large suite on a machine that is busy with other agents. */
 export const TEST_TIMEOUT_MS = 1_200_000;
 

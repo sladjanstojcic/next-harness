@@ -5,6 +5,7 @@ import { SPLIT_ADVICE } from "../shapes/limits.ts";
 import { packageShape } from "../shapes/package.ts";
 import { makeRepo } from "../testing/temp-repo.ts";
 import { eslintPrettier, LINT_ENV } from "./eslint-prettier.ts";
+import { CHECK_TIMEOUT_MS, FULL_LINT_TIMEOUT_MS } from "./tool-set.ts";
 
 const args = (step: { command: string[] }): string => step.command.slice(1).join(" ");
 
@@ -101,5 +102,15 @@ describe("the ESLint steps of the eslint-prettier tool set", () => {
       "This workspace has no ESLint config (eslint.config.*). Create it with `node tooling/harness/cli.ts init`, which writes the harness's config for every workspace that lacks one.",
     );
     expect(explain?.("/repo/src/a.ts\n  4:1  error  Unexpected console statement  no-console\n")).toBeUndefined();
+  });
+});
+
+describe("the limits of the ESLint steps", () => {
+  it("give the whole workspace's lint of check ci ten minutes, and keep a hook's steps inside the client's 300 s", () => {
+    const dir = makeRepo({ "src/index.ts": "" }).root;
+    expect(eslintPrettier.lint.all(dir).timeoutMs).toBe(FULL_LINT_TIMEOUT_MS);
+    expect(eslintPrettier.lint.report?.(dir).timeoutMs).toBe(FULL_LINT_TIMEOUT_MS);
+    expect(FULL_LINT_TIMEOUT_MS).toBe(600_000);
+    expect(CHECK_TIMEOUT_MS).toBeLessThan(300_000);
   });
 });
