@@ -146,7 +146,16 @@ const stryker = {
       incremental: true,
       incrementalFile: incrementalFile(state, root, workspacePath, files),
       // Stryker walks the filesystem independently of Git. Packaged macOS apps contain directory links that copyFile cannot copy.
-      ignorePatterns: ["**/.superpowers", "**/.env.local", "**/.env.*.local", "dist/**/*.app"],
+      ignorePatterns: [
+        "**/.superpowers",
+        "**/.env.local",
+        "**/.env.*.local",
+        "dist/**/*.app",
+        "dist/*.dmg",
+        "dist/*-setup.exe",
+        "dist/win-unpacked",
+        "dist/win-*-unpacked",
+      ],
       reporters: ["json", "clear-text"],
       jsonReporter: { fileName: reportFile },
       tempDirName: sandboxParent(state, root, workspacePath),
