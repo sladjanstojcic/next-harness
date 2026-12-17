@@ -5,7 +5,7 @@ import { listFiles } from "../core/audit/list-files.ts";
 import { firstLines } from "../core/gates/run-tool.ts";
 import { SPLIT_ADVICE } from "../shapes/limits.ts";
 import { eslintPreset } from "./eslint/eslint-preset.ts";
-import { bin, CHECK_TIMEOUT_MS, relativePath, type ToolSet, withSplitAdvice } from "./tool-set.ts";
+import { bin, CHECK_TIMEOUT_MS, FULL_LINT_TIMEOUT_MS, relativePath, type ToolSet, withSplitAdvice } from "./tool-set.ts";
 import { aliasesOf, fullTypecheck, incrementalTypecheck, reportTypecheck } from "./typescript.ts";
 import { vitest } from "./vitest.ts";
 
@@ -96,7 +96,7 @@ export const eslintPrettier: ToolSet = {
       name: "eslint",
       command: [bin(dir, "eslint"), ".", "--max-warnings", "0"],
       env: LINT_ENV,
-      timeoutMs: CHECK_TIMEOUT_MS,
+      timeoutMs: FULL_LINT_TIMEOUT_MS,
       findings: () => [],
       explain,
     }),
@@ -104,7 +104,7 @@ export const eslintPrettier: ToolSet = {
       name: "eslint",
       command: [bin(dir, "eslint"), ".", "--format", "json"],
       env: LINT_ENV,
-      timeoutMs: CHECK_TIMEOUT_MS,
+      timeoutMs: FULL_LINT_TIMEOUT_MS,
       findings: (stdout) => eslintFindings(dir, stdout),
       explain,
     }),
