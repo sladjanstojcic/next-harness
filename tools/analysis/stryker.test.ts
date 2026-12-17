@@ -1,14 +1,14 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Finding } from "../../core/audit/finding.ts";
 import { runTool, type SkippedStep, type ToolStep } from "../../core/gates/run-tool.ts";
 import { resolveHarness } from "../../core/path-check.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
 import { templateRepo } from "../../testing/template-repo.ts";
 import { toolWorkspaces, type WorkspaceTools } from "../index.ts";
-import { isAbove, KILLING_CASES, onFeature, PRICE, PRICE_TEST, priceTest } from "./stryker.fixture.ts";
+import { isAbove, KILLING_CASES, onFeature, PRICE, PRICE_TEST, priceTest, sandboxFiles } from "./stryker.fixture.ts";
 import { mutationStep } from "./stryker.ts";
 
 const VITEST = 'import { harnessVitest } from "./tooling/harness/presets/vitest.ts";\n\nexport default harnessVitest();\n';
@@ -157,27 +157,27 @@ describe("mutation testing of changed domain files", () => {
     expect(found[0]?.message).not.toContain("\u001b");
   }, 180_000);
 
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    [8, 2, 2],
+    [16, 10, 3],
+    [32, 10, undefined],
+  ] as const)("sets the worker limit for %i GiB and %i available CPUs", async (memory, cpus, expected) => {
+    const repo = templateRepo();
+    onFeature(repo, { [PRICE]: isAbove });
+    vi.spyOn(os, "totalmem").mockReturnValue(memory * 1024 ** 3);
+    vi.spyOn(os, "availableParallelism").mockReturnValue(cpus);
+    const mutation = await step(repo.root);
+    if ("skipped" in mutation) throw new Error(mutation.skipped);
+    const config: unknown = JSON.parse(fs.readFileSync(mutation.command[2] ?? "", "utf8"));
+    if (expected === undefined) expect(config).not.toHaveProperty("concurrency");
+    else expect(config).toHaveProperty("concurrency", expected);
+  });
+
   it("keeps private files and packaged apps out of a real sandbox without dropping source or example files", async () => {
     const repo = templateRepo({ "vitest.config.ts": VITEST });
-    const body = priceTest(
-      KILLING_CASES +
-        `
-      const here = (file: string) => existsSync(path.join(import.meta.dirname, "../../../..", file));
-      expect(here(".env.example")).toBe(true);
-      expect(here("dist/mac-arm64/Sample.app/Contents/Info.plist")).toBe(false);
-      expect(here("dist/library.js")).toBe(true);
-      expect(here(".env.local")).toBe(false);
-      expect(here("nested/.env.test.local")).toBe(false);
-      expect(here(".superpowers/session/notes.txt")).toBe(false);
-      expect(here("nested/.superpowers/notes.txt")).toBe(false);
-    `,
-    );
-    onFeature(repo, { [PRICE]: isAbove, [PRICE_TEST]: 'import { existsSync } from "node:fs";\nimport path from "node:path";\n' + body });
-    repo.write("dist/mac-arm64/Sample.app/Contents/Info.plist", "sample");
-    repo.write("dist/library.js", "export const sample = 1;");
-    for (const file of [".env.example", ".env.local", "nested/.env.test.local", ".superpowers/session/notes.txt", "nested/.superpowers/notes.txt"]) {
-      repo.write(file, "SAMPLE=1\n");
-    }
+    sandboxFiles(repo);
     const mutation = await step(repo.root);
     if ("skipped" in mutation) throw new Error(mutation.skipped);
     expect(JSON.parse(fs.readFileSync(mutation.command[2] ?? "", "utf8"))).toMatchObject({
