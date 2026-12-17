@@ -97,12 +97,24 @@ instrumented Vitest run has ten minutes within the existing deadline for the who
 On hosts with up to 16 GiB of RAM, Stryker uses at most three workers and never more than the
 available CPUs. On larger hosts Stryker chooses the worker count.
 
+Stryker keeps one incremental report per workspace in the local Git harness directory. A graceful
+interrupt can save the results already collected. The interrupted check still fails. Run the same
+check again to resume. The initial test run still runs every time, and only the completed run can
+pass the 80 % threshold. A fresh checkout has no previous report.
+
+Reuse requires the same Git working tree snapshot (including non-ignored untracked files), Node
+version, tool environment and list of mutation targets. This also catches edits to imported test
+helpers. Changes to ignored files are outside the snapshot. A changed fingerprint or a truncated
+report starts a fresh run.
+
 After the unit tests, the step `stryker` runs mutation testing with Stryker in each workspace. It takes
 the domain files, the ones the `domain-test` rule asks a test for, that differ between HEAD and its
 merge base with the remote default branch. The same rule applies to scripts edited in place and scripts
 Git detects as moved, even across workspaces. The step ignores type-only imports, imports that bind
 names and the module paths in side-effect imports and re-exports. It skips a script if nothing else
-changed. Adding or removing a side-effect import such as `import "./setup.ts"` or
+changed. For mutation testing only, it also skips ordinary comment or formatting edits when TypeScript
+prints the same full program without comments. Changes to recognised tool directives still count.
+Branch coverage keeps its original selection. Adding or removing a side-effect import such as `import "./setup.ts"` or
 `import {} from "./setup.ts"` counts as a change. The step can miss a swap of two side-effect imports
 or a change to the names an import binds. Stryker changes each file in small ways, such as `>` into
 `>=`, and runs the related tests against each change, a mutant. Below 80 % of the mutants killed by a

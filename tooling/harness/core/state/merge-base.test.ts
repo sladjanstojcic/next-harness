@@ -208,3 +208,31 @@ describe("files changed since the merge base", () => {
     expect(changedSinceMergeBase(repo.root, "apps/web")).toEqual(["src/limit.ts"]);
   });
 });
+
+describe("selection for mutation tests", () => {
+  it("skips comments and spacing only for mutation testing", () => {
+    const file = "src/domain/price.ts";
+    const repo = branched({ [file]: limit });
+    repo.write(file, "/** Price check */\n" + limit.replace("count > limit", "count>limit /* inclusive? */"));
+    commit(repo);
+    expect(changedSinceMergeBase(repo.root, "", "mutation")).toEqual([]);
+    expect(changedSinceMergeBase(repo.root, "")).toEqual([file]);
+  });
+
+  it.each([
+    ["boundary", "return a < b;", "return a <= b;"],
+    ["automatic semicolon", "return a;", "return\na;"],
+    ["template", "return `a b`;", "return `a  b`;"],
+    ["regexp", "return / +/;", "return /  +/;"],
+    ["directive", "return a;", "/* Stryker disable next-line all */\nreturn a;"],
+    ["compiler pragma", "return a;", "// @ts-ignore\nreturn a;"],
+    ["returned value", "return a;", "return b;"],
+  ])("keeps a change to a %s", (_name, before, after) => {
+    const file = "src/domain/price.ts";
+    const source = (body: string) => `export function price(a: number, b: number) {\n${body}\n}\n`;
+    const repo = branched({ [file]: source(before) });
+    repo.write(file, source(after));
+    commit(repo);
+    expect(changedSinceMergeBase(repo.root, "", "mutation")).toEqual([file]);
+  });
+});
