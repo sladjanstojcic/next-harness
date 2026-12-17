@@ -1,11 +1,13 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
 import { sourceRootOf } from "../../config.ts";
 import { formatFindings, type Finding } from "../../core/audit/finding.ts";
-import type { SkippedStep, ToolStep } from "../../core/gates/run-tool.ts";
+import { childEnvironment, type SkippedStep, type ToolStep } from "../../core/gates/run-tool.ts";
 import { changedSinceMergeBase } from "../../core/state/merge-base.ts";
+import { snapshotTree } from "../../core/state/snapshot.ts";
 import { stateDir } from "../../core/state/state-file.ts";
 import { toolLoader } from "../../presets/workspace/load-tool.ts";
 import { shapeOf } from "../../shapes/index.ts";
@@ -95,6 +97,33 @@ function sandboxParent(state: string, root: string, workspacePath: string): stri
   return path.dirname(mirror);
 }
 
+// A process killed during a save can leave a truncated report. Start over rather than treating it as evidence.
+function readableReport(file: string): boolean {
+  try {
+    return mutationReport.safeParse(JSON.parse(fs.readFileSync(file, "utf8"))).success;
+  } catch (error) {
+    if (error instanceof SyntaxError) return false;
+    throw error;
+  }
+}
+
+// Stryker checks test bodies, but a helper or an imported constant can change what the same test exercises.
+// Keep one resumable report per workspace, separate from the final report that decides the gate.
+function incrementalFile(state: string, root: string, workspace: string, files: readonly string[]): string {
+  const id = createHash("sha256").update(workspace).digest("hex");
+  const report = path.join(state, `incremental-${id}.json`);
+  const key = `${report}.key`;
+  const environment = Object.entries(childEnvironment(root)).sort(([a], [b]) => a.localeCompare(b));
+  const fingerprint = createHash("sha256")
+    .update(JSON.stringify([snapshotTree(root), process.version, environment, files]))
+    .digest("hex");
+  if (!fs.existsSync(key) || fs.readFileSync(key, "utf8") !== fingerprint || (fs.existsSync(report) && !readableReport(report))) {
+    fs.rmSync(report, { force: true });
+    fs.writeFileSync(key, fingerprint);
+  }
+  return report;
+}
+
 const stryker = {
   /**
    * Stryker on the given workspace-relative files, with its config, report and sandbox in the state dir. Below the
@@ -114,6 +143,8 @@ const stryker = {
       concurrency: os.totalmem() <= 16 * 1024 ** 3 ? Math.min(3, os.availableParallelism()) : undefined,
       plugins: ["@stryker-mutator/vitest-runner"],
       mutate: files,
+      incremental: true,
+      incrementalFile: incrementalFile(state, root, workspacePath, files),
       // Stryker walks the filesystem independently of Git. Packaged macOS apps contain directory links that copyFile cannot copy.
       ignorePatterns: ["**/.superpowers", "**/.env.local", "**/.env.*.local", "dist/**/*.app"],
       reporters: ["json", "clear-text"],
@@ -159,7 +190,7 @@ export async function mutationStep(root: string, { dir, workspace }: WorkspaceTo
   if (domain === undefined) return [];
   if (workspace.test !== undefined) return [{ name: NAME, skipped: "own test script" }];
   if (bin(dir, NAME, root) === undefined) return [{ name: NAME, skipped: "stryker not installed" }];
-  const changed = changedSinceMergeBase(root, workspace.path)?.filter((file) => domain.test(file) && !TEST_FILE.test(file));
+  const changed = changedSinceMergeBase(root, workspace.path, "mutation")?.filter((file) => domain.test(file) && !TEST_FILE.test(file));
   if (changed === undefined) return [{ name: NAME, skipped: "no merge base" }];
   if (changed.length === 0) return [{ name: NAME, skipped: "no changed domain files" }];
   const counted = await withMutants(dir, changed);

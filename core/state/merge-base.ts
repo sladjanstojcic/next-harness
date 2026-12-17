@@ -20,10 +20,8 @@ function isSideEffectImport(clause: ts.ImportClause | undefined): boolean {
  * re-export blanked, so a move that rewrote or merged its imports compares equal. An import that now binds another name
  * is not seen: the layout moves this serves rewrite where names come from, not which ones.
  */
-function blanked(root: string, revision: string, file: string): string | null {
-  const text = git(root, ["show", revision]);
-  if (text === null) return null;
-  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false);
+function blanked(source: ts.SourceFile): string {
+  const text = source.text;
   let result = "";
   let at = 0;
   for (const statement of source.statements) {
@@ -43,17 +41,28 @@ function blanked(root: string, revision: string, file: string): string | null {
   return result + text.slice(at);
 }
 
-/** Whether a renamed file reads the same, in order, apart from its imports and the module paths of its re-exports. */
-function onlyImportsChanged(root: string, base: string, from: string, to: string): boolean {
-  const before = blanked(root, `${base}:${from}`, from);
-  return before !== null && before === blanked(root, `HEAD:${to}`, to);
+// Tool directives can change compilation, coverage or the mutants Stryker generates.
+const DIRECTIVE = /@(?:ts-|jsx|vite|preserve)|(?:stryker|istanbul|c8|v8)\s+(?:disable|restore|ignore)|__PURE__|webpack|<reference\s|^#!/im;
+
+function unchanged(root: string, base: string, from: string, to: string, mutation: boolean): boolean {
+  const before = git(root, ["show", `${base}:${from}`]);
+  const after = git(root, ["show", `HEAD:${to}`]);
+  if (before === null || after === null) return false;
+  const previous = ts.createSourceFile(from, before, ts.ScriptTarget.Latest, false);
+  const current = ts.createSourceFile(to, after, ts.ScriptTarget.Latest, false);
+  if (mutation && (DIRECTIVE.test(before) || DIRECTIVE.test(after))) return before === after;
+  if (blanked(previous) === blanked(current)) return true;
+  if (!mutation) return false;
+  // Compare the full parsed programs, including imports. A line break after return changes the tree.
+  const printer = ts.createPrinter({ removeComments: true });
+  return printer.printFile(previous) === printer.printFile(current);
 }
 
 /**
  * The workspace-relative files that differ between the merge base and HEAD, deleted files left out; null without a
  * merge base. Renamed and edited scripts ignore imports that bind names, type-only imports and paths in side-effect imports and re-exports.
  */
-export function changedSinceMergeBase(root: string, workspacePath: string): string[] | null {
+export function changedSinceMergeBase(root: string, workspacePath: string, mode: "coverage" | "mutation" = "coverage"): string[] | null {
   const base = mergeBase(root);
   if (base === null) return null;
   const prefix = workspacePath === "" ? "" : `${workspacePath}/`;
@@ -65,7 +74,7 @@ export function changedSinceMergeBase(root: string, workspacePath: string): stri
     const to = status.startsWith("R") ? (fields.shift() ?? "") : file;
     // A layout move rewrites the imports of the files that stay too; only a renamed or edited script is compared.
     const compared = (status.startsWith("R") || status === "M") && SCRIPT.test(to);
-    if (!compared || !onlyImportsChanged(root, base, file, to)) changed.push(to);
+    if (!compared || !unchanged(root, base, file, to, mode === "mutation")) changed.push(to);
   }
   return changed.filter((file) => file.startsWith(prefix)).map((file) => file.slice(prefix.length));
 }
