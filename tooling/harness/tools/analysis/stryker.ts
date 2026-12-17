@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
 import { sourceRootOf } from "../../config.ts";
@@ -109,6 +110,8 @@ const stryker = {
     fs.rmSync(reportFile, { force: true });
     const config = {
       testRunner: "vitest",
+      // Each worker loads a separate Vitest instance. Keep small hosts out of swap.
+      concurrency: os.totalmem() <= 16 * 1024 ** 3 ? Math.min(3, os.availableParallelism()) : undefined,
       plugins: ["@stryker-mutator/vitest-runner"],
       mutate: files,
       // Stryker walks the filesystem independently of Git. Packaged macOS apps contain directory links that copyFile cannot copy.

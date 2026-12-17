@@ -94,6 +94,8 @@ The mutation sandbox leaves out local scratch directories named `.superpowers` a
 files named `.env.local` or `.env.*.local`. It also leaves out packaged macOS apps under `dist/` because
 their frameworks contain links to directories. The example environment file stays available. The initial
 instrumented Vitest run has ten minutes within the existing deadline for the whole step.
+On hosts with up to 16 GiB of RAM, Stryker uses at most three workers and never more than the
+available CPUs. On larger hosts Stryker chooses the worker count.
 
 After the unit tests, the step `stryker` runs mutation testing with Stryker in each workspace. It takes
 the domain files, the ones the `domain-test` rule asks a test for, that differ between HEAD and its
