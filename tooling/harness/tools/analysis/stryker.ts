@@ -111,8 +111,8 @@ const stryker = {
       testRunner: "vitest",
       plugins: ["@stryker-mutator/vitest-runner"],
       mutate: files,
-      // Stryker walks the filesystem independently of Git. Private profiles can contain dangling socket links.
-      ignorePatterns: ["**/.superpowers", "**/.env.local", "**/.env.*.local"],
+      // Stryker walks the filesystem independently of Git. Packaged macOS apps contain directory links that copyFile cannot copy.
+      ignorePatterns: ["**/.superpowers", "**/.env.local", "**/.env.*.local", "dist/**/*.app"],
       reporters: ["json", "clear-text"],
       jsonReporter: { fileName: reportFile },
       tempDirName: sandboxParent(state, root, workspacePath),

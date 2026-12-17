@@ -91,7 +91,8 @@ tests, so a caller that a later task adds does not block a turn, and `legacy ini
 this step.
 
 The mutation sandbox leaves out local scratch directories named `.superpowers` and local environment
-files named `.env.local` or `.env.*.local`. The example environment file stays available. The initial
+files named `.env.local` or `.env.*.local`. It also leaves out packaged macOS apps under `dist/` because
+their frameworks contain links to directories. The example environment file stays available. The initial
 instrumented Vitest run has ten minutes within the existing deadline for the whole step.
 
 After the unit tests, the step `stryker` runs mutation testing with Stryker in each workspace. It takes
