@@ -157,6 +157,33 @@ describe("mutation testing of changed domain files", () => {
     expect(found[0]?.message).not.toContain("\u001b");
   }, 180_000);
 
+  it("keeps private local files out of a real sandbox without dropping source or example files", async () => {
+    const repo = templateRepo({ "vitest.config.ts": VITEST });
+    const body = priceTest(
+      KILLING_CASES +
+        `
+      const here = (file: string) => existsSync(path.join(import.meta.dirname, "../../../..", file));
+      expect(here(".env.example")).toBe(true);
+      expect(here(".env.local")).toBe(false);
+      expect(here("nested/.env.test.local")).toBe(false);
+      expect(here(".superpowers/session/notes.txt")).toBe(false);
+      expect(here("nested/.superpowers/notes.txt")).toBe(false);
+    `,
+    );
+    onFeature(repo, { [PRICE]: isAbove, [PRICE_TEST]: 'import { existsSync } from "node:fs";\nimport path from "node:path";\n' + body });
+    for (const file of [".env.example", ".env.local", "nested/.env.test.local", ".superpowers/session/notes.txt", "nested/.superpowers/notes.txt"]) {
+      repo.write(file, "SAMPLE=1\n");
+    }
+    const mutation = await step(repo.root);
+    if ("skipped" in mutation) throw new Error(mutation.skipped);
+    expect(JSON.parse(fs.readFileSync(mutation.command[2] ?? "", "utf8"))).toMatchObject({
+      mutate: [PRICE],
+      dryRunTimeoutMinutes: 10,
+      thresholds: { break: 80 },
+    });
+    expect(await runTool(repo.root, mutation)).toEqual([]);
+  }, 180_000);
+
   it("passes when every mutant is killed", async () => {
     const repo = templateRepo({ "vitest.config.ts": VITEST });
     onFeature(repo, { [PRICE]: isAbove, [PRICE_TEST]: priceTest(KILLING_CASES) });

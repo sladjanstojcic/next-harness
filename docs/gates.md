@@ -90,6 +90,10 @@ neither a script that nothing runs nor an unused export in one. The Done gate ru
 tests, so a caller that a later task adds does not block a turn, and `legacy init` does not record
 this step.
 
+The mutation sandbox leaves out local scratch directories named `.superpowers` and local environment
+files named `.env.local` or `.env.*.local`. The example environment file stays available. The initial
+instrumented Vitest run has ten minutes within the existing deadline for the whole step.
+
 After the unit tests, the step `stryker` runs mutation testing with Stryker in each workspace. It takes
 the domain files, the ones the `domain-test` rule asks a test for, that differ between HEAD and its
 merge base with the remote default branch. The same rule applies to scripts edited in place and scripts

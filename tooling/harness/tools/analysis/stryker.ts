@@ -111,12 +111,16 @@ const stryker = {
       testRunner: "vitest",
       plugins: ["@stryker-mutator/vitest-runner"],
       mutate: files,
+      // Stryker walks the filesystem independently of Git. Private profiles can contain dangling socket links.
+      ignorePatterns: ["**/.superpowers", "**/.env.local", "**/.env.*.local"],
       reporters: ["json", "clear-text"],
       jsonReporter: { fileName: reportFile },
       tempDirName: sandboxParent(state, root, workspacePath),
       // A file outside the project turns off Stryker's rewrite of tsconfig paths: it assumes a sandbox two folders below
       // the workspace, which the mirror is not, and it loads TypeScript's JavaScript API, which TypeScript 7 lacks.
       tsconfigFile: path.join(state, "none.json"),
+      // Vitest runs the instrumented baseline on one worker. A large Electron suite can take over five minutes.
+      dryRunTimeoutMinutes: 10,
       thresholds: { high: THRESHOLD, low: 60, break: THRESHOLD },
       allowEmpty: true,
       allowConsoleColors: false,
