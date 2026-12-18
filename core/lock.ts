@@ -101,7 +101,7 @@ export function lockReason(file: string, config?: HarnessConfig): string {
 }
 
 /** A file whose working copy equals its version in `base`. */
-function matchesCommit(root: string, file: string, base: string): boolean {
+export function matchesCommit(root: string, file: string, base: string): boolean {
   const options = { cwd: root, stdio: "ignore" } as const;
   if (spawnSync("git", ["--literal-pathspecs", "diff", "--quiet", base, "--", file], options).status !== 0) return false;
   // Git diff misses untracked files. Accept an absent path only if the branch actually removed it, including in a subtree merge.
@@ -129,7 +129,7 @@ export interface ShellBefore {
 }
 
 /** A commit that is new in the command, neither reachable before it nor fetched into a remote-tracking ref, changes `file`. */
-function newCommitChanges(root: string, file: string, before: ShellBefore): boolean {
+export function newCommitChanges(root: string, file: string, before: ShellBefore): boolean {
   const args = ["rev-list", "-1", "HEAD", "--not", before.head, ...before.tips, "--remotes", "--", file];
   const result = spawnSync("git", args, { cwd: root, encoding: "utf8" });
   return result.status !== 0 || result.stdout.trim() !== "";

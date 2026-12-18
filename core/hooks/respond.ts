@@ -1,7 +1,7 @@
 import type { Finding } from "../audit/finding.ts";
 import type { Client, EventName } from "./event.ts";
 export interface Outcome {
-  kind: "allow" | "deny" | "block" | "allow-unresolved";
+  kind: "allow" | "ask" | "deny" | "block" | "allow-unresolved";
   reason?: string;
   message?: string;
   context?: string;
@@ -22,6 +22,15 @@ function context(hookEventName: string, additionalContext: string): NativeRespon
 export function renderResponse(client: Client, event: EventName, outcome: Outcome): NativeResponse {
   const reason = outcome.reason ?? "";
   switch (outcome.kind) {
+    case "ask":
+      // Codex parses "ask" but does not apply it yet, so there the owner is asked through the agent.
+      if (client === "codex")
+        return { exitCode: 2, stdout: "", stderr: `${reason} Codex cannot ask for approval: stop and ask the owner about this change.\n` };
+      return {
+        exitCode: 0,
+        stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: reason } }),
+        stderr: "",
+      };
     case "deny":
       return { exitCode: 2, stdout: "", stderr: `${reason}\n` };
     case "block":

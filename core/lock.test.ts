@@ -37,6 +37,12 @@ describe("harness lock", () => {
     expect(isLocked(file)).toBe(false);
   });
 
+  it("locks a /* workspace's tool configs in each package only, not deeper, in a dot folder or outside it", () => {
+    const config = { workspaces: [{ path: "packages/*", shape: "next-modules" as const }] };
+    const files = ["packages/a/eslint.config.ts", "packages/a/b/eslint.config.ts", "packages/.cache/eslint.config.ts", "apps/a/eslint.config.ts"];
+    expect(files.map((file) => isLocked(file, config))).toEqual([true, false, false, false]);
+  });
+
   it("unlocks for four hours from the given time, then locks again", () => {
     const { root } = makeRepo();
     expect(unlocked(root, 1_000)).toBe(false);

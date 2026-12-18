@@ -1,5 +1,7 @@
 import { formatFindings, type Finding } from "../audit/finding.ts";
 import { legacyInvalidFindings } from "../classes.ts";
+import { kitAskReason } from "../kit/kit-code.ts";
+import { kitShellFindings } from "../kit/kit-shell.ts";
 import type { GateResult } from "../gates/gate-result.ts";
 import { decideStop, shellState, startTask, taskState, type ShellState } from "../gates/repair-budget.ts";
 import { workingPaths } from "../gates/recover-task.ts";
@@ -18,6 +20,10 @@ import type { Outcome } from "./respond.ts";
 function preTool(event: HookEvent, root: string): Outcome {
   const denial = checkGuards(event, root);
   if (denial) return { kind: "deny", reason: denial.reason, guard: denial.guard };
+  if (event.toolName !== "Bash" && event.paths.length > 0) {
+    const reason = kitAskReason(resolveHarness(root), event.paths);
+    if (reason !== undefined) return { kind: "ask", reason, guard: "kit-code" };
+  }
   if (event.toolName === "Bash") {
     const task = readState(root, sessionFile("task", event.sessionId), taskState);
     writeState(root, sessionFile("shell", event.sessionId), {
@@ -50,9 +56,11 @@ async function postShell(event: HookEvent, root: string): Promise<Outcome> {
   recordTouched(root, event.sessionId, changed);
   const harness = resolveHarness(root);
   const { config } = harness;
-  const lock = shellLockFindings(root, changed, config, shell.head === null ? undefined : { head: shell.head, tips: shell.tips });
+  const before = shell.head === null ? undefined : { head: shell.head, tips: shell.tips };
+  const lock = shellLockFindings(root, changed, config, before);
   const findings: Finding[] = [
     ...lock,
+    ...kitShellFindings(root, harness, changed, before),
     ...migrationFindings(root, harness, changed, () => taskApplied(root, shell.task)),
     ...lintConfigFindings(root, harness),
     ...legacyInvalidFindings(root, config),
