@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
-import { analysisOf, buildsNext, type HarnessConfig, type WorkspaceEntry } from "../../config.ts";
+import { analysisOf, buildsNext, sourceRootOf, type HarnessConfig, type WorkspaceEntry } from "../../config.ts";
+import { shapeOf } from "../../shapes/index.ts";
 import { managerCommands } from "./bootstrap.ts";
 import { lacksTypescriptApi, TYPESCRIPT_API, typescriptNative, typescriptVersion } from "../../presets/workspace/load-tool.ts";
 import { broughtByBase, bringsOwnBase, bringsOwnNext } from "../../tools/eslint/eslint-preset.ts";
@@ -112,6 +113,22 @@ function askedVersion(root: string, workspace: WorkspaceEntry, name: string, ins
 /** The install line for the named tools at the versions init asks for them, for a gate step that finds them missing. */
 export const toolInstall = (root: string, workspace: WorkspaceEntry, names: readonly string[]): string =>
   inWorkspace(workspace, `${managerCommands(root).addDev} ${names.map((name) => `${name}@${askedVersion(root, workspace, name, names)}`).join(" ")}`);
+
+const MUTATION_TOOLS = ["@stryker-mutator/core", "@stryker-mutator/vitest-runner"];
+
+/**
+ * The install line for a workspace on the oxc tools, whose own tool configs init leaves alone: the packages the CI gate's
+ * coverage step, and in a shape with domain files its mutation step, run beside the workspace's Vitest. None where no
+ * Vitest is reachable or the workspace runs its own test script, as the gate then runs neither step with Vitest.
+ */
+export function gateToolsInstall(root: string, workspace: WorkspaceEntry): string | undefined {
+  if (isLintOnly(workspace) || runsOwnTests(root, workspace) !== undefined || reachableVersion(root, workspace, "vitest") === undefined) return undefined;
+  const domain = shapeOf(workspace.shape, sourceRootOf(workspace)).content.domainFile !== undefined;
+  const missing = [...(domain ? MUTATION_TOOLS : []), "@vitest/coverage-v8"].filter(
+    (name) => !atLeast(reachableVersion(root, workspace, name) ?? "", PEERS[name]?.minimum ?? ""),
+  );
+  return missing.length === 0 ? undefined : toolInstall(root, workspace, missing);
+}
 
 /**
  * The install line for the tools the workspace needs and no folder up to the git root provides at the harness's minimum

@@ -14,7 +14,7 @@ import { ALL_TOOL_CONFIG_NAMES } from "../../shapes/tool-config-names.ts";
 import { bin } from "../../tools/tool-set.ts";
 import { gitignoreStep, rootIgnored, rootIgnoreSteps } from "./ignore-files.ts";
 import { TYPESCRIPT_API_REASON, TYPESCRIPT_NATIVE_REASON } from "../../presets/workspace/load-tool.ts";
-import { browserCommand, nativeTypescript, needsTypescriptApi, peerInstall, starterInstall, toolCommand } from "./peers.ts";
+import { browserCommand, gateToolsInstall, nativeTypescript, needsTypescriptApi, peerInstall, starterInstall, toolCommand } from "./peers.ts";
 import { isApp, runsOwnTests, toolConfigSteps, toolScripts, usesPrettierPreset } from "./tool-configs.ts";
 import { shadcnTodo } from "./ui-stack/shadcn-steps.ts";
 import { e2eTodo, isLintOnly, lintOnlySteps } from "./shapes/lint-only.ts";
@@ -164,6 +164,10 @@ function nextSteps(root: string, harness: Harness, workspaces: readonly Workspac
       const why = needsTypescriptApi(root, workspace) ? `; ${reason}` : "";
       return command === undefined ? [] : [`Install the harness's tools (init does not install${why}): ${command}`];
     }),
+    ...harness.workspaces
+      .filter((workspace) => workspace.tools === "oxc")
+      .flatMap((workspace) => gateToolsInstall(root, workspace) ?? [])
+      .map((command) => `Install the tools the CI gate's mutation and coverage steps run (init does not install): ${command}`),
     ...(starter ? workspaces.filter((workspace) => workspace.shape === "next-modules") : [])
       .flatMap((workspace) => starterInstall(root, workspace) ?? [])
       .map((command) => `Install the runtime packages the starter files import: ${command}`),

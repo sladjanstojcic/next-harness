@@ -48,6 +48,12 @@ export default defineHarness({
 - `apps/e2e` stays on the oxlint and oxfmt the kit brings: an e2e workspace without `tools` uses oxc when
   another workspace does, and init writes no ESLint or Prettier config there. The kit's own oxlint and oxfmt
   read the whole folder, kit files included; the harness's own oxlint rules read only your files.
+- Init writes no tool config in a workspace on oxlint and oxfmt, but it asks each one that has Vitest for the
+  packages the gate's `stryker` and `branch-coverage` steps run, such as "Install the tools the CI gate's
+  mutation and coverage steps run (init does not install): (cd packages/features/journal && pnpm add -D
+  @stryker-mutator/core@10.1.1 @stryker-mutator/vitest-runner@10.1.1 @vitest/coverage-v8@5.0.3)".
+  `@vitest/coverage-v8` takes the workspace's own Vitest version. `apps/web` has no domain files, so it is
+  asked only for that one. Until they are installed, those steps fail once a change gives them a file to judge.
 - `env: "local"` denies only `.env*.local`. The kit commits `.env`, `.env.development` and
   `.env.production`, and they stay writable.
 - `locked` adds the kit's own configs to the lock, so an agent cannot loosen the kit's lint either.
