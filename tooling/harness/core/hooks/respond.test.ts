@@ -57,3 +57,10 @@ it("returns Claude post-tool findings on stderr", () => {
     stderr: "Use src/modules/.\n",
   });
 });
+it("asks the Claude user to approve a tool call with the reason", () => {
+  expect(renderResponse("claude", "pre-tool", { kind: "ask", reason: "This changes the kit's code." })).toEqual({
+    exitCode: 0,
+    stdout: '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"This changes the kit\'s code."}}',
+    stderr: "",
+  });
+});

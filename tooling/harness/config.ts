@@ -24,6 +24,8 @@ export interface HarnessConfig {
   legacy?: string;
   /** A list of the kit's files; with it, every file not listed is the project's own. */
   upstream?: string;
+  /** With an upstream list: kit globs that change freely ("!" excludes), the register of other kit changes, and the kit's git ref. */
+  kit?: { free: string[]; changes: string; ref: string };
   root?: { entries?: string[]; jsExceptions?: string[]; allow?: string[] };
   env?: "all" | "local";
   localDatabaseReset?: "user";
@@ -120,6 +122,7 @@ const schema = z.strictObject({
   locked: z.array(z.string().min(1)).exactOptional(),
   legacy: z.string().min(1).exactOptional(),
   upstream: z.string().min(1).exactOptional(),
+  kit: z.strictObject({ free: z.array(z.string().min(1)), changes: z.string().min(1), ref: z.string().min(1) }).exactOptional(),
   root: rootSchema,
   env: z.enum(["all", "local"]).exactOptional(),
   localDatabaseReset: z.literal("user").exactOptional(),
@@ -132,10 +135,12 @@ const schema = z.strictObject({
 });
 const e2eDatabaseNamed = (config: z.infer<typeof schema>): boolean =>
   config.workspaces.some((entry) => entry.shape === "supabase" && normalise(entry.path) === normalise(config.e2eDatabase?.supabase ?? ""));
-const checkedSchema = schema.refine((config) => config.e2eDatabase === undefined || e2eDatabaseNamed(config), {
-  path: ["e2eDatabase", "supabase"],
-  message: "must name a workspace with the supabase shape",
-});
+const checkedSchema = schema
+  .refine((config) => config.e2eDatabase === undefined || e2eDatabaseNamed(config), {
+    path: ["e2eDatabase", "supabase"],
+    message: "must name a workspace with the supabase shape",
+  })
+  .refine((config) => config.kit === undefined || config.upstream !== undefined, { path: ["kit"], message: "needs an upstream list; set `upstream` first" });
 
 export function loadConfig(gitRoot: string): HarnessConfig {
   const file = path.join(gitRoot, CONFIG_FILE);

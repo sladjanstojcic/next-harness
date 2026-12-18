@@ -58,6 +58,36 @@ export default defineHarness({
   `.env.production`, and they stay writable.
 - `locked` adds the kit's own configs to the lock, so an agent cannot loosen the kit's lint either.
 
+Every project changes some kit files, such as translations, branding and content. The rest is the
+kit's code, and each change there makes the next kit update harder to merge. The `kit` setting, beside
+`upstream`, leaves those changes to the owner:
+
+```ts
+  kit: {
+    free: ["apps/web/i18n/messages/**", "apps/web/public/**", "apps/web/config/**", "!apps/web/config/auth.config.ts", "**/*.md"],
+    changes: "docs/development/kit-changes.md",
+    ref: "upstream/main",
+  },
+```
+
+- `free` lists the kit paths an agent changes without asking. `**` crosses folders, `*` stays in one, and
+  every other character is literal, so `apps/web/app/[locale]/(marketing)/**` matches as written. A glob
+  that starts with `!` takes a path back out. Every other kit file is the kit's code.
+- An Edit, Write or NotebookEdit of the kit's code waits for the owner. Claude Code shows its permission
+  prompt with the reason, even in bypass permissions mode (seen in Claude Code 2.1.352): "This changes the
+  kit's code: apps/web/config/auth.config.ts. It is outside `kit.free` in harness.config.ts, so the owner
+  approves each change. After it, record the change in docs/development/kit-changes.md." Codex cannot ask
+  yet, so there the change is denied with that reason, and the agent asks the owner.
+- A shell command that changes the kit's code is blocked with `kit-change`, so the change goes through
+  the prompt. A file put back at the kit's version, a merge or checkout of commits that already existed,
+  and the `pnpm-lock.yaml` an install rewrites pass.
+- `changes` names a Markdown register: a table with one row per changed file of kit code, the path in
+  backticks in the first cell. The Done gate compares the working tree with the merge base of HEAD and
+  `ref`. It fails with `kit-changes` when a changed file has no row, when a row names a file back at the
+  kit's version, and when `ref` is missing from the clone. It checks the whole register in every turn.
+  CI does not run it, because a CI checkout has no kit remote.
+- `kit` needs `upstream`. Without `kit`, kit files change as before.
+
 The commands are the same as for [a monorepo](monorepo.md), plus the list: subtree add, config, init, install, init
 again, `upstream sync`, then `legacy init` when the config names a legacy list. On a real
 Makerkit app the list held 1454 kit files of 1691 tracked, the 62 files outside it and outside the

@@ -192,6 +192,7 @@ core/
   classes.ts        owned, upstream, legacy and vendored files, and what each one blocks
   legacy.ts         the shrink-only legacy list, `legacy init` and `legacy prune`
   upstream.ts       the list of kit files and `upstream sync`
+  kit/              the kit code that waits for the owner, its shell check and the register of kit changes
   lock.ts           what is locked, and the four-hour unlock
   telemetry.ts      the block log and the false-block marker
   code-index.ts     the public-export index handed over at session start

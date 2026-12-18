@@ -8,6 +8,7 @@ import { formatFindings, type Finding } from "../audit/finding.ts";
 import { analysisOf, CONFIG_FILE } from "../../config.ts";
 import { ALWAYS_BLOCKS, classify, HARNESS_RULES, legacyInvalidFindings, harnessLinted, readLegacy, type PathClass } from "../classes.ts";
 import { realPath } from "../hooks/shell.ts";
+import { kitRegisterFindings } from "../kit/kit-register.ts";
 import { legacyAppendFindings } from "../legacy.ts";
 import { lintConfigFindings } from "../hooks/lint-config-guard.ts";
 import { type Applied, migrationFindings, taskApplied } from "../hooks/migration-guard.ts";
@@ -82,6 +83,7 @@ async function runDoneGate(directory: string, changed: string[], applied: Applie
     ...lintConfigFindings(directory, harness),
     ...legacyAppendFindings(directory, harness.config),
     ...legacyInvalidFindings(directory, harness.config),
+    ...kitRegisterFindings(directory, harness),
   );
   await analysisPhase(gate, affected);
   await testPhase(gate);

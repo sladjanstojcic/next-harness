@@ -82,6 +82,7 @@ export const ALWAYS_BLOCKS = (finding: Finding): boolean =>
   [
     "agents-block",
     "harness-lock",
+    "kit-changes",
     "legacy-append",
     "legacy-invalid",
     "migration-applied",

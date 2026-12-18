@@ -26,6 +26,9 @@ supabase/               the database folder
 proxy.ts                request interception; instrumentation.ts and instrumentation-client.ts sit beside it
 ```
 
+- With `kit` in `harness.config.ts`, a change to a kit file outside `kit.free` waits for the owner's approval, and a
+  shell command may not make it. Give each such file a row in the `kit.changes` register: what changed, why, and what
+  to do on the next kit merge. The Done gate fails without the row.
 - The only private folders in `app/` are `_components/` and `_lib/`; other code in a route folder is denied.
 - A client component may not import `_lib/server/` or `lib/server/`; it calls a Server Action instead.
 - A feature package is imported through its `package.json` exports (`@kit/<name>/<export>`), never by a relative path

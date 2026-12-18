@@ -52,7 +52,7 @@ Each file has a class; [the reference](reference.md#four-classes-of-file) has th
   `node tooling/harness/cli.ts upstream sync <git ref>` writes the list from the tracked files that
   exist in that ref, such as the kit's `upstream/main`; repeat it after a kit update. Without a ref it
   lists every tracked file, once. The list is locked, and a missing or invalid list means every file is
-  judged. The steps are on [the Makerkit page](makerkit.md).
+  judged. [The Makerkit page](makerkit.md) has the steps, and the `kit` setting for the kit's own code.
 - **Legacy.** The files on the list that `legacy` names.
 - Harness rules (paths, names, sizes, content) judge owned files only. On legacy files Done, CI and
   `pnpm run audit` report them as pre-existing without failing. Tool findings (types, lint, tests) on
