@@ -125,8 +125,11 @@ failing test, each surviving mutant is a `stryker` finding with its file, line a
 more the step passes and the report lists the survivors. Its config, report and sandbox stay in the
 harness's state folder inside `.git`. The pre-push gate has the full clone, so the step runs there. A
 shallow CI checkout lacks the merge base, and the step says `stryker: skipped (no merge base)` instead
-of failing; `fetch-depth: 0` in actions/checkout makes it run. A workspace without Stryker says
-`skipped (stryker not installed)`, one that runs its own test script `skipped (own test script)`, one
+of failing; `fetch-depth: 0` in actions/checkout makes it run. A workspace with changed domain files
+but without Stryker fails the step without running it: "Stryker is not installed, so the changed
+domain files were not mutation tested. Install it: `pnpm add -D @stryker-mutator/core@10.1.1
+@stryker-mutator/vitest-runner@10.1.1`. Its Vitest runner works with Vitest 2 and newer." A workspace
+that runs its own test script says `skipped (own test script)`, one
 without changed domain files `skipped (no changed domain files)`, and one whose changed domain files
 have no mutants, such as files that hold only types, `skipped (no mutants in changed domain files)`. A
 changed domain file with mutants that no test imports is one `stryker` finding, and failing unit tests
@@ -152,8 +155,11 @@ only in `domain/`, where the mutation step already fails on an untested branch. 
 file fails and no file is below 80 %, the step is one `branch-coverage-failed` line: "A test of a changed
 file failed; the test step lists it." Like the mutation step it runs in the pre-push gate and is skipped
 in a shallow CI checkout (`skipped (no merge base)`). It also says `skipped (no changed files with a
-test)`, `skipped (no @vitest/coverage-v8)`, `skipped (no changed files whose test Vitest includes)` and
-`skipped (own test script)`. The Done gate does not run it.
+test)`, `skipped (no changed files whose test Vitest includes)` and `skipped (own test script)`. A
+workspace with changed files that have a test but without `@vitest/coverage-v8` fails the step without
+running it: "@vitest/coverage-v8 is not installed, so the branch coverage of the changed files with a
+test was not measured. It must have exactly the version of this workspace's Vitest; this command
+installs that one: `pnpm add -D @vitest/coverage-v8@5.1.0`." The Done gate does not run it.
 
 While it runs, the gate writes a line to stderr as each step ends, such as `eslint: passed (14 s)`,
 and each minute a long step runs, such as `playwright: running, 6 min`. The full report follows on

@@ -5,7 +5,8 @@ import { stripVTControlCharacters } from "node:util";
 import { z } from "zod";
 import type { Finding } from "../../core/audit/finding.ts";
 import { skippedTest } from "../../core/gates/ci-steps.ts";
-import { childEnvironment, firstLines, type SkippedStep, type ToolStep } from "../../core/gates/run-tool.ts";
+import { childEnvironment, firstLines, type FailedStep, type SkippedStep, type ToolStep } from "../../core/gates/run-tool.ts";
+import { toolInstall } from "../../core/init/peers.ts";
 import { isVendoredIn, resolveHarness } from "../../core/path-check.ts";
 import { changedSinceMergeBase } from "../../core/state/merge-base.ts";
 import { stateDir } from "../../core/state/state-file.ts";
@@ -123,18 +124,20 @@ export const coverage = {
 /**
  * The CI step after the unit tests: the branch coverage each changed file with a test of its own, one the workspace's
  * Vitest config includes, gets from the changed files' tests.
- * A checkout without a merge base, a workspace without the provider or with its own test script skips it; a workspace
- * whose unit tests the gate does not run has no step.
+ * A checkout without a merge base or a workspace with its own test script skips it, and a workspace with changed files
+ * to judge but without the provider fails it; a workspace whose unit tests the gate does not run has no step.
  */
-export function coverageStep(root: string, { dir, workspace }: WorkspaceTools, listed?: ReadonlySet<string> | null): (ToolStep | SkippedStep)[] {
+export function coverageStep(root: string, { dir, workspace }: WorkspaceTools, listed?: ReadonlySet<string> | null): (ToolStep | SkippedStep | FailedStep)[] {
   if (skippedTest(workspace) !== undefined) return [];
   if (workspace.test !== undefined) return [{ name: NAME, skipped: "own test script" }];
   const files = changedTestedSources(root, dir);
   if (files === null) return [{ name: NAME, skipped: "no merge base" }];
   if (files.length === 0) return [{ name: NAME, skipped: "no changed files with a test" }];
-  // Vitest exits 1 with "MISSING DEPENDENCY" without the provider: that is a skip, not a failed step. The lookup stops at
-  // the git root, where init's install line stops, so the step runs exactly where init no longer asks for the provider.
-  if (packageFolder(dir, PROVIDER, root) === undefined) return [{ name: NAME, skipped: `no ${PROVIDER}` }];
+  // The lookup stops at the git root, where init's install line stops, so the step fails exactly where init asks for the provider.
+  if (packageFolder(dir, PROVIDER, root) === undefined) {
+    const message = `${PROVIDER} is not installed, so the branch coverage of the changed files with a test was not measured. It must have exactly the version of this workspace's Vitest; this command installs that one: \`${toolInstall(root, workspace, [PROVIDER])}\`.`;
+    return [{ name: NAME, finding: { rule: `${NAME}-failed`, file: path.posix.join(workspace.path, "package.json"), message } }];
+  }
   // A test the workspace's Vitest does not run, such as the harness's own in a project, would put its file at 0 %.
   if (listed === null) return [{ name: NAME, skipped: "Vitest could not list the tests" }];
   const included = listed ?? includedTests(root, dir, files.map(testOf));

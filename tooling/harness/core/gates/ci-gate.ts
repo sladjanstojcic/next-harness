@@ -24,7 +24,7 @@ import { analysisSteps, checkSteps, productionKnip, skippedLine, summarizePreExi
 import { runInWorkspace } from "./fast-gate.ts";
 import type { GateResult } from "./gate-result.ts";
 import { onAppliedMigration } from "./judged-findings.ts";
-import { runTool, type SkippedStep, type ToolStep } from "./run-tool.ts";
+import { runTool, type FailedStep, type SkippedStep, type ToolStep } from "./run-tool.ts";
 
 const APPLIED_HEADING = "Pre-existing in applied migrations (not blocking):";
 
@@ -100,7 +100,7 @@ interface CiRun {
   applied: () => Applied;
   record: (name: string, check: () => Finding[] | Promise<Finding[]>, workspacePath?: string) => Promise<void>;
   skip: (line: string) => void;
-  run: (workspacePath: string, steps: (ToolStep | SkippedStep)[], optional?: boolean) => Promise<void>;
+  run: (workspacePath: string, steps: (ToolStep | SkippedStep | FailedStep)[], optional?: boolean) => Promise<void>;
 }
 
 /** The shape's advice when every finding (or the step's workspace) has one shape; none when they span shapes. */
@@ -164,7 +164,7 @@ function ciRun(directory: string, harness: Harness, untouched: ReadonlySet<strin
           ci.skip(skippedLine(step.name, workspacePath, step.skipped));
           continue;
         }
-        const placed = placeStep(directory, workspacePath, step);
+        const placed = "finding" in step ? step : placeStep(directory, workspacePath, step);
         const name = workspacePath === "" ? step.name : `${step.name} (${workspacePath})`;
         if ("finding" in placed) {
           if (step.name === "vitest") ci.lists.delete(workspacePath);

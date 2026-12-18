@@ -169,11 +169,11 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
   `vitest` skips the test step.
 - The CI step `stryker` runs `@stryker-mutator/core` with its Vitest runner in the workspace's folder,
   on the workspace's changed domain files. Init's install line names both packages wherever it names
-  Vitest. Without them the step is skipped; see [the gates](gates.md#before-a-push-and-in-ci).
+  Vitest. Without them the step is `stryker-failed`; see [the gates](gates.md#before-a-push-and-in-ci).
 - The CI step `branch-coverage` runs Vitest with `@vitest/coverage-v8` in the workspace's folder. That
   package declares one exact Vitest version as its peer, so init's install line names it at the version
   of the Vitest the workspace resolves, and at the template's version where the workspace has no Vitest
-  yet. Without it the step is skipped.
+  yet. Without it the step is `branch-coverage-failed`, with the install at that version.
 - The lint preset's rules for Vitest tests come from `@vitest/eslint-plugin`, which init's install line
   names wherever it names Vitest. Until the workspace has installed it, the preset lints without those
   two rules.

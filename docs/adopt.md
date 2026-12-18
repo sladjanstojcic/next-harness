@@ -144,7 +144,8 @@ Init prints an install command for a workspace only where a tool the harness nee
 than the harness's minimum. On ESLint, that command names `eslint@10.16.0` where ESLint is missing or
 older than 10.0.0. In a workspace that runs Vitest it may name `@vitest/eslint-plugin`,
 `@vitest/coverage-v8`, `@stryker-mutator/core` and `@stryker-mutator/vitest-runner`, each one that is
-missing there or below its minimum. A package without `src/` holds only configuration, runs no tool and is not looked at
+missing there or below its minimum. Until the last three are installed, `check ci` fails with
+`stryker-failed` or `branch-coverage-failed` once a change gives those steps a file to judge. A package without `src/` holds only configuration, runs no tool and is not looked at
 ([packages.md](packages.md)). A lint config of your own that pins a plugin which fails under ESLint 10
 needs that plugin updated as well.
 

@@ -5,7 +5,8 @@ import path from "node:path";
 import { z } from "zod";
 import { sourceRootOf } from "../../config.ts";
 import { formatFindings, type Finding } from "../../core/audit/finding.ts";
-import { childEnvironment, type SkippedStep, type ToolStep } from "../../core/gates/run-tool.ts";
+import { childEnvironment, type FailedStep, type SkippedStep, type ToolStep } from "../../core/gates/run-tool.ts";
+import { toolInstall } from "../../core/init/peers.ts";
 import { changedSinceMergeBase } from "../../core/state/merge-base.ts";
 import { snapshotTree } from "../../core/state/snapshot.ts";
 import { stateDir } from "../../core/state/state-file.ts";
@@ -191,17 +192,25 @@ const stryker = {
 
 /**
  * The CI step after the unit tests: Stryker on the workspace's domain files that differ between the merge base with
- * the remote default branch and HEAD. A workspace without Stryker, or a checkout without that merge base, skips it; a
- * shape without domain files has no step.
+ * the remote default branch and HEAD. A checkout without that merge base skips it, and a workspace with changed domain
+ * files but without Stryker fails it; a shape without domain files has no step.
  */
-export async function mutationStep(root: string, { dir, workspace }: WorkspaceTools, note: (line: string) => void): Promise<(ToolStep | SkippedStep)[]> {
+export async function mutationStep(
+  root: string,
+  { dir, workspace }: WorkspaceTools,
+  note: (line: string) => void,
+): Promise<(ToolStep | SkippedStep | FailedStep)[]> {
   const domain = shapeOf(workspace.shape, sourceRootOf(workspace)).content.domainFile;
   if (domain === undefined) return [];
   if (workspace.test !== undefined) return [{ name: NAME, skipped: "own test script" }];
-  if (bin(dir, NAME, root) === undefined) return [{ name: NAME, skipped: "stryker not installed" }];
   const changed = changedSinceMergeBase(root, workspace.path, "mutation")?.filter((file) => domain.test(file) && !TEST_FILE.test(file));
   if (changed === undefined) return [{ name: NAME, skipped: "no merge base" }];
   if (changed.length === 0) return [{ name: NAME, skipped: "no changed domain files" }];
+  if (bin(dir, NAME, root) === undefined) {
+    const command = toolInstall(root, workspace, ["@stryker-mutator/core", "@stryker-mutator/vitest-runner"]);
+    const message = `Stryker is not installed, so the changed domain files were not mutation tested. Install it: \`${command}\`. Its Vitest runner works with Vitest 2 and newer.`;
+    return [{ name: NAME, finding: { rule: `${NAME}-failed`, file: path.posix.join(workspace.path, "package.json"), message } }];
+  }
   const counted = await withMutants(dir, changed);
   if (counted?.length === 0) return [{ name: NAME, skipped: "no mutants in changed domain files" }];
   const name = workspace.path === "" ? NAME : `${NAME} (${workspace.path})`;

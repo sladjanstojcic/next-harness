@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { Finding } from "../../core/audit/finding.ts";
-import { runTool, type SkippedStep, type ToolStep } from "../../core/gates/run-tool.ts";
+import { runTool, type FailedStep, type SkippedStep, type ToolStep } from "../../core/gates/run-tool.ts";
 import { resolveHarness } from "../../core/path-check.ts";
 import { makeRepo, type RepoFixture } from "../../testing/temp-repo.ts";
 import { templateRepo } from "../../testing/template-repo.ts";
@@ -20,7 +20,7 @@ const SIGN_IN_TEST = "e2e/sign-in.test.ts";
 const BELOW = "The changed files' tests run 50 % of this file's branches; at least 80 % is required.";
 const FAILED = "A test of a changed file failed; the test step lists it.";
 
-const step = (root: string, change = (group: WorkspaceTools) => group): ToolStep | SkippedStep => {
+const step = (root: string, change = (group: WorkspaceTools) => group): ToolStep | SkippedStep | FailedStep => {
   const [group] = toolWorkspaces(root, resolveHarness(root).workspaces);
   if (group === undefined) throw new Error("the fixture has no workspace");
   const [first] = coverageStep(root, change(group));
@@ -31,8 +31,18 @@ const step = (root: string, change = (group: WorkspaceTools) => group): ToolStep
 const run = async (root: string): Promise<Finding[]> => {
   const measured = step(root);
   if ("skipped" in measured) throw new Error(measured.skipped);
+  if ("finding" in measured) throw new Error(measured.finding.message);
   return runTool(root, measured);
 };
+
+const missingProvider = (vitest: string): FailedStep => ({
+  name: "branch-coverage",
+  finding: {
+    rule: "branch-coverage-failed",
+    file: "package.json",
+    message: `@vitest/coverage-v8 is not installed, so the branch coverage of the changed files with a test was not measured. It must have exactly the version of this workspace's Vitest; this command installs that one: \`pnpm add -D @vitest/coverage-v8@${vitest}\`.`,
+  },
+});
 
 /** A remote whose main is the fixture's first commit, and a feature branch on top that holds `files`. */
 function onFeature(repo: RepoFixture, files: Record<string, string>): void {
@@ -59,19 +69,28 @@ describe("branch coverage of changed files", () => {
     expect(step(repo.root)).toEqual({ name: "branch-coverage", skipped: "no changed files with a test" });
   });
 
-  it("skips a workspace without the coverage package", () => {
-    const repo = makeRepo({ "package.json": '{ "name": "notes" }\n' });
+  it("fails a workspace with a changed tested file but without the coverage package, naming its Vitest's version", () => {
+    const repo = makeRepo({
+      "package.json": '{ "name": "notes" }\n',
+      "node_modules/vitest/package.json": '{ "name": "vitest", "version": "5.0.3" }\n',
+    });
     onFeature(repo, { [PRICE]: price, [PRICE_TEST]: priceTest("  expect(price(10, false)).toBe(10);\n") });
-    expect(step(repo.root)).toEqual({ name: "branch-coverage", skipped: "no @vitest/coverage-v8" });
+    expect(step(repo.root)).toEqual(missingProvider("5.0.3"));
   });
 
-  it("skips a workspace whose coverage package sits only above the git root, as init still asks for it there", () => {
+  it("skips a workspace without the coverage package when no tested file changed", () => {
+    const repo = makeRepo({ "package.json": '{ "name": "notes" }\n' });
+    onFeature(repo, { [PRICE]: price });
+    expect(step(repo.root)).toEqual({ name: "branch-coverage", skipped: "no changed files with a test" });
+  });
+
+  it("fails a workspace whose coverage package sits only above the git root, as init still asks for it there", () => {
     const repo = makeRepo({ "package.json": '{ "name": "notes" }\n' });
     const above = path.join(path.dirname(repo.root), "node_modules/@vitest/coverage-v8");
     fs.mkdirSync(above, { recursive: true });
     fs.writeFileSync(path.join(above, "package.json"), '{ "name": "@vitest/coverage-v8", "version": "5.1.0" }\n');
     onFeature(repo, { [PRICE]: price, [PRICE_TEST]: priceTest("  expect(price(10, false)).toBe(10);\n") });
-    expect(step(repo.root)).toEqual({ name: "branch-coverage", skipped: "no @vitest/coverage-v8" });
+    expect(step(repo.root)).toEqual(missingProvider("5.1.0"));
   });
 
   it("has no step in a workspace whose unit tests the gate does not run", () => {
