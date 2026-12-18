@@ -12,6 +12,12 @@ export interface SkippedStep {
   skipped: string;
 }
 
+/** A step a gate fails with its finding without running it, such as one whose tool is not installed. */
+export interface FailedStep {
+  name: string;
+  finding: Finding;
+}
+
 export interface ToolStep {
   name: string;
   command: string[];

@@ -29,6 +29,7 @@ it("runs in a nested workspace whose Vitest and TypeScript configs reach outside
   if (group === undefined) throw new Error("the fixture has no apps/web workspace");
   const [mutation] = await mutationStep(repo.root, group, () => undefined);
   if (mutation === undefined || "skipped" in mutation) throw new Error(mutation?.skipped ?? "no mutation step");
+  if ("finding" in mutation) throw new Error(mutation.finding.message);
   const placed = placeStep(repo.root, "apps/web", mutation);
   if ("finding" in placed) throw new Error(placed.finding.message);
   expect(await runTool(repo.root, placed)).toEqual([]);
@@ -54,6 +55,7 @@ it("reuses a real result only while the workspace and test helpers stay unchange
   const prepare = async () => {
     const [step] = await mutationStep(repo.root, group, () => undefined);
     if (!step || "skipped" in step) throw new Error(step?.skipped);
+    if ("finding" in step) throw new Error(step.finding.message);
     return step;
   };
   const first = await prepare();

@@ -100,6 +100,20 @@ export function nativeTypescript(root: string, workspace: WorkspaceEntry): strin
 }
 
 /**
+ * The version init asks for a tool at: the template's, or for a tool pinned to another, the version the workspace resolves
+ * of that one, unless the same line installs both.
+ */
+function askedVersion(root: string, workspace: WorkspaceEntry, name: string, installed: readonly string[]): string {
+  const pinned = PINNED_TO[name];
+  const version = pinned === undefined || installed.includes(pinned) ? undefined : reachableVersion(root, workspace, pinned);
+  return version === undefined || version === "" ? (PEERS[name]?.version ?? "") : version;
+}
+
+/** The install line for the named tools at the versions init asks for them, for a gate step that finds them missing. */
+export const toolInstall = (root: string, workspace: WorkspaceEntry, names: readonly string[]): string =>
+  inWorkspace(workspace, `${managerCommands(root).addDev} ${names.map((name) => `${name}@${askedVersion(root, workspace, name, names)}`).join(" ")}`);
+
+/**
  * The install line for the tools the workspace needs and no folder up to the git root provides at the harness's minimum
  * or above. An installed tool at or above the minimum stays as it is, also when it is newer than the template's; init
  * does not install.
@@ -114,15 +128,9 @@ export function peerInstall(root: string, config: HarnessConfig, workspace: Work
       (peer.when === undefined || needed.has(peer.when)) && !brought.includes(name) && !atLeast(reachableVersion(root, workspace, name) ?? "", peer.minimum),
   );
   const native = nativeTypescript(root, workspace);
-  // A tool pinned to one the same line installs takes the version that line installs, the template's.
-  const pinnedVersion = (name: string): string | undefined => {
-    const pinned = PINNED_TO[name];
-    if (pinned === undefined || missing.some(([other]) => other === pinned)) return undefined;
-    const version = reachableVersion(root, workspace, pinned);
-    return version === "" ? undefined : version;
-  };
+  const names = missing.map(([name]) => name);
   const packages = [
-    ...missing.map(([name, peer]) => `${name}@${pinnedVersion(name) ?? peer.version}`),
+    ...names.map((name) => `${name}@${askedVersion(root, workspace, name, names)}`),
     ...(needsTypescriptApi(root, workspace) ? [`"${TYPESCRIPT_API}"`] : []),
     ...(native === undefined ? [] : [typescriptNative(native)]),
   ];

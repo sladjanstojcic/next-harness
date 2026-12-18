@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as auditor from "../audit/audit.ts";
 import { SOURCE_PROBES } from "../../shapes/next-probes.ts";
 import { normaliseProbes } from "../../testing/preset-fixture.ts";
+import { isAbove, onFeature, PRICE } from "../../tools/analysis/stryker.fixture.ts";
 import { CONFIG_RUNNER } from "../../tools/eslint/eslint-preset.ts";
 import { makerkitRepo } from "../../testing/repos/makerkit-repo.ts";
 import { PB, pocketbaseRepo } from "../../testing/repos/pocketbase-repo.ts";
@@ -217,6 +218,18 @@ describe("CI gate", () => {
     expect(result.passed).toBe(false);
     expect(result.report).toContain("build (apps/web): passed\nplaywright (apps/web): failed");
     expect(result.report).toContain("build (apps/docs): passed\nplaywright (apps/docs): skipped");
+  });
+
+  it("fails the mutation step without running it where a domain file changed and Stryker is not installed", async () => {
+    const run = vi.spyOn(runner, "runTool").mockResolvedValue([]);
+    vi.spyOn(auditor, "audit").mockReturnValue([]);
+    const repo = makeRepo(SMOKE);
+    onFeature(repo, { [PRICE]: isAbove });
+    const result = await ciGate(repo.root);
+    expect(result.passed).toBe(false);
+    expect(result.findings.map((finding) => finding.rule)).toEqual(["stryker-failed"]);
+    expect(result.report).toContain("stryker: failed");
+    expect(run.mock.calls.some(([, step]) => step.name === "stryker")).toBe(false);
   });
 
   it("skips the test step of a pocketbase workspace without a test script", async () => {

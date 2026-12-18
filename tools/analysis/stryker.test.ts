@@ -18,11 +18,15 @@ const MONEY = {
     'import { expect, it } from "vitest";\nimport type { Money } from "./money";\n\nit("holds an amount", () => {\n  const money: Money = { amount: 5 };\n  expect(money.amount).toBe(5);\n});\n',
 };
 
+const MISSING =
+  "Stryker is not installed, so the changed domain files were not mutation tested. Install it: `pnpm add -D @stryker-mutator/core@10.1.1 @stryker-mutator/vitest-runner@10.1.1`. Its Vitest runner works with Vitest 2 and newer.";
+
 const step = async (root: string, notes: string[] = [], change = (group: WorkspaceTools) => group): Promise<ToolStep | SkippedStep> => {
   const [group] = toolWorkspaces(root, resolveHarness(root).workspaces);
   if (group === undefined) throw new Error("the fixture has no workspace");
   const [first] = await mutationStep(root, change(group), (line) => notes.push(line));
   if (first === undefined) throw new Error("the shape has no mutation step");
+  if ("finding" in first) throw new Error(first.finding.message);
   return first;
 };
 
@@ -33,8 +37,8 @@ const run = async (root: string): Promise<Finding[]> => {
 };
 
 describe("mutation testing of changed domain files", () => {
-  it("skips without changed domain files", async () => {
-    const repo = templateRepo();
+  it("skips without changed domain files, also where stryker is not installed", async () => {
+    const repo = makeRepo({ "package.json": '{ "name": "notes" }\n' });
     onFeature(repo, { "src/app/about/page.tsx": "export default function About() { return <main>Acme</main>; }\n" });
     expect(await step(repo.root)).toEqual({ name: "stryker", skipped: "no changed domain files" });
   });
@@ -45,10 +49,13 @@ describe("mutation testing of changed domain files", () => {
     expect(await step(repo.root)).toEqual({ name: "stryker", skipped: "no changed domain files" });
   });
 
-  it("skips a workspace without stryker", async () => {
+  it("fails a workspace with a changed domain file but without stryker, naming the install command", async () => {
     const repo = makeRepo({ "package.json": '{ "name": "notes" }\n' });
     onFeature(repo, { [PRICE]: isAbove });
-    expect(await step(repo.root)).toEqual({ name: "stryker", skipped: "stryker not installed" });
+    const [group] = toolWorkspaces(repo.root, resolveHarness(repo.root).workspaces);
+    if (group === undefined) throw new Error("the fixture has no workspace");
+    const [failed] = await mutationStep(repo.root, group, () => undefined);
+    expect(failed).toEqual({ name: "stryker", finding: { rule: "stryker-failed", file: "package.json", message: MISSING } });
   });
 
   it("gives Stryker every changed domain file when its instrumenter cannot load", async () => {
@@ -92,6 +99,7 @@ describe("mutation testing of changed domain files", () => {
     if (group === undefined) throw new Error("the fixture has no pocketbase workspace");
     const [mutation] = await mutationStep(repo.root, group, () => undefined);
     if (mutation === undefined || "skipped" in mutation) throw new Error(mutation?.skipped ?? "no mutation step");
+    if ("finding" in mutation) throw new Error(mutation.finding.message);
     expect(JSON.parse(fs.readFileSync(mutation.command[2] ?? "", "utf8"))).toMatchObject({ mutate: ["pb_hooks/modules/notes/domain/limit.ts"] });
   });
 
