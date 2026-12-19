@@ -37,6 +37,7 @@ an unrun check passed.
 - Before reporting a change as done, read back the affected value or observe the behavior where the user sees it.
   Compare it with the requested result even when the tool reports success. If they differ, report what you observed
   and keep the task open. If you cannot check the result, say what remains unverified.
+- For a business rule, first write examples from the request, boundaries included; never take expected values from the code.
 - No comments that narrate code, no speculative options or abstractions, no mock data in production paths.
 - Ask before adding a dependency.
 - Keep the diff within the requested scope, preserve existing work, and explain limitations in the handoff.
