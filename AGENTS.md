@@ -125,6 +125,7 @@ an unrun check passed.
 - Before reporting a change as done, read back the affected value or observe the behavior where the user sees it.
   Compare it with the requested result even when the tool reports success. If they differ, report what you observed
   and keep the task open. If you cannot check the result, say what remains unverified.
+- For a business rule, first write examples from the request, boundaries included; never take expected values from the code.
 - No comments that narrate code, no speculative options or abstractions, no mock data in production paths.
 - Ask before adding a dependency.
 - Keep the diff within the requested scope, preserve existing work, and explain limitations in the handoff.
@@ -186,8 +187,7 @@ browser warnings and errors to the terminal (`logging.browserToTerminal`).
 ## Documentation
 
 GitHub Pages builds the site at <https://sladjanstojcic.github.io/next-harness/> from `docs/` on `main`, with Jekyll
-and the Just the Docs theme set in `docs/_config.yml`. There is no build step in this repository and no dependency for
-it.
+and the Just the Docs theme set in `docs/_config.yml`. This repository has no build step and no dependency for it.
 
 - Every page starts with front matter: `title`, `nav_order`, and `parent` for a page under "Adopt it" or "Reference".
   A page without a title is missing from the sidebar.
