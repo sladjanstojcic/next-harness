@@ -1,4 +1,4 @@
-import { deny, onlyGitkeepHidden, PLAIN_SHAPE, type ContentProfile, type PathVerdict, type Shape } from "./shape.ts";
+import { deny, onlyGitkeepHidden, PLAIN_SHAPE, type ContentProfile, type PathVerdict, type Shape } from "../shape.ts";
 
 const LAYOUT = "(Supabase layout)";
 const FREE_FOLDERS = ["templates", "functions", "snippets", ".branches", ".temp"];
@@ -47,7 +47,8 @@ function checkPath(path: string): PathVerdict {
 }
 
 const NONE = "";
-const supabaseContent: ContentProfile = {
+/** A folder of SQL with no application code: no content rule applies. */
+export const SQL_FOLDER_CONTENT: ContentProfile = {
   actionBuilders: [],
   aliases: {},
   messages: {
@@ -73,6 +74,6 @@ export const supabase: Shape = {
   checkPath,
   toolEntry: (path) => /^functions\/[^/]+\/index\.ts$/.test(path),
   folderGuidance: () => `Group Edge Function code in a folder per function under functions/; code several functions use goes to functions/_shared/ ${LAYOUT}.`,
-  content: supabaseContent,
+  content: SQL_FOLDER_CONTENT,
   codeIndex: () => [],
 };
