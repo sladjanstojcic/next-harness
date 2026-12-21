@@ -89,6 +89,22 @@ describe("checkSteps", () => {
     }
   });
 
+  it("leaves the JSON drizzle-kit rewrites out of the format check of the workspace around a drizzle folder", () => {
+    const repo = makeRepo({
+      "harness.config.ts": 'export default { workspaces: [{ path: ".", shape: "next-modules", next: true }, { path: "drizzle", shape: "drizzle" }] };\n',
+      "drizzle/0000_create_notes.sql": "CREATE TABLE notes (id serial);\n",
+      "drizzle/meta/_journal.json": "{}\n",
+      "drizzle/meta/0000_snapshot.json": "{}\n",
+      "src/shared/lib/meta/settings.json": "{}\n",
+    });
+    for (const perFile of [false, true]) {
+      const { format } = checkSteps(groupOf(repo.root, ""), perFile);
+      const command = "command" in format ? format.command : [];
+      expect(command).toEqual(expect.arrayContaining(["!drizzle/meta/_journal.json", "!drizzle/meta/0000_snapshot.json"]));
+      expect(command).not.toContain("!src/shared/lib/meta/settings.json");
+    }
+  });
+
   it("runs no format check where every source file is vendored, so oxfmt cannot fall back to the whole folder", () => {
     const repo = makeRepo({
       "harness.config.ts": POCKETBASE_PROJECT["harness.config.ts"] ?? "",

@@ -20,13 +20,17 @@ export function lacksSources(harness: Harness, dir: string, workspace: Workspace
 export const skippedLine = (name: string, workspacePath: string, reason: string): string =>
   `${workspacePath === "" ? name : `${name} (${workspacePath})`}: skipped (${reason})`;
 
+/** The JSON drizzle-kit rewrites in its own style on every generate, in a drizzle folder inside the workspace. */
+const DRIZZLE_META = /(?:^|\/)meta\/(?:_journal|\d+_snapshot)\.json$/;
+
 /**
  * A workspace's whole-tree format, lint and type steps. Judged by exit code as CI always did, or with `perFile` one
  * finding per file, which a legacy list needs to tell old debt from new.
  */
 export function checkSteps({ tools, dir, workspace }: WorkspaceTools, perFile: boolean): { format: ToolStep | SkippedStep; lint: ToolStep; types: ToolStep[] } {
   const projects = typecheckProjects(dir, workspace);
-  const vendored = shapeOf(workspace.shape, sourceRootOf(workspace)).vendoredPattern;
+  const own = shapeOf(workspace.shape, sourceRootOf(workspace)).vendoredPattern;
+  const vendored = new RegExp(own === undefined ? DRIZZLE_META.source : `${own.source}|${DRIZZLE_META.source}`);
   if (!perFile)
     return { format: tools.format.check(dir, vendored), lint: tools.lint.all(dir, vendored), types: tools.typecheck.all(dir, workspace.next, projects) };
   return {
