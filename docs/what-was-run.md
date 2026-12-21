@@ -175,3 +175,21 @@ In the [skill trials at `b07d86c`](research/2026-12-12-harness-skills/index.md),
 Codex used `full-folder` before each folder split and left it unused in the control. Claude Code also moved
 unrelated stock files. Both clients met the file and function limits and wrote tests that caught
 both deliberate defects, so the harness kept `full-folder` and skipped `split-file` and `test-behavior`.
+
+## Postgres with Drizzle
+
+Run on 2026-12-21 on a VM with Node 24, pnpm 12.4.2, Postgres 16, drizzle-orm 0.45.4 and drizzle-kit
+0.31.11, with the steps on [Postgres with Drizzle](drizzle.md).
+
+| Project                                                          | Result of `check ci`                                                                              |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| This template with a `notes` page that reads Postgres            | Every step passed but Vitest: one harness test expects the template's starter `env.ts` unchanged. |
+| A pnpm monorepo: a Hono service and a package, each with Drizzle | Every step passed in both workspaces; Stryker and branch coverage skipped with no merge base.     |
+
+- The runs found three gaps, fixed before the last run: Prettier judged the JSON drizzle-kit writes in
+  `meta/`, ESLint could not parse a `drizzle.config.ts` outside a tsconfig that names only `src/`, and
+  drizzle-kit needs the `react-server` condition for a package's schema.
+- The service answered both routes from its two databases. Through the Claude Code hook, an edit of a
+  committed migration, a file drizzle-kit would not write and `drizzle-kit push` were denied. The
+  journal, a new migration and `drizzle-kit push --explain` passed.
+- Not run: a fresh create-next-app, Drizzle in an app without `src/`, a live agent session.
