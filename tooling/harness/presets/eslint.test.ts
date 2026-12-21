@@ -58,6 +58,13 @@ describe("the ESLint preset's options", () => {
     expect(untyped("app")).not.toContain("harness.config.ts");
   });
 
+  it("lints drizzle.config.ts without types in every layout, since a service's or package's tsconfig names only src/", () => {
+    const root = workspace();
+    for (const layout of ["app", "service", "package"] as const) {
+      expect(harnessEslint({ root, layout }).find((entry) => entry.name === DISABLE_TYPE_CHECKED)?.files).toContain("drizzle.config.ts");
+    }
+  });
+
   it("adds no parser of its own when the project's config brings its base", () => {
     const root = workspace();
     expect(parsers(harnessEslint({ root }))).toBe(2);

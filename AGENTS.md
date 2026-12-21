@@ -172,7 +172,7 @@ browser warnings and errors to the terminal (`logging.browserToTerminal`).
   - `node-service`: a long-running Node HTTP service that runs its TypeScript source ([docs/node-service.md](docs/node-service.md)).
   - `node-client-server`: one package with a command for the user's computer and a service for a server, both run from their TypeScript source ([docs/node-client-server.md](docs/node-client-server.md)).
   - `makerkit-app` and `makerkit-feature`: a Makerkit app and its feature packages ([docs/makerkit.md](docs/makerkit.md)).
-  - `supabase`, `drizzle` and `e2e`: the database folders and a folder of Playwright tests ([docs/configuration.md](docs/configuration.md#shapes-without-a-page-of-their-own)).
+  - `supabase`, `drizzle` and `e2e`: the database folders and a folder of Playwright tests ([docs/configuration.md](docs/configuration.md#shapes-without-a-page-of-their-own), [docs/drizzle.md](docs/drizzle.md)).
 - `pnpm harness:split` creates or moves the local `harness` branch to a `git subtree split` of `tooling/harness/`.
   Another repository consumes it with `git subtree add --prefix=tooling/harness <repo> harness --squash`. Pushing the
   branch is the user's step.

@@ -13,6 +13,9 @@ README.md
 
 - The schema and the client live in the app's `src/backend/`, or in a package's `src/server/`; `drizzle.config.ts`
   sits at the top of that app or package, or at the repository root, with `out` naming this folder.
+- In a package the schema imports `server-only`, as every `src/server/` file does, so run drizzle-kit there with
+  `NODE_OPTIONS=--conditions=react-server`.
+- The format check of the app or package around this folder skips `meta/`, which drizzle-kit writes in its own style.
 - A migration the branch's upstream or the remote default branch held when the prompt arrived is applied: no edit,
   delete or move, by tool or shell. Without a remote, every migration in the tree when the prompt arrived is applied.
   `meta/` stays editable, since every `drizzle-kit generate` rewrites `_journal.json`.
