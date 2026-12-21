@@ -7,7 +7,7 @@ import { resolveHarness } from "../path-check.ts";
 import { parseEvent, type HookEvent } from "./event.ts";
 import { checkGuards } from "./guards.ts";
 import { handleEvent } from "./handle.ts";
-import { migrationFindings, taskApplied } from "./migration-guard.ts";
+import { appliedUnknown, holdsAppliedMigrations, migrationFindings, remoteApplied, taskApplied } from "./migration-guard.ts";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -196,5 +196,42 @@ describe("migration guard in a pocketbase workspace", () => {
     git("mv", PB_MIGRATION, renamed);
     const findings = migrationFindings(root, resolveHarness(root), [PB_MIGRATION, renamed], () => taskApplied(root, null));
     expect(findings).toEqual([{ rule: "migration-applied", file: PB_MIGRATION, message: PB_REASON }]);
+  });
+});
+
+describe("applied migrations in CI", () => {
+  const SUPABASE = "apps/web/supabase";
+
+  it("counts HEAD as applied without a remote", () => {
+    const { root } = makerkitRepo();
+    const applied = () => remoteApplied(root);
+    expect(applied()).toEqual({ trees: ["HEAD"], label: "HEAD" });
+    expect(holdsAppliedMigrations(root, resolveHarness(root), SUPABASE, applied)).toBe(true);
+    expect(appliedUnknown(resolveHarness(root), SUPABASE, applied)).toBeUndefined();
+  });
+
+  it("counts the remote branch as applied when the checkout holds it", () => {
+    const { root, git } = makerkitRepo();
+    git("remote", "add", "origin", "https://example.test/repo.git");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    expect(remoteApplied(root).trees).toHaveLength(1);
+    expect(holdsAppliedMigrations(root, resolveHarness(root), SUPABASE, () => remoteApplied(root))).toBe(true);
+  });
+
+  it("judges every migration in full when the remote's branches were not fetched", () => {
+    const { root, git } = makerkitRepo();
+    git("remote", "add", "origin", "https://example.test/repo.git");
+    const harness = resolveHarness(root);
+    const applied = () => remoteApplied(root);
+    expect(applied()).toEqual({ trees: [], label: "" });
+    expect(holdsAppliedMigrations(root, harness, SUPABASE, applied)).toBe(false);
+    expect(appliedUnknown(harness, SUPABASE, applied)).toContain("judged in full");
+  });
+
+  it("asks nothing of a workspace without migrations", () => {
+    const { root } = makerkitRepo();
+    const harness = resolveHarness(root);
+    expect(holdsAppliedMigrations(root, harness, "apps/web", () => remoteApplied(root))).toBe(false);
+    expect(appliedUnknown(harness, "apps/web", () => ({ trees: [], label: "" }))).toBeUndefined();
   });
 });
