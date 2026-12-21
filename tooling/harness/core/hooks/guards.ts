@@ -27,6 +27,15 @@ const shellGuards = [
     reason: "Run destructive migrations by the user's hand; schema changes belong in reviewed migrations, while prisma generate and non-force db push pass.",
   },
   {
+    guard: "drizzle-push",
+    pattern: new RegExp(
+      String.raw`\bdrizzle-kit(?:@\S+)?${OPTIONS}\s+push\b(?![^;&|\n]*--explain\b)|\b(?:pnpm|npm|yarn|bun|npx|turbo)\b[^;&|\n]*\bdb:push\b`,
+      "i",
+    ),
+    reason:
+      "drizzle-kit push changes the database without a migration; create one with drizzle-kit generate and leave applying it to the user. drizzle-kit push --explain only prints the SQL.",
+  },
+  {
     guard: "destructive-supabase",
     pattern: /\bsupabase\s+db\s+reset\b[^;&|\n]*--(project-ref|linked)\b/i,
     reason: "Reset only the local stack with supabase db reset; linked-project schema changes belong in reviewed migrations applied by the user.",

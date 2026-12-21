@@ -9,7 +9,8 @@ import { nodeService } from "./node/node-service.ts";
 import { packageShape } from "./package.ts";
 import { pocketbase } from "./pocketbase/pocketbase.ts";
 import type { Shape } from "./shape.ts";
-import { supabase } from "./supabase.ts";
+import { drizzle } from "./database/drizzle.ts";
+import { supabase } from "./database/supabase.ts";
 import { viteSpa } from "./vite/vite-spa.ts";
 
 const SHAPES: Partial<Record<ShapeName, Shape>> = {
@@ -19,6 +20,7 @@ const SHAPES: Partial<Record<ShapeName, Shape>> = {
   "makerkit-app": makerkitApp,
   "makerkit-feature": makerkitFeature,
   supabase,
+  drizzle,
   e2e,
   "vite-spa": viteSpa,
   pocketbase,

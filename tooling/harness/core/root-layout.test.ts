@@ -5,7 +5,7 @@ import { auditContent } from "./audit/content-rules.ts";
 import { codeIndex } from "./code-index.ts";
 import { nextModules } from "../shapes/next-modules.ts";
 import type { Shape } from "../shapes/shape.ts";
-import { ALL_TOOL_CONFIG_NAMES } from "../shapes/tool-config-names.ts";
+import { ALL_TOOL_CONFIG_NAMES, PROJECT_CONFIG_NAMES } from "../shapes/tool-config-names.ts";
 import { checkPath, resolveHarness } from "./path-check.ts";
 import { rootEntries } from "./root-layout.ts";
 
@@ -53,8 +53,9 @@ const TODAY_ROOT_ENTRIES = [
 ];
 
 describe("root layout", () => {
-  it("merges with the next-modules top level into today's root entries plus the tool config names init keeps", () => {
-    expect(new Set([...rootEntries(DEFAULT_CONFIG).entries, ...nextModules.topEntries])).toEqual(new Set([...TODAY_ROOT_ENTRIES, ...ALL_TOOL_CONFIG_NAMES]));
+  it("merges with the next-modules top level into today's root entries plus the tool and project config names", () => {
+    const merged = new Set([...rootEntries(DEFAULT_CONFIG).entries, ...nextModules.topEntries]);
+    expect(merged).toEqual(new Set([...TODAY_ROOT_ENTRIES, ...ALL_TOOL_CONFIG_NAMES, ...PROJECT_CONFIG_NAMES]));
   });
 
   it("accepts the design rules at the root and under docs/, and no other spelling", () => {

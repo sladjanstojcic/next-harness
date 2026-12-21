@@ -98,9 +98,9 @@ const schema = z.strictObject({
           next: z.boolean().exactOptional(),
           test: z.string().min(1).exactOptional(),
         })
-        .refine((workspace) => workspace.shape !== "supabase" || (workspace.tools ?? "none") === "none", {
+        .refine((workspace) => (workspace.shape !== "supabase" && workspace.shape !== "drizzle") || (workspace.tools ?? "none") === "none", {
           path: ["tools"],
-          message: 'must be "none" for the supabase shape',
+          message: 'must be "none" for the supabase and drizzle shapes, which hold SQL only',
         })
         .refine(...notNext("e2e"))
         .refine((workspace) => workspace.shape !== "pocketbase" || workspace.tools !== "none", {

@@ -20,13 +20,13 @@ import {
   type PathVerdict,
   type Shape,
 } from "./shape.ts";
-import { ALL_TOOL_CONFIG_NAMES, JS_TOOL_CONFIG_NAMES } from "./tool-config-names.ts";
+import { ALL_TOOL_CONFIG_NAMES, JS_TOOL_CONFIG_NAMES, PROJECT_CONFIG_NAMES } from "./tool-config-names.ts";
 
 export { TEST_FILE } from "./shape.ts";
 export const MODULE_ENTRIES: readonly string[] = ["index.ts", "server.ts", "schemas.ts", "types.ts"];
 
 const ok: PathVerdict = { ok: true };
-const CONFIG_ENTRIES = ["package.json", "tsconfig.json", "next-env.d.ts", "next.config.ts", ...ALL_TOOL_CONFIG_NAMES];
+const CONFIG_ENTRIES = ["package.json", "tsconfig.json", "next-env.d.ts", "next.config.ts", ...ALL_TOOL_CONFIG_NAMES, ...PROJECT_CONFIG_NAMES];
 const DOT_ENTRIES = ["components.json", ".dependency-cruiser.json", ".jscpd.json", ".prettierignore", ".env.example"];
 /** An app below the repository root has its own; at the root the root layout already takes them. */
 const APP_ENTRIES = ["README.md", ".gitignore", "AGENTS.md", "CLAUDE.md"];

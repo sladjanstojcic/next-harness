@@ -17,6 +17,8 @@ export interface Applied {
 
 interface MigrationFolder {
   folder: string;
+  /** The migration files inside the folder, when it holds other files too. */
+  files?: RegExp;
   advice: string;
 }
 
@@ -25,13 +27,16 @@ const SUPABASE: MigrationFolder = { folder: "migrations/", advice: "add a new mi
 const MIGRATIONS: Partial<Record<ShapeName, MigrationFolder>> = {
   supabase: SUPABASE,
   pocketbase: { folder: "pb_migrations/", advice: "add a new migration file in pb_migrations/" },
+  // meta/ changes with every drizzle-kit generate; only the SQL a database ran is fixed.
+  drizzle: { folder: "", files: /^[^/]+\.sql$/, advice: "add a new migration with drizzle-kit generate" },
 };
 
 function migrationFolder(harness: Harness, file: string): MigrationFolder | undefined {
   const found = workspaceOf(harness.workspaces, file);
   if (found === undefined) return undefined;
   const migrations = MIGRATIONS[found.entry.shape];
-  return migrations !== undefined && found.path.startsWith(migrations.folder) ? migrations : undefined;
+  if (migrations === undefined || !found.path.startsWith(migrations.folder)) return undefined;
+  return migrations.files === undefined || migrations.files.test(found.path.slice(migrations.folder.length)) ? migrations : undefined;
 }
 
 export function migrationReason(harness: Harness, file: string, applied: Applied): string {

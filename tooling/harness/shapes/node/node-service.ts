@@ -2,7 +2,7 @@ import { checkBackendFolder, GENERATED_TYPES } from "../backend-folder.ts";
 import { checkModuleFiles, TEST_FILE, type ModuleLayout } from "../next-modules.ts";
 import { sharedLibAdvice } from "../limits.ts";
 import { backendModulesIndex, checkLibArea, deny, KEBAB, onlyGitkeepHidden, PLAIN_SHAPE, type PathVerdict, type Shape } from "../shape.ts";
-import { ALL_TOOL_CONFIG_NAMES, JS_TOOL_CONFIG_NAMES, OWN_VITEST_CONFIG } from "../tool-config-names.ts";
+import { ALL_TOOL_CONFIG_NAMES, JS_TOOL_CONFIG_NAMES, OWN_VITEST_CONFIG, PROJECT_CONFIG_NAMES } from "../tool-config-names.ts";
 import { nodeContent } from "./content.ts";
 import { NODE_LAYOUT as LAYOUT } from "./source-rules.ts";
 
@@ -16,6 +16,7 @@ const topEntries = [
   "Dockerfile",
   "Dockerfile.dockerignore",
   ...ALL_TOOL_CONFIG_NAMES,
+  ...PROJECT_CONFIG_NAMES,
   ".dependency-cruiser.json",
   ".jscpd.json",
   ".prettierignore",

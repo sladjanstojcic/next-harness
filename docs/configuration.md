@@ -90,9 +90,9 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
 ## The other fields
 
 - **`locked`** adds paths to the lock, such as a kit's own lint config. A locked folder (a path ending
-  in `/`) denies new files as well as edits. Do not list a migrations folder: the `supabase` and
-  `pocketbase` shapes already lock applied migrations, and the entry would deny every new one. The
-  denial then names the entry to remove.
+  in `/`) denies new files as well as edits. Do not list a migrations folder: the `supabase`,
+  `pocketbase` and `drizzle` shapes already lock applied migrations, and the entry would deny every
+  new one. The denial then names the entry to remove.
 - **`root.entries`** names what may sit at the repository root besides the defaults;
   **`root.jsExceptions`** names root files that may stay JavaScript. Both are described under
   [the root](gates.md#the-root-and-names).
@@ -209,8 +209,8 @@ feature code, so it has no modules.
 - Applying schema changes to a linked project is the user's step. `supabase db push`, `supabase link`,
   `supabase migration up --linked` and a package runner starting the `supabase:deploy` script are
   denied in every project.
-- A `pocketbase` workspace's `pb_migrations/` is locked the same way; its page is
-  [A PocketBase backend](pocketbase.md).
+- A `pocketbase` workspace's `pb_migrations/` and a `drizzle` workspace's SQL files are locked the
+  same way; see [A PocketBase backend](pocketbase.md) and [Postgres with Drizzle](drizzle.md).
 
 **`e2e`.** A folder of Playwright tests beside the apps, such as `apps/e2e`: browser tests and tests
 through the real API. It holds test suites and no feature code, so it has no modules.

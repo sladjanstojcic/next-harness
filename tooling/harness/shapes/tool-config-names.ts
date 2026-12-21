@@ -22,6 +22,9 @@ export const TOOL_CONFIG_NAMES = {
 
 export const ALL_TOOL_CONFIG_NAMES: readonly string[] = Object.values(TOOL_CONFIG_NAMES).flat();
 
+/** Configs of the project's own tools that the harness neither runs nor locks, allowed at the top of an app or a package. */
+export const PROJECT_CONFIG_NAMES: readonly string[] = ["drizzle.config.ts"];
+
 /** A Vitest config of the project's own beside init's, such as vitest.int.config.ts for the integration tests the gates leave out. */
 export const OWN_VITEST_CONFIG = /^vitest\.[a-z0-9-]+\.config\.ts$/;
 /** A test that needs a running backend: `<name>.int.test.ts`, which the gates leave out and test-determinism leaves alone. */

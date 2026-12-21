@@ -1,7 +1,7 @@
 import { backendProfile, GENERATED_TYPES } from "./backend-folder.ts";
 import { checkModuleFiles, MODULE_ENTRIES, type ModuleLayout } from "./next-modules.ts";
 import { deny, exportLine, KEBAB, onlyGitkeepHidden, PLAIN_SHAPE, untested, type ContentProfile, type PathVerdict, type Shape } from "./shape.ts";
-import { ALL_TOOL_CONFIG_NAMES, JS_TOOL_CONFIG_NAMES } from "./tool-config-names.ts";
+import { ALL_TOOL_CONFIG_NAMES, JS_TOOL_CONFIG_NAMES, PROJECT_CONFIG_NAMES } from "./tool-config-names.ts";
 
 const LAYOUT = "(package layout)";
 const ok: PathVerdict = { ok: true };
@@ -14,6 +14,7 @@ const topEntries = [
   "AGENTS.md",
   "CLAUDE.md",
   ...ALL_TOOL_CONFIG_NAMES,
+  ...PROJECT_CONFIG_NAMES,
   ".dependency-cruiser.json",
   ".jscpd.json",
   ".prettierignore",
