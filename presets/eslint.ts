@@ -5,7 +5,7 @@ import { loadConfig } from "../config.ts";
 import { upstreamIn } from "../core/upstream.ts";
 import { GENERATED_TYPE_GLOBS } from "../shapes/backend-folder.ts";
 import { pocketbaseFolders } from "./workspace/own-tools.ts";
-import { TOOL_CONFIG_NAMES } from "../shapes/tool-config-names.ts";
+import { PROJECT_CONFIG_NAMES, TOOL_CONFIG_NAMES } from "../shapes/tool-config-names.ts";
 import { PLAYWRIGHT_OUTPUT } from "./e2e.ts";
 import { electronAliases } from "./electron-aliases.ts";
 import { harnessRuleBlocks, HOOKS_PLUGIN, usesShadcn, usesVitestPlugin, VITEST_PLUGIN, type PresetLayout } from "./eslint-rules.ts";
@@ -41,14 +41,15 @@ function upstreamGlobs(root: string): string[] {
 }
 
 /**
- * The TypeScript tool configs at a workspace top, and a Vitest config of the project's own (vitest.int.config.ts); a
- * consumer's tsconfig leaves them out, so they are linted without types.
+ * The TypeScript tool configs at a workspace top, a Vitest config of the project's own (vitest.int.config.ts) and the
+ * project's own tool configs such as drizzle.config.ts; a consumer's tsconfig leaves them out, so they are linted without types.
  */
 const CONFIG_FILES = [
   ...Object.values(TOOL_CONFIG_NAMES)
     .flat()
     .filter((name) => name.endsWith(".ts")),
   "vitest.*.config.ts",
+  ...PROJECT_CONFIG_NAMES,
 ];
 
 export interface HarnessEslintOptions {
