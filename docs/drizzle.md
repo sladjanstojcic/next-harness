@@ -62,7 +62,8 @@ record of applied migrations in one table per database.
 Run on 2026-12-21 with Node 24, pnpm 12.4.2, Postgres 16, drizzle-orm 0.45.4 and drizzle-kit 0.31.11,
 on two projects that already had the harness: this template as a Next.js app, and a pnpm monorepo with
 a Hono service in `apps/api` and a package in `packages/catalog` that the service imports. Both reached
-a passing check.
+a passing check, except one test of the template's own that expects its starter `env.ts`
+unchanged.
 
 1. Add the packages in the app or package:
 
@@ -71,7 +72,7 @@ a passing check.
    pnpm add -D drizzle-kit@0.31.11
    ```
 
-   pnpm 12 stops with `Ignored build scripts: esbuild@0.18.20, esbuild@0.25.12, …`. drizzle-kit runs without that script: add
+   pnpm 12 stops at esbuild's build script, which drizzle-kit brings and does not need: add
    `esbuild: false` under `allowBuilds` in `pnpm-workspace.yaml` and run the second line again.
 
 2. Write the schema and the client in `src/backend/`, or in a package's `src/server/`. In a package
@@ -100,8 +101,7 @@ a passing check.
 8. Commit, then run `node tooling/harness/cli.ts check ci` with `DATABASE_URL` set in the shell.
 
 A service or package whose `tsconfig.json` lacks `"skipLibCheck": true` fails `tsc` inside
-drizzle-orm's own declarations for MySQL and Gel, which import packages a Postgres project does not
-install. The template's tsconfig sets it.
+drizzle-orm's own type declarations. The template's tsconfig sets it.
 
 ## What is guarded
 
