@@ -14,7 +14,7 @@ import { toolLoader } from "../../presets/workspace/load-tool.ts";
 import { shapeOf } from "../../shapes/index.ts";
 import { TEST_FILE } from "../../shapes/shape.ts";
 import type { WorkspaceTools } from "../index.ts";
-import { bin, relativePath, TEST_TIMEOUT_MS } from "../tool-set.ts";
+import { bin, relativePath } from "../tool-set.ts";
 
 const NAME = "stryker";
 /** The share of mutants the tests must kill, in percent. */
@@ -125,6 +125,10 @@ function incrementalFile(state: string, root: string, workspace: string, files: 
   return report;
 }
 
+// Any change to the tree starts a fresh run, so after a commit every mutant runs again and must fit in one step. On an
+// Electron app of 9,500 mutants that took 49 minutes, over the 20 minutes the tests get.
+const MUTATION_TIMEOUT_MS = 3_600_000;
+
 const stryker = {
   /**
    * Stryker on the given workspace-relative files, with its config, report and sandbox in the state dir. Below the
@@ -173,7 +177,7 @@ const stryker = {
     return {
       name: NAME,
       command: [bin(dir, NAME), "run", configFile],
-      timeoutMs: TEST_TIMEOUT_MS,
+      timeoutMs: MUTATION_TIMEOUT_MS,
       findings: (_stdout, exitCode) => {
         // With allowEmpty, a run in which no test imports a mutated file ends without a report.
         if (exitCode === 0 && !fs.existsSync(reportFile)) return files.map((file) => ({ rule: NAME, file, message: UNTESTED }));
