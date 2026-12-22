@@ -96,7 +96,9 @@ their frameworks contain links to directories. Disk images, Windows installers a
 applications under `dist/` would otherwise be copied on each restart. The sandbox skips `*.dmg`,
 `*-setup.exe`, `win-unpacked` and `win-*-unpacked` directly under `dist/`. Other files such as
 `dist/library.js` and the example environment file remain available. The initial
-instrumented Vitest run has ten minutes within the existing deadline for the whole step.
+instrumented Vitest run has ten minutes within the step's deadline of one hour. That deadline is longer than
+the twenty minutes the tests get, because a changed tree starts a fresh run, so after each commit every mutant runs
+again; on an Electron app of 9,500 mutants that took 49 minutes.
 On hosts with up to 16 GiB of RAM, Stryker uses at most three workers and never more than the
 available CPUs. On larger hosts Stryker chooses the worker count.
 
