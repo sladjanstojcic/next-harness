@@ -106,8 +106,25 @@ export function nativeTypescript(root: string, workspace: WorkspaceEntry): strin
  */
 function askedVersion(root: string, workspace: WorkspaceEntry, name: string, installed: readonly string[]): string {
   const pinned = PINNED_TO[name];
-  const version = pinned === undefined || installed.includes(pinned) ? undefined : reachableVersion(root, workspace, pinned);
-  return version === undefined || version === "" ? (PEERS[name]?.version ?? "") : version;
+  if (pinned !== undefined && installed.includes(pinned)) return askedVersion(root, workspace, pinned, installed);
+  const version = reachableVersion(root, workspace, pinned ?? name) ?? "";
+  // A tool a folder above already provides is asked for at that version, so the repository keeps one.
+  const usable = pinned === undefined ? atLeast(version, PEERS[name]?.minimum ?? "") : version !== "";
+  return usable ? version : (PEERS[name]?.version ?? "");
+}
+
+/**
+ * The tools knip reads from the workspace's own package.json: without Vitest there its Vitest plugin stays off, and
+ * knip calls the tests and the coverage provider unused. A copy a folder above installs is not enough for these, in
+ * a workspace that has a folder above it.
+ */
+const OWN_MANIFEST: readonly string[] = ["vitest"];
+
+function declares(root: string, workspace: WorkspaceEntry, name: string): boolean {
+  const file = path.join(root, workspace.path, "package.json");
+  if (!fs.existsSync(file)) return true;
+  const { dependencies = {}, devDependencies = {} } = readManifest(file);
+  return dependencies[name] !== undefined || devDependencies[name] !== undefined;
 }
 
 /** The install line for the named tools at the versions init asks for them, for a gate step that finds them missing. */
@@ -140,9 +157,12 @@ export function peerInstall(root: string, config: HarnessConfig, workspace: Work
   // A second copy beside the one the project's own lint config runs could be a version its TypeScript refuses. ESLint is
   // never brought: a config package runs under the workspace's ESLint, also when it lists ESLint as a peer.
   const brought = broughtByBase(path.join(root, workspace.path)).filter((name) => name !== "eslint");
+  const unlisted = (name: string): boolean => needed.has("knip") && workspace.path !== "" && OWN_MANIFEST.includes(name) && !declares(root, workspace, name);
   const missing = Object.entries(PEERS).filter(
     ([name, peer]) =>
-      (peer.when === undefined || needed.has(peer.when)) && !brought.includes(name) && !atLeast(reachableVersion(root, workspace, name) ?? "", peer.minimum),
+      (peer.when === undefined || needed.has(peer.when)) &&
+      !brought.includes(name) &&
+      (unlisted(name) || !atLeast(reachableVersion(root, workspace, name) ?? "", peer.minimum)),
   );
   const native = nativeTypescript(root, workspace);
   const names = missing.map(([name]) => name);
