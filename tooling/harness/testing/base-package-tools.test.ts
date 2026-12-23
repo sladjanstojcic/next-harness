@@ -203,6 +203,18 @@ describe("tools the project's own lint config already brings", () => {
     expect(line).toContain(" @vitest/coverage-v8@5.1.0");
   });
 
+  it("asks for Vitest where only a folder above installs it, since knip reads the workspace's own package.json", () => {
+    const repo = project();
+    const [workspace] = expandWorkspaces(repo.root, loadConfig(repo.root));
+    if (workspace === undefined) throw new Error("no workspace");
+    versionIn(repo.root, "vitest", "5.0.3");
+    const line = peerInstall(repo.root, loadConfig(repo.root), workspace);
+    expect(line).toContain(" vitest@5.0.3");
+    expect(line).toContain(" @vitest/coverage-v8@5.0.3");
+    repo.write(`${APP}/package.json`, JSON.stringify({ name: "web", devDependencies: { eslint: "^10.9.1", [BASE]: "workspace:*", vitest: "5.0.3" } }));
+    expect(peerInstall(repo.root, loadConfig(repo.root), workspace)).not.toContain(" vitest@");
+  });
+
   it("asks for the Vitest ESLint plugin where the workspace runs Vitest, and not in a lint-only one", () => {
     const repo = project();
     repo.write(
