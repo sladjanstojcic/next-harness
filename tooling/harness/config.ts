@@ -112,6 +112,7 @@ const schema = z.strictObject({
         .refine(...notNext("vite-spa"))
         .refine(...notNext("node-service"))
         .refine(...notNext("node-client-server"))
+        .refine(...notNext("scripts"))
         .refine((workspace) => workspace.test === undefined || (workspace.tools ?? DEFAULT_TOOLS[workspace.shape]) !== "none", {
           path: ["test"],
           message: 'needs a tool set; a workspace with tools: "none" runs no steps',

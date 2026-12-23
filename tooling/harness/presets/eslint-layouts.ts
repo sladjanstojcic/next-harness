@@ -4,20 +4,22 @@
  * without src/ ("app-root"), a shared package's src/, an Electron app's src/main/, src/preload/, src/renderer/ and src/shared/,
  * a Vite single-page app's src/app/, src/modules/, src/backend/ and src/shared/ ("spa"), or a PocketBase backend's
  * pb_hooks/, pb_migrations/, shared/, types/ and tests/ ("pocketbase"), a Playwright suite's tests/ ("e2e"), a Node service's src/app/, src/modules/, src/backend/ and src/shared/lib/ ("service"),
- * or a command and a service in one package, with src/client/, src/server/, src/shared/ and test/ ("client-server").
+ * a command and a service in one package, with src/client/, src/server/, src/shared/ and test/ ("client-server"),
+ * or a folder of automation with each script directly in it ("scripts").
  */
-export type PresetLayout = "app" | "app-root" | "package" | "electron" | "spa" | "pocketbase" | "e2e" | "service" | "client-server";
+export type PresetLayout = "app" | "app-root" | "package" | "electron" | "spa" | "pocketbase" | "e2e" | "service" | "client-server" | "scripts";
 /** The layouts with no log helper of their own: no console exemption. */
 type WithoutLog = "package" | "pocketbase" | "e2e";
 export const hasLog = (layout: PresetLayout): layout is Exclude<PresetLayout, WithoutLog> =>
   layout !== "package" && layout !== "pocketbase" && layout !== "e2e";
 /** The layouts without UI: no shadcn controls. */
-type WithoutUi = WithoutLog | "service" | "client-server";
+type WithoutUi = WithoutLog | "service" | "client-server" | "scripts";
 export const withUi = (layout: PresetLayout): layout is Exclude<PresetLayout, WithoutUi> =>
-  hasLog(layout) && layout !== "service" && layout !== "client-server";
-/** The layouts with no folder for adapter casts: a Playwright suite is test code, and a command's and a service's two sides are nearly all the code. */
-type WithoutAdapters = "e2e" | "client-server";
-export const withAdapters = (layout: PresetLayout): layout is Exclude<PresetLayout, WithoutAdapters> => layout !== "e2e" && layout !== "client-server";
+  hasLog(layout) && layout !== "service" && layout !== "client-server" && layout !== "scripts";
+/** The layouts with no folder for adapter casts: a Playwright suite is test code, a command's and a service's two sides are nearly all the code, and a scripts folder is flat. */
+type WithoutAdapters = "e2e" | "client-server" | "scripts";
+export const withAdapters = (layout: PresetLayout): layout is Exclude<PresetLayout, WithoutAdapters> =>
+  layout !== "e2e" && layout !== "client-server" && layout !== "scripts";
 
 /** The folder that may hold adapter casts, as the messages name it and as the rule blocks match it. */
 export const ADAPTERS: Record<Exclude<PresetLayout, WithoutAdapters>, string> = {
@@ -46,6 +48,7 @@ export const CONSOLE: Record<Exclude<PresetLayout, WithoutLog>, string[]> = {
   spa: ["tooling/**", "scripts/**", "src/shared/lib/log.ts"],
   service: ["tooling/**", "scripts/**", "src/shared/lib/log.ts"],
   "client-server": ["tooling/**", "scripts/**", "src/client/lib/log.ts", "src/server/lib/log.ts"],
+  scripts: ["**/*.ts"],
 };
 /** Where the generated shadcn components live, by layout; a package holds none. */
 export const UI: Record<Exclude<PresetLayout, WithoutUi>, string> = {

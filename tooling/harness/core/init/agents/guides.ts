@@ -17,6 +17,7 @@ export const GUIDE_LIMITS: Readonly<Record<string, number>> = {
   supabase: 40,
   drizzle: 40,
   e2e: 40,
+  scripts: 40,
   pocketbase: 40,
 };
 

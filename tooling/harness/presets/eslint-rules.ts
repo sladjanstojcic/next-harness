@@ -19,7 +19,7 @@ const NO_ADAPTER = "test code has no adapter folder for such a cast (e2e layout)
 /** Where an unavoidable cast belongs, or what to do instead in a layout without an adapter folder. */
 const castAdviceIn = (layout: PresetLayout, adapter: (folder: string) => string): string => {
   if (withAdapters(layout)) return adapter(ADAPTERS[layout]);
-  return layout === "e2e" ? `${NO_ADAPTER}.` : "narrow the value with a type guard or a parser (client-server layout)";
+  return layout === "e2e" ? `${NO_ADAPTER}.` : `narrow the value with a type guard or a parser (${layout} layout)`;
 };
 /** no-console has one fixed message, so in an Electron app the same ban is a rule that says where logging belongs. */
 const ELECTRON_CONSOLE = {
@@ -176,7 +176,7 @@ export const HOOK_RULES: RuleBlock["rules"] = {
  * and the Node layouts run no React, and in a Playwright suite a fixture's `use` is no hook.
  */
 const hooksIn = (layout: PresetLayout): RuleBlock[] => {
-  if (layout === "pocketbase" || layout === "e2e" || layout === "service" || layout === "client-server") return [];
+  if (layout === "pocketbase" || layout === "e2e" || layout === "service" || layout === "client-server" || layout === "scripts") return [];
   if (layout === "electron") return [{ files: ["src/renderer/**/*.{ts,tsx}"], rules: HOOK_RULES }];
   return [{ files: ["**/*.{ts,tsx}"], ignores: ["e2e/**", "scripts/**", "tooling/**"], rules: HOOK_RULES }];
 };

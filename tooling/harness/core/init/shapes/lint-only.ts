@@ -8,7 +8,7 @@ import { ESLINT, label, PRETTIER, toolConfigStep } from "../tool-configs.ts";
 import { ts } from "../../../tools/typescript.ts";
 
 /** Shapes whose folder init gives only its ESLint and Prettier configs and its .prettierignore: no package scripts, tests, analysis or tsconfig. */
-const LINT_ONLY: readonly ShapeName[] = ["pocketbase", "e2e"];
+const LINT_ONLY: readonly ShapeName[] = ["pocketbase", "e2e", "scripts"];
 
 export const isLintOnly = (workspace: WorkspaceEntry): boolean => LINT_ONLY.includes(workspace.shape);
 
@@ -28,15 +28,22 @@ function namesItsFiles(file: string): boolean {
   return read.error !== undefined || (typeof config === "object" && config !== null && ("include" in config || "files" in config));
 }
 
+/** What the tsconfig.json of each shape that writes its own names, as the step init prints words it. */
+const OWN_TSCONFIG: Partial<Record<ShapeName, string>> = {
+  e2e: "tests and playwright.config.ts",
+  scripts: "the scripts (*.ts) and vitest.config.ts when there is one",
+};
+
 /**
- * An e2e folder gets no tsconfig step, yet ESLint's typed rules and the type check read its tsconfig.json: without one the
- * specs are outside any project, and without `include` the compiler follows the written configs into the harness.
+ * An e2e or scripts folder gets no tsconfig step, yet ESLint's typed rules and the type check read its tsconfig.json:
+ * without one its files are outside any project, and without `include` the compiler follows the written configs into the harness.
  */
-export function e2eTodo(root: string, workspaces: readonly WorkspaceEntry[]): string[] {
-  return workspaces
-    .filter((workspace) => workspace.shape === "e2e" && !namesItsFiles(path.join(root, workspace.path, "tsconfig.json")))
-    .map(
-      (workspace) =>
-        `Give ${workspace.path}/ a tsconfig.json whose "include" names tests and playwright.config.ts, and not eslint.config.ts or prettier.config.ts, which import the harness (init does not write it).`,
-    );
+export function ownTsconfigTodo(root: string, workspaces: readonly WorkspaceEntry[]): string[] {
+  return workspaces.flatMap((workspace) => {
+    const named = OWN_TSCONFIG[workspace.shape];
+    if (named === undefined || namesItsFiles(path.join(root, workspace.path, "tsconfig.json"))) return [];
+    return [
+      `Give ${workspace.path}/ a tsconfig.json whose "include" names ${named}, and not eslint.config.ts or prettier.config.ts, which import the harness (init does not write it).`,
+    ];
+  });
 }

@@ -60,20 +60,20 @@ directly rather than through a package script, so changing a script cannot weake
 
 A workspace's shape says which folders, names and content its files may have. The shapes are
 `next-modules`, `package`, `electron-vite`, `vite-spa`, `node-service`, `node-client-server`,
-`makerkit-app`, `makerkit-feature`, `e2e`, `supabase`, `drizzle` and `pocketbase`; [Adopt it](adopt.md) has a guide
+`makerkit-app`, `makerkit-feature`, `e2e`, `supabase`, `drizzle`, `pocketbase` and `scripts`; [Adopt it](adopt.md) has a guide
 for each kind of project.
 
 The content rule `backend-package` keeps the connection to a backend in one folder. An import of a
 backend package outside that folder is a finding that says where the client belongs. A type-only
 import, a test file and code outside the workspace's source pass.
 
-| Shape                                                                                                | Where a backend package may be imported                |
-| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `vite-spa`, `node-service`                                                                           | `src/backend/`                                         |
-| `next-modules`                                                                                       | `src/backend/`, or `backend/` in the layout without it |
-| `electron-vite`                                                                                      | `src/main/`                                            |
-| `package`                                                                                            | `src/server/`                                          |
-| `makerkit-app`, `makerkit-feature`, `e2e`, `supabase`, `drizzle`, `pocketbase`, `node-client-server` | not judged                                             |
+| Shape                                                                                                           | Where a backend package may be imported                |
+| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `vite-spa`, `node-service`                                                                                      | `src/backend/`                                         |
+| `next-modules`                                                                                                  | `src/backend/`, or `backend/` in the layout without it |
+| `electron-vite`                                                                                                 | `src/main/`                                            |
+| `package`                                                                                                       | `src/server/`                                          |
+| `makerkit-app`, `makerkit-feature`, `e2e`, `supabase`, `drizzle`, `pocketbase`, `node-client-server`, `scripts` | not judged                                             |
 
 The built-in list is `@supabase/`, `pocketbase`, `appwrite`, `node-appwrite`, `convex`, `@prisma/`,
 `drizzle-orm`, `pg`, `postgres`, `mysql2`, `mongodb`, `mongoose`, `better-sqlite3`, `@libsql/client`,
