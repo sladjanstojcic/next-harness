@@ -33,7 +33,7 @@ export const rootIgnored = (root: string): string[] => [HARNESS_MODULES, PLAYWRI
 export function prettierIgnored(workspace: WorkspaceEntry): string[] {
   if (workspace.shape === "pocketbase") return ["types/pocketbase*.d.ts", "dist", "pb_data"];
   if (workspace.shape === "e2e") return [...PLAYWRIGHT_OUTPUT];
-  if (workspace.shape === "node-client-server") return ["pnpm-lock.yaml"];
+  if (workspace.shape === "node-client-server" || workspace.shape === "scripts") return ["pnpm-lock.yaml"];
   if (workspace.shape === "electron-vite") return ["pnpm-lock.yaml", "src/renderer/src/shared/ui", "out", "dist"];
   const generated = GENERATED_TYPE_GLOBS.map((glob) => `${sourceRootOf(workspace)}backend/${glob}`);
   if (workspace.shape === "vite-spa") return ["pnpm-lock.yaml", "src/shared/ui", "dist", ...generated];

@@ -26,6 +26,7 @@ const VENDORED: Record<PresetLayout, string[]> = {
   e2e: [],
   service: generatedIn("src/backend/"),
   "client-server": [],
+  scripts: [],
 };
 
 /** A path as a glob that matches only itself, such as a route folder `[locale]`. */

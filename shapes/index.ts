@@ -8,6 +8,7 @@ import { nextModules, nextModulesAtRoot } from "./next-modules.ts";
 import { nodeService } from "./node/node-service.ts";
 import { packageShape } from "./package.ts";
 import { pocketbase } from "./pocketbase/pocketbase.ts";
+import { scripts } from "./scripts.ts";
 import type { Shape } from "./shape.ts";
 import { drizzle } from "./database/drizzle.ts";
 import { supabase } from "./database/supabase.ts";
@@ -26,6 +27,7 @@ const SHAPES: Partial<Record<ShapeName, Shape>> = {
   pocketbase,
   "node-service": nodeService,
   "node-client-server": nodeClientServer,
+  scripts,
 };
 
 /** A next-modules workspace whose source root is its own top gets that shape's root layout. */

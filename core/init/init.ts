@@ -17,7 +17,7 @@ import { TYPESCRIPT_API_REASON, TYPESCRIPT_NATIVE_REASON } from "../../presets/w
 import { browserCommand, gateToolsInstall, nativeTypescript, needsTypescriptApi, peerInstall, starterInstall, toolCommand } from "./peers.ts";
 import { isApp, runsOwnTests, toolConfigSteps, toolScripts, usesPrettierPreset } from "./tool-configs.ts";
 import { shadcnTodo } from "./ui-stack/shadcn-steps.ts";
-import { e2eTodo, isLintOnly, lintOnlySteps } from "./shapes/lint-only.ts";
+import { ownTsconfigTodo, isLintOnly, lintOnlySteps } from "./shapes/lint-only.ts";
 import { pocketbaseTodo } from "./shapes/pocketbase-steps.ts";
 import { viteTodo } from "./shapes/vite-steps.ts";
 import { nodeTodo } from "./shapes/node-steps.ts";
@@ -184,7 +184,7 @@ function nextSteps(root: string, harness: Harness, workspaces: readonly Workspac
     ),
     ...viteTodo(root, workspaces),
     ...[nodeTodo, clientServerTodo, pocketbaseTodo].flatMap((todo) => todo(root, harness.workspaces)),
-    ...e2eTodo(root, workspaces),
+    ...ownTsconfigTodo(root, workspaces),
     ...shadcnTodo(root, workspaces),
     ...(preparesHooks(root) ? [] : [`Add to the root package.json "prepare" script, so a fresh clone gets the pre-push hook: ${PREPARE}`]),
     ...(format.length === 0 ? [] : [`Format the app's own files once in the preset's style: ${format.join("; ")}`]),
