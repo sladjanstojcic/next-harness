@@ -193,3 +193,29 @@ Run on 2026-12-21 on a VM with Node 24, pnpm 12.4.2, Postgres 16, drizzle-orm 0.
   committed migration, a file drizzle-kit would not write and `drizzle-kit push` were denied. The
   journal, a new migration and `drizzle-kit push --explain` passed.
 - Not run: a fresh create-next-app, Drizzle in an app without `src/`, a live agent session.
+
+## Five gaps from a monorepo adoption
+
+Run on 2026-12-23 on a VM with Node 24 and pnpm 12.4.2, on pnpm monorepos made by hand: a Node service
+and a package, each on the harness from a local copy of the `harness` branch. Each gap was first
+reproduced on the harness as it was, then run again with the fix.
+
+| Gap                                                    | Before                                                                 | After                                                                         |
+| ------------------------------------------------------ | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Vitest installed at the root only                      | knip called the tests and `@vitest/coverage-v8` unused in both folders | init's line names `vitest`; `check ci` passed every step it ran               |
+| An update in a repository that squash-merges           | `fatal: can't squash-merge: 'tooling/harness' was never added.`        | the remove-and-add steps of [Adopt it](adopt.md#update-the-harness) ran       |
+| A fixture another workspace's test imports             | `knip-production` reported its export as unused                        | `check ci` passed every step it ran                                           |
+| A broken script and failing test in the root `scripts` | no step reported them                                                  | [the `scripts` shape](scripts.md) failed in lint, types, layout and its tests |
+| A session started in the folder above the repository   | no hook ran                                                            | [the hooks of that folder](parent-folder.md) judged it                        |
+
+- The folder of repositories held four with the harness, three of them at the earlier version, and
+  one without it. Through the hook command the folder's settings hold: a write of `.env`, a badly named
+  file in a repository on the earlier harness, an unlock after `cd mono`, and an unlock and a force push
+  behind a pattern or a variable were denied; a write outside every repository and a force push in the
+  repository without the harness passed; a file a hidden command wrote was reported after the command
+  and at the end of the turn; the session start held the code index of all four.
+- A Claude Code 2.1.352 session started in that folder was denied the write of `.env` in a repository
+  with the harness's own message, and wrote a file beside the repositories.
+- Not run: Codex in the folder above; the squash update against GitHub, which ran against a local
+  copy of the branch; a production file that imports another package's fixture entry, which no step
+  reports; a fresh create-turbo project.

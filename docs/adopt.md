@@ -22,6 +22,8 @@ There are two ways in. A new project starts from this template. An existing proj
 | Makerkit project                                 | [A Makerkit project](makerkit.md)                   |
 | PocketBase backend beside a Next.js app          | [A PocketBase backend](pocketbase.md)               |
 | Postgres through Drizzle (app, service, package) | [Postgres with Drizzle](drizzle.md)                 |
+| The root `scripts/` of a monorepo                | [A monorepo's scripts](scripts.md)                  |
+| A folder that holds several repositories         | [A folder of repositories](parent-folder.md)        |
 
 Each guide also starts from nothing: it names the command that creates such a project, and then the
 numbered steps, as they were run on a fresh one. The guide for a Node command and service names none: it
@@ -68,6 +70,18 @@ the new harness and run init, both in your own terminal, since `tooling/harness/
 git switch -c harness-update
 git subtree pull --prefix=tooling/harness https://github.com/sladjanstojcic/next-harness.git harness --squash
 node tooling/harness/cli.ts init    # adds wiring the new version needs, refreshes the rules in AGENTS.md
+```
+
+A repository that merges pull requests by squash loses the record `git subtree add` left: the squashed
+commit does not carry it, and the pull stops with
+`fatal: can't squash-merge: 'tooling/harness' was never added.` There, every update removes the folder
+and adds it again in place of the pull, then installs before init:
+
+```sh
+git rm -r -q tooling/harness
+git commit -m "Remove the harness for its update"
+git subtree add --prefix=tooling/harness https://github.com/sladjanstojcic/next-harness.git harness --squash
+pnpm install
 ```
 
 Then run each install command init prints. It is the one step that is not a finding to fix, and
@@ -133,6 +147,17 @@ New rules, each a finding to fix:
   [the gates](gates.md#before-a-push-and-in-ci). `legacy init` records none of them.
 - **ESLint 10:** `eslint-version`, described above, in each workspace on ESLint except a package
   without `src/`.
+
+New abilities, each one optional:
+
+- **Root `scripts/` in a monorepo:** the `scripts` shape gives the folder its own lint, type check and
+  tests ([A monorepo's scripts](scripts.md)). Without it no step checks that folder.
+- **A session started one folder up:** `init --parent-folder` writes the hooks into the folder above
+  the repository ([A folder of repositories](parent-folder.md)).
+- **A fixture other workspaces test with:** a package exposes it through an entry of its own, and the
+  tests that import it count as its callers ([Packages](packages.md#a-stand-in-other-workspaces-test-with)).
+- **Init's install line** names `vitest` for a workspace whose `package.json` does not list it: with
+  Vitest only at the root, knip reported the tests and `@vitest/coverage-v8` as unused.
 
 `knip-production` runs knip without the tests. It starts from the entries marked with `!` and from
 those Knip finds by itself, such as the file the `start` script runs. The presets mark theirs. An entry

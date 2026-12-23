@@ -158,6 +158,9 @@ shrink. `node tooling/harness/cli.ts legacy prune` takes the files with no findi
   app's build and runtime errors, its routes and its logs.
 - **Codex:** trust the project's `.codex/` configuration and review the hooks in `/hooks`. In a linked
   git worktree Codex skips project hooks, so run `pnpm codex:hooks` once to install them at user level.
+- **A session started one folder up,** in a folder that holds several repositories, reads no
+  repository's hooks. `node tooling/harness/cli.ts init --parent-folder` writes them into that folder:
+  [docs/parent-folder.md](docs/parent-folder.md).
 
 [AGENTS.md](AGENTS.md) is what the agent reads in this template: the shape, where each kind of code
 goes and when the checks run. Init writes the same rules into an adopting project's `AGENTS.md`, below
@@ -193,7 +196,8 @@ fixes the findings of `node tooling/harness/cli.ts check ci` on that branch, spl
 responsibility and never with an inline disable. Push and merge when the gate passes. What this version changed, and the moves it asks of
 Electron, client-server and PocketBase projects, are in
 [docs/adopt.md](docs/adopt.md#what-this-version-changed). A project that started
-from the template without the three subtree lines above runs them once in place of the pull:
+from the template without the three subtree lines above runs them once in place of the pull, and a
+repository that merges pull requests by squash removes and adds the folder at every update:
 [docs/adopt.md](docs/adopt.md#update-the-harness).
 
 An `e2e` or `pocketbase` entry without `tools` now gets ESLint and Prettier, except an `e2e` entry beside
