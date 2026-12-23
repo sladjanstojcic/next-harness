@@ -84,7 +84,8 @@ tests or scripts import is a `knip-production` finding. A task that adds an expo
 production caller. A fixture, `<name>.fixture.ts`, is test code: the knip presets list fixtures as entries
 that are not production entries, so this step reports neither the file nor its exports, and an export that
 only a fixture imports is a finding. In a package, an import by another workspace's test or fixture, or by
-any file of an e2e workspace such as a Playwright spec, is no production caller either. The Next preset lists the files in `scripts/` as entries that are not production
+any file of an e2e workspace such as a Playwright spec, is no production caller either, except of
+[an entry that is itself a fixture](packages.md#a-stand-in-other-workspaces-test-with). The Next preset lists the files in `scripts/` as entries that are not production
 entries, so this run leaves them out. As entries, they are not reported by default knip either:
 neither a script that nothing runs nor an unused export in one. The Done gate runs knip once, with the
 tests, so a caller that a later task adds does not block a turn, and `legacy init` does not record

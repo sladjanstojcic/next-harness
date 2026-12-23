@@ -64,6 +64,8 @@ Each folder of `src/` takes one area subfolder, named after its area, as in `src
   package preset: no cycles, a pure `src/domain/`, `src/server/` internals reached only through
   `src/server.ts`, and `src/index.ts` never reaching server code. Knip takes the files the package's
   `exports` point at as entries and reports one of their exports that no workspace imports.
+- A fixture the package exposes through an entry of its own is
+  [a stand-in other workspaces test with](#a-stand-in-other-workspaces-test-with).
 - ESLint, Prettier, tsc and Vitest run in each package's folder. Init writes
   `harnessEslint({ root: import.meta.dirname, layout: "package" })` there, or prints that line for a
   config the package already has, as create-turbo's `packages/ui/eslint.config.mjs`. With that layout the
@@ -130,3 +132,26 @@ from `apps/web`.
    workspace, and the printed commit message still says "Add the harness"; use your own.
 
 The check then has 35 lines, eight of them for `packages/pricing`.
+
+## A stand-in other workspaces test with
+
+A fake that the tests of several workspaces share, such as a canned reply of the package's API, is a
+fixture of the package. It sits beside the code it stands in for, and an entry of its own in `exports`
+exposes it:
+
+```json
+"exports": { ".": "./src/index.ts", "./testing": "./src/domain/agent.fixture.ts" }
+```
+
+```ts
+import { agentReply } from "@acme/contract/testing";
+```
+
+- A fixture is test code, so its callers are tests: for an entry that is a fixture, `knip-production`
+  counts the names another workspace's test or fixture imports. An export of it that no test imports
+  is still a finding.
+- Import the names one by one. An `import * as` of the entry from a test counts for none of them.
+- Before this, the step reported every export of such an entry, since only tests import it:
+  `packages/contract/src/domain/agent.fixture.ts:4 knip-production — unused export agentReply`.
+- Not judged: a production file of another workspace that imports the entry. Inside one workspace
+  `not-to-test` reports production code that imports a fixture; across workspaces no step does.
