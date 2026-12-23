@@ -164,6 +164,20 @@ describe("dependency-cruiser, knip and jscpd in a package (create-turbo in minia
     expect(used(nested.root, false)).toEqual(["Price", "fromService", "fromSpec"]);
   });
 
+  it("counts another workspace's test as the caller of an entry that is a fixture, by the names it takes", () => {
+    const manifest = { name: "@repo/billing", exports: { ".": "./src/index.ts", "./testing": "./src/domain/price.fixture.ts" } };
+    const repo = turboRepo({
+      "packages/billing/package.json": `${JSON.stringify(manifest)}\n`,
+      "packages/billing/src/domain/price.fixture.ts": "export const fakePrice = { cents: 1 };\nexport const unused = 2;\n",
+      "apps/web/modules/pricing/price.test.ts":
+        'import type { Price } from "@repo/billing";\nimport { fakePrice } from "@repo/billing/testing";\nexport const p: Price = fakePrice;\n',
+      "apps/web/modules/pricing/all.test.ts": 'import * as testing from "@repo/billing/testing";\nexport const all = testing;\n',
+    });
+    const used = importedFromPackage(repo.root, BILLING, resolveHarness(repo.root));
+    expect([...(used.get("src/domain/price.fixture.ts") ?? [])]).toEqual(["fakePrice"]);
+    expect([...(used.get("src/index.ts") ?? [])]).toEqual(["Price"]);
+  });
+
   it("reads what other workspaces import from a package's entries, by name, through its exports", () => {
     const repo = turboRepo({
       "apps/docs/modules/a/index.ts": 'import * as billing from "@repo/billing/server";\nexport const a = billing;\n',

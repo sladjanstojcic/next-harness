@@ -68,7 +68,9 @@ function importedNames(source: ts.SourceFile, record: Recorder): void {
  * What the rest of the repository imports from a package's public entries: entry file, relative to the package, to the
  * names taken from it. Knip runs inside the package and cannot see those imports, so the gate reads them here to tell an
  * export another workspace uses from one nobody uses. `production` leaves out the importers that are test code: tests,
- * fixtures and every file an e2e workspace owns among its `workspaces`, since a spec needs no test suffix.
+ * fixtures and every file an e2e workspace owns among its `workspaces`, since a spec needs no test suffix. An entry
+ * that is itself a fixture is a stand-in several workspaces' tests share: there a test is the caller, for the names it
+ * takes one by one.
  */
 export function importedFromPackage(root: string, workspacePath: string, production?: { workspaces: readonly WorkspaceEntry[] }): Map<string, Set<string>> {
   const used = new Map<string, Set<string>>();
@@ -81,14 +83,17 @@ export function importedFromPackage(root: string, workspacePath: string, product
   );
   const testCode = (file: string): boolean =>
     production !== undefined && (TEST_FILE.test(file) || workspaceOf(production.workspaces, file)?.entry.shape === "e2e");
-  const outside = listFiles(root).filter((candidate) => /\.[cm]?tsx?$/.test(candidate) && !candidate.startsWith(`${workspacePath}/`) && !testCode(candidate));
+  const outside = listFiles(root).filter((candidate) => /\.[cm]?tsx?$/.test(candidate) && !candidate.startsWith(`${workspacePath}/`));
   for (const candidate of outside) {
     const text = fs.readFileSync(path.join(root, candidate), "utf8");
     if (!text.includes(name)) continue;
+    const fromTest = testCode(candidate);
     importedNames(ts.createSourceFile(candidate, text, ts.ScriptTarget.Latest, false), (specifier, imported) => {
       if (specifier !== name && !specifier.startsWith(`${name}/`)) return;
       const entry = entryFile(exported, `.${specifier.slice(name.length)}`);
-      if (entry !== undefined) used.set(entry, (used.get(entry) ?? new Set()).add(imported));
+      // The gate matches names across entries, so a test's `import *` of a fixture entry must not count for the package's other exports.
+      if (entry === undefined || (fromTest && (!TEST_FILE.test(entry) || imported === ALL_NAMES))) return;
+      used.set(entry, (used.get(entry) ?? new Set()).add(imported));
     });
   }
   return used;
