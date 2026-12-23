@@ -6,9 +6,10 @@ parent: Adopt it
 
 # What init writes
 
-`node tooling/harness/cli.ts init [--starter] [--codex-user] [--force]` is safe to run again. It keeps
+`node tooling/harness/cli.ts init [--starter] [--codex-user] [--parent-folder] [--force]` is safe to run again. It keeps
 other keys and hooks, refuses changed harness wiring unless `--force` is given, and never replaces a
-config the project already has. An event whose settings hold no harness hook, such as one a newer harness
+config the project already has. `--parent-folder` also writes the hooks into the folder above the
+repository, for sessions started there: see [A folder of repositories](parent-folder.md). An event whose settings hold no harness hook, such as one a newer harness
 registers or one whose harness hook was removed by hand, gets it without `--force`, as in
 `updated .claude/settings.json: harness hooks added in PostToolUseFailure, 1 other hook entry kept`.
 A package script of your own under a harness name, such as `check` or
