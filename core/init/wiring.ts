@@ -25,8 +25,12 @@ function hooksBlock(command: string, editMatcher: string, failureEvent: boolean)
   };
 }
 
-export const CLAUDE_HOOKS = hooksBlock(CLAUDE_COMMAND, "Edit|Write|NotebookEdit", true);
-export const CODEX_HOOKS = hooksBlock(CODEX_COMMAND, "apply_patch", false);
+/** The hook entries of each client for one command; the parent folder's settings hold the same entries with their own command. */
+export const claudeHooks = (command: string) => hooksBlock(command, "Edit|Write|NotebookEdit", true);
+export const codexHooks = (command: string) => hooksBlock(command, "apply_patch", false);
+
+export const CLAUDE_HOOKS = claudeHooks(CLAUDE_COMMAND);
+export const CODEX_HOOKS = codexHooks(CODEX_COMMAND);
 
 export const CODEX_CONFIG = "[features]\nhooks = true\n";
 

@@ -7,7 +7,7 @@ const INSTALL_COMMAND =
   /^[ \t]*(?:cd[ \t]+[\w@./:=^~-]+[ \t]*&&[ \t]*)?(?:corepack[ \t]+)?(?:pnpm|npm)[ \t]+(?:install|i|ci)(?:[ \t]+--(?:frozen-lockfile|prefer-offline|offline|no-audit|no-fund|silent|ignore-scripts|loglevel=[a-z-]+|reporter=[a-z-]+))*[ \t]*$/;
 const INSTALL_HINT = "Harness dependencies are missing: run `pnpm install --frozen-lockfile` and `pnpm run prepare` before other tool calls.";
 const USAGE =
-  "Usage: hook <claude|codex> | check <fast|done|ci> [paths…] | audit | blocks [--false <id> [note…]] | legacy <init|prune> | upstream sync [<git ref>] | init [--force] [--codex-user] [--starter] | lock | unlock";
+  "Usage: hook <claude|codex> | check <fast|done|ci> [paths…] | audit | blocks [--false <id> [note…]] | legacy <init|prune> | upstream sync [<git ref>] | init [--force] [--codex-user] [--parent-folder] [--starter] | lock | unlock";
 
 /** Where the CLI reads a hook event and writes its output; the process's own streams outside tests. */
 interface CliIo {
@@ -117,6 +117,16 @@ async function hookCommand(mode: "claude" | "codex", input: unknown, root: strin
   return response.exitCode;
 }
 
+/** A hook of a session started in the folder above the repository: the checkout each event is about judges it. */
+async function relayCommand(mode: string | undefined, input: unknown, io: CliIo): Promise<number> {
+  if (mode !== "claude" && mode !== "codex") throw new Error(USAGE);
+  const { relayEvent } = await import("./core/parent-folder/relay.ts");
+  const answer = await relayEvent(mode, input);
+  io.stdout(answer.stdout);
+  io.stderr(answer.stderr);
+  return answer.code;
+}
+
 async function checkCommand(mode: "fast" | "done" | "ci", paths: string[], root: string, io: CliIo): Promise<number> {
   const result = await runGate(mode, root, paths, io);
   if (result.report) io.stdout(`${result.report}\n`);
@@ -164,6 +174,13 @@ async function initCommand(flags: string[], root: string, io: CliIo): Promise<nu
       `Codex user hooks: ${String(user.added)} added in ${user.file}. They run only inside linked git worktrees; review them once in Codex with /hooks.\n`,
     );
   }
+  if (result.ok && flags.includes("--parent-folder")) {
+    const { installParentHooks } = await import("./core/parent-folder/install.ts");
+    const written = installParentHooks(root).join(" and ");
+    io.stdout(
+      `Parent folder hooks: written in ${written}. A session started in ${path.dirname(root)} is judged in each repository there that holds the harness.\n`,
+    );
+  }
   for (const line of result.closing) io.stdout(`${line}\n`);
   return result.ok ? 0 : 1;
 }
@@ -180,7 +197,7 @@ async function lockCommand(command: "lock" | "unlock", root: string, io: CliIo):
   return 0;
 }
 
-const INIT_FLAGS = new Set(["--force", "--codex-user", "--starter"]);
+const INIT_FLAGS = new Set(["--force", "--codex-user", "--parent-folder", "--starter"]);
 
 /** The commands that set the harness up or change its state, rather than judge the code. */
 async function setupCommand([command, mode, ...paths]: string[], root: string, io: CliIo): Promise<number> {
@@ -221,6 +238,8 @@ export async function runCli(args: string[], cwd: string, io: CliIo): Promise<nu
     if (command === "hook") {
       input = JSON.parse(io.readInput());
       preTool = typeof input === "object" && input !== null && "hook_event_name" in input && input.hook_event_name === "PreToolUse";
+      // The session's folder is no checkout there, so the relay runs before one is resolved.
+      if (args[2] === "--parent-folder") return await relayCommand(args[1], input, io);
     }
     const root = command === "hook" ? hookRoot(cwd, input) : resolveRoot(cwd);
     if (command === "hook" || command === "check" || command === "audit") (await import("./config.ts")).loadConfig(root);
