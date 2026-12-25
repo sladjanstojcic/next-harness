@@ -177,16 +177,23 @@ browser tests get its values under the names the field maps, and the stack is re
 when they end. A stack that does not start is the finding `e2e-database-failed`, and the app's build
 and browser tests do not run.
 
-The browser tests of a root Next app take two values from the environment. `E2E_ONLY`, a
-comma-separated list of test files such as `e2e/sign-in.test.ts,e2e/smoke.test.ts`, runs those files
-alone. With `CI` set, the run also writes `test-results/report.json`. The template's
-`.github/workflows/check.yml` uses both to repeat only what failed: after the gate it records the
-files with a failed test, and a `plan` job in the next run reads that record from the run of the
-commit before. When every browser test ran there and some failed, the next commit runs the failed
-files alone, with every other check in full. After a run that passed, was cut short, left tests
-that did not run or left no record, the whole suite runs. So a fix can break a browser test
-that is not repeated, and the next commit that runs the whole suite reports it. A project with its own
-`playwright.config.ts` keeps both values when it builds on `harnessPlaywright()` and sets no
+After a run of the browser tests in which every test ran and some failed, the next `check ci` in
+the same checkout runs the failed files alone, with every other check in full, and says so in a
+line such as `playwright: repeating only what failed in the last run (e2e/sign-in.test.ts)`. Once
+they pass, the run after that takes the whole suite again. A run that was cut short, a run on
+another branch, a record more than a day old and a failed file that is gone all mean the whole
+suite. The gate reads which files failed from `test-results/report.json`, which the Playwright
+preset writes under the gate, and keeps its record beside it in `test-results/e2e-failed.json`.
+So a fix can break a browser test that is not repeated, and the next run of the whole suite
+reports it; where that matters, `E2E_ONLY= pnpm check` runs the whole suite now. `E2E_ONLY` also
+takes a comma-separated list of test files, such as
+`E2E_ONLY=e2e/sign-in.test.ts,e2e/smoke.test.ts`, and runs those alone; with it set, the record is
+not read.
+
+On a fresh CI machine there is no last run. The template's `.github/workflows/check.yml` therefore
+keeps the record as an artifact named `browser-tests` and, before the gate, fetches the one from
+the run of the commit before, which needs `actions: read`. A project with its own
+`playwright.config.ts` keeps all of this when it builds on `harnessPlaywright()` and sets no
 `testMatch` or `reporter` of its own.
 
 A format or lint finding on a file git ignores never counts, in the gates or in `legacy init`; a
