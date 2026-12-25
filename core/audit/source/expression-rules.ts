@@ -40,9 +40,14 @@ function rawError(node: ts.Node): boolean {
   return false;
 }
 
-/** `process.env.NEXT_PUBLIC_*` read directly, which Next inlines at build time, in a profile that allows it. */
-function isPublicRead(profile: ContentProfile, env: ts.Node): boolean {
-  return profile.publicEnvAllowed === true && property(env.parent)?.name.startsWith("NEXT_PUBLIC_") === true;
+/**
+ * A read Next inlines at build time: `process.env.NEXT_PUBLIC_*` in a profile that allows it, or
+ * `process.env.NEXT_RUNTIME` in `instrumentation.ts`, where Next's guide checks it so the edge build skips Node code.
+ */
+function isPublicRead(profile: ContentProfile, env: ts.Node, path: string): boolean {
+  const name = property(env.parent)?.name;
+  if (name === "NEXT_RUNTIME" && /(?:^|\/)instrumentation\.ts$/.test(path)) return true;
+  return profile.publicEnvAllowed === true && name?.startsWith("NEXT_PUBLIC_") === true;
 }
 
 /** Rules on single expressions: reads of process.env, raw error text and nondeterminism in a unit test. */
@@ -57,7 +62,7 @@ export function expressionFindings(file: string, path: string, profile: ContentP
   const checkDeterminism = TEST_FILE.test(file) && !integration && !seedMarkers.some((marker) => source.text.includes(marker));
   const visit = (node: ts.Node): void => {
     const access = property(node);
-    if (profile && checkEnvironment && access?.name === "env" && isName(access.object, "process") && !isPublicRead(profile, node)) {
+    if (profile && checkEnvironment && access?.name === "env" && isName(access.object, "process") && !isPublicRead(profile, node, path)) {
       add("env-access", message(profile, "envAccess"), node);
     }
     const errorString = ts.isCallExpression(node) && isName(node.expression, "String") && node.arguments.some(rawError);
