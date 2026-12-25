@@ -75,3 +75,20 @@ describe("type-only imports in client components", () => {
     }
   });
 });
+
+describe("NEXT_RUNTIME reads", () => {
+  const rules = (file: string, source: string) =>
+    auditSource(makeRepo().root, { file, path: file, profile: nextModules.content }, source).map(({ rule }) => rule);
+
+  it("pass in instrumentation.ts, where Next's guide checks the runtime", () => {
+    expect(rules("src/instrumentation.ts", 'export const node = process.env.NEXT_RUNTIME === "nodejs";\n')).toEqual([]);
+  });
+
+  it("stay env-access in any other file", () => {
+    expect(rules("src/modules/a/components/x.tsx", 'export const node = process.env.NEXT_RUNTIME === "nodejs";\n')).toEqual(["env-access"]);
+  });
+
+  it("do not open other variables in instrumentation.ts", () => {
+    expect(rules("src/instrumentation.ts", "export const url = process.env.DATABASE_URL;\n")).toEqual(["env-access"]);
+  });
+});
