@@ -213,8 +213,8 @@ export const electronBuild = (dir: string): ToolStep => check(dir, "build", "ele
 export const viteBuild = (dir: string): ToolStep => check(dir, "build", "vite", ["build"], 600_000);
 
 /** The browser tests. A failing run is reported by the end of Playwright's report, where it names the failed tests. */
-export const playwright = (dir: string): ToolStep => ({
-  ...check(dir, "playwright", "playwright", ["test"], 300_000),
+export const playwright = (dir: string, minutes = 5): ToolStep => ({
+  ...check(dir, "playwright", "playwright", ["test"], minutes * 60_000),
   explain: explainRun("Playwright"),
   reportsOnStdout: true,
 });

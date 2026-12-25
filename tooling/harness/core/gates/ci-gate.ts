@@ -238,10 +238,10 @@ async function nextBuildPhase({ directory, harness, record, run, skip }: CiRun, 
       }
     }
     // The build reads the same database as the browser tests, since a prerendered page holds its data.
-    const step = (tool: ToolStep, only = {}): ToolStep => ({ ...tool, env: { ...database?.env, ...only } });
+    const tests = (only = {}): ToolStep => ({ ...playwright(dir, harness.config.e2eMinutes), env: { ...database?.env, ...only } });
     try {
-      await run(workspace.path, [step(build(dir))]);
-      if (tested) await repeatFailed(directory, { path: workspace.path, dir }, skip, (only) => run(workspace.path, [step(playwright(dir), only)]));
+      await run(workspace.path, [{ ...build(dir), env: { ...database?.env } }]);
+      if (tested) await repeatFailed(directory, { path: workspace.path, dir }, skip, (only) => run(workspace.path, [tests(only)]));
       else skip(`${workspace.path === "" ? "playwright" : `playwright (${workspace.path})`}: skipped`);
     } finally {
       await database?.stop();

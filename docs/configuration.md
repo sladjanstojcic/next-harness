@@ -161,6 +161,10 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
   },
   ```
 
+- **`e2eMinutes`** is how long the gate gives one run of the browser tests, from 1 to 30 minutes.
+  Without it a run has five minutes, after which the gate stops it and the step fails. Set it for a
+  suite that needs longer, such as `e2eMinutes: 25`.
+
 ## How a workspace's tools run
 
 - Each workspace's tools run in its own folder, once per gate, and findings name git-root paths.
