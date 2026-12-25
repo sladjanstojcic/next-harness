@@ -56,6 +56,7 @@ export function childEnvironment(root: string): NodeJS.ProcessEnv {
     "TZ",
     "USER",
     "SMOKE_PORT",
+    "E2E_ONLY",
     ...declared,
     ...Object.keys(process.env).filter((key) => key.startsWith("NEXT_PUBLIC_")),
   ]);

@@ -10,6 +10,7 @@ import { lintConfigFindings } from "../hooks/lint-config-guard.ts";
 import { type Applied, appliedUnknown, holdsAppliedMigrations, remoteApplied } from "../hooks/migration-guard.ts";
 import { resolveHarness, type Harness } from "../path-check.ts";
 import { E2E_TESTS } from "../../presets/e2e.ts";
+import { repeatFailed } from "../state/e2e-failed.ts";
 import { holdsIgnored } from "../state/git-ignore.ts";
 import { withGateLock } from "../state/run-lock.ts";
 import { stateDir } from "../state/state-file.ts";
@@ -226,11 +227,10 @@ async function checkPhase(
 async function nextBuildPhase({ directory, harness, record, run, skip }: CiRun, groups: WorkspaceTools[]): Promise<void> {
   for (const { workspace, dir } of groups.filter((group) => buildsNext(group.workspace))) {
     const tested = fs.globSync(E2E_TESTS, { cwd: dir }).length > 0;
-    const config = harness.config.e2eDatabase;
     let database: E2eDatabase | undefined;
-    if (tested && config !== undefined) {
+    if (tested && harness.config.e2eDatabase !== undefined) {
       try {
-        database = await startE2eDatabase(directory, config);
+        database = await startE2eDatabase(directory, harness.config.e2eDatabase);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         await record(workspace.path === "" ? "e2e-database" : `e2e-database (${workspace.path})`, () => [{ rule: "e2e-database-failed", file: "", message }]);
@@ -238,10 +238,10 @@ async function nextBuildPhase({ directory, harness, record, run, skip }: CiRun, 
       }
     }
     // The build reads the same database as the browser tests, since a prerendered page holds its data.
-    const env = database === undefined ? {} : { env: database.env };
+    const step = (tool: ToolStep, only = {}): ToolStep => ({ ...tool, env: { ...database?.env, ...only } });
     try {
-      await run(workspace.path, [{ ...build(dir), ...env }]);
-      if (tested) await run(workspace.path, [{ ...playwright(dir), ...env }]);
+      await run(workspace.path, [step(build(dir))]);
+      if (tested) await repeatFailed(directory, { path: workspace.path, dir }, skip, (only) => run(workspace.path, [step(playwright(dir), only)]));
       else skip(`${workspace.path === "" ? "playwright" : `playwright (${workspace.path})`}: skipped`);
     } finally {
       await database?.stop();

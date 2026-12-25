@@ -3,8 +3,8 @@ import { call, member, toolLoader } from "./workspace/load-tool.ts";
 
 /**
  * Playwright for a root Next workspace, run from its folder: the browser tests in e2e/ against `next start` on SMOKE_PORT.
- * E2E_ONLY, a comma-separated list of test files, runs those alone: the workflow names there the files that failed in
- * the run before. In CI the run also writes E2E_REPORT.
+ * E2E_ONLY, a comma-separated list of test files, runs those alone: the gate names there the files that failed in its
+ * last run. Under the gate, which sets CI, the run also writes E2E_REPORT, where the gate reads which files failed.
  */
 export function harnessPlaywright(dir = process.cwd()): unknown {
   const playwright = toolLoader(dir)("@playwright/test");
