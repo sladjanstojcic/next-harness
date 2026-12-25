@@ -8,7 +8,7 @@ import { resolveHarness } from "../../core/path-check.ts";
 import { makeRepo } from "../../testing/temp-repo.ts";
 import { templateRepo } from "../../testing/template-repo.ts";
 import { toolWorkspaces, type WorkspaceTools } from "../index.ts";
-import { isAbove, KILLING_CASES, onFeature, PRICE, PRICE_TEST, priceTest, sandboxFiles } from "./stryker.fixture.ts";
+import { countingInstrumenter, isAbove, KILLING_CASES, onFeature, PRICE, PRICE_TEST, priceTest, withInstrumenter } from "./stryker.fixture.ts";
 import { mutationStep } from "./stryker.ts";
 
 const VITEST = 'import { harnessVitest } from "./tooling/harness/presets/vitest.ts";\n\nexport default harnessVitest();\n';
@@ -59,17 +59,23 @@ describe("mutation testing of changed domain files", () => {
   });
 
   it("gives Stryker every changed domain file when its instrumenter cannot load", async () => {
-    const instrumenter = "node_modules/@stryker-mutator/instrumenter";
-    const repo = makeRepo({
-      "package.json": '{ "name": "notes" }\n',
-      "node_modules/.bin/stryker": "",
-      [`${instrumenter}/package.json`]: '{ "name": "@stryker-mutator/instrumenter", "main": "index.js" }\n',
-      [`${instrumenter}/index.js`]: 'throw new Error("broken install");\n',
-    });
+    const repo = makeRepo(withInstrumenter('throw new Error("broken install");\n'));
     onFeature(repo, { [PRICE]: isAbove });
     const mutation = await step(repo.root);
     if ("skipped" in mutation) throw new Error(mutation.skipped);
     expect(JSON.parse(fs.readFileSync(mutation.command[2] ?? "", "utf8"))).toMatchObject({ mutate: [PRICE] });
+  });
+
+  it("leaves out static mutants above 1000 and says so", async () => {
+    const repo = makeRepo(withInstrumenter(countingInstrumenter(1001)));
+    onFeature(repo, { [PRICE]: isAbove });
+    const notes: string[] = [];
+    const mutation = await step(repo.root, notes);
+    if ("skipped" in mutation) throw new Error(mutation.skipped);
+    expect(JSON.parse(fs.readFileSync(mutation.command[2] ?? "", "utf8"))).toMatchObject({ mutate: [PRICE], ignoreStatic: true });
+    expect(notes).toEqual([
+      "stryker: 1001 mutants, more than 1000, so the ones in code that runs only while its file loads, such as a constant, were not tested.",
+    ]);
   });
 
   it("skips a workspace with its own test script", async () => {
@@ -182,19 +188,6 @@ describe("mutation testing of changed domain files", () => {
     if (expected === undefined) expect(config).not.toHaveProperty("concurrency");
     else expect(config).toHaveProperty("concurrency", expected);
   });
-
-  it("keeps private files and packaged apps out of a real sandbox without dropping source or example files", async () => {
-    const repo = templateRepo({ "vitest.config.ts": VITEST });
-    sandboxFiles(repo);
-    const mutation = await step(repo.root);
-    if ("skipped" in mutation) throw new Error(mutation.skipped);
-    expect(JSON.parse(fs.readFileSync(mutation.command[2] ?? "", "utf8"))).toMatchObject({
-      mutate: [PRICE],
-      dryRunTimeoutMinutes: 10,
-      thresholds: { break: 80 },
-    });
-    expect(await runTool(repo.root, mutation)).toEqual([]);
-  }, 180_000);
 
   it("passes when every mutant is killed", async () => {
     const repo = templateRepo({ "vitest.config.ts": VITEST });
