@@ -15,6 +15,8 @@ export function harnessPlaywright(dir = process.cwd()): unknown {
   return call(member(playwright, "defineConfig"), [
     {
       testMatch: only.length > 0 ? only : E2E_TESTS,
+      // An interrupted mutation run leaves a copy of the project, its browser tests included, in the harness's state folder there.
+      testIgnore: "**/.git/**",
       forbidOnly: Boolean(process.env.CI),
       reporter: process.env.CI ? [["list"], ["json", { outputFile: E2E_REPORT }]] : "list",
       use: { baseURL, trace: "retain-on-failure" },

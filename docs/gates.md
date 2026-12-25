@@ -100,6 +100,15 @@ applications under `dist/` would otherwise be copied on each restart. The sandbo
 instrumented Vitest run has ten minutes within the step's deadline of one hour. That deadline is longer than
 the twenty minutes the tests get, because a changed tree starts a fresh run, so after each commit every mutant runs
 again; on an Electron app of 9,500 mutants that took 49 minutes.
+
+When the changed files hold more than 1000 mutants, the run leaves out the static ones: mutants in code that runs
+only while its file loads, such as a constant or a table of prices. Stryker runs every related test again for
+each of them. The report then says how many mutants there were and that these were not tested. They do not count towards the
+80 %. A smaller change has them tested as before.
+
+A run stopped at its deadline leaves its sandbox in the state folder. The next run removes it, and the
+Playwright preset ignores `.git`, so the browser tests copied there never run.
+
 On hosts with up to 16 GiB of RAM, Stryker uses at most three workers and never more than the
 available CPUs. On larger hosts Stryker chooses the worker count.
 

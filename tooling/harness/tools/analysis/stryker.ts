@@ -48,14 +48,15 @@ const instrumenterModule = z.object({
 });
 const instrumented = z.object({ mutants: z.array(z.object({ fileName: z.string() })) });
 
-/** The files Stryker's own instrumenter finds at least one mutant in; undefined when the instrumenter cannot run. */
-async function withMutants(dir: string, files: readonly string[]): Promise<string[] | undefined> {
+/** The files Stryker's own instrumenter finds at least one mutant in, and how many it finds; undefined when the instrumenter cannot run. */
+async function withMutants(dir: string, files: readonly string[]): Promise<{ files: string[]; mutants: number } | undefined> {
   try {
     const { Instrumenter } = instrumenterModule.parse(toolLoader(dir, "@stryker-mutator/core")("@stryker-mutator/instrumenter"));
     const sources = files.map((name) => ({ name, content: fs.readFileSync(path.join(dir, name), "utf8"), mutate: true }));
     const result = await new Instrumenter(QUIET).instrument(sources, { plugins: null, excludedMutations: [], ignorers: [] });
-    const counted = new Set(instrumented.parse(result).mutants.map(({ fileName }) => fileName));
-    return files.filter((file) => counted.has(file));
+    const { mutants } = instrumented.parse(result);
+    const counted = new Set(mutants.map(({ fileName }) => fileName));
+    return { files: files.filter((file) => counted.has(file)), mutants: mutants.length };
   } catch {
     // Stryker then gets every changed file, so a broken install fails loudly in its own run.
     return undefined;
@@ -82,7 +83,12 @@ function survivors(dir: string, reportFile: string): Finding[] {
  * the Vitest preset at `../../tooling/`, resolves as it does in the checkout.
  */
 function sandboxParent(state: string, root: string, workspacePath: string): string {
-  if (workspacePath === "") return path.join(state, "tmp");
+  if (workspacePath === "") {
+    const parent = path.join(state, "tmp");
+    // A run stopped at its deadline leaves its sandbox here.
+    fs.rmSync(parent, { recursive: true, force: true });
+    return parent;
+  }
   let mirror = path.join(state, "root");
   // Removes the links themselves, never what they point to.
   fs.rmSync(mirror, { recursive: true, force: true });
@@ -129,12 +135,23 @@ function incrementalFile(state: string, root: string, workspace: string, files: 
 // Electron app of 9,500 mutants that took 49 minutes, over the 20 minutes the tests get.
 const MUTATION_TIMEOUT_MS = 3_600_000;
 
+/**
+ * Above this many mutants a run leaves out the static ones, in code that runs only while its file loads. Each of those
+ * runs every related test again, so a large change would not finish in the step's hour.
+ */
+const STATIC_LIMIT = 1000;
+
 const stryker = {
   /**
    * Stryker on the given workspace-relative files, with its config, report and sandbox in the state dir. Below the
    * threshold every surviving mutant is a finding; at or above it the run passes and `onPass` receives the survivors.
    */
-  changed: (root: string, workspacePath: string, files: readonly string[], onPass: (survived: Finding[]) => void): ToolStep => {
+  changed: (
+    root: string,
+    workspacePath: string,
+    { files, ignoreStatic }: { files: readonly string[]; ignoreStatic: boolean },
+    onPass: (survived: Finding[]) => void,
+  ): ToolStep => {
     const dir = path.join(root, workspacePath);
     // Vitest finds no test related to a mutated file when the sandbox path passes through a symlink, as /var does on macOS.
     const state = path.join(fs.realpathSync(stateDir(dir)), NAME);
@@ -148,6 +165,7 @@ const stryker = {
       concurrency: os.totalmem() <= 16 * 1024 ** 3 ? Math.min(3, os.availableParallelism()) : undefined,
       plugins: ["@stryker-mutator/vitest-runner"],
       mutate: files,
+      ignoreStatic,
       incremental: true,
       incrementalFile: incrementalFile(state, root, workspacePath, files),
       // Stryker walks the filesystem independently of Git. Packaged macOS apps contain directory links that copyFile cannot copy.
@@ -216,10 +234,16 @@ export async function mutationStep(
     return [{ name: NAME, finding: { rule: `${NAME}-failed`, file: path.posix.join(workspace.path, "package.json"), message } }];
   }
   const counted = await withMutants(dir, changed);
-  if (counted?.length === 0) return [{ name: NAME, skipped: "no mutants in changed domain files" }];
+  if (counted?.mutants === 0) return [{ name: NAME, skipped: "no mutants in changed domain files" }];
   const name = workspace.path === "" ? NAME : `${NAME} (${workspace.path})`;
+  const ignoreStatic = counted !== undefined && counted.mutants > STATIC_LIMIT;
+  if (ignoreStatic) {
+    note(
+      `${name}: ${String(counted.mutants)} mutants, more than ${String(STATIC_LIMIT)}, so the ones in code that runs only while its file loads, such as a constant, were not tested.`,
+    );
+  }
   return [
-    stryker.changed(root, workspace.path, counted ?? changed, (survived) =>
+    stryker.changed(root, workspace.path, { files: counted?.files ?? changed, ignoreStatic }, (survived) =>
       note(
         `${name}: ${String(survived.length)} surviving mutant${survived.length === 1 ? "" : "s"}, at or above ${String(THRESHOLD)} % killed:\n${formatFindings(survived.map((finding) => ({ ...finding, file: path.posix.join(workspace.path, finding.file) })))}`,
       ),

@@ -54,3 +54,18 @@ export function sandboxFiles(repo: RepoFixture): void {
     repo.write(file, "SAMPLE=1\n");
   }
 }
+
+/** The files of a project whose installed Stryker instrumenter is `source`. */
+export function withInstrumenter(source: string): Record<string, string> {
+  const instrumenter = "node_modules/@stryker-mutator/instrumenter";
+  return {
+    "package.json": '{ "name": "notes" }\n',
+    "node_modules/.bin/stryker": "",
+    [`${instrumenter}/package.json`]: '{ "name": "@stryker-mutator/instrumenter", "main": "index.js" }\n',
+    [`${instrumenter}/index.js`]: source,
+  };
+}
+
+/** An instrumenter that finds `count` mutants in the first file it gets. */
+export const countingInstrumenter = (count: number): string =>
+  `exports.Instrumenter = class { async instrument([{ name }]) { return { mutants: Array(${String(count)}).fill({ fileName: name }) }; } };\n`;

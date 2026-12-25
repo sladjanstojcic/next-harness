@@ -5,6 +5,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 interface Config {
   testMatch: string | string[];
+  testIgnore: string;
   reporter: unknown;
   forbidOnly: boolean;
   use: { baseURL: string };
@@ -36,6 +37,7 @@ describe("harnessPlaywright", () => {
     vi.stubEnv("CI", undefined);
     const local = harnessPlaywright() as Config;
     expect(local.testMatch).toBe("e2e/**/*.test.ts");
+    expect(local.testIgnore).toBe("**/.git/**");
     expect(local.reporter).toBe("list");
     vi.stubEnv("CI", "1");
     expect((harnessPlaywright() as Config).reporter).toEqual([["list"], ["json", { outputFile: "test-results/report.json" }]]);
