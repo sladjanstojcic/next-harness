@@ -177,6 +177,18 @@ browser tests get its values under the names the field maps, and the stack is re
 when they end. A stack that does not start is the finding `e2e-database-failed`, and the app's build
 and browser tests do not run.
 
+The browser tests of a root Next app take two values from the environment. `E2E_ONLY`, a
+comma-separated list of test files such as `e2e/sign-in.test.ts,e2e/smoke.test.ts`, runs those files
+alone. With `CI` set, the run also writes `test-results/report.json`. The template's
+`.github/workflows/check.yml` uses both to repeat only what failed: after the gate it records the
+files with a failed test, and a `plan` job in the next run reads that record from the run of the
+commit before. When every browser test ran there and some failed, the next commit runs the failed
+files alone, with every other check in full. After a run that passed, was cut short, left tests
+that did not run or left no record, the whole suite runs. So a fix can break a browser test
+that is not repeated, and the next commit that runs the whole suite reports it. A project with its own
+`playwright.config.ts` keeps both values when it builds on `harnessPlaywright()` and sets no
+`testMatch` or `reporter` of its own.
+
 A format or lint finding on a file git ignores never counts, in the gates or in `legacy init`; a
 tracked file always counts. A type error always counts, since Next reports a route's in the ignored
 `.next/types/`. A tool in a nested workspace reads no ignore file above it. So when git ignores

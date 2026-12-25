@@ -8,8 +8,37 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  # After a run in which every browser test ran and some failed, the next commit repeats the failed files alone.
+  # Any other run before it, such as one that passed, was cut short or left no record, means the whole suite.
+  plan:
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      only: ${{ steps.failed.outputs.only }}
+    steps:
+      - id: failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
+          WORKFLOW: ${{ github.workflow }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          only=
+          if [ -n "${BEFORE//0/}" ]; then
+            run=$(gh api "repos/$GH_REPO/actions/runs?head_sha=$BEFORE" --jq "[.workflow_runs[] | select(.name == \"$WORKFLOW\" and .event == \"$EVENT\")][0].id // empty" || true)
+            if [ -n "$run" ] && gh run download "$run" --name browser-tests --dir previous; then
+              grep -qx incomplete previous/failed || only=$(cat previous/failed)
+            fi
+          fi
+          echo "only=$only" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: plan
+    runs-on: ubuntu-latest
+    env:
+      E2E_ONLY: ${{ needs.plan.outputs.only }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -19,3 +48,17 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: node tooling/harness/cli.ts check ci
+      # What the plan of the next run reads: the files with a failed test, or that not every test ran.
+      - if: always()
+        run: |
+          mkdir browser-tests
+          jq -r '[.. | objects | select(has("specs")) | .specs[]] as $specs
+            | if (.errors | length) > 0 or any($specs[].tests[]; (.results | length) == 0 or any(.results[]; .status == "interrupted"))
+              then "incomplete" else [$specs[] | select(.ok | not) | .file] | unique | join(",") end' \
+            test-results/report.json > browser-tests/failed || echo incomplete > browser-tests/failed
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-tests
+          path: browser-tests
+          overwrite: true
