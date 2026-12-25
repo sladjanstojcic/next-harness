@@ -36,6 +36,8 @@ export interface HarnessConfig {
   remoteCommands?: string[];
   /** A fresh Supabase stack for the browser tests: the supabase workspace, and each app env name with its `supabase status` key. */
   e2eDatabase?: { supabase: string; env: Record<string, string> };
+  /** How many minutes the gate gives one run of the browser tests, for a suite that the five it has by default do not fit. */
+  e2eMinutes?: number;
 }
 
 /** Where a next-modules workspace keeps app/, modules/ and shared/: under src/, or at its own top. */
@@ -133,6 +135,7 @@ const schema = z.strictObject({
   e2eDatabase: z
     .strictObject({ supabase: workspacePath, env: z.record(z.string().regex(/^[A-Za-z_]\w*$/), z.string().regex(/^[A-Z][A-Z0-9_]*$/)) })
     .exactOptional(),
+  e2eMinutes: z.number().int().min(1).max(30).exactOptional(),
 });
 const e2eDatabaseNamed = (config: z.infer<typeof schema>): boolean =>
   config.workspaces.some((entry) => entry.shape === "supabase" && normalise(entry.path) === normalise(config.e2eDatabase?.supabase ?? ""));
