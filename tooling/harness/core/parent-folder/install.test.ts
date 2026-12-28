@@ -13,13 +13,13 @@ describe("parent folder hooks", () => {
     fs.writeFileSync(path.join(parent, ".claude/settings.json"), JSON.stringify({ model: "kept", hooks: { PreToolUse: [own] } }));
     const read = (file: string): unknown => JSON.parse(fs.readFileSync(path.join(parent, file), "utf8"));
     const relay = { hooks: [{ command: 'node "$CLAUDE_PROJECT_DIR/repo/tooling/harness/cli.ts" hook claude --parent-folder' }] };
-    expect(installParentHooks(repo.root)).toEqual([path.join(parent, ".claude/settings.json"), path.join(parent, ".codex/hooks.json")]);
+    expect(installParentHooks(repo.root)).toEqual({ written: [path.join(parent, ".claude/settings.json"), path.join(parent, ".codex/hooks.json")], kept: 1 });
     const claude = read(".claude/settings.json");
     expect(claude).toMatchObject({ model: "kept", hooks: { PreToolUse: [relay, relay, own] } });
     const codex = `node "${repo.root}/tooling/harness/cli.ts" hook codex --parent-folder`;
     expect(read(".codex/hooks.json")).toMatchObject({ hooks: { Stop: [{ hooks: [{ command: codex }] }] } });
     expect(fs.readFileSync(path.join(parent, ".codex/config.toml"), "utf8")).toContain("hooks = true");
-    installParentHooks(repo.root);
+    expect(installParentHooks(repo.root).kept).toBe(1);
     expect(read(".claude/settings.json")).toEqual(claude);
   });
 });

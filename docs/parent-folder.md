@@ -29,10 +29,12 @@ Without this flag or `--codex-user`, init writes nothing outside the repository.
 
 - `.claude/settings.json` and `.codex/hooks.json` in the folder above get the same hook entries a
   repository gets. Other hooks and other keys in those files stay.
-- A hook of your own there that passes the same events to the harness, such as a script written before
-  this flag existed, stays too, and init does not name it. Each event is then judged twice: in the run,
-  one denied write was logged twice in the block log and the end of a turn took 55 s, against 28 s with
-  the harness's entries alone, with the same verdicts. Remove that script's entries from both files.
+- A hook of your own there stays too, and init's line then ends with their count:
+  `5 other hook entries stay there: remove one that calls a harness, or every check runs twice.`
+- One that passes the same events to the harness, such as a script written before this flag existed,
+  makes each event judged twice: in the run, one denied write was logged twice in the block log and the
+  end of a turn took 55 s, against 28 s with the harness's entries alone, with the same verdicts. Remove
+  that script's entries from both files.
 - `.codex/config.toml` there gets `hooks = true` in its `[features]` table; its other settings stay.
 - Each entry calls the harness of the repository init ran in, with `--parent-folder` as its last word:
   `node "$CLAUDE_PROJECT_DIR/mono/tooling/harness/cli.ts" hook claude --parent-folder`. Codex gives a

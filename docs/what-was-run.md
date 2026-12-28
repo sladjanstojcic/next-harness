@@ -238,6 +238,9 @@ and kept the script's.
   the write, and the end of the turn blocked twice and gave up at the third, as the repair budget says.
 - A Claude Code session started in that folder showed one denial for the write of `.env`; the block log
   gained two entries, and the script was called for the session start, the prompt, the write and the stop.
+- Init has since counted the hooks it keeps. With five entries of the script in the folder's settings,
+  its line ended as below, on a second run too; with no other hook it ended as before.
+  `5 other hook entries stay there: remove one that calls a harness, or every check runs twice.`
 - The same day, steps 1 to 5 of [A new project](new-project.md) ran on a fresh clone with Chromium
   already installed: `pnpm check` passed its thirteen steps in 75 s, with `stryker` and
   `branch-coverage` skipped for a tree without changes.

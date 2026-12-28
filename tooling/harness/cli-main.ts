@@ -176,9 +176,14 @@ async function initCommand(flags: string[], root: string, io: CliIo): Promise<nu
   }
   if (result.ok && flags.includes("--parent-folder")) {
     const { installParentHooks } = await import("./core/parent-folder/install.ts");
-    const written = installParentHooks(root).join(" and ");
+    const { written, kept } = installParentHooks(root);
+    // A hook of the user's own that passes the same events on would judge each one a second time.
+    const others =
+      kept === 0
+        ? ""
+        : ` ${String(kept)} other hook ${kept === 1 ? "entry stays" : "entries stay"} there: remove one that calls a harness, or every check runs twice.`;
     io.stdout(
-      `Parent folder hooks: written in ${written}. A session started in ${path.dirname(root)} is judged in each repository there that holds the harness.\n`,
+      `Parent folder hooks: written in ${written.join(" and ")}. A session started in ${path.dirname(root)} is judged in each repository there that holds the harness.${others}\n`,
     );
   }
   for (const line of result.closing) io.stdout(`${line}\n`);
