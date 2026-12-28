@@ -219,3 +219,25 @@ reproduced on the harness as it was, then run again with the fix.
 - Not run: Codex in the folder above; the squash update against GitHub, which ran against a local
   copy of the branch; a production file that imports another package's fixture entry, which no step
   reports; a fresh create-turbo project.
+
+## A script of your own beside the parent-folder hooks
+
+Run on 2026-12-28 on the same VM, in a folder that holds one clone of this template. The folder's
+`.claude/settings.json` first held the entries of a script that passes each event to the repository's
+harness, as a project wrote one before `init --parent-folder` existed. Init then added its own entries
+and kept the script's.
+
+| One turn through the hook commands the folder's settings hold | Harness entries alone | With the script's entries |
+| ------------------------------------------------------------- | --------------------: | ------------------------: |
+| Hook commands per event                                       |                     1 |                         2 |
+| Entries in the block log for one denied write of `.env`       |                     1 |                         2 |
+| The check after a write of one file                           |                 5.8 s |           7.1 s and 8.0 s |
+| The end of a turn, three times                                |            27 to 30 s |                54 to 57 s |
+
+- The verdicts were the same both ways: the write was denied, the file with an `any` was reported after
+  the write, and the end of the turn blocked twice and gave up at the third, as the repair budget says.
+- A Claude Code session started in that folder showed one denial for the write of `.env`; the block log
+  gained two entries, and the script was called for the session start, the prompt, the write and the stop.
+- The same day, steps 1 to 5 of [A new project](new-project.md) ran on a fresh clone with Chromium
+  already installed: `pnpm check` passed its thirteen steps in 75 s, with `stryker` and
+  `branch-coverage` skipped for a tree without changes.

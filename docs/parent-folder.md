@@ -23,12 +23,16 @@ After its usual report, init prints where it wrote them:
 Parent folder hooks: written in /home/dev/t/.claude/settings.json and /home/dev/t/.codex/hooks.json. A session started in /home/dev/t is judged in each repository there that holds the harness.
 ```
 
-Without the flag, init writes nothing outside the repository.
+Without this flag or `--codex-user`, init writes nothing outside the repository.
 
 ## What it writes
 
 - `.claude/settings.json` and `.codex/hooks.json` in the folder above get the same hook entries a
   repository gets. Other hooks and other keys in those files stay.
+- A hook of your own there that passes the same events to the harness, such as a script written before
+  this flag existed, stays too, and init does not name it. Each event is then judged twice: in the run,
+  one denied write was logged twice in the block log and the end of a turn took 55 s, against 28 s with
+  the harness's entries alone, with the same verdicts. Remove that script's entries from both files.
 - `.codex/config.toml` there gets `hooks = true` in its `[features]` table; its other settings stay.
 - Each entry calls the harness of the repository init ran in, with `--parent-folder` as its last word:
   `node "$CLAUDE_PROJECT_DIR/mono/tooling/harness/cli.ts" hook claude --parent-folder`. Codex gives a
@@ -50,14 +54,16 @@ version.
   file in no checkout is not judged.
 - **A prompt and the end of a turn** go to every checkout: the turn may write to any of them, and each
   one judges the files the turn changed in it.
-- **The session start** gets the code index of each repository, under its folder's name.
+- **The session start** gets the code index of each repository, from its first working copy; with more
+  than one repository, each index sits under its folder's name.
 - **A shell command** is read by the checkout it runs in and by each one whose folder it names
   (`cd mono && ...`, `rm -rf mono/src`), with the same guards as in a session started there. A command
   whose text hides where it goes, with a variable, a pattern or a substitution (`$`, `*`, `?`, `[` or a
   backtick), is read by every checkout. Every checkout also records its files before each command and
   judges what changed in them after it, so a command is judged by what it wrote wherever it went.
 
-A session started inside a repository keeps using that repository's own settings.
+When more than one checkout objects to an event, the session gets the first one's answer, and the next
+shows once that is fixed. A session started inside a repository keeps using that repository's own settings.
 
 ## Limits
 
