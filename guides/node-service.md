@@ -28,7 +28,7 @@ src/
   `data/`. No `.tsx` anywhere.
 - `src/app/` holds `app.ts` and its test only. Each module mounts its own `routes.ts` in `app.ts`, one line each.
   `app.ts` and each `routes.ts` stay at most 80 lines (`thin-route`); logic moves into the module.
-- `src/backend/` is imported only from a module's `data/`, and with `import type` anywhere. It imports no module and
+- `src/backend/` is imported only from a module's `data/`, and with `import type` anywhere but `src/shared/`. It imports no module and
   nothing from `src/app/`. `src/shared/` imports no module, app or backend. A module is used from outside only through
   its `index.ts`. No React, no cycles.
 - No Node built-in in `src/app/`, in a module's `routes.ts`, `index.ts`, `types.ts` or `schemas.ts`, or in `domain/`.

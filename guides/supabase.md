@@ -21,7 +21,7 @@ templates/, snippets/   free layout
   you wrote in one prompt can no longer be edited from the next prompt on, though no database ran it.
 - Applying schema changes to a linked project is the user's step. These commands are denied:
   - `supabase db push` and `supabase link`
-  - `supabase migration up --linked`
+  - `supabase migration up --linked`, and `supabase db reset` with `--linked` or `--project-ref`
   - a package runner starting the `supabase:deploy` script
 - Leave the migration committed and ask the user to deploy.
 - Only `.gitkeep` may be hidden in the SQL folders.
