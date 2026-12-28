@@ -207,6 +207,8 @@ export const electronVite: Shape = {
   ...PLAIN_SHAPE,
   name: "electron-vite",
   moduleRoot: RENDERER,
+  sharedCode: (path) =>
+    path.startsWith(RENDERER) ? `${RENDERER}shared/lib/ or ${RENDERER}shared/components/` : "src/main/lib/, or src/shared/ when the renderer needs it too",
   ciAdvice: `Fix application code where it belongs: ${WHERE}`,
   topEntries,
   topEntryPattern: ELECTRON_CONFIGS,

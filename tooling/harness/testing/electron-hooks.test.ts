@@ -73,6 +73,12 @@ describe("the hooks in an electron-vite project (Desk App)", () => {
     },
   );
 
+  it("deny a write to generated shadcn code and name the renderer's shared/components/", async () => {
+    const outcome = await session(electronProject(DESK_APP)).before(`${R}/shared/ui/button.tsx`);
+    expect(outcome).toMatchObject({ kind: "deny", guard: "vendored-write" });
+    expect(outcome.reason).toContain(`customise in ${R}/shared/components/`);
+  });
+
   it("deny an older project's main-process area with a message that names the module", async () => {
     const outcome = await session(electronProject(DESK_APP)).before("src/main/notes/store.ts");
     expect(outcome.reason).toContain("a feature and its channel handlers belong in src/main/modules/<module>/ (handlers.ts, domain/, data/)");

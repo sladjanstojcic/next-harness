@@ -123,6 +123,7 @@ export const nodeService: Shape = {
   checkHidden: onlyGitkeepHidden(["src"], () => `Keep visible source files in src/; only .gitkeep may be hidden ${LAYOUT}`),
   checkPath,
   vendoredPattern: new RegExp(`^src/backend/[^/]+${GENERATED_TYPES.source}`),
+  sharedCode: () => "src/shared/lib/",
   folderGuidance: (folder) =>
     `${sharedLibAdvice(folder, "src/shared/lib/") ?? "Use one area subfolder in a module's domain/ or data/, or in src/backend/, or split a new src/modules/<module>/; code several modules use goes to src/shared/lib/"} ${LAYOUT}`,
   sameNameScope(path) {

@@ -33,6 +33,14 @@ describe("findDuplicateExports", () => {
     expect(auditChanged(repo.root, [selected])).toEqual([]);
   });
 
+  it("names the shape's own place for shared code: a service has no shared/components/", () => {
+    const config = 'export default { workspaces: [{ path: "apps/api", shape: "node-service" }], root: { entries: ["apps"] } };\n';
+    const [first, second] = ["apps/api/src/modules/a/domain/calculate-a.ts", "apps/api/src/modules/b/domain/calculate-b.ts"];
+    const repo = makeRepo({ "harness.config.ts": config, [first]: largeFunction("calculate", "value"), [second]: largeFunction("compute", "input") });
+    const [finding] = findDuplicateExports(repo.root, [second]);
+    expect(finding?.message.endsWith("put cross-module logic in src/shared/lib/.")).toBe(true);
+  });
+
   it("compares exports inside one workspace only: two apps are two programs", () => {
     const config = 'export default { workspaces: [{ path: "apps/*", shape: "next-modules" }], root: { entries: ["apps"] } };\n';
     const [web, docs, again] = ["apps/web/src/shared/lib/a.ts", "apps/docs/src/shared/lib/a.ts", "apps/web/src/shared/lib/b.ts"];

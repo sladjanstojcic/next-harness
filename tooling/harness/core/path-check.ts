@@ -53,6 +53,11 @@ export function sourceRootAt(harness: Harness, file: string): SourceRoot {
   return sourceRootOf(workspaceOf(harness.workspaces, file)?.entry);
 }
 
+/** The folder that holds a file's shared/: its shape's module root, or its source root. */
+export function sharedRootAt(harness: Harness, file: string): string {
+  return workspaceOf(harness.workspaces, file)?.entry.shapeImpl.moduleRoot ?? sourceRootAt(harness, file);
+}
+
 export function isVendoredIn(harness: Harness, file: string): boolean {
   const found = workspaceOf(harness.workspaces, file);
   if (found === undefined) return false;
