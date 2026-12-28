@@ -54,9 +54,9 @@ proxy.ts                request interception; instrumentation.ts and instrumenta
   Server code used across routes goes in `lib/server/`.
 - Need a Zod schema for one route → put it in the route's `_lib/schema/<name>.schema.ts`.
 - Need a helper → put it in the route's `_lib/`, or in `lib/` when routes share it.
-- Need environment values → read them through a Zod schema in `config/<name>.config.ts` and import the typed config
-  elsewhere. `proxy.ts`, `i18n/request.ts` and `lib/create-csp-response.ts` may read them too. `NEXT_PUBLIC_*` reads
-  stay allowed everywhere.
+- Need environment values → read them through a Zod schema in `config/<name>.config.ts`, directly in `config/`, and
+  import the typed config elsewhere. `proxy.ts`, `i18n/request.ts`, `lib/create-csp-response.ts` and `next.config.mjs`
+  may read them too. `NEXT_PUBLIC_*` reads stay allowed everywhere.
 - Need request interception → put it in `proxy.ts` at the app's top.
 - Need an error the user sees → log the driver error and throw an i18n key instead of raw error text.
 - Need translations → put them in `i18n/messages/<locale>/<namespace>.json`.

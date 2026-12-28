@@ -18,7 +18,8 @@ vitest.config.ts        optional
   rules: narrow the value with a type guard or a parser.
 - ESLint and the type check read this folder's own `tsconfig.json`. Its `include` names the scripts, never
   `eslint.config.ts` or `prettier.config.ts`, which import the harness.
-- The tests run in the gates only when the workspace names a `test` package script in `harness.config.ts`.
+- The gates run the `test` package script `harness.config.ts` names for this workspace. Without one they run Vitest
+  here when it is installed in this folder or one above it, and skip the tests otherwise.
 - The dependency rules, the unused-code check and the duplicate check do not run here.
 
 ## Where code goes

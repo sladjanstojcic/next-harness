@@ -8,7 +8,7 @@ package.json, tsconfig.json, README.md, vitest.config.ts
 src/
   types.ts, shared.ts
   components/           React components; up to two area subfolders
-  hooks/                flat, use-<name>.ts(x)
+  hooks/                flat, use-<name>.ts(x) and index.ts
   schema/<name>.schema.ts   Zod schemas; flat
   server/
     api.ts, <name>-server-actions.ts, <name>.service.ts   the files directly in server/
