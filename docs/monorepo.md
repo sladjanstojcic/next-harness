@@ -9,7 +9,8 @@ parent: Adopt it
 A monorepo gets one file, `harness.config.ts`, that says which folder has which shape. Each app is a
 workspace with its own shape; folders outside every workspace get only the root layout rules. A
 Node HTTP service beside the apps is a `node-service` workspace; [A Node service](node-service.md)
-shows one in a pnpm monorepo.
+shows one in a pnpm monorepo. The root `scripts/` folder is linted, type-checked and tested only as a
+`scripts` workspace of its own: [A monorepo's scripts](scripts.md).
 
 The steps below were run on a fresh create-turbo project: two Next.js apps and three packages. It
 reached a passing check in the twelve steps below, which run the 22 steps init printed, with
@@ -96,7 +97,7 @@ prints 22 steps for a create-turbo project. Without it init leaves out the two i
 for the starter files and the `turbo.json` step, and writes no starter files; running it again with
 `--starter` later is safe.
 
-Init also writes the harness's rules for the agent into `AGENTS.md`, below create-turbo's text, and
+Init also writes the harness's rules for the agent into `AGENTS.md`, above create-turbo's text, and
 creates `CLAUDE.md` with the line that imports them; see
 [What init writes](init.md#agentsmd-and-claudemd).
 
@@ -241,10 +242,9 @@ writes nothing while a tool cannot run. Commit the shorter list.
 In GitHub Actions the checkout needs `fetch-depth: 0`, because CI compares each legacy file with the
 default branch. Init prints the workflow steps with that line.
 
-A project that had its own Prettier style and its own ESLint version keeps both. Init does not reformat
-such an app and does not downgrade its tools.
+A project keeps its own Prettier style, and its ESLint when that is 10.0.0 or newer; for an older one init
+prints the install line. Init does not reformat such an app and does not downgrade its tools.
 
 ## Shared packages
 
-The `package` shape, and the steps for adding a new package after adoption, are on their own page:
-[Shared packages](packages.md).
+The `package` shape and the steps for adding a package later are on [Shared packages](packages.md).

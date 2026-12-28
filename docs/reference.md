@@ -26,12 +26,13 @@ blocks the gate even if nobody changed the file.
 
 An agent that can edit the harness can switch it off, so it cannot. Locked: `tooling/harness/`,
 `.claude/settings.json`, `.codex/`, `.githooks/`, `.github/`, `tsconfig.json`, `next.config.ts`,
-`eslint.config.ts`, `prettier.config.ts`, `.prettierignore`, `knip.config.ts`, `vitest.config.ts`,
-`playwright.config.ts`, `.dependency-cruiser.json`, `.jscpd.json` and `harness.config.ts` (creating it
-too), the tool configs init writes in each eslint-prettier workspace, `vite.config.ts` and every
-`tsconfig*.json` in a vite-spa workspace, every `tsconfig*.json` in a node-service or node-client-server
-one (`electron.vite.config.ts`, `electron-builder.yml` and every `tsconfig*.json` in an electron-vite
-one), plus the legacy list and `locked` paths that config names. Edits by tool are denied, edits by
+every ESLint, Prettier, Vitest, knip and Playwright config name (`eslint.config.ts`, `prettier.config.ts`
+and the rest, the project's own included), `.prettierignore`, `.dependency-cruiser.json`, `.jscpd.json`
+and `harness.config.ts` (creating it too), the same tool configs in each eslint-prettier workspace,
+`vite.config.ts` and every `tsconfig*.json` in a vite-spa workspace, every `tsconfig*.json` in a
+node-service or node-client-server one (`electron.vite.config.ts`, `electron-builder.yml`, `.yaml` or
+`.json`, `dev-app-update.yml` and every `tsconfig*.json` in an electron-vite one), plus the legacy
+list, the upstream list and `locked` paths that config names. Edits by tool are denied, edits by
 shell are reported and block Done, and the unlock command is denied to agents.
 
 After an update, a locked path removed or moved in the branch's history can stay absent. A local
@@ -86,6 +87,17 @@ export default defineHarness({
   backendPackages: ["firebase"],
 });
 ```
+
+## Entries and the code index per shape
+
+Knip starts from these entries, and the session-start code index lists these files' exports.
+
+| Shape                | Knip entries                                                                                                                   | Code index                                                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `electron-vite`      | `electron.vite.config.ts`, `src/main/index.ts`, `src/preload/index.ts`, `src/renderer/index.html`, `src/renderer/src/main.tsx` | `src/shared/`, the renderer's `shared/lib/`, each main and renderer module's `index.ts`                                                |
+| `vite-spa`           | `index.html`, `src/main.tsx`, `vite.config.ts`                                                                                 | `src/backend/`, `shared/lib/`, each module's `index.ts`                                                                                |
+| `node-service`       | `src/main.ts`, `src/worker.ts`                                                                                                 | `src/backend/`, `shared/lib/`, each module's `index.ts`                                                                                |
+| `node-client-server` | `src/client/*.ts`, `src/server/*.ts`                                                                                           | `src/shared/` and its area folders, the entries at the top of `src/client/` and `src/server/`, each side's `modules/<module>/index.ts` |
 
 ## The rules in AGENTS.md
 
@@ -149,8 +161,8 @@ differs from HEAD or its upstream.
 
 A session started in one worktree may write into another worktree of the same repository. An Edit or
 Write call there is judged by the worktree that holds the file: its paths, its lock and its config. In
-a worktree without installed packages every call is denied except the plain install,
-`pnpm install --frozen-lockfile`.
+a worktree without installed packages every call is denied except a lone `pnpm` or `npm` install, such
+as `pnpm install --frozen-lockfile`; [Guards and gates](gates.md#a-fresh-clone) lists the forms.
 
 ## Inside `tooling/harness/`
 
@@ -158,23 +170,30 @@ a worktree without installed packages every call is denied except the plain inst
 cli.ts              the entry the hooks, the package scripts and the pre-push hook run
 cli-main.ts         its commands: hook <claude|codex> · check <fast|done|ci> · audit · blocks · legacy init · legacy prune · upstream sync · init · lock · unlock
 config.ts           defineHarness, loading harness.config.ts, workspaces and the longest-path match
-package.json        the harness's own pins (typescript for the compiler API, zod), so the folder works as a subtree
+root-config.ts      the `root` field: entries, JavaScript exceptions and the allow globs
+shape-names.ts      the shape names and the tool set each one defaults to
+package.json        the harness's own pins (typescript for the compiler API, zod, and vitest for its own tests), so the folder works as a subtree
 shapes/
   next-modules.ts   the next-modules shape: folders, names, content rules, vendored files
   package.ts        a shared package: one module's layout under src/, configuration at its top
   electron/         an electron-vite app: paths, the content profile and the rules only Electron has
   vite/             a Vite single-page app: paths, the content profile and the env-access rule
+  node/             a Node service: paths, the content profile and its source rules
+  client-server/    a Node command and service in one package: the two sides and what they share
   backend-folder.ts the backend/ folder and the backend-package message every application shape shares
   makerkit/         a Makerkit apps/web with its content rules, and a Makerkit feature package
   e2e.ts            a folder of Playwright tests beside the apps: tests/<suite>/ and its names
-  supabase.ts       a Supabase folder: migration, schema, seed and test names
+  scripts.ts        a monorepo's root scripts/: a flat folder of scripts and their tests
+  database/         supabase.ts, a Supabase folder (migration, schema, seed and test names), and
+                    drizzle.ts, the folder of SQL migrations drizzle-kit writes
   pocketbase/       a PocketBase backend: hook, module, migration and declaration paths, the entry rules,
                     the module boundaries and the import boundary with the app (pb-boundary)
   limits.ts         file, folder and page size limits
   shape.ts          the contract every shape implements
 guides/             the AGENTS.md block: one guide per shape and common.md, each with a line limit
 presets/            the rule sets the tool configs import: ESLint, with one layout each for app,
-                    app-root, package, electron, spa, pocketbase and e2e; Prettier, Vitest, Knip,
+                    app-root, package, electron, spa, service, client-server, pocketbase, e2e and
+                    scripts; Prettier, Vitest, Knip,
                     Playwright, depcruise, jscpd; starter/ holds the src/shared/lib/ helpers and the
                     two e2e tests, smoke and accessibility, as text for `init --starter`
 tools/
@@ -184,7 +203,8 @@ tools/
   typescript.ts     Next type generation, tsc steps and the compiler API
   vitest.ts         related and full test runs
   analysis.ts       depcruise, knip, jscpd, build and browser smoke steps
-  eslint-preset.ts  the preset presence check
+  analysis/         knip's findings, mutation testing (stryker.ts) and branch coverage (coverage.ts)
+  eslint/           the preset presence check and the layout each workspace's config must name
 core/
   package-usage.ts  what other workspaces import from a package, for knip's unused public exports
   root-layout.ts    what may sit at the repository root, and JS_EXCEPTIONS
@@ -196,6 +216,7 @@ core/
   lock.ts           what is locked, and the four-hour unlock
   telemetry.ts      the block log and the false-block marker
   code-index.ts     the public-export index handed over at session start
+  parent-folder/    the hooks of a session started in the folder above the repositories
   init/             init's steps; agents/ writes the AGENTS.md block and holds the agents-block rule
   hooks/            event parsing for both clients, guards, responses, apply_patch paths
   audit/            path rules, content rules, duplicate exports, the tsconfig check
@@ -214,7 +235,7 @@ Next 16.4.5 · React 19.3.1 · TypeScript 6.0.3 (`strict`, `noUncheckedIndexedAc
 `exactOptionalPropertyTypes`, `noImplicitOverride`, `verbatimModuleSyntax`, `erasableSyntaxOnly`) ·
 Tailwind 4.3.4 · shadcn 4.23.0 · ESLint 10.16.0 with typescript-eslint 8.72.1 and eslint-plugin-react-hooks 7.1.1 · Prettier 3.9.10 ·
 Vitest 5.1.0 · Playwright 1.64.1 with @axe-core/playwright 4.14.0 · knip 6.44.1 · dependency-cruiser 18.7.2 · jscpd 5.4.2 · zod 4.6.7.
-Exact versions, no ranges; every config file is TypeScript.
+Exact versions, no ranges; a config file is TypeScript wherever its tool reads one.
 
 ## Branches
 

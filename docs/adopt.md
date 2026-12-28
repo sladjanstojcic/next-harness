@@ -25,10 +25,9 @@ There are two ways in. A new project starts from this template. An existing proj
 | The root `scripts/` of a monorepo                | [A monorepo's scripts](scripts.md)                  |
 | A folder that holds several repositories         | [A folder of repositories](parent-folder.md)        |
 
-Each guide also starts from nothing: it names the command that creates such a project, and then the
-numbered steps, as they were run on a fresh one. The guide for a Node command and service names none: it
-starts from a package that already has the layout it describes. A Makerkit walkthrough is not written yet.
-[Shared packages](packages.md) covers adding a package to a monorepo afterwards.
+Most guides start from nothing: each names the command that creates such a project, then the numbered steps
+as run on a fresh one. The Node command and service, Drizzle, scripts and folder-of-repositories guides start from
+an existing project, and a Makerkit walkthrough is not written yet. [Shared packages](packages.md) adds a package later.
 
 Start from a git repository with a commit and a clean working tree.
 Every guide for an existing project follows the same three moves. Add the harness folder with
@@ -143,8 +142,8 @@ New rules, each a finding to fix:
 - **After a shell command:** the files the command changed and left different from the last commit are
   formatted, linted and audited, as after an edit. A file the same command commits is left to the Done
   gate ([Known limitations](limitations.md)).
-- **CI steps:** `knip-production`, `stryker` and `branch-coverage`, described in
-  [the gates](gates.md#before-a-push-and-in-ci). `legacy init` records none of them.
+- **CI steps:** `knip-production`, `stryker` and `branch-coverage`, described in [the gates](gates.md#before-a-push-and-in-ci)
+  and [Mutation testing and branch coverage](mutation-and-coverage.md). `legacy init` records none of them.
 - **ESLint 10:** `eslint-version`, described above, in each workspace on ESLint except a package
   without `src/`.
 
@@ -158,6 +157,8 @@ New abilities, each one optional:
   tests that import it count as its callers ([Packages](packages.md#a-stand-in-other-workspaces-test-with)).
 - **Init's install line** names `vitest` for a workspace whose `package.json` does not list it: with
   Vitest only at the root, knip reported the tests and `@vitest/coverage-v8` as unused.
+- **Browser tests:** `e2eMinutes` sets how long a run may take, and the run after a failed one repeats
+  only the failed files ([the gates](gates.md#before-a-push-and-in-ci)).
 
 `knip-production` runs knip without the tests. It starts from the entries marked with `!` and from
 those Knip finds by itself, such as the file the `start` script runs. The presets mark theirs. An entry
@@ -245,6 +246,5 @@ tools it prints and format the folder once with the printed command.
 
 ## Before you commit to it
 
-Read [Known limitations](limitations.md) and [What was run](what-was-run.md). The short version: it
-was tried on a handful of real projects, all with Claude Code. The Codex hooks are covered by unit tests
-only.
+Read [Known limitations](limitations.md) and [What was run](what-was-run.md). The short version: it was tried
+on a handful of real projects, all with Claude Code. Codex ran only in small trials.

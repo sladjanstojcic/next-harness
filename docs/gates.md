@@ -15,6 +15,12 @@ The PreToolUse hook blocks disallowed paths, direct edits of secrets, the lockfi
 committed migrations, and named destructive or deploying shell operations. Each denial explains where
 the code belongs instead.
 
+The shell guards hold in every project. A force push is denied. So are `prisma migrate reset`,
+`prisma migrate dev`, `prisma db execute`, `prisma db pull` and a `prisma db push` with
+`--force-reset` or `--accept-data-loss`; `prisma generate` and a plain `prisma db push` pass. The
+database commands are listed with their shapes: [Supabase](configuration.md#shapes-without-a-page-of-their-own),
+[PocketBase](pocketbase-rules.md#the-lock-denied-commands-and-tests) and [Drizzle](drizzle.md).
+
 ## After a write or a command
 
 - After a file write, PostToolUse runs the fast gate: Prettier writes, syntax lint, and the path and
@@ -31,6 +37,22 @@ the code belongs instead.
   reaches the same hook through PostToolUseFailure; Codex runs PostToolUse for it. A failed Edit or
   Write reaches that hook too, so its file is formatted and recorded as touched, although the edit
   changed nothing.
+
+## Rules the overview leaves out
+
+[What this one checks](what-it-checks.md) shows one rule of each family. These are reported too:
+
+- `env-access`: `process.env` is read in `src/shared/lib/env.ts` alone. `instrumentation.ts` may read
+  `process.env.NEXT_RUNTIME`, which Next's own guide checks there.
+- `error-text`: `error.message`, `error.stack` or `String(error)` in `src/app/` or a `components/`
+  folder. Show a message written for the user with `UserError`, and keep the details in the log.
+- `duplicate-file-name`: two modules of one workspace hold a file of the same name. Move what they
+  share to `src/shared/`, or give each a name of its module.
+- `test-determinism`: `new Date()`, `Date.now()`, `Math.random()` or `fetch()` in a unit test without a
+  fixed clock or seed.
+- ESLint also refuses `export *`, an `import()` whose path is not a literal, `require()`, `eval`,
+  `new Function`, `console` outside the log helper, a promise left unawaited and a `switch` over a union
+  that misses a case.
 
 ## When the agent says it is done
 
@@ -91,92 +113,18 @@ neither a script that nothing runs nor an unused export in one. The Done gate ru
 tests, so a caller that a later task adds does not block a turn, and `legacy init` does not record
 this step.
 
-The mutation sandbox leaves out local scratch directories named `.superpowers` and local environment
-files named `.env.local` or `.env.*.local`. It also leaves out packaged macOS apps under `dist/` because
-their frameworks contain links to directories. Disk images, Windows installers and unpacked Windows
-applications under `dist/` would otherwise be copied on each restart. The sandbox skips `*.dmg`,
-`*-setup.exe`, `win-unpacked` and `win-*-unpacked` directly under `dist/`. Other files such as
-`dist/library.js` and the example environment file remain available. The initial
-instrumented Vitest run has ten minutes within the step's deadline of one hour. That deadline is longer than
-the twenty minutes the tests get, because a changed tree starts a fresh run, so after each commit every mutant runs
-again; on an Electron app of 9,500 mutants that took 49 minutes.
-
-When the changed files hold more than 1000 mutants, the run leaves out the static ones: mutants in code that runs
-only while its file loads, such as a constant or a table of prices. Stryker runs every related test again for
-each of them. The report then says how many mutants there were and that these were not tested. They do not count towards the
-80 %. A smaller change has them tested as before.
-
-A run stopped at its deadline leaves its sandbox in the state folder. The next run removes it, and the
-Playwright preset ignores `.git`, so the browser tests copied there never run.
-
-On hosts with up to 16 GiB of RAM, Stryker uses at most three workers and never more than the
-available CPUs. On larger hosts Stryker chooses the worker count.
-
-Stryker keeps one incremental report per workspace in the local Git harness directory. A graceful
-interrupt can save the results already collected. The interrupted check still fails. Run the same
-check again to resume. The initial test run still runs every time, and only the completed run can
-pass the 80 % threshold. A fresh checkout has no previous report.
-
-Reuse requires the same Git working tree snapshot (including non-ignored untracked files), Node
-version, tool environment and list of mutation targets. This also catches edits to imported test
-helpers. Changes to ignored files are outside the snapshot. A changed fingerprint or a truncated
-report starts a fresh run.
-
-After the unit tests, the step `stryker` runs mutation testing with Stryker in each workspace. It takes
-the domain files, the ones the `domain-test` rule asks a test for, that differ between HEAD and its
-merge base with the remote default branch. The same rule applies to scripts edited in place and scripts
-Git detects as moved, even across workspaces. The step ignores type-only imports, imports that bind
-names and the module paths in side-effect imports and re-exports. It skips a script if nothing else
-changed. For mutation testing only, it also skips ordinary comment or formatting edits when TypeScript
-prints the same full program without comments. Changes to recognised tool directives still count.
-Branch coverage keeps its original selection. Adding or removing a side-effect import such as `import "./setup.ts"` or
-`import {} from "./setup.ts"` counts as a change. The step can miss a swap of two side-effect imports
-or a change to the names an import binds. Stryker changes each file in small ways, such as `>` into
-`>=`, and runs the related tests against each change, a mutant. Below 80 % of the mutants killed by a
-failing test, each surviving mutant is a `stryker` finding with its file, line and kind. At 80 % or
-more the step passes and the report lists the survivors. Its config, report and sandbox stay in the
-harness's state folder inside `.git`. The pre-push gate has the full clone, so the step runs there. A
-shallow CI checkout lacks the merge base, and the step says `stryker: skipped (no merge base)` instead
-of failing; `fetch-depth: 0` in actions/checkout makes it run. A workspace with changed domain files
-but without Stryker fails the step without running it: "Stryker is not installed, so the changed
-domain files were not mutation tested. Install it: `pnpm add -D @stryker-mutator/core@10.1.1
-@stryker-mutator/vitest-runner@10.1.1`. Its Vitest runner works with Vitest 2 and newer." A workspace
-that runs its own test script says `skipped (own test script)`, one
-without changed domain files `skipped (no changed domain files)`, and one whose changed domain files
-have no mutants, such as files that hold only types, `skipped (no mutants in changed domain files)`. A
-changed domain file with mutants that no test imports is one `stryker` finding, and failing unit tests
-are one `stryker-failed` line that points at the vitest step. A changed fixture is test code and is not
-mutated. The Done gate does not run it.
-
-Next, the step `branch-coverage` runs the tests beside the changed files in one Vitest run and measures
-how many branches of each changed file they run, so a branch that another changed file's test runs counts
-too. It takes the workspace's `.ts` files, not `.tsx`, tests, fixtures or vendored files, that differ between HEAD and the
-same merge base and have `<name>.test.ts` beside them. For both moved scripts and scripts edited in
-place, it applies the same import and re-export rule as mutation testing. It judges a file only if the
-workspace's Vitest config includes its test. It reuses the full list from the `vitest` step. If that list failed, the `vitest` step fails
-and coverage skips. Without a full list, coverage asks Vitest about the changed files' tests with
-`vitest list --filesOnly`. When that call fails, the step runs it once more and fails with Vitest's output under the line "Vitest could not
-list the workspace's test files:". When only the second call succeeds, the step still fails, with the
-first call's output under "Vitest listed the workspace's test files only on a second try, so no branch
-coverage was measured. The first try:". It runs only the included tests, in one Vitest run under V8
-coverage, with `@vitest/coverage-v8`. A file with branches of which those tests run less than 80 % is a
-`branch-coverage` finding: "The changed files' tests run 50 % of this file's branches; at least 80 % is
-required. Add a test for each branch without one; `vitest run --coverage` lists the lines." A file that
-its test never imports counts at 0 %. A file without its own test is not judged here: the harness asks for a test
-only in `domain/`, where the mutation step already fails on an untested branch. When a test of a changed
-file fails and no file is below 80 %, the step is one `branch-coverage-failed` line: "A test of a changed
-file failed; the test step lists it." Like the mutation step it runs in the pre-push gate and is skipped
-in a shallow CI checkout (`skipped (no merge base)`). It also says `skipped (no changed files with a
-test)`, `skipped (no changed files whose test Vitest includes)` and `skipped (own test script)`. A
-workspace with changed files that have a test but without `@vitest/coverage-v8` fails the step without
-running it: "@vitest/coverage-v8 is not installed, so the branch coverage of the changed files with a
-test was not measured. It must have exactly the version of this workspace's Vitest; this command
-installs that one: `pnpm add -D @vitest/coverage-v8@5.1.0`." The Done gate does not run it.
+After the unit tests, the step `stryker` runs mutation testing on the changed domain files and the step
+`branch-coverage` measures how many branches of each changed file its tests run. Both need the merge base with the
+remote default branch, so a shallow CI checkout skips them, and the Done gate runs neither.
+[Mutation testing and branch coverage](mutation-and-coverage.md) has what each takes, its skips and its limits.
 
 While it runs, the gate writes a line to stderr as each step ends, such as `eslint: passed (14 s)`,
 and each minute a long step runs, such as `playwright: running, 6 min`. The full report follows on
-stdout at the end. The CI gate takes the same lock as the Done gate, so two pushes from one checkout
-run one after the other instead of sharing `.next` and the browser test port.
+stdout at the end. Next type generation prints as `typegen`, or as `next` in the Done gate and on oxc; on
+oxc a second lint pass with the harness's own rules prints as `oxlint-owned`. The CI gate takes the same
+lock as the Done gate, so two pushes from one checkout run one after the other instead of sharing `.next`
+and the browser test port, unless the first has held the lock for more than an hour. The browser tests
+start the app on port 3210; set `SMOKE_PORT` to use another.
 
 With `e2eDatabase` in the config, CI starts a Supabase stack for each Next app with browser tests,
 before its build. The stack is a copy of the supabase folder with its migrations and seed, its own
@@ -188,10 +136,10 @@ and browser tests do not run.
 
 After a run of the browser tests in which every test ran and some failed, the next `check ci` in
 the same checkout runs the failed files alone, with every other check in full, and says so in a
-line such as `playwright: repeating only what failed in the last run (e2e/sign-in.test.ts)`. Once
-they pass, the run after that takes the whole suite again. A run that was cut short, a run on
-another branch, a record more than a day old and a failed file that is gone all mean the whole
-suite. The gate reads which files failed from `test-results/report.json`, which the Playwright
+line such as `playwright: repeating only what failed in the last run (e2e/sign-in.test.ts); E2E_ONLY=
+runs the whole suite`. Once they pass, the run after that takes the whole suite again. A run that was
+cut short, a run on another branch, a record more than a day old and failed files that are all gone
+mean the whole suite; when only some are gone, the rest run alone. The gate reads which files failed from `test-results/report.json`, which the Playwright
 preset writes under the gate, and keeps its record beside it in `test-results/e2e-failed.json`.
 So a fix can break a browser test that is not repeated, and the next run of the whole suite
 reports it; where that matters, `E2E_ONLY= pnpm check` runs the whole suite now. `E2E_ONLY` also
@@ -203,7 +151,9 @@ On a fresh CI machine there is no last run. The template's `.github/workflows/ch
 keeps the record as an artifact named `browser-tests` and, before the gate, fetches the one from
 the run of the commit before, which needs `actions: read`. A project with its own
 `playwright.config.ts` keeps all of this when it builds on `harnessPlaywright()` and sets no
-`testMatch` or `reporter` of its own.
+`testMatch` or `reporter` of its own. The CI steps init prints for an adopting project do not carry the
+record between runs: copy the two `browser-tests` steps and `actions: read` from the template's
+`check.yml` for that.
 
 A format or lint finding on a file git ignores never counts, in the gates or in `legacy init`; a
 tracked file always counts. A type error always counts, since Next reports a route's in the ignored

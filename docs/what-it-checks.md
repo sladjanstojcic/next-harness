@@ -19,7 +19,7 @@ in `src/shared/`. Nothing else goes under `src/`, and nothing new goes at the re
 Inside a module the folders are fixed too: `components/`, `server/`, `domain/` and `actions/`, with `index.ts`
 and `server.ts` as its public entries. A module needs an entry only once something outside it imports it. An
 optional `src/backend/` holds the connection to a database or hosted backend: the client and, at its top, the types
-its CLI generates. A folder named `utils`, `helpers`, `common` or `misc` is refused wherever it appears. Area folders
+its CLI generates. An area subfolder named `utils`, `helpers`, `common`, `misc`, `lib`, `core` or the like is refused. Area folders
 go one level deep in every folder that holds code, `src/shared/lib/` too, whose `env.ts`, `log.ts` and other files the
 rules name stay at its top. A folder a tool reads flat, such as Supabase's `migrations/` or PocketBase's
 `pb_migrations/`, stays flat, and its denial says why. Past that, the agent splits a new module when the
@@ -62,7 +62,7 @@ A function has at most 5 parameters, blocks nested at most 4 deep and a complexi
 through it. In a `.ts` file it has at most 80 lines; blank lines and comments do not count. A `.tsx` component is
 mostly markup, so it has no line limit, and tests have none of the four limits. ESLint's `max-params`, `max-depth`,
 `complexity` and `max-lines-per-function` set them. A workspace linted with oxlint (`tools: "oxc"`, as in Makerkit)
-gets the same values from the harness's own oxlint pass over the files the project owns.
+gets the same values from the harness's own oxlint pass over the project's owned and legacy files.
 
 A size finding says how to split: "Split by responsibility: move one cohesive part (a rule, a query, a component) into
 its own file named after it; do not delete comments or join lines to fit." The Done gate, and `check ci` with a legacy
@@ -95,9 +95,8 @@ done, and again before a push.
 agent imports  billing's server/load-invoices.ts from the reports module
 harness says   src/modules/reports/server/monthly-report.ts:1 module-public-api —
                src/modules/reports/server/monthly-report.ts →
-               src/modules/billing/server/load-invoices.ts. Import another module through
-               index.ts, server.ts or actions/<name>-action.ts, which may sit in one area
-               folder; keep internal imports inside their own module.
+               src/modules/billing/server/load-invoices.ts. Keep imports within the module or
+               use its public API; cross-cutting code belongs in src/shared/lib/.
 ```
 
 A backend package, such as `@supabase/supabase-js` or `pg`, is imported only in `src/backend/`. Everything else
@@ -242,7 +241,8 @@ The agent also cannot run the unlock itself. That command is refused when it com
 
 This page shows the families. The rules as the agent reads them are in
 [AGENTS.md](https://github.com/sladjanstojcic/next-harness/blob/main/AGENTS.md); the details are in
-[harness.config.ts](configuration.md) and [Guards and gates](gates.md). Other kinds of project have their own shape
+[harness.config.ts](configuration.md) and [Guards and gates](gates.md), which also lists
+[the rules this page leaves out](gates.md#rules-the-overview-leaves-out). Other kinds of project have their own shape
 with the same ideas; see [Adopt it](adopt.md). The hooks and migrations of a PocketBase backend have one too: modules
 in `pb_hooks/modules/`, three rules for an entry file, the module boundaries, and `pb-boundary` for imports between
 the folder and the app. Its own ESLint config takes the preset's `pocketbase` layout; see [PocketBase

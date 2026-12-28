@@ -74,7 +74,7 @@ Commit, so the tree is clean.
 4. `pnpm install`.
 5. `node tooling/harness/cli.ts init` again. It writes each workspace's tool configs and prints five
    steps, which are steps 6 to 9 here. For the service it writes `vitest.config.ts` with
-   `harnessVitest({ integration: false })`, a `.gitignore` with `*.tsbuildinfo`, and adds
+   `harnessVitest({ integration: false })`, a `.gitignore` with `*.tsbuildinfo`, `reports/mutation/` and `.stryker-tmp/`, and adds
    `allowImportingTsExtensions` to `tsconfig.json` where it is missing.
 6. Run the two printed `pnpm add -D` lines, one per workspace. Copy them from your terminal; they name
    exact versions.
@@ -93,7 +93,7 @@ Make Node load src/ as ES modules and resolve #/ to it (init does not edit apps/
 Set the compiler options Node runs TypeScript with (init does not edit them in apps/api/tsconfig.json): "module": "nodenext" (or "node20"), "noEmit": true, "erasableSyntaxOnly": true, "verbatimModuleSyntax": true
 ```
 
-Each lists only what is missing.
+The second lists only what is missing, and a tsconfig that sets `paths` gets a third step, to remove them.
 
 ## The service
 
@@ -175,17 +175,17 @@ src/
   ```
 
 - **Boundaries.** `src/backend/` is imported only from a module's `data/`, and with `import type`
-  anywhere. `src/shared/` imports no module, app or backend. A module is used from outside only
-  through `index.ts`. No Node built-in in `src/app/`, in a module's `routes.ts`, `index.ts`,
-  `types.ts` or `schemas.ts`, or in `domain/`. No React, no cycles. The ESLint preset
-  (`layout: "service"`) and a dependency-cruiser preset both hold these.
+  anywhere but `src/shared/`, which imports no module, app or backend. A module is used from outside only
+  through `index.ts`. No Node built-in in `src/app/`, in a module's `routes.ts`, `index.ts`, `types.ts` or
+  `schemas.ts`, or in `domain/`. No React, no cycles. ESLint (`layout: "service"`) holds the React ban and judges
+  packages, built-ins and `#/` imports; dependency-cruiser alone holds cycles and the `index.ts` rule.
 
 - **Content rules.** `process.env` only in `src/shared/lib/env.ts` (`env-access`); `import.meta.env`,
   `"use server"`, `"use client"` and `server-only` are reported. Console output belongs in
-  `src/shared/lib/log.ts`. `app.ts` and each `routes.ts` stay at most 80 lines (`thin-route`). A
+  `src/shared/lib/log.ts`. `app.ts` and each `routes.ts` stay at most 80 lines (`thin-route`) and show no raw error text (`error-text`). A
   backend package such as `@supabase/supabase-js` is imported only in `src/backend/`.
 - **tsconfig.** `tsconfig-strict` and `tsconfig-node` judge `tsconfig.json` with what it extends: the
-  options shown above, with `"node20"` also taken for `module`, and no `paths`. With `erasableSyntaxOnly`, tsc reports an `enum` or a
+  strict flags and the options shown above except `target` and `types`, with `"node20"` also taken for `module`, and no `paths`. With `erasableSyntaxOnly`, tsc reports an `enum` or a
   parameter property, which Node cannot strip.
 - **The lock** covers every `tsconfig*.json` of the workspace, beside the tool configs. The
   `Dockerfile` stays open.

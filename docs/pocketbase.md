@@ -37,7 +37,7 @@ pocketbase/
   shared/<name>.ts        pure values and types the hooks and the app both read; one optional area subfolder
   types/                  the vendored pocketbase-<version>.d.ts at its top; one optional area subfolder
   tests/<suite>/<name>.test.ts   tests against a running PocketBase; no type tests (*.test-d.ts)
-  tsconfig.json, package.json, README.md, .gitignore
+  tsconfig.json, tsconfig.build.json, package.json, README*.md, AGENTS.md, CLAUDE.md, .gitignore, the tool configs
 ```
 
 - PocketBase loads only the files directly in `pb_hooks/`, so the entries stay there and a `.pb.ts`
@@ -45,8 +45,8 @@ pocketbase/
   Area subfolders are named after their area (`pricing/`); `utils`, `lib` and the like are denied.
   `pb_migrations/` has no folder-size limit; the vendored `types/pocketbase*.d.ts` has none at all and
   is denied to direct edits.
-- `shared/` has no `require`, no PocketBase globals (`$app`, `$os` and the rest) and no Node built-ins,
-  so PocketBase and the app can both load it. The app imports nothing else from the folder, and the
+- `shared/` imports only relative files: no package, no Node built-in, no `require` and no PocketBase
+  global such as `$app` or `$os` (`pb-shared-pure`), so PocketBase and the app can both load it. The app imports nothing else from the folder, and the
   folder nothing from outside it but its tool configs' presets: `pb-boundary`. Ignored `pb_data/` is not judged.
 
 ## Before you start

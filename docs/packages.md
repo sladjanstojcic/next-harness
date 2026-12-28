@@ -109,12 +109,11 @@ from `apps/web`.
    sets `NodeNext`, write relative imports with the extension:
    `export { priceWithTax } from "./domain/price-with-tax.ts";`. Without it the type check fails with
    `TS2835`.
-3. `node tooling/harness/cli.ts init`. It writes the package's tool configs and scripts and prints four
-   next steps: install, format, commit and check. They are steps 4 and 7 here. A new package folder is not locked until the commit that adds it, so an agent
+3. `node tooling/harness/cli.ts init`. It writes the package's tool configs and scripts and prints its
+   next steps, among them install, format, commit and check. They are steps 4 and 7 here. A new package folder is not locked until the commit that adds it, so an agent
    can do this step too.
 4. Run the printed line from the repository root: `(cd packages/pricing && pnpm add -D ...)`. It names the versions the presets are
-   tested with, which can differ from the versions the other workspaces already have: pnpm warns that
-   `eslint@9` is deprecated, and the check passes with it. The line also replaces the `typescript`
+   tested with, which can differ from the versions the other workspaces already have. The line also replaces the `typescript`
    entry with the TypeScript 6 alias; `tsc` stays the project's TypeScript 7.
 5. Add the package to the app that uses it: `(cd apps/web && pnpm add @repo/pricing --workspace)`.
 6. Import it in the app, in a new file such as `apps/web/app/pricing/page.tsx`:
@@ -131,7 +130,7 @@ from `apps/web`.
    The printed format step names every
    workspace, and the printed commit message still says "Add the harness"; use your own.
 
-The check then has 35 lines, eight of them for `packages/pricing`.
+The check's report then also has a line for each step of `packages/pricing`.
 
 ## A stand-in other workspaces test with
 

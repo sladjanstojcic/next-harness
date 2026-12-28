@@ -31,7 +31,7 @@ export default defineHarness({
   that workspace. A file in no workspace gets only the root layout rules.
 - In a configured workspace `next` defaults to false. `tools` follows the shape: `eslint-prettier` for
   next-modules, package, electron-vite, vite-spa, node-service, node-client-server, pocketbase and scripts, `oxc`
-  for the Makerkit shapes, `none` for supabase. An e2e workspace follows the repository: `oxc` when
+  for the Makerkit shapes, `none` for supabase and drizzle, which take no other value. An e2e workspace follows the repository: `oxc` when
   another workspace uses oxc, as the Makerkit shapes do, and `eslint-prettier` otherwise. The pocketbase
   shape refuses `none`, which would drop its lint and type check.
 - A file that starts a new folder under a `/*` workspace is checked against that workspace's shape
@@ -92,7 +92,7 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
 - **`locked`** adds paths to the lock, such as a kit's own lint config. A locked folder (a path ending
   in `/`) denies new files as well as edits. Do not list a migrations folder: the `supabase`,
   `pocketbase` and `drizzle` shapes already lock applied migrations, and the entry would deny every
-  new one. The denial then names the entry to remove.
+  new one. For an entry ending in `migrations/` or `pb_migrations/`, the denial names the entry to remove.
 - **`root.entries`** names what may sit at the repository root besides the defaults;
   **`root.jsExceptions`** names root files that may stay JavaScript. Both are described under
   [the root](gates.md#the-root-and-names).
@@ -114,7 +114,7 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
   in AGENTS.md says the same after `init`. Without the field an agent may reset the local database.
 - **`analysis`** lists which of `depcruise`, `knip` and `jscpd` run in Done and CI, in each
   next-modules, package, electron-vite, vite-spa, node-service and node-client-server workspace's
-  folder. All three run unless the field lists some; none runs in the Makerkit, supabase, e2e,
+  folder. All three run unless the field lists some; none runs in the Makerkit, supabase, drizzle, e2e,
   pocketbase and scripts shapes.
 - **`backendPackages`** adds package names to the list the `backend-package` rule knows; see
   [the reference](reference.md#shapes-and-backend-packages).
@@ -168,12 +168,12 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
 ## How a workspace's tools run
 
 - Each workspace's tools run in its own folder, once per gate, and findings name git-root paths.
-- A binary is looked up from the workspace folder up to the root. A missing type checker, linter or
-  formatter is `<tool>-failed` on the workspace's `package.json`, with the install to run. A missing
-  `vitest` skips the test step.
+- A binary is looked up from the workspace folder up to the root. In a workspace below the root, a
+  missing type checker, linter or formatter is `<tool>-failed` on the workspace's `package.json`, with
+  the install to run, and a missing `vitest` skips the test step.
 - The CI step `stryker` runs `@stryker-mutator/core` with its Vitest runner in the workspace's folder,
   on the workspace's changed domain files. Init's install line names both packages wherever it names
-  Vitest. Without them the step is `stryker-failed`; see [the gates](gates.md#before-a-push-and-in-ci).
+  Vitest. Without them the step is `stryker-failed`; see [mutation testing](mutation-and-coverage.md#mutation-testing).
 - The CI step `branch-coverage` runs Vitest with `@vitest/coverage-v8` in the workspace's folder. That
   package declares one exact Vitest version as its peer, so init's install line names it at the version
   of the Vitest the workspace resolves, and at the template's version where the workspace has no Vitest
@@ -200,9 +200,10 @@ The legacy list is a ratchet: old code is tolerated, new and touched code is hel
 ## Shapes without a page of their own
 
 **`supabase`.** The database folder: `migrations/` named `<14 digits>_<name>.sql`, `schemas/NN-name.sql`,
-seeds, tests and templates. An applied migration under its `migrations/` cannot be edited, deleted or
-moved, by tool or by shell; add a new one with `supabase migration new <name>`. It holds SQL and no
-feature code, so it has no modules.
+`seeds/`, database tests in `tests/database/`, `templates/`, `snippets/`, `volume/`, `config.toml`,
+`seed.sql` and Edge Functions, each in its own folder under `functions/`. An applied migration under its
+`migrations/` cannot be edited, deleted or moved, by tool or by shell; add a new one with
+`supabase migration new <name>`. It holds no feature code, so it has no modules.
 
 - Applied means the branch's upstream or the remote default branch held it when the prompt arrived.
   Those commits are pinned, so a push during the task changes nothing. Without either, it means the
@@ -211,8 +212,8 @@ feature code, so it has no modules.
 - In a repository without a remote, a migration committed in one prompt counts as applied from the next
   prompt on, though no database ran it.
 - Applying schema changes to a linked project is the user's step. `supabase db push`, `supabase link`,
-  `supabase migration up --linked` and a package runner starting the `supabase:deploy` script are
-  denied in every project.
+  `supabase migration up --linked`, a database reset with `--linked` or `--project-ref` and a package
+  runner starting the `supabase:deploy` script are denied in every project.
 - A `pocketbase` workspace's `pb_migrations/` and a `drizzle` workspace's SQL files are locked the
   same way; see [A PocketBase backend](pocketbase.md) and [Postgres with Drizzle](drizzle.md).
 
@@ -222,7 +223,8 @@ through the real API. It holds test suites and no feature code, so it has no mod
 - Its top takes `package.json`, `playwright.config.ts`, `tsconfig.json`, `.gitignore`, the `.env`
   files, `README*.md`, `AGENTS.md`, `CLAUDE.md`, its own ESLint and Prettier configs, `.prettierignore`
   and one folder, `tests/`.
-- Directly in `tests/` sit only `<name>.spec.ts` and `<name>.setup.ts`. Everything else goes in a suite
+- Directly in `tests/` sit only `<name>.spec.ts`, `<name>.setup.ts`, `<name>.fixture.ts` and data
+  files such as an image. Everything else goes in a suite
   folder (`tests/checkout/`), which may hold two levels of area folders
   (`tests/access-api/matrix/calls/`).
 - Names are kebab-case with one optional role before the extension (`account.po.ts`). `utils/`,
@@ -230,25 +232,16 @@ through the real API. It holds test suites and no feature code, so it has no mod
   towards its folder.
 - The tool set is `oxc` when another workspace uses oxc and `eslint-prettier` otherwise; a `tools` of its own
   wins, and `oxc`, `eslint-prettier` and `none` are accepted. With `none` the line
-  limit, a lint rule, is not checked. The tests run in the gates only with `test: "<package script>"`.
+  limit, a lint rule, is not checked. The Playwright tests run in the gates only with
+  `test: "<package script>"`; without it the gates run Vitest in the folder when one is installed there
+  or in a folder above it.
 - With `eslint-prettier`, init writes the folder's `eslint.config.ts` with the preset's `e2e` layout,
   its `prettier.config.ts` and a `.prettierignore`. ESLint and Prettier leave `playwright-report/`,
   `test-results/` and `blob-report/` alone.
 - ESLint and the type check both read the folder's own `tsconfig.json`. Its `include` names `tests`
   and `playwright.config.ts`, not the two written configs, which import the harness. Init writes no
   `tsconfig.json` there and prints a step while the file or its `include` is missing.
-- Its `*.spec.ts` and `*.setup.ts` files may use non-null assertions and unchecked casts, as
+- Its `*.spec.ts`, `*.setup.ts` and `*.fixture.ts` files may use non-null assertions and unchecked casts, as
   `*.test.ts` files may; page objects and helpers may not. The layout has no React hook rules, and
   console is denied in every file. Application tests do not belong in `tooling/`, where no shape
   judges them.
-
-## Entries and the code index per shape
-
-Knip starts from these entries, and the session-start code index lists these files' exports.
-
-| Shape                | Knip entries                                                                                                                   | Code index                                                                                    |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `electron-vite`      | `electron.vite.config.ts`, `src/main/index.ts`, `src/preload/index.ts`, `src/renderer/index.html`, `src/renderer/src/main.tsx` | `src/shared/`, the renderer's `shared/lib/`, each renderer module's `index.ts`                |
-| `vite-spa`           | `index.html`, `src/main.tsx`, `vite.config.ts`                                                                                 | `src/backend/`, `shared/lib/`, each module's `index.ts`                                       |
-| `node-service`       | `src/main.ts`, `src/worker.ts`                                                                                                 | `src/backend/`, `shared/lib/`, each module's `index.ts`                                       |
-| `node-client-server` | `src/client/*.ts`, `src/server/*.ts`                                                                                           | `src/shared/` and its area folders, the entries at the top of `src/client/` and `src/server/` |

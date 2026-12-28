@@ -21,7 +21,7 @@ The `scripts` shape makes that folder a workspace of its own, with its own lint,
 
 ```text
 scripts/
-  package.json, tsconfig.json, README.md
+  package.json, tsconfig.json, README*.md, AGENTS.md, CLAUDE.md, .gitignore
   eslint.config.ts, prettier.config.ts, .prettierignore   written by init
   vitest.config.ts        optional
   <name>.ts               one script
@@ -32,7 +32,7 @@ scripts/
 - The folder is flat. Every file sits directly in it under a kebab-case name, and a subfolder is denied:
   `unknown-root: A scripts workspace is flat: put a script directly in it under a kebab-case name, as <name>.ts with <name>.test.ts beside it; its top also takes package.json, tsconfig.json and its tool configs (scripts layout).`
 - A flat folder cannot be split into area folders, so it has no folder-size limit. The file and
-  function limits hold. A JavaScript file is denied, as everywhere.
+  function limits hold. A JavaScript file is denied, as everywhere, except an ESLint or Prettier config.
 - Console output is allowed in every `.ts` file: printing is what a script does. The other lint rules
   of the preset hold, and no folder is exempt from the cast rules.
 - A script that serves one workspace belongs in that workspace, not here.
@@ -101,8 +101,9 @@ test (scripts): passed
 branch-coverage (scripts): skipped (own test script)
 ```
 
-- `test (scripts)` runs the package script the workspace names in `test`. Without that field the
-  folder's tests do not run in the gates.
+- `test (scripts)` runs the package script the workspace names in `test`. Without that field the gates
+  run Vitest in the folder when one is installed there or in a folder above it, and skip the step
+  otherwise; that form was not run here.
 - The dependency rules, the unused-code check, the duplicate check and the mutation run do not run
   here: a script is an entry nothing imports.
 - A write is judged by the hooks as in any workspace: a file in a subfolder is denied before it is

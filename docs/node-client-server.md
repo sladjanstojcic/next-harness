@@ -145,7 +145,7 @@ Commit, so the tree is clean.
    repository has no remote. There is no build step.
 
 Init prints one more step for a package that is not set up this way: it asks to set each missing compiler
-option, and does not set them itself. The run's package needed none, so that step was not run.
+option and to drop `paths`. It sets only `allowImportingTsExtensions` itself, in a workspace on ESLint and Prettier. The run's package needed none, so that step was not run.
 
 ## The command and the service
 

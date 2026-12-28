@@ -84,7 +84,8 @@ kit's code, and each change there makes the next kit update harder to merge. The
 - `changes` names a Markdown register: a table with one row per changed file of kit code, the path in
   backticks in the first cell. The Done gate compares the working tree with the merge base of HEAD and
   `ref`. It fails with `kit-changes` when a changed file has no row, when a row names a file back at the
-  kit's version, and when `ref` is missing from the clone. It checks the whole register in every turn.
+  kit's version, when the register file is missing, and when `ref` is missing from the clone. It checks the
+  whole register in every turn that changed a file.
   CI does not run it, because a CI checkout has no kit remote.
 - `kit` needs `upstream`. Without `kit`, kit files change as before.
 

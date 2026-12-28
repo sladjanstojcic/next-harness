@@ -9,15 +9,15 @@ One task, from the prompt to the push. The task: "add a monthly total to the inv
 
 ## When each check runs
 
-| Moment           | What runs                                                                          | Takes    |
-| ---------------- | ---------------------------------------------------------------------------------- | -------- |
-| Session start    | An index of every module's public exports, so the agent reuses before it writes    | one read |
-| Before a write   | Guards: structure, `.env*` files, the lockfile, generated UI, the harness lock     | ms       |
-| Before a command | Guards: force push, `rm` outside the checkout, destructive migrations, deploys     | ms       |
-| After a write    | Fast check: Prettier, syntax-level lint, path and content audit of that file       | ≈ 1–2 s  |
-| After a command  | Fast check on the files it changed that differ from HEAD                           | ≈ 3 s    |
-| Agent says done  | Done check: types, typed lint, audit, boundaries, dead code, copies, related tests | seconds  |
-| Pre-push and CI  | The full check: all of the above on every file, all tests, `next build`, smoke     | minutes  |
+| Moment           | What runs                                                                                      | Takes    |
+| ---------------- | ---------------------------------------------------------------------------------------------- | -------- |
+| Session start    | An index of every module's public exports, so the agent reuses before it writes                | one read |
+| Before a write   | Guards: structure, `.env*` files, the lockfile, generated UI, the harness lock                 | ms       |
+| Before a command | Guards: force push, `rm` outside the checkout, destructive migrations, deploys                 | ms       |
+| After a write    | Fast check: Prettier, syntax-level lint, path and content audit of that file                   | ≈ 1–2 s  |
+| After a command  | Fast check on the files it changed that differ from HEAD                                       | ≈ 3 s    |
+| Agent says done  | Done check: types, typed lint, audit, boundaries, dead code, copies, related tests             | seconds  |
+| Pre-push and CI  | The full check: every file and test, mutation and coverage of the change, build, browser tests | minutes  |
 
 ## 1. The session starts
 
@@ -84,8 +84,9 @@ the check pass in a way you do not want. Two attempts is enough for an honest fi
 
 ## 6. You push
 
-The pre-push hook runs the full check: every file, every test, a production build and a browser
-smoke test. CI runs the same command. A package script cannot weaken it, because the hook and the
+The pre-push hook runs the full check: every file, every unit test, mutation testing and branch
+coverage of the changed files, a production build and the browser tests. After a run in which some
+browser tests failed, the next one repeats only those files. CI runs the same command. A package script cannot weaken it, because the hook and the
 workflow call the harness directly.
 
 ## Your part

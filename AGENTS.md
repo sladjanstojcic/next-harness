@@ -149,8 +149,8 @@ browser warnings and errors to the terminal (`logging.browserToTerminal`).
 ## Developing the harness
 
 - A rule lives once, in code, and the guards, the audit and the block above read it there. A workspace's folders, names
-  and content rules are in its shape's file in `tooling/harness/shapes/` (`next-modules.ts`, or the `electron/`,
-  `makerkit/`, `vite/` and `node/` folders), its size limits in `shapes/limits.ts`, and the root layout in
+  and content rules are in its shape's file in `tooling/harness/shapes/` (`next-modules.ts`, `package.ts`, `e2e.ts`,
+  `scripts.ts`, or a folder such as `electron/`, `node/` or `database/`), its size limits in `shapes/limits.ts`, and the root layout in
   `core/root-layout.ts`. Change that source when a rule must change.
 - The block between the harness markers is generated from `tooling/harness/guides/`: one guide per shape, plus
   `common.md`. Edit the guide, never the block, then run `node tooling/harness/cli.ts init`; the audit rule
@@ -171,12 +171,12 @@ browser warnings and errors to the terminal (`logging.browserToTerminal`).
   - `vite-spa`: a single-page React app built with Vite ([docs/vite.md](docs/vite.md)).
   - `node-service`: a long-running Node HTTP service that runs its TypeScript source ([docs/node-service.md](docs/node-service.md)).
   - `node-client-server`: one package with a command for the user's computer and a service for a server, both run from their TypeScript source ([docs/node-client-server.md](docs/node-client-server.md)).
-  - `makerkit-app` and `makerkit-feature`: a Makerkit app and its feature packages ([docs/makerkit.md](docs/makerkit.md)).
+  - `makerkit-app` and `makerkit-feature`, and `pocketbase`: a Makerkit app and its feature packages, and a PocketBase backend ([docs/makerkit.md](docs/makerkit.md), [docs/pocketbase.md](docs/pocketbase.md)).
   - `supabase`, `drizzle`, `e2e` and `scripts`: the database folders, a folder of Playwright tests and a monorepo's root automation ([docs/configuration.md](docs/configuration.md#shapes-without-a-page-of-their-own), [docs/drizzle.md](docs/drizzle.md), [docs/scripts.md](docs/scripts.md)).
 - `pnpm harness:split` creates or moves the local `harness` branch to a `git subtree split` of `tooling/harness/`.
   Another repository consumes it with `git subtree add --prefix=tooling/harness <repo> harness --squash`. Pushing the
   branch is the user's step.
-- `tooling/harness/package.json` pins `typescript` and `zod` as `npm:` aliases and declares no peers, so a kit's
+- `tooling/harness/package.json` pins `typescript`, `zod` and its tests' `vitest` as `npm:` aliases and declares no peers, so a kit's
   `manypkg fix` leaves it alone. `presets/peers.json` lists the tools whose rules `presets/` holds, each with the
   template's version and the minimum the presets work with. Presets import no tool package: they load each one from
   the workspace that calls them.

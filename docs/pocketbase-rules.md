@@ -7,8 +7,9 @@ parent: Adopt it
 # PocketBase rules
 
 A `pocketbase` folder, set up as in [A PocketBase backend](pocketbase.md), is held to the rules below:
-three for what PocketBase requires of an entry file, four for the boundaries of its modules, a test
-beside each `domain/` file, a lock on applied migrations and two denied commands.
+three for what PocketBase requires of an entry file, four for the boundaries of its modules, one for
+`shared/` (`pb-shared-pure`), one for imports in and out of the folder (`pb-boundary`), a test beside
+each `domain/` file, a lock on applied migrations and two denied commands.
 
 ## The three entry rules
 
@@ -72,7 +73,8 @@ Vitest without PocketBase, and the folder's `tsconfig.build.json` leaves them ou
 test, `<name>.test-d.ts`, is denied, since that build would ship it. The gates run the tests in two
 steps. The test step runs only the workspace's `test` script, and is skipped without one. The mutation
 step runs only without one: with Stryker installed and a merge base with the remote default branch,
-Stryker mutates the `domain/` files the branch changed and runs their tests.
+Stryker mutates the `domain/` files the branch changed and runs their tests. Without Stryker the step
+fails as `stryker-failed` once a `domain/` file changed, and init does not list its packages for this folder.
 
 ## The lock, denied commands and tests
 

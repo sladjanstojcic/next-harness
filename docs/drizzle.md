@@ -123,8 +123,8 @@ style.
 drizzle-kit push changes the database without a migration; create one with drizzle-kit generate and leave applying it to the user. drizzle-kit push --explain only prints the SQL.
 ```
 
-A file in the folder that drizzle-kit would not write, such as `drizzle/seed.sql`, is denied with
-the layout advice. Seed data goes in a migration of its own, from `drizzle-kit generate --custom`.
+Any other name in the folder, such as `drizzle/seed.sql`, is denied with the layout advice; only
+`README.md` and `.gitkeep` pass beside drizzle-kit's own files. Seed data goes in a migration of its own, from `drizzle-kit generate --custom`.
 
 ## Limits
 

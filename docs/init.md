@@ -7,8 +7,10 @@ parent: Adopt it
 # What init writes
 
 `node tooling/harness/cli.ts init [--starter] [--codex-user] [--parent-folder] [--force]` is safe to run again. It keeps
-other keys and hooks, refuses changed harness wiring unless `--force` is given, and never replaces a
-config the project already has. `--parent-folder` also writes the hooks into the folder above the
+other keys and hooks, refuses changed harness wiring unless `--force` is given, and never replaces an
+ESLint, Prettier, Vitest, Knip or Playwright config the project already has. A `.dependency-cruiser.json`
+with other rules is a conflict that `--force` replaces; with any conflict init writes nothing, lists
+every step and ends with "Nothing was written. Rerun with --force to replace the conflicting wiring." `--parent-folder` also writes the hooks into the folder above the
 repository, for sessions started there: see [A folder of repositories](parent-folder.md). An event whose settings hold no harness hook, such as one a newer harness
 registers or one whose harness hook was removed by hand, gets it without `--force`, as in
 `updated .claude/settings.json: harness hooks added in PostToolUseFailure, 1 other hook entry kept`.
@@ -17,7 +19,8 @@ A package script of your own under a harness name, such as `check` or
 and CI call the gate directly, so your script changes nothing there.
 
 **Wiring, in every project.** `.claude/settings.json` hooks, `.codex/hooks.json`, `.codex/config.toml`,
-`.githooks/pre-push`, `core.hooksPath` and the package scripts. It adds
+`.githooks/pre-push`, `core.hooksPath` and the package scripts `audit`, `check`, `harness:blocks`,
+`harness:lock` and `harness:unlock`. It adds
 `"prepare": "git config core.hooksPath .githooks"` to the root `package.json`, so a fresh clone gets the
 pre-push hook on install; when a `prepare` script exists, it prints that command to add. It never
 writes CI: it prints the steps to add until a file in `.github/workflows/` holds their last command,
@@ -38,7 +41,10 @@ the app is still formatted. Init run again rewrites a bare `pocketbase` line, wh
 
 **Tool configs, in each eslint-prettier workspace.** Thin `eslint.config.ts`, `prettier.config.ts`,
 `vitest.config.ts`, `knip.config.ts` and `.dependency-cruiser.json` files over `tooling/harness/presets/`,
-the missing tool scripts, and `.prettierignore` entries (`pnpm-lock.yaml`, `src/shared/ui`, `.next`). It
+the missing tool scripts (`lint`, `typecheck`, `test`, `depcruise`, `knip`, `jscpd` and `format`),
+`.prettierignore` entries (`pnpm-lock.yaml`, `src/shared/ui`, `.next`) and `.gitignore` entries: its
+shape's build output, `reports/mutation/` and `.stryker-tmp/`. With Prettier installed, init formats the
+JSON files and tool configs it wrote and names them in one line, `formatted … with prettier`. It
 sets `allowImportingTsExtensions` in `tsconfig.json` and excludes `tooling/harness` and the thin configs
 from the project's type check, so ESLint lints those configs without types. A next-modules workspace
 whose tsconfig, with the files it extends, maps no `@/*` gets `"@/*": ["./src/*"]` (or `["./*"]`
@@ -54,10 +60,11 @@ script that does not run Vitest gets no `vitest.config.ts`; init prints the `tes
 `harness.config.ts` instead. In a workspace without `src/`, the ESLint config passes
 `layout: "app-root"`, the ignore entry is `shared/ui`, and depcruise and jscpd read `app/`, `modules/`
 and `shared/`.
-A `pocketbase` or `e2e` workspace gets only three of these: `eslint.config.ts`, `prettier.config.ts`
-and its own `.prettierignore`, with no script, no other config, no `tsconfig.json` edit and no
-`test: "test"` line. For an `e2e` folder whose `tsconfig.json` is missing or has no `include`, init
-prints a step to give it one that names `tests` and `playwright.config.ts`.
+A `pocketbase`, `e2e` or `scripts` workspace gets only three of these: `eslint.config.ts`,
+`prettier.config.ts` and its own `.prettierignore`, with no script, no other config, no `tsconfig.json`
+edit and no `test: "test"` line. For an `e2e` or `scripts` folder whose `tsconfig.json` is missing or
+names no files, init prints a step to give it one: `tests` and `playwright.config.ts` for `e2e`, the
+scripts and their `vitest.config.ts` for `scripts`.
 
 **Agent rules.** `AGENTS.md` gets the harness's rules for the agent, and `CLAUDE.md` the line that
 brings them to Claude Code; see [below](#agentsmd-and-claudemd).
@@ -96,8 +103,10 @@ When both files exist, the root one counts. Only the repository root and its `do
 monorepo: an `apps/web/DESIGN_RULES.md` is not read. In a project with an interface, the code index
 starts with a line that tells the agent to read the file before interface work.
 
-**Tools.** Init prints one install line: only tools that are missing, or below the minimum the presets
-work with. An installed tool at or above the minimum stays, also when newer. The presets import no tool
+**Tools.** Init prints one install line for each workspace that needs one: only tools that are missing,
+or below the minimum the presets work with. An installed tool at or above the minimum stays, also when
+newer. In a workspace below the root that runs knip, the line also names `vitest` while the workspace's
+own `package.json` does not list it, even when a folder above installs it: knip reads that file. The presets import no tool
 package; they load each tool from the workspace that calls them.
 
 ## AGENTS.md and CLAUDE.md
@@ -165,7 +174,7 @@ Codex reads `AGENTS.md` itself, up to 32 KiB. Past that, init prints a note:
 AGENTS.md is 48307 bytes; Codex stops reading project instructions at 32 KiB (project_doc_max_bytes). Shorten the part outside the harness block.
 ```
 
-The block sits at the end of the file, so the harness rules are the first part Codex leaves unread.
+The block sits at the top of the file, so past that size it is your own text Codex leaves unread.
 The note counts the root `AGENTS.md` only. Codex's AGENTS.md page calls the limit the combined size of
 the files it reads, so an `AGENTS.md` in a subfolder may count too; with such files, keep the root file
 well under 32 KiB.
@@ -217,7 +226,8 @@ the workspace does install still wins.
 **TypeScript 7.** It ships no JavaScript API, which `typescript-eslint` needs. Where a workspace
 resolves TypeScript 7 or newer, init's install line adds
 `"typescript@npm:@typescript/typescript6@^6.0.2"`: TypeScript 6 under the name `typescript`. That
-package's binary is `tsc6`, so `tsc` stays the project's own.
+package's binary is `tsc6`, so `tsc` stays the project's own. Where no folder above the workspace holds
+a TypeScript, the line also adds `typescript-native@npm:typescript@<version>`, which keeps that `tsc`.
 
 **Turborepo.** With `--starter` and a `turbo.json` at the root, init prints one more step: declare
 `NODE_ENV` in `globalEnv`, because the starter `env.ts` reads it. Init does not edit `turbo.json`.

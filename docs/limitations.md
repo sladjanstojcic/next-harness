@@ -64,20 +64,20 @@ and why, is in [Not built, on purpose](not-built.md).
   block, which can turn a one-line change into a larger one.
 - The legacy list holds files. A failing test script reports a finding without a file, so the list cannot
   cover it: the test step fails until the tests pass.
-- A format, lint, type or analysis step has a 240 s limit. It was 120 s, which a lint that takes 28 s
-  alone passed on a machine busy with other agents. The hook at the end of a turn has 300 s for all its
+- A whole-workspace format or type check has a 240 s limit and a whole-workspace ESLint run ten minutes; a
+  step without a limit of its own has 120 s, which a lint that takes 28 s alone passed on a busy machine. The hook at the end of a turn has 300 s for all its
   steps, set in the hook settings init writes, so a turn whose steps together need more is cut off by
   the client; the pre-push hook and CI have no such total.
 - With `tools: "none"` on the `e2e` shape the paths, names and folder size are still judged, but the
   250-line limit is not, because that limit is a lint rule. The Playwright tests themselves run in the
-  gates only when the workspace names a `test` script, and they need whatever the tests need: a
-  running app or database.
+  gates only when the workspace names a `test` script, which needs a tool set other than `none`, and
+  they need whatever the tests need: a running app or database.
 - A Next app in a monorepo is built and its `e2e/` tests run in the full check, as run on a fresh
   create-turbo project with a `node-service` and a `package` added. A failed browser step's finding names
   no file, and init calls the browser install "the smoke test's" though it writes such an app no test.
 - ESLint 10 reads the config nearest to each file, so an `eslint.config.*` below a workspace's top would
-  replace that workspace's rules for its folder. The hook denies one and the audit reports it as
-  `nested-lint-config`, in a project with or without `harness.config.ts`.
+  replace that workspace's rules for its folder. The hook denies one, and the Done and CI gates report it
+  as `nested-lint-config`, with or without `harness.config.ts`; `pnpm run audit` alone does not.
 - A project whose own ESLint config pins a plugin that fails under ESLint 10 must update that plugin;
   `eslint-version` asks only for ESLint itself.
 - `server-condition` reads package scripts and the `CMD` and `ENTRYPOINT` lines of a `Dockerfile` that
@@ -114,12 +114,12 @@ and why, is in [Not built, on purpose](not-built.md).
 - The shadcn rule sees only the seven listed elements. A hand-made layout built from `div` and `nav` passes
   lint; the session-start text and your plan are what hold it. An element made through
   `React.createElement` , a tag kept in a variable or a namespaced tag such as `<motion.button>` is not seen either.
-- Content rules are mostly regular expressions; the duplicate check is the only syntax-tree rule.
+- Content rules read the syntax tree; `process-comment` and the inline-disable check match comment text.
   `process-comment` knows only the plain forms: `Task 3 —`, `(Task 3)`, `per task 3`,
   `spec lines 40-42` and `ruling #4` pass. `preserve-caught-error` reads only a `catch` that names the
   error: `catch { throw new Error("x"); }` and `catch ({ message })` drop the cause unseen.
 - The fast gate was measured at about 1.6 s per edit on the empty template, not on a large project.
-- The `oxc` tool set, the default only for the Makerkit shapes, runs oxlint without `--type-aware`,
+- The `oxc` tool set, the default for the Makerkit shapes and an `e2e` folder beside them, runs oxlint without `--type-aware`,
   because oxlint-tsgolint is not installed where it was measured. Type-aware rules such as
   `no-floating-promises` and `no-unnecessary-type-assertion` do not run there. oxlint's default
   rules also miss `any`; a project enables the rules it wants in its locked `.oxlintrc.json`.
@@ -134,8 +134,7 @@ and why, is in [Not built, on purpose](not-built.md).
   remote output piped into a local shell (`mm exec vm -- cat s.sh | bash`) is not judged. A partly quoted or escaped
   heredoc delimiter (`<<E"OF"`, `<<E\OF`) is not read as one, so a removal fed through that body is not seen. A
   remote command named inside a quoted argument before a heredoc (`bash -s "x; mm exec vm" <<'EOF'`) makes that
-  heredoc's body count as remote. The parser has no rule for `#` comments, so a `<<EOF` inside a comment starts a
-  heredoc: after a remote command, the local lines up to `EOF` count as remote. On a line that ends in a remote
+  heredoc's body count as remote. On a line that ends in a remote
   command, a local heredoc body whose first line is a remote command counts as remote too. An escaped `>` before
   `&`, as in `mm exec vm -- echo \>& rm -rf ~/x`, reads as a redirection, so the command after it counts as remote.
   The removal guard does not run a `cd`: after one that fails before `;` or a new line, the shell removes from the
@@ -178,7 +177,7 @@ and why, is in [Not built, on purpose](not-built.md).
   file. The root workspace keeps its usual checks: without a legacy list, a file there that git ignores
   but the root's ESLint config does not still fails CI's lint.
 - A type test (`<name>.test-d.ts`) may use `@ts-expect-error` only under ESLint. With the `oxc` tools
-  oxlint still reports it, and so does the Makerkit shapes' inline-disable audit; the `pocketbase` and
+  oxlint still reports it, and so does the inline-disable audit of the Makerkit and `scripts` shapes; the `pocketbase` and
   `e2e` shapes deny the name. Like a unit test, a type test is passed over by folder size and the audit rules that
   skip tests, such as `server-only` and `duplicate-export`. The Vitest preset does not run it; `tsc`
   checks it like any other file its tsconfig includes.
@@ -230,7 +229,8 @@ and why, is in [Not built, on purpose](not-built.md).
   Codex loads them there, remove the user-level entries to avoid a double run.
 - A shell command that writes into another worktree (`cd ../other && ...`) is not seen by the session's hooks: they
   compare the session's own checkout before and after. Edit and Write calls there are judged, and that worktree's
-  pre-push hook and CI still run the full gate. Codex's `apply_patch` is judged by the session's checkout only. In the
+  pre-push hook and CI still run the full gate. Codex's `apply_patch` is judged by the session's checkout only. A
+  session started in the folder above is judged in every checkout: see [A folder of repositories](parent-folder.md). In the
   same checkout, a file another agent writes while this session's shell command runs counts as this session's.
 - Unit tests spawn git and the real tools; on a heavily loaded machine they can exceed their 30 s budget.
 - The `branch-coverage` step measures the whole changed file. An old branch without a test, in a file the change

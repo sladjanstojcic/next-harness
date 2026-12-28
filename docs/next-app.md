@@ -86,7 +86,7 @@ Codex, the `full-folder` skill for both, the pre-push hook, package scripts, and
 Vitest, knip, Playwright and dependency-cruiser. `--starter` copies the `shared/lib/` helpers under `src/`
 or beside `app/`. It also adds two browser tests, `e2e/smoke.test.ts` and `e2e/accessibility.test.ts`.
 
-It also sets git's `core.hooksPath`, writes `.prettierignore`, adds two entries to `.gitignore`, and
+It also sets git's `core.hooksPath`, writes `.prettierignore`, adds its entries to `.gitignore`, and
 adds `allowImportingTsExtensions` and an `exclude` list to `tsconfig.json`.
 [What init writes](init.md) explains each.
 
@@ -107,7 +107,7 @@ Last, it prints eleven numbered steps. They are steps 5 to 12 here; step 8 holds
 Run the `pnpm add -D` line init printed. It names exact versions, so copy it from your terminal, not
 from this page. Init installs nothing itself. The line names `@axe-core/playwright` for the accessibility test.
 
-pnpm may warn that `eslint@9` is deprecated, and it runs the new `prepare` script. Both are expected.
+pnpm runs the new `prepare` script. That is expected.
 
 ## 6. Install the packages the starter files import
 
@@ -200,7 +200,7 @@ pnpm run check
 ```
 
 On a fresh create-next-app 16.5.1 scaffold with `src/`, thirteen steps passed on the first run, in under a minute, and
-`stryker` and `branch-coverage` said `skipped (no merge base)`. After pnpm's echo of the command it prints one line per step, from `prettier: passed` to `playwright: passed`.
+`stryker` and `branch-coverage` said `skipped (no merge base)`. The report at the end has one line per step, from `prettier: passed` to `playwright: passed`.
 
 ## The backend client
 

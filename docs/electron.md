@@ -139,7 +139,7 @@ src/
 - A renderer module follows the rules of a Next module without the server: no `server.ts`, `server/` or
   `actions/`, and `hooks/` named `use-<name>.ts(x)` with one optional area subfolder. The aliases are the project's own: whatever
   its tsconfig projects map to `src/renderer/src/` (`@/` or `@renderer/`) and to `src/shared/`
-  (`@shared/`). Every denial ends with "(Electron layout)".
+  (`@shared/`). Every layout denial ends with "(Electron layout)"; a vendored file's does not.
 - **Boundaries.** The renderer imports no `electron`, no Node built-in and nothing from `main/` or
   `preload/`. `src/shared/` imports no Electron, Node or React and none of the other three. Main and
   preload import no renderer code and no React. Preload imports only `electron` and `src/shared/`. Both
@@ -152,7 +152,8 @@ src/
   (`main-module-public-api`, `module-public-api`). `src/main/lib/` imports no module and nothing from
   `src/main/app/` (`main-lib-not-modules`). A main module's `domain/` imports no Node built-in
   (`main-domain-no-node`), and no `electron` and nothing from a module's `data/` folder
-  (`main-domain-pure`); its tests, `<name>.test.ts` and `<name>.test-d.ts`, may. `no-circular` reports a
+  (`main-domain-pure`); its tests and fixtures may. The renderer's `shared/` imports no module, and a renderer
+  module's `domain/` no React, `components/` or `hooks/`. `no-circular` reports a
   closed chain of file imports, such as two modules' `index.ts` files that import each other, or each
   reaching a file that imports the other's entry; two modules' tests that import each other's entry
   form no such chain and pass. Every file in a
@@ -192,7 +193,8 @@ src/
 - **Gates.** ESLint, Prettier, tsc, Vitest, depcruise, knip and jscpd run as in a Next app. CI also runs
   `electron-vite build`. There is no Next type generation and no browser smoke test, and `next: true` is refused; packaging with
   electron-builder stays your step.
-- **The lock** also covers `electron.vite.config.ts`, `electron-builder.yml` and every `tsconfig*.json`.
+- **The lock** also covers `electron.vite.config.ts`, `electron-builder.yml` (or `.yaml`, `.json`), `dev-app-update.yml`
+  and every `tsconfig*.json`.
 - **Init** keeps your ESLint, Prettier and Vitest configs. For a config that exports a call, such as
   `defineConfig(a, b)`, it prints the spread to add as the last argument:
   `...harnessEslint({ root: import.meta.dirname, layout: "electron", base: false })`; for the scaffold it

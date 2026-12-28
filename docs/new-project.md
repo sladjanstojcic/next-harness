@@ -104,15 +104,16 @@ pnpm check
 ```
 
 Every step should pass on a fresh clone: format, lint, types, audit, boundaries, unused code, copies,
-unit tests, the production build and the browser smoke test. This is the same command the pre-push
-hook and CI run.
+unit tests, the production build and the browser tests. Mutation testing and branch coverage say
+`skipped` while you have changed nothing. This is the same command the pre-push hook and CI run.
 
-Expect several minutes and no output until it finishes. Most of that time is the harness running its
-own tests; on a four-core server the whole check took about seven minutes.
+It prints a line as each step ends, such as `eslint: passed (12 s)`, and the full report at the end. On
+a four-core server the whole check took 75 seconds: step 1 took the harness's own tests out of your
+project's run.
 
 If a step fails before you have changed anything, the template is at fault, not you. Look at the
 Check badge in the README. A failing test run is printed by its last lines, where the failed tests are
-named. Each step is also a script in `package.json`, such as `pnpm test`, if you want its full output.
+named. Most steps are also a script in `package.json`, such as `pnpm test`, if you want its full output.
 
 ## 6. Let the agent in
 
