@@ -223,6 +223,11 @@ describe("the node-client-server shape's paths", () => {
     expect(index.indexOf("## src/shared")).toBeLessThan(index.indexOf("## client notes"));
   });
 
+  it("sends shared code to its side's lib/, or to the contract", () => {
+    expect(nodeClientServer.sharedCode?.("src/server/modules/jobs/domain/total.ts")).toBe("src/server/lib/, or src/shared/ when both sides need it");
+    expect(nodeClientServer.sharedCode?.("src/shared/job.ts")).toBe("src/shared/");
+  });
+
   it("is the shape the config names, with probes the shape allows", () => {
     expect(shapeOf("node-client-server")).toBe(nodeClientServer);
     for (const probe of CLIENT_SERVER_PROBES) expect(verdictOf(probe.replaceAll("{name}", "probe")), probe).toEqual({ ok: true });

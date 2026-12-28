@@ -204,6 +204,10 @@ function clientServerIndex(workspaceDir: string): string[] {
 export const nodeClientServer: Shape = {
   ...PLAIN_SHAPE,
   name: "node-client-server",
+  sharedCode(path) {
+    const side = /^src\/(client|server)\//.exec(path)?.[1];
+    return side === undefined ? "src/shared/" : `src/${side}/lib/, or src/shared/ when both sides need it`;
+  },
   ciAdvice: `Fix the code where it belongs: ${WHERE}`,
   topEntries,
   topEntryPattern: new RegExp(`${NODE_CONFIGS.source}|${OWN_VITEST_CONFIG.source}`),

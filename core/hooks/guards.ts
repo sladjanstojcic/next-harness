@@ -3,7 +3,7 @@ import { loadConfig, workspaceOf } from "../../config.ts";
 import { classify, legacyInvalidFindings, readLegacy } from "../classes.ts";
 import { INIT_FORCE_COMMAND, isLocked, lockReason, UNLOCK_COMMAND, unlocked } from "../lock.ts";
 import { isIgnored } from "../state/git-ignore.ts";
-import { checkPath, isGeneratedIn, isVendoredIn, resolveHarness, sourceRootAt, type Harness } from "../path-check.ts";
+import { checkPath, isGeneratedIn, isVendoredIn, resolveHarness, sharedRootAt, type Harness } from "../path-check.ts";
 import type { HookEvent } from "./event.ts";
 import { namesHarnessState } from "./harness-state-guard.ts";
 import { isNestedLintConfig, LINT_CONFIG_RULE, lintConfigReason } from "./lint-config-guard.ts";
@@ -147,7 +147,7 @@ function layoutDenial(relative: string, { root, harness, legacy, writePaths, app
   if (isVendoredIn(harness, relative)) {
     return {
       guard: "vendored-write",
-      reason: `add primitives with \`pnpm dlx shadcn add <name>\`; customise in ${sourceRootAt(harness, relative)}shared/components/`,
+      reason: `add primitives with \`pnpm dlx shadcn add <name>\`; customise in ${sharedRootAt(harness, relative)}shared/components/`,
     };
   }
   if (isLocked(relative, harness.config, root) && !unlocked(root)) return { guard: "harness-lock", reason: lockReason(relative, harness.config) };

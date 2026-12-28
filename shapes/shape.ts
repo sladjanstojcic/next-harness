@@ -22,6 +22,8 @@ export interface Shape {
   nameAdvice?: string;
   /** The folder that holds modules/ and shared/ where it is not the source root; messages about shared code name it. */
   moduleRoot?: string;
+  /** Where logic several modules use goes, for a copy at this workspace-relative path; shared/lib/ or shared/components/ of the source root when absent. */
+  sharedCode?(path: string): string;
   kebabFolders: readonly string[];
   checkHidden(path: string): PathVerdict;
   isNameExempt(parts: readonly string[], index: number): boolean;

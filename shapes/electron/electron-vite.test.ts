@@ -182,6 +182,11 @@ describe("electron-vite paths", () => {
     expect(electronVite.sameNameScope(`${R}/modules/notes/domain/total.test.ts`)).toBeUndefined();
     expect(electronVite.sameNameScope("src/main/storage/total.ts")).toBeUndefined();
   });
+
+  it("sends shared code to the renderer's shared/ or the main process's lib/, never to the contract's lib/", () => {
+    expect(electronVite.sharedCode?.(`${R}/modules/notes/domain/total.ts`)).toBe(`${R}/shared/lib/ or ${R}/shared/components/`);
+    expect(electronVite.sharedCode?.("src/main/modules/notes/domain/total.ts")).toBe("src/main/lib/, or src/shared/ when the renderer needs it too");
+  });
 });
 
 describe("backend packages in an electron-vite workspace", () => {

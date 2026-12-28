@@ -3,7 +3,7 @@ import { workspaceOf } from "../../config.ts";
 import { FOLDER_SPLIT_ADVICE, MAX_FOLDER_FILES } from "../../shapes/limits.ts";
 import { TEST_FILE } from "../../shapes/next-modules.ts";
 import { classify, readLegacy } from "../classes.ts";
-import { checkPath, isVendoredIn, resolveHarness, sourceRootAt, type Harness } from "../path-check.ts";
+import { checkPath, isVendoredIn, resolveHarness, sharedRootAt, type Harness } from "../path-check.ts";
 import { ROOT_FOLDER_GUIDANCE, ROOT_KEBAB_FOLDERS } from "../root-layout.ts";
 import type { Finding } from "./finding.ts";
 import { listFiles } from "./list-files.ts";
@@ -74,7 +74,7 @@ function duplicateFindings(harness: Harness, inventory: string[], selected: Set<
   for (const [key, members] of names) {
     const name = posix.basename(key);
     const first = members[0]?.file ?? "";
-    const root = workspaceOf(harness.workspaces, first)?.entry.shapeImpl.moduleRoot ?? sourceRootAt(harness, first);
+    const root = sharedRootAt(harness, first);
     for (const member of members) {
       if (!selected.has(member.file)) continue;
       const others = members.filter((other) => other.scope !== member.scope);

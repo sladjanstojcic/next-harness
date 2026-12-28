@@ -92,12 +92,14 @@ export function findDuplicateExports(root: string, files: string[]): Finding[] {
       if (!selected.has(copy.file)) continue;
       const original = copies.find((other) => other !== copy);
       if (!original) continue;
+      const found = workspaceOf(harness.workspaces, copy.file);
       const root = sourceRootAt(harness, copy.file);
+      const place = found?.entry.shapeImpl.sharedCode?.(found.path) ?? `${root}shared/lib/ or ${root}shared/components/`;
       findings.push({
         rule: "duplicate-export",
         file: copy.file,
         line: copy.line,
-        message: `${copy.name} is ${original.file}#${original.name} under another name. Reuse that export; put cross-module logic in ${root}shared/lib/ or ${root}shared/components/.`,
+        message: `${copy.name} is ${original.file}#${original.name} under another name. Reuse that export; put cross-module logic in ${place}.`,
       });
     }
   }
