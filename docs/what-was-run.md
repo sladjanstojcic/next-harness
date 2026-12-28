@@ -244,3 +244,7 @@ and kept the script's.
 - The same day, steps 1 to 5 of [A new project](new-project.md) ran on a fresh clone with Chromium
   already installed: `pnpm check` passed its thirteen steps in 75 s, with `stryker` and
   `branch-coverage` skipped for a tree without changes.
+- Also that day, the squash update of [Adopt it](adopt.md#update-the-harness) ran against GitHub on a private
+  monorepo of two Node services and four packages, from the version of 2026-12-23. The add first stopped with
+  `fatal: prefix 'tooling/harness' already exists.`, since the ignored `node_modules` of the removed folder
+  was still there; with that cleared it ran, init changed only `AGENTS.md`, and the full gate passed.

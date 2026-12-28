@@ -77,7 +77,7 @@ commit does not carry it, and the pull stops with
 and adds it again in place of the pull, then installs before init:
 
 ```sh
-git rm -r -q tooling/harness
+git rm -r -q tooling/harness && rm -rf tooling/harness   # its ignored node_modules stays: "prefix … already exists"
 git commit -m "Remove the harness for its update"
 git subtree add --prefix=tooling/harness https://github.com/sladjanstojcic/next-harness.git harness --squash
 pnpm install
